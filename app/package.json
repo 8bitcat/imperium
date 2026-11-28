@@ -19,9 +19,9 @@
   "imperium": {
     "bundle": "io.eightbitcat.imperium",
     "admob": {
-      "appId": "ca-app-pub-3940256099942544~1458002511",
-      "interstitial": "ca-app-pub-3940256099942544/4411468910",
-      "test": true
+      "appId": "ca-app-pub-7887713166126240~6899176065",
+      "interstitial": "ca-app-pub-7887713166126240/6033651103",
+      "test": false
     }
   }
 }
