@@ -30,7 +30,7 @@ const APP = (await call('GET', `/v1/apps?filter[bundleId]=${BUNDLE}`)).data.find
 if (!APP) throw new Error(`${BUNDLE} finns inte i App Store Connect än (mobilfabriken/app/tools/ny-app.mjs)`);
 const tyst404 = (p) => p.catch((e) => { if (e.status === 404) return null; throw e; });
 
-const REVIEW = 'Open the main menu → SHOP (or the cart button 🛒 in the toolbar during a game). NO ADS (non-consumable) removes the interstitial ads shown after in-game events. STATE TREASURY and BIG STATE TREASURY are consumables that add in-game money (half a year / three years of the nation’s daily income) to the solo game in progress; RESEARCH GRANT is a consumable that adds in-game research points. Amounts are shown in the shop before purchase. Consumables only apply to the solo game (not to multiplayer rooms). RESTORE PURCHASES restores NO ADS. Nothing is random.';
+const REVIEW = 'Open the main menu → SHOP (or the cart button 🛒 in the toolbar during a game). NO ADS (non-consumable) removes the interstitial ads shown after in-game events. All other products are consumables that add in-game resources to the solo game in progress, scaled to the nation’s own daily output: STATE TREASURY / BIG STATE TREASURY / CENTRAL BANK add money (half a year / three years / ten years of income); RESEARCH GRANT / BIG RESEARCH GRANT add research points (half a year / three years); POLITICAL CAPITAL adds political power (half a year); MOBILIZATION adds recruits to the reserve (half a year); STARTER PACK adds half a year of all four. Amounts are shown in the shop before purchase. Consumables only apply to the solo game (not to multiplayer rooms). RESTORE PURCHASES restores NO ADS. Nothing is random.';
 const SKU = BUNDLE + '.';
 const LOC = { sv: 'sv', en: 'en-US' };
 // namn ≤ 30, beskrivning ≤ 45 tecken. Priser i SEK (Sverige är basland), Apple väljer närmaste prispunkt.
@@ -43,6 +43,17 @@ const PRODUKTER = [
     sv: ['Stora statskassan', 'Tre års inkomst i statskassan.'], en: ['Big State Treasury', 'Three years of income in your treasury.'] } },
   { namn: 'Forskningsanslag', sku: SKU + 'forskning', typ: 'CONSUMABLE', pris: 29, loc: {
     sv: ['Forskningsanslag', 'Ett halvårs forskning på en gång.'], en: ['Research Grant', 'Half a year of research at once.'] } },
+  // Carl 11-29: «lägg in fler produkter att köpa i appen»
+  { namn: 'Riksbanken', sku: SKU + 'kassa.riks', typ: 'CONSUMABLE', pris: 199, loc: {
+    sv: ['Riksbanken', 'Tio års inkomst i statskassan.'], en: ['Central Bank', 'Ten years of income in your treasury.'] } },
+  { namn: 'Stora forskningsanslaget', sku: SKU + 'forskning.stor', typ: 'CONSUMABLE', pris: 99, loc: {
+    sv: ['Stora forskningsanslaget', 'Tre års forskning på en gång.'], en: ['Big Research Grant', 'Three years of research at once.'] } },
+  { namn: 'Politiskt kapital', sku: SKU + 'makt', typ: 'CONSUMABLE', pris: 29, loc: {
+    sv: ['Politiskt kapital', 'Ett halvårs politiska makt.'], en: ['Political Capital', 'Half a year of political power.'] } },
+  { namn: 'Mobilisering', sku: SKU + 'manskap', typ: 'CONSUMABLE', pris: 29, loc: {
+    sv: ['Mobilisering', 'Ett halvårs rekryter till reserven.'], en: ['Mobilization', 'Half a year of recruits for your reserve.'] } },
+  { namn: 'Startpaketet', sku: SKU + 'paket.start', typ: 'CONSUMABLE', pris: 49, loc: {
+    sv: ['Startpaketet', 'Pengar, forskning, makt och rekryter.'], en: ['Starter Pack', 'Money, research, power and recruits.'] } },
 ];
 for (const p of PRODUKTER) for (const [l, [n, d]] of Object.entries(p.loc)) { if (n.length > 30 || d.length > 45) throw new Error(`för lång text (${p.sku} ${l}): "${n}" ${n.length}/30, "${d}" ${d.length}/45`); }
 

@@ -44,7 +44,7 @@ Create a room and share the four-letter code – your friends join from their ow
 
 Please note: the game is in Swedish.
 
-No account needed – your games are saved on your device. Ads may be shown after events in single-player; the No Ads purchase removes them for good. Optional purchases: No Ads, Treasury, Big Treasury and Research Grant.
+No account needed – your games are saved on your device. Ads may be shown after events in single-player; the No Ads purchase removes them for good. Optional purchases: No Ads, plus money, research, political power, recruits and a Starter Pack for the single-player game.
 ```
 
 **Keywords** (max 100, commas without spaces – words already in the name and subtitle are indexed anyway)
@@ -73,7 +73,7 @@ Imperium: Laws & Nations is a grand strategy game about running a country. The g
 
 How to play: tap ERÖVRA VÄRLDEN (Conquer the world), tap any country on the globe, tap GÖR TILL HEMLAND (Make home country) and pick a faction. NATION opens the country panel (laws, economy, research, media, agencies); STÄDER & BYGGNADER builds in your cities. Events appear on their own after a few in-game days.
 
-In-app purchases: BUTIK (Shop) in the main menu, or the cart button in the bottom bar during a game. "Ingen reklam" (No Ads) is non-consumable and removes all ads; ÅTERSTÄLL KÖP (Restore purchases) restores it. "Statskassan", "Stora statskassan" and "Forskningsanslag" are consumables that add in-game money or research points to the single-player game that is running – please start a single-player game first; the amount is shown before purchase. Nothing is random.
+In-app purchases: BUTIK (Shop) in the main menu, or the cart button in the bottom bar during a game. "Ingen reklam" (No Ads) is non-consumable and removes all ads; ÅTERSTÄLL KÖP (Restore purchases) restores it. All other products ("Statskassan", "Stora statskassan", "Riksbanken", "Forskningsanslag", "Stora forskningsanslaget", "Politiskt kapital", "Mobilisering", "Startpaketet") are consumables that add in-game money, research points, political power or recruits to the single-player game that is running – please start a single-player game first; the amount is shown before purchase. Nothing is random.
 
 Ads: Google AdMob interstitials, only in single-player, at most once every three minutes and only after the player closes an event. The app shows Google's consent form (UMP) where required and the App Tracking Transparency prompt before ads are requested.
 

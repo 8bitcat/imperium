@@ -40,7 +40,7 @@ Handel, allianser, block och sanktioner. När orden inte räcker bygger du en ar
 SPELA MED KOMPISAR
 Skapa ett rum och ge bort koden på fyra tecken – kompisarna går med från sina egna telefoner.
 
-Inget konto behövs – partierna sparas på din enhet. I solospelet kan en annons visas efter en händelse, och köpet Ingen reklam tar bort dem för alltid. Frivilliga köp: Ingen reklam, Statskassan, Stora statskassan och Forskningsanslag.
+Inget konto behövs – partierna sparas på din enhet. I solospelet kan en annons visas efter en händelse, och köpet Ingen reklam tar bort dem för alltid. Frivilliga köp: Ingen reklam, och pengar, forskning, politisk makt, rekryter och ett startpaket till solospelet.
 ```
 
 **Keywords** (högst 100, komman utan mellanslag)

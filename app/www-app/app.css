@@ -21,6 +21,13 @@
 #appbutik .card { max-width: 440px; }
 #appbutik { z-index: 9000; }
 #appbutik #ablist .btn { display: block; width: 100%; text-align: left; line-height: 1.7; }
+/* nio köp: två kolumner när skärmen är bred nog (liggande telefon, iPad) */
+@media (min-width: 700px) {
+  #appbutik .card { max-width: min(780px, 94vw); }
+  #ablist { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+  #appbutik #ablist .btn { margin: 4px 0; }
+  #ablist .btn:first-child { grid-column: 1 / -1; }   /* INGEN REKLAM över hela bredden */
+}
 #appmsg {
   position: fixed; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%);
   z-index: 9999; max-width: 90vw; padding: 10px 14px; background: #0a0f14; color: #ffd24f;
@@ -105,4 +112,6 @@
   .waskull { font-size: 30px; margin-bottom: 4px; }
   .watitle { margin-bottom: 6px; }
   .watext { margin-bottom: 8px; }
+  #appbutik #ablist .btn { padding: 6px 10px; font-size: 8px; line-height: 1.5; }
+  #appbutik #abrest, #appbutik #abclose { display: inline-block; width: calc(50% - 6px); margin: 6px 2px 0; }
 }

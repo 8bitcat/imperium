@@ -7,8 +7,10 @@
 //   • Rummen: webbspelets SPELA MED KOMPISAR (PeerJS, fyra tecken lång rumskod) följer med oförändrat.
 //   • BUTIKEN (köp i appen, @capgo/native-purchases = StoreKit 2):
 //       INGEN REKLAM – engångsköp, följer Apple-kontot (Återställ köp).
-//       STATSKASSAN LITEN / STOR – pengar i ett halvår (60 dagar) / tre år (360 dagar) av din dagsinkomst.
-//       FORSKNINGSANSLAG – forskningspoäng för 60 dagar av din forskning.
+//       STATSKASSAN / STORA / RIKSBANKEN – dagsinkomsten gånger 60 / 360 / 1200 dagar (spelets år = 120 dagar).
+//       FORSKNINGSANSLAG / STORA – forskningen gånger 60 / 360 dagar.
+//       POLITISKT KAPITAL – politisk makt för 60 dagar. MOBILISERING – rekryter (manskap) för 60 dagar.
+//       STARTPAKETET – 60 dagar av alla fyra. (Carl 11-29: «lägg in fler produkter att köpa i appen»)
 //     Förbrukningsvarorna gäller bara solospelet (i rummen vore det fusk mot kompisarna). Ett köp som kommer in
 //     utan ett solospel igång väntar till nästa gång ett solospel är öppet.
 //   • REKLAMEN (Google AdMob, @capacitor-community/admob): en helsidesannons när du stängt en händelse, i
@@ -25,9 +27,16 @@
     { id: 'ingenreklam', sku: SKU + 'ingenreklam', typ: 'ingenreklam', namn: 'INGEN REKLAM', text: 'INGA ANNONSER EFTER HÄNDELSERNA – FÖR ALLTID' },
     { id: 'kassa-liten', sku: SKU + 'kassa.liten', typ: 'pengar', dagar: 60, namn: 'STATSKASSAN', text: 'ETT HALVÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-stor', sku: SKU + 'kassa.stor', typ: 'pengar', dagar: 360, namn: 'STORA STATSKASSAN', text: 'TRE ÅRS INKOMST RAKT I KASSAN' },
+    { id: 'kassa-riks', sku: SKU + 'kassa.riks', typ: 'pengar', dagar: 1200, namn: 'RIKSBANKEN', text: 'TIO ÅRS INKOMST RAKT I KASSAN' },
     { id: 'forskning', sku: SKU + 'forskning', typ: 'rp', dagar: 60, namn: 'FORSKNINGSANSLAG', text: 'ETT HALVÅRS FORSKNING PÅ EN GÅNG' },
+    { id: 'forskning-stor', sku: SKU + 'forskning.stor', typ: 'rp', dagar: 360, namn: 'STORA FORSKNINGSANSLAGET', text: 'TRE ÅRS FORSKNING PÅ EN GÅNG' },
+    { id: 'makt', sku: SKU + 'makt', typ: 'pp', dagar: 60, namn: 'POLITISKT KAPITAL', text: 'ETT HALVÅRS POLITISKA MAKT – FÖR LAGAR OCH BESLUT' },
+    { id: 'manskap', sku: SKU + 'manskap', typ: 'man', dagar: 60, namn: 'MOBILISERING', text: 'ETT HALVÅRS NYA REKRYTER TILL RESERVEN' },
+    { id: 'start', sku: SKU + 'paket.start', typ: 'paket', namn: 'STARTPAKETET',
+      text: 'PENGAR, FORSKNING, POLITISK MAKT OCH REKRYTER – ETT HALVÅR AV ALLT',
+      innehall: [{ typ: 'pengar', dagar: 60 }, { typ: 'rp', dagar: 60 }, { typ: 'pp', dagar: 60 }, { typ: 'man', dagar: 60 }] },
   ];
-  const forbruk = (p) => p.typ === 'pengar' || p.typ === 'rp';
+  const forbruk = (p) => p.typ !== 'ingenreklam';
   const $ = (s) => document.querySelector(s);
   const native = () => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } };
   const plug = (n) => (native() ? window.Capacitor?.Plugins?.[n] || null : null);
@@ -66,20 +75,28 @@
   }
 
   // ---------- förbrukningsvaror i solospelet ----------
+  // per dag som i webbspelets tickDay (main.js): politisk makt 2 + 4 % av polpower, rekryter 2 + 6 % av manpower
+  const statRaw = (s, k) => s.stats?.[k]?.raw ?? s.stats?.[k]?.total ?? 0;
+  const PER_DAG = {
+    pengar: (s) => API().moneyPerDay?.() || 0,
+    rp: () => API().researchIncome?.()?.total || 0,
+    pp: (s) => Math.max(0, Math.round(2 + statRaw(s, 'polpower') * 0.04)),
+    man: (s) => Math.max(0, Math.round(2 + statRaw(s, 'manpower') * 0.06)),
+  };
+  const MINST = { pengar: 50, rp: 100, pp: 30, man: 30 };
+  const RES = { pengar: 'money', rp: 'rp', pp: 'pp', man: 'man' };
+  // [{typ, v}] – det köpet ger i riket du spelar nu (tomt utan solospel)
   const vardeFor = (p) => {
     const s = solo();
-    if (!s) return 0;
-    if (p.typ === 'pengar') return Math.max(50, Math.round((API().moneyPerDay?.() || 0) * p.dagar));
-    if (p.typ === 'rp') return Math.max(100, Math.round((API().researchIncome?.()?.total || 0) * p.dagar));
-    return 0;
+    if (!s || !forbruk(p)) return [];
+    return (p.innehall || [p]).map((d) => ({ typ: d.typ, v: Math.max(MINST[d.typ], Math.round(PER_DAG[d.typ](s) * d.dagar)) }));
   };
   function ge(p) {
     const s = solo();
-    if (!s) return 0;
-    const v = vardeFor(p);
-    if (p.typ === 'pengar') s.res.money += v;
-    if (p.typ === 'rp') s.res.rp += v;
-    return v;
+    if (!s) return [];
+    const delar = vardeFor(p);
+    for (const d of delar) s.res[RES[d.typ]] += d.v;
+    return delar;
   }
   function vantandeIn() {
     const st = las();
@@ -97,7 +114,7 @@
     if (tx.revocationDate) { if (p.typ === 'ingenreklam') { st.ingenreklam = false; spara(); } return null; }
     if (id && st.tx.includes(id)) return null;
     if (id) st.tx.push(id);
-    let v = 0;
+    let v = [];
     if (p.typ === 'ingenreklam') st.ingenreklam = true;
     else if (solo()) v = ge(p);
     else st.vantar.push(p.id);
@@ -107,9 +124,15 @@
   // beloppen visas som i spelet: pengar i riktiga dollar (real.js money), forskning i poäng
   let REAL = null;
   import('../js/real.js').then((m) => { REAL = m; }).catch(() => {});
-  const belopp = (p, v) => p.typ === 'pengar' ? (REAL ? REAL.money(v) : `${Math.round(v)} \u{1F4B0}`) : `${Math.round(v).toLocaleString('sv-SE')} FORSKNINGSPOÄNG`;
+  // (rekryterna visas som i resursraden: 1 manskap = 1 000 människor, real.js people)
+  const tal = (v) => Math.round(v).toLocaleString('sv-SE');
+  const del = ({ typ, v }) => typ === 'pengar' ? (REAL ? REAL.money(v) : `${tal(v)} \u{1F4B0}`)
+    : typ === 'rp' ? `${tal(v)} \u{1F52C}`
+      : typ === 'pp' ? `${tal(v)} \u{2696}\u{FE0F}`
+        : `${REAL?.people ? REAL.people(v) : tal(v)} \u{1FA96}`;
+  const belopp = (delar) => delar.map(del).join(' + ');
   const tack = ({ p, v }) => p.typ === 'ingenreklam' ? 'TACK! INGA FLER ANNONSER.'
-    : v ? `TACK! +${belopp(p, v)}${p.typ === 'pengar' ? ' I KASSAN' : ''}`
+    : v.length ? `TACK! +${belopp(v)}`
       : 'TACK! KÖPET KOMMER IN NÄR DU SPELAR ETT SOLOSPEL.';
 
   // ---------- Apple ----------
@@ -174,8 +197,8 @@
     const lista = $('#ablist');
     const s = solo();
     $('#abinfo').textContent = !native() ? 'BUTIKEN FINNS I IPHONE-APPEN'
-      : s ? 'STATSKASSAN OCH FORSKNINGEN GÅR TILL RIKET DU SPELAR NU'
-        : 'STATSKASSAN OCH FORSKNINGEN KOMMER IN NÄSTA GÅNG DU SPELAR ETT SOLOSPEL (INTE I RUMMEN)';
+      : s ? 'ALLT UTOM INGEN REKLAM GÅR TILL RIKET DU SPELAR NU – BELOPPEN VÄXER MED RIKET'
+        : 'ALLT UTOM INGEN REKLAM KOMMER IN NÄSTA GÅNG DU SPELAR ETT SOLOSPEL (INTE I RUMMEN)';
     const pr = (await hamtaPriser()) || {};
     lista.innerHTML = '';
     for (const p of PRODUKTER) {
@@ -183,7 +206,7 @@
       b.className = 'btn' + (p.typ === 'ingenreklam' ? ' amber' : '');
       const agd = p.typ === 'ingenreklam' && las().ingenreklam;
       const v = vardeFor(p);
-      const mer = v ? ` (+${belopp(p, v)})` : '';
+      const mer = v.length ? ` (+${belopp(v)})` : '';
       b.innerHTML = `${p.namn}${agd ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
         + `<span style="float:right">${agd ? 'KÖPT' : pr[p.sku] || ''}</span>`;
       b.disabled = agd || !native();
