@@ -1,0 +1,47 @@
+{
+  "name": "kaktus_2",
+  "file": "kaktus_2.glb",
+  "glb": "kaktus_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.865,
+    0.919,
+    4.6
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.898,
+      -0.57,
+      -0.2
+    ],
+    "max": [
+      0.968,
+      0.349,
+      4.4
+    ]
+  },
+  "size": [
+    0.919,
+    4.6,
+    1.865
+  ],
+  "sockets": {},
+  "tris": 732,
+  "materials": [
+    "Cactus"
+  ],
+  "islands": 5,
+  "bounds": {
+    "min": [
+      -0.349,
+      -0.2,
+      -0.898
+    ],
+    "max": [
+      0.57,
+      4.4,
+      0.968
+    ]
+  }
+}

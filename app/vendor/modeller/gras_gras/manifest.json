@@ -1,0 +1,47 @@
+{
+  "name": "gras_gras",
+  "file": "gras_gras.glb",
+  "glb": "gras_gras.glb",
+  "mass": 0,
+  "size_model": [
+    0.782,
+    0.803,
+    0.534
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.401,
+      -0.412,
+      0.0
+    ],
+    "max": [
+      0.38,
+      0.391,
+      0.534
+    ]
+  },
+  "size": [
+    0.803,
+    0.534,
+    0.782
+  ],
+  "sockets": {},
+  "tris": 180,
+  "materials": [
+    "Grass"
+  ],
+  "islands": 60,
+  "bounds": {
+    "min": [
+      -0.391,
+      0.0,
+      -0.401
+    ],
+    "max": [
+      0.412,
+      0.534,
+      0.38
+    ]
+  }
+}

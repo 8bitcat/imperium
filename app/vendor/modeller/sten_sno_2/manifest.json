@@ -1,0 +1,47 @@
+{
+  "name": "sten_sno_2",
+  "file": "sten_sno_2.glb",
+  "glb": "sten_sno_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.349,
+    1.052,
+    0.841
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.684,
+      -0.529,
+      -0.041
+    ],
+    "max": [
+      0.665,
+      0.524,
+      0.8
+    ]
+  },
+  "size": [
+    1.052,
+    0.841,
+    1.349
+  ],
+  "sockets": {},
+  "tris": 1358,
+  "materials": [
+    "Rock_Dark"
+  ],
+  "islands": 1,
+  "bounds": {
+    "min": [
+      -0.524,
+      -0.041,
+      -0.684
+    ],
+    "max": [
+      0.529,
+      0.8,
+      0.665
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "hus_oken_1",
+  "file": "hus_oken_1.glb",
+  "glb": "hus_oken_1.glb",
+  "mass": 0,
+  "size_model": [
+    7.265,
+    6.36,
+    4.275
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.93,
+      -3.18,
+      -0.225
+    ],
+    "max": [
+      4.335,
+      3.18,
+      4.05
+    ]
+  },
+  "size": [
+    6.36,
+    4.275,
+    7.265
+  ],
+  "sockets": {},
+  "tris": 9296,
+  "materials": [
+    "Plaster_Sand",
+    "Window",
+    "Wood",
+    "Concrete",
+    "Wood_Dark",
+    "Glow_Warm",
+    "Canvas"
+  ],
+  "islands": 76,
+  "bounds": {
+    "min": [
+      -3.18,
+      -0.225,
+      -2.93
+    ],
+    "max": [
+      3.18,
+      4.05,
+      4.335
+    ]
+  }
+}

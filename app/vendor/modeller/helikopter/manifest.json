@@ -1,0 +1,139 @@
+{
+  "name": "helikopter",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "helikopter_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 12716,
+      "materials": [
+        "Exhaust",
+        "DarkMetal",
+        "Team",
+        "Armor",
+        "Rubber",
+        "Gun_Metal",
+        "Canopy",
+        "Steel",
+        "Optic"
+      ],
+      "bounds_model": {
+        "min": [
+          -8.874,
+          -2.55,
+          0.05
+        ],
+        "max": [
+          6.901,
+          2.55,
+          4.44
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "huvudrotor",
+      "file": "helikopter_huvudrotor.glb",
+      "pivot_model": [
+        0.75,
+        0.0,
+        3.9
+      ],
+      "tris": 1260,
+      "materials": [
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.2,
+          -7.2,
+          -0.18
+        ],
+        "max": [
+          7.2,
+          7.2,
+          0.18
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "stjartrotor",
+      "file": "helikopter_stjartrotor.glb",
+      "pivot_model": [
+        -8.45,
+        -0.22,
+        3.3
+      ],
+      "tris": 388,
+      "materials": [
+        "DarkMetal"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.35,
+          -0.06,
+          -1.35
+        ],
+        "max": [
+          1.35,
+          0.06,
+          1.35
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 14364,
+  "bounds_model": {
+    "min": [
+      -9.8,
+      -7.2,
+      0.05
+    ],
+    "max": [
+      7.95,
+      7.2,
+      4.65
+    ]
+  },
+  "mittlinje_z": 1.95,
+  "skala": 0.75,
+  "svav": false,
+  "fraktion": "jarngardet",
+  "snurr": [
+    {
+      "del": "huvudrotor",
+      "pos": [
+        0.75,
+        0,
+        3.9
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 4.5
+    },
+    {
+      "del": "stjartrotor",
+      "pos": [
+        -8.45,
+        -0.22,
+        3.3
+      ],
+      "axel": [
+        0,
+        1,
+        0
+      ],
+      "varv": 18.0
+    }
+  ]
+}

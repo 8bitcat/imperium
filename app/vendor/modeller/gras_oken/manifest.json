@@ -1,0 +1,47 @@
+{
+  "name": "gras_oken",
+  "file": "gras_oken.glb",
+  "glb": "gras_oken.glb",
+  "mass": 0,
+  "size_model": [
+    0.758,
+    0.783,
+    0.599
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.38,
+      -0.43,
+      0.0
+    ],
+    "max": [
+      0.378,
+      0.353,
+      0.599
+    ]
+  },
+  "size": [
+    0.783,
+    0.599,
+    0.758
+  ],
+  "sockets": {},
+  "tris": 120,
+  "materials": [
+    "Leaf_Dry"
+  ],
+  "islands": 40,
+  "bounds": {
+    "min": [
+      -0.353,
+      0.0,
+      -0.38
+    ],
+    "max": [
+      0.43,
+      0.599,
+      0.378
+    ]
+  }
+}

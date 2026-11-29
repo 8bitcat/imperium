@@ -1,0 +1,50 @@
+{
+  "name": "trad_gras_1",
+  "file": "trad_gras_1.glb",
+  "glb": "trad_gras_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.802,
+    9.026,
+    11.498
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.478,
+      -5.455,
+      -0.302
+    ],
+    "max": [
+      4.324,
+      3.571,
+      11.195
+    ]
+  },
+  "size": [
+    9.026,
+    11.498,
+    8.802
+  ],
+  "sockets": {},
+  "tris": 76686,
+  "materials": [
+    "Bark",
+    "Leaf",
+    "Leaf_Light",
+    "Leaf_Dark"
+  ],
+  "islands": 15739,
+  "bounds": {
+    "min": [
+      -3.571,
+      -0.302,
+      -4.478
+    ],
+    "max": [
+      5.455,
+      11.195,
+      4.324
+    ]
+  }
+}

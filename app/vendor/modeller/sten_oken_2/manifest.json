@@ -1,0 +1,47 @@
+{
+  "name": "sten_oken_2",
+  "file": "sten_oken_2.glb",
+  "glb": "sten_oken_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.41,
+    1.115,
+    0.757
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.704,
+      -0.555,
+      -0.039
+    ],
+    "max": [
+      0.706,
+      0.56,
+      0.718
+    ]
+  },
+  "size": [
+    1.115,
+    0.757,
+    1.41
+  ],
+  "sockets": {},
+  "tris": 1344,
+  "materials": [
+    "Rock_Sand"
+  ],
+  "islands": 1,
+  "bounds": {
+    "min": [
+      -0.56,
+      -0.039,
+      -0.704
+    ],
+    "max": [
+      0.555,
+      0.718,
+      0.706
+    ]
+  }
+}

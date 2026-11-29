@@ -1,0 +1,47 @@
+{
+  "name": "gras_sno",
+  "file": "gras_sno.glb",
+  "glb": "gras_sno.glb",
+  "mass": 0,
+  "size_model": [
+    0.729,
+    0.724,
+    0.419
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.39,
+      -0.36,
+      0.0
+    ],
+    "max": [
+      0.339,
+      0.364,
+      0.419
+    ]
+  },
+  "size": [
+    0.724,
+    0.419,
+    0.729
+  ],
+  "sockets": {},
+  "tris": 90,
+  "materials": [
+    "Leaf_Dry"
+  ],
+  "islands": 30,
+  "bounds": {
+    "min": [
+      -0.364,
+      0.0,
+      -0.39
+    ],
+    "max": [
+      0.36,
+      0.419,
+      0.339
+    ]
+  }
+}

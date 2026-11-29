@@ -1,0 +1,47 @@
+{
+  "name": "gras_djungel",
+  "file": "gras_djungel.glb",
+  "glb": "gras_djungel.glb",
+  "mass": 0,
+  "size_model": [
+    1.071,
+    1.141,
+    0.939
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.537,
+      -0.523,
+      0.0
+    ],
+    "max": [
+      0.534,
+      0.618,
+      0.939
+    ]
+  },
+  "size": [
+    1.141,
+    0.939,
+    1.071
+  ],
+  "sockets": {},
+  "tris": 135,
+  "materials": [
+    "Leaf"
+  ],
+  "islands": 45,
+  "bounds": {
+    "min": [
+      -0.618,
+      0.0,
+      -0.537
+    ],
+    "max": [
+      0.523,
+      0.939,
+      0.534
+    ]
+  }
+}

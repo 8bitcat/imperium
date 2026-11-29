@@ -17,6 +17,16 @@
 #natwrap { max-height: 100%; }
 #newsticker { padding-left: var(--sal); padding-right: var(--sar); }
 
+/* ---- striden i 3D (strid3d.js): WebGL-duken bakom stridsduken, som då bara ritar brickor och rutor ---- */
+.b3wrap { position: relative; width: min(96vw, 152vh); aspect-ratio: 16 / 9; border: 3px solid var(--panel-border); background: #000; }
+.b3wrap #bcanvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; z-index: 1; }
+.b3wrap .b3gl { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.b3wrap.b3on .b3gl { display: block; }
+.b3wrap.b3on #bcanvas { background: transparent; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .b3wrap { width: min(96vw, calc((100vh - var(--sat) - var(--sab) - 70px) * 16 / 9)); }
+}
+
 /* ---- butiken och meddelandena ---- */
 #appbutik .card { max-width: 440px; }
 #appbutik { z-index: 9000; }

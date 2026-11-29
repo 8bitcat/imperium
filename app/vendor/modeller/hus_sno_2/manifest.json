@@ -1,0 +1,55 @@
+{
+  "name": "hus_sno_2",
+  "file": "hus_sno_2.glb",
+  "glb": "hus_sno_2.glb",
+  "mass": 0,
+  "size_model": [
+    8.167,
+    9.75,
+    10.459
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.017,
+      -4.875,
+      -0.225
+    ],
+    "max": [
+      4.15,
+      4.875,
+      10.234
+    ]
+  },
+  "size": [
+    9.75,
+    10.459,
+    8.167
+  ],
+  "sockets": {},
+  "tris": 21324,
+  "materials": [
+    "Planks",
+    "Window",
+    "Wood",
+    "Concrete",
+    "Wood_Dark",
+    "Roof_Slate",
+    "Brick",
+    "Roof_Metal",
+    "Glow_Warm"
+  ],
+  "islands": 213,
+  "bounds": {
+    "min": [
+      -4.875,
+      -0.225,
+      -4.017
+    ],
+    "max": [
+      4.875,
+      10.234,
+      4.15
+    ]
+  }
+}

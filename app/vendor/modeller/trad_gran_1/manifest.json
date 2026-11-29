@@ -1,0 +1,48 @@
+{
+  "name": "trad_gran_1",
+  "file": "trad_gran_1.glb",
+  "glb": "trad_gran_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.113,
+    7.999,
+    14.8
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.067,
+      -3.908,
+      -0.3
+    ],
+    "max": [
+      4.046,
+      4.091,
+      14.5
+    ]
+  },
+  "size": [
+    7.999,
+    14.8,
+    8.113
+  ],
+  "sockets": {},
+  "tris": 16461,
+  "materials": [
+    "Bark_Pine",
+    "Needle"
+  ],
+  "islands": 2455,
+  "bounds": {
+    "min": [
+      -4.091,
+      -0.3,
+      -4.067
+    ],
+    "max": [
+      3.908,
+      14.5,
+      4.046
+    ]
+  }
+}

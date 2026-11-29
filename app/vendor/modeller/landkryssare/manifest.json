@@ -1,0 +1,56 @@
+{
+  "name": "landkryssare",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "landkryssare_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 6984,
+      "materials": [
+        "DarkMetal",
+        "Glow_Orange",
+        "Armor_Ivory",
+        "Glow_Blue",
+        "Armor_Black",
+        "Team",
+        "Armor_Orange",
+        "Gun_Metal"
+      ],
+      "bounds_model": {
+        "min": [
+          -9.8,
+          -4.51,
+          0.7
+        ],
+        "max": [
+          11.295,
+          4.51,
+          6.15
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 6984,
+  "bounds_model": {
+    "min": [
+      -9.8,
+      -4.51,
+      0.7
+    ],
+    "max": [
+      11.295,
+      4.51,
+      6.15
+    ]
+  },
+  "mittlinje_z": 2.0,
+  "skala": 0.55,
+  "svav": true,
+  "fraktion": "stjarnsamvaldet",
+  "snurr": []
+}

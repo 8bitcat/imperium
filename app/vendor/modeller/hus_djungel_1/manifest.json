@@ -1,0 +1,50 @@
+{
+  "name": "hus_djungel_1",
+  "file": "hus_djungel_1.glb",
+  "glb": "hus_djungel_1.glb",
+  "mass": 0,
+  "size_model": [
+    6.643,
+    8.0,
+    6.679
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.8,
+      -4.0,
+      -0.3
+    ],
+    "max": [
+      3.843,
+      4.0,
+      6.379
+    ]
+  },
+  "size": [
+    8.0,
+    6.679,
+    6.643
+  ],
+  "sockets": {},
+  "tris": 5220,
+  "materials": [
+    "Wood",
+    "Planks",
+    "Thatch",
+    "Window"
+  ],
+  "islands": 25,
+  "bounds": {
+    "min": [
+      -4.0,
+      -0.3,
+      -2.8
+    ],
+    "max": [
+      4.0,
+      6.379,
+      3.843
+    ]
+  }
+}

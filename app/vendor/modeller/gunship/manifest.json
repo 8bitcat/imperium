@@ -1,0 +1,139 @@
+{
+  "name": "gunship",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "gunship_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 9368,
+      "materials": [
+        "Exhaust",
+        "Window",
+        "Team",
+        "Helmet_Ash",
+        "Gun_Metal",
+        "DarkMetal",
+        "Metal_Worn"
+      ],
+      "bounds_model": {
+        "min": [
+          -15.236,
+          -20.0,
+          0.68
+        ],
+        "max": [
+          13.2,
+          20.0,
+          8.43
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "propeller",
+      "file": "gunship_propeller.glb",
+      "pivot_model": [
+        3.35,
+        6.0,
+        4.0
+      ],
+      "tris": 412,
+      "materials": [
+        "Metal_Worn",
+        "DarkMetal"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.15,
+          -2.0,
+          -2.0
+        ],
+        "max": [
+          0.15,
+          2.0,
+          2.0
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 9780,
+  "bounds_model": {
+    "min": [
+      -15.236,
+      -20.0,
+      0.68
+    ],
+    "max": [
+      13.2,
+      20.0,
+      8.43
+    ]
+  },
+  "mittlinje_z": 2.4,
+  "skala": 0.42,
+  "svav": false,
+  "fraktion": "askgardet",
+  "snurr": [
+    {
+      "del": "propeller",
+      "pos": [
+        3.35,
+        6.0,
+        4.0
+      ],
+      "axel": [
+        1,
+        0,
+        0
+      ],
+      "varv": 9.0
+    },
+    {
+      "del": "propeller",
+      "pos": [
+        3.35,
+        11.5,
+        4.0
+      ],
+      "axel": [
+        1,
+        0,
+        0
+      ],
+      "varv": 9.0
+    },
+    {
+      "del": "propeller",
+      "pos": [
+        3.35,
+        -6.0,
+        4.0
+      ],
+      "axel": [
+        1,
+        0,
+        0
+      ],
+      "varv": 9.0
+    },
+    {
+      "del": "propeller",
+      "pos": [
+        3.35,
+        -11.5,
+        4.0
+      ],
+      "axel": [
+        1,
+        0,
+        0
+      ],
+      "varv": 9.0
+    }
+  ]
+}

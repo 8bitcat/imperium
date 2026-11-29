@@ -1,0 +1,50 @@
+{
+  "name": "trad_djungelpalm_1",
+  "file": "trad_djungelpalm_1.glb",
+  "glb": "trad_djungelpalm_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.808,
+    9.051,
+    11.506
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.188,
+      -5.783,
+      -0.202
+    ],
+    "max": [
+      5.62,
+      3.267,
+      11.304
+    ]
+  },
+  "size": [
+    9.051,
+    11.506,
+    8.808
+  ],
+  "sockets": {},
+  "tris": 7050,
+  "materials": [
+    "Bark_Palm",
+    "Leaf_Palm",
+    "Leaf_Dry",
+    "Wood_Dark"
+  ],
+  "islands": 662,
+  "bounds": {
+    "min": [
+      -3.267,
+      -0.202,
+      -3.188
+    ],
+    "max": [
+      5.783,
+      11.304,
+      5.62
+    ]
+  }
+}

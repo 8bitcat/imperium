@@ -1,0 +1,47 @@
+{
+  "name": "sten_gras_1",
+  "file": "sten_gras_1.glb",
+  "glb": "sten_gras_1.glb",
+  "mass": 0,
+  "size_model": [
+    1.194,
+    0.959,
+    0.775
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.598,
+      -0.5,
+      -0.039
+    ],
+    "max": [
+      0.596,
+      0.46,
+      0.736
+    ]
+  },
+  "size": [
+    0.959,
+    0.775,
+    1.194
+  ],
+  "sockets": {},
+  "tris": 1272,
+  "materials": [
+    "Rock"
+  ],
+  "islands": 1,
+  "bounds": {
+    "min": [
+      -0.46,
+      -0.039,
+      -0.598
+    ],
+    "max": [
+      0.5,
+      0.736,
+      0.596
+    ]
+  }
+}

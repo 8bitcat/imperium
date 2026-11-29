@@ -1,0 +1,137 @@
+{
+  "name": "skynet_dronare",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "skynet_dronare_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 12416,
+      "materials": [
+        "Armor_Graphite",
+        "Armor_Black",
+        "Gun_Metal",
+        "Glow_Signal",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -4.35,
+          -4.6,
+          -0.0
+        ],
+        "max": [
+          4.25,
+          4.6,
+          1.555
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "rotor",
+      "file": "skynet_dronare_rotor.glb",
+      "pivot_model": [
+        2.5,
+        2.75,
+        1.18
+      ],
+      "tris": 404,
+      "materials": [
+        "Gun_Metal",
+        "Armor_Black"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.358,
+          -0.862,
+          -0.06
+        ],
+        "max": [
+          1.358,
+          1.49,
+          0.1
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 12820,
+  "bounds_model": {
+    "min": [
+      -4.35,
+      -4.6,
+      -0.0
+    ],
+    "max": [
+      4.25,
+      4.6,
+      1.555
+    ]
+  },
+  "mittlinje_z": 1.1,
+  "skala": 0.9,
+  "svav": false,
+  "fraktion": "skynet",
+  "snurr": [
+    {
+      "del": "rotor",
+      "pos": [
+        2.5,
+        2.75,
+        1.1800000000000002
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 11.0
+    },
+    {
+      "del": "rotor",
+      "pos": [
+        2.5,
+        -2.75,
+        1.1800000000000002
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 11.0
+    },
+    {
+      "del": "rotor",
+      "pos": [
+        -2.6,
+        2.85,
+        1.1800000000000002
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 11.0
+    },
+    {
+      "del": "rotor",
+      "pos": [
+        -2.6,
+        -2.85,
+        1.1800000000000002
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 11.0
+    }
+  ]
+}

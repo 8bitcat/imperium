@@ -1,0 +1,50 @@
+{
+  "name": "trad_djungel_1",
+  "file": "trad_djungel_1.glb",
+  "glb": "trad_djungel_1.glb",
+  "mass": 0,
+  "size_model": [
+    14.315,
+    14.025,
+    22.464
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -7.688,
+      -7.007,
+      -0.3
+    ],
+    "max": [
+      6.627,
+      7.018,
+      22.164
+    ]
+  },
+  "size": [
+    14.025,
+    22.464,
+    14.315
+  ],
+  "sockets": {},
+  "tris": 66206,
+  "materials": [
+    "Bark",
+    "Leaf",
+    "Leaf_Dark",
+    "Leaf_Light"
+  ],
+  "islands": 12307,
+  "bounds": {
+    "min": [
+      -7.018,
+      -0.3,
+      -7.688
+    ],
+    "max": [
+      7.007,
+      22.164,
+      6.627
+    ]
+  }
+}

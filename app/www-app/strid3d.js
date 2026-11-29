@@ -1,0 +1,677 @@
+// IMPERIUM-appen: realtidsstriden (webbspelets BattleB) ritad i 3D med Carls Unreal-modeller.
+// Carl 2026-11-29: «arbetade om dem så det blev lika de i unreal, så vi fick riktiga modeller.. och animationer».
+//
+// Webbspelets regler ändras inte: BattleB räknar som förut (förflyttning, räckvidd, skada, skogen, AI) i sina
+// 480×270 bildpunkter. Här byts bara bilden:
+//   • en WebGL-duk bakom stridsduken visar slagfältet i 3D: marken med väg och skogsdungar, biomets träd, stenar,
+//     buskar och hus, soldaterna med skelett och handlingar (springa, sikta, skjuta, falla), stridsvagnen med torn
+//     som vrider sig mot målet och jaktplanet i luften. Modellerna kommer ur ImperiumUE (tools/modeller.mjs).
+//   • stridsduken blir genomskinlig och ritar bara det man läser: hälsobrickorna, dragrutan och marschlinjerna.
+//   • ett tryck på duken räknas om från skärmen till marken (strålen mot markplanet), och ett tryck nära en enhet
+//     träffar enheten, även flygplanet uppe i luften.
+// Går något fel (ingen WebGL, en modell saknas) ritar BattleB sin vanliga bild.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BattleB } from '../js/battleB.js';
+import { BIOMES, drawHpBadge } from '../js/units.js';
+
+const W = 480, H = 270;          // BattleB:s värld i bildpunkter
+const S = 0.15;                  // meter per bildpunkt: slagfältet blir 72 × 40,5 m
+const M = 'vendor/modeller/';
+const FARG = ['#ff4f4f', '#4fa8ff'];   // samma sidfärger som webbspelet (du röd, fienden blå)
+const SKALA = { INF: 1.9, TANK: 0.74, FLYG: 0.36 };   // större än verkligheten, som i ett strategispel: de ska synas på en telefon
+const HOJD = { INF: 0, TANK: 0, FLYG: 7.5 };
+const SOLDAT = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn' };
+const NATUR = {
+  GRAS: { trad: ['trad_gras_1', 'trad_gras_3', 'trad_gran_1'], buske: ['buske_gras_1', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_gras_3'], hus: ['hus_gras_1', 'hus_gras_3'], gras: 'gras_gras' },
+  SNO: { trad: ['trad_sno_1', 'trad_sno_3', 'trad_gran_1'], buske: ['buske_sno_1'], sten: ['sten_sno_1', 'sten_sno_2'], hus: ['hus_sno_1', 'hus_sno_2'], gras: 'gras_sno' },
+  OKEN: { trad: ['trad_oken_1', 'trad_oken_3', 'trad_akacia_1', 'kaktus_1', 'kaktus_2'], buske: ['buske_oken_1'], sten: ['sten_oken_1', 'sten_oken_2'], hus: ['hus_oken_1', 'hus_oken_2'], gras: 'gras_oken' },
+  DJUNGEL: { trad: ['trad_djungel_1', 'trad_djungelpalm_1'], buske: ['buske_djungel_1', 'buske_djungel_2'], sten: ['sten_gras_1', 'sten_gras_2'], hus: ['hus_djungel_1'], gras: 'gras_djungel' },
+};
+
+const varld = (x, y, h = 0) => new THREE.Vector3((x - W / 2) * S, h, (y - H / 2) * S);
+const bv = ([x, y, z]) => new THREE.Vector3(x, z, -y);   // Blender (Z upp) → glTF/three (Y upp)
+function slump(seed) {
+  let a = seed | 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------------------------------------------------------------- modellerna
+const loader = new GLTFLoader();
+const glbCache = new Map(), jsonCache = new Map();
+const glb = (p) => { if (!glbCache.has(p)) glbCache.set(p, loader.loadAsync(M + p)); return glbCache.get(p); };
+const manifest = (n) => { if (!jsonCache.has(n)) jsonCache.set(n, fetch(`${M}${n}/manifest.json`).then((r) => r.json())); return jsonCache.get(n); };
+
+// slår ihop alla nät i en grupp till ett nät per material (en stridsvagn är annars hundratals bandlänkar)
+function baka(rot) {
+  rot.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(rot.matrixWorld).invert();
+  const hinkar = new Map();
+  rot.traverse((m) => {
+    if (!m.isMesh) return;
+    let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    const mat = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
+    g.applyMatrix4(mat);
+    if (mat.determinant() < 0) {   // speglad del: vänd trianglarna
+      const p = g.attributes.position, n = g.attributes.normal;
+      for (let i = 0; i < p.count; i += 3) for (const a of [p, n]) { const t = [a.getX(i + 1), a.getY(i + 1), a.getZ(i + 1)]; a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2)); a.setXYZ(i + 2, ...t); }
+    }
+    const nyckel = m.material.name || m.material.uuid;
+    if (!hinkar.has(nyckel)) hinkar.set(nyckel, { mat: m.material, geos: [] });
+    hinkar.get(nyckel).geos.push(g);
+  });
+  const ut = new THREE.Group();
+  for (const { mat, geos } of hinkar.values()) {
+    const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    ut.add(mesh);
+  }
+  return ut;
+}
+
+async function delar(namn) {
+  const m = await manifest(namn);
+  const out = {};
+  await Promise.all(m.parts.filter((p) => p.part !== 'landstall').map(async (p) => {   /* landstället kopieras inte */ out[p.part] = { scene: (await glb(`${namn}/${p.file}`)).scene, pivot: p.pivot_model, bounds: p.bounds_model }; }));
+  return { m, d: out };
+}
+
+// största vågräta mått (meter) – varje modell skalas till sin storlek på slagfältet
+const matt = (m) => { const b = m.bounds_model; return b ? Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1]) : 8; };
+
+// markfordonen (stridsvagnen, Skynets bandvagn, svävartanken, landkryssaren): skrov/kropp + hjul + band bakas
+// ihop, tornet och kanonen vrids för sig (landkryssaren har inget torn)
+const vagnCache = new Map();
+function vagnMall(namn) {
+  if (vagnCache.has(namn)) return vagnCache.get(namn);
+  const p = (async () => {
+    const { m, d } = await delar(namn);
+    const skrov = new THREE.Group();
+    skrov.add((d.skrov || d.kropp).scene.clone());
+    for (const [typ, lista] of Object.entries(m.hjul || {})) {
+      if (!d[typ]) continue;
+      for (const pos of lista) { const h = d[typ].scene.clone(); h.position.copy(bv(pos)); skrov.add(h); }
+    }
+    if (m.band && d.bandlank) {
+      const xz = m.band.xz;
+      for (const y of m.band.y) {
+        for (let i = 0; i < xz.length; i++) {
+          const a = xz[i], b = xz[(i + 1) % xz.length];
+          const l = d.bandlank.scene.clone();
+          l.position.copy(bv([a[0], y, a[1]]));
+          l.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]);
+          skrov.add(l);
+        }
+      }
+    }
+    const t = { skrov: baka(skrov), langd: matt(m), svav: m.svav ? (m.svav_hojd || 0.6) : 0 };
+    if (d.torn && d.kanon) {
+      t.torn = baka(d.torn.scene.clone());
+      t.kanon = baka(d.kanon.scene.clone());
+      t.tornPos = bv(m.torn_pivot || d.torn.pivot);
+      t.kanonPos = bv(m.kanon_pivot || d.kanon.pivot);
+      t.mynning = (m.mynning_x ? m.mynning_x - (m.kanon_pivot || d.kanon.pivot)[0] : d.kanon.bounds?.max[0]) || 5;
+    } else {
+      const b = m.bounds_model;   // utan torn: skjuter från fören
+      t.fore = new THREE.Vector3(b.max[0], (b.min[2] + b.max[2]) / 2, 0);
+    }
+    return t;
+  })();
+  vagnCache.set(namn, p);
+  return p;
+}
+async function nyVagn(namn, sida) {
+  const t = await vagnMall(namn);
+  const rot = new THREE.Group();
+  rot.add(lagfarg(t.skrov.clone(), sida));
+  const v = { rot, mynning: t.mynning, fore: t.fore, svav: t.svav, langd: t.langd };
+  if (t.torn) {
+    v.torn = new THREE.Group(); v.torn.position.copy(t.tornPos); v.torn.add(lagfarg(t.torn.clone(), sida));
+    v.kanon = new THREE.Group(); v.kanon.position.copy(t.kanonPos).sub(t.tornPos); v.kanon.add(lagfarg(t.kanon.clone(), sida));
+    v.torn.add(v.kanon);
+    rot.add(v.torn);
+  }
+  return v;
+}
+
+// flygarna. Jaktplanet: kropp, huv, höjdroder (speglat), robotarna på balkarna, dysorna. Helikoptern, gunshipen och
+// drönaren: kroppen + det som snurrar (rotorer, propellrar) enligt manifestets «snurr» (axel, varv per sekund)
+const luftCache = new Map();
+function luftMall(namn) {
+  if (luftCache.has(namn)) return luftCache.get(namn);
+  const p = (async () => {
+    const { m, d } = await delar(namn);
+    const g = new THREE.Group();
+    g.add(d.kropp.scene.clone());
+    const satt = (del, pos, spegla) => { if (!d[del]) return; const o = d[del].scene.clone(); o.position.copy(bv(pos)); if (spegla) { o.position.z *= -1; o.scale.z = -1; } g.add(o); };
+    if (namn === 'jaktplan') {
+      satt('huv', m.huv_pivot || d.huv.pivot);
+      satt('hojdroder', m.hojd_pivot || d.hojdroder.pivot);
+      satt('hojdroder', m.hojd_pivot || d.hojdroder.pivot, true);
+      for (const b of m.balkar || []) satt('robot', b);
+      for (const b of m.dysor || []) satt('dysa', b);
+    }
+    const delMall = {};
+    const snurr = (m.snurr || []).filter((s) => d[s.del]).map((s) => ({
+      mall: (delMall[s.del] ||= baka(d[s.del].scene.clone())), pos: bv(s.pos), axel: bv(s.axel).normalize(), fart: (s.varv || 5) * Math.PI * 2,
+    }));
+    return { kropp: baka(g), snurr, mitt: m.mittlinje_z || 2, langd: matt(m) };
+  })();
+  luftCache.set(namn, p);
+  return p;
+}
+async function nyFlygare(namn, sida) {
+  const t = await luftMall(namn);
+  const inre = new THREE.Group();
+  inre.position.y = -t.mitt;
+  inre.add(lagfarg(t.kropp.clone(), sida));
+  const snurr = t.snurr.map((s) => {
+    const nav = new THREE.Group(); nav.position.copy(s.pos); nav.add(lagfarg(s.mall.clone(), sida));
+    inre.add(nav);
+    return { nav, axel: s.axel, fart: s.fart };
+  });
+  const rot = new THREE.Group(); rot.add(inre);
+  return { rot, snurr, langd: t.langd };
+}
+
+// generationerna: forskningssteget i varje militär gren väljer modell (Carl 2026-11-29: «olika stridsvagnar och
+// gubbar beroende på ju mer man forskat fram»). null = grundmodellen (fraktionens soldat, vintervagnen i snön).
+// Stegen följer forskningens namn: exoskelett → Stjärnsamväldets soldat, «Autonomous Infantry Squads» → stridsroboten,
+// «Unmanned Ground Vehicles» → Skynets bandvagn, «Rail-Tanks» → svävartanken med rälskanon, «Walker Assault
+// Platforms» → landkryssaren, «Jet Fighter Fleets» → jaktplanet, gunshipen, «Autonomous Air Fleets» → drönaren.
+// Fiendeländerna forskar inte i spelet och får grundmodellerna (helikoptern i luften).
+const GREN = { INF: 'infantry', TANK: 'tanks', FLYG: 'aircraft' };
+const GEN = {
+  INF: [[6, 'soldat_skynet'], [4, 'soldat_stjarn'], [0, null]],
+  TANK: [[7, 'landkryssare'], [4, 'svavartank'], [3, 'skynet_vagn'], [0, null]],
+  FLYG: [[7, 'skynet_dronare'], [5, 'gunship'], [1, 'jaktplan'], [0, 'helikopter']],
+};
+// storleken på slagfältet (största vågräta mått i meter, större än verkligheten så att de syns på en telefon)
+const STORLEK = { stridsvagn: 6, stridsvagn_vinter: 6, skynet_vagn: 6, svavartank: 6.2, landkryssare: 9, jaktplan: 6.2, helikopter: 6.6, gunship: 9.5, skynet_dronare: 4.6 };
+// spårljusets färg: Skynets maskiner skjuter rött, Stjärnsamväldets cyan
+const ELD = { soldat_skynet: 0xff4a3a, skynet_vagn: 0xff4a3a, skynet_dronare: 0xff4a3a, soldat_stjarn: 0x8ff6ff, svavartank: 0x8ff6ff, landkryssare: 0x8ff6ff };
+const forskat = (typ) => window.IMPERIUM?.solo?.nation?.research?.[GREN[typ]] || 0;
+
+// soldaterna: skelett + handlingar
+const soldatCache = new Map();
+const soldatMall = (namn) => { if (!soldatCache.has(namn)) soldatCache.set(namn, glb(`${namn}/${namn}.glb`)); return soldatCache.get(namn); };
+
+// lagets färg på det som heter Team i Blender (armbindeln, hjälmmärket, vagnens nummerplåt)
+const lagMat = [new Map(), new Map()];
+function lagfarg(obj, sida) {
+  obj.traverse((m) => {
+    if (!m.isMesh) return;
+    const byt = (mat) => {
+      if (mat.name !== 'Team') return mat;
+      if (!lagMat[sida].has(mat.uuid)) { const c = mat.clone(); c.color = new THREE.Color(FARG[sida]); c.emissive = new THREE.Color(FARG[sida]).multiplyScalar(0.25); lagMat[sida].set(mat.uuid, c); }
+      return lagMat[sida].get(mat.uuid);
+    };
+    m.material = Array.isArray(m.material) ? m.material.map(byt) : byt(m.material);
+    m.castShadow = true;
+  });
+  return obj;
+}
+
+// naturen: en InstancedMesh per material och modell
+const naturCache = new Map();
+const naturMall = (n) => { if (!naturCache.has(n)) naturCache.set(n, glb(`${n}/${n}.glb`).then((g) => baka(g.scene))); return naturCache.get(n); };
+async function instanser(scen, namn, matriser, skugga = true) {
+  if (!matriser.length) return;
+  const mall = await naturMall(namn);
+  for (const mesh of mall.children) {
+    const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, matriser.length);
+    matriser.forEach((mx, i) => im.setMatrixAt(i, mx));
+    im.castShadow = skugga; im.receiveShadow = true;
+    scen.add(im);
+  }
+}
+const mx = (x, y, z, rot, s) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, s, s));
+
+// ---------------------------------------------------------------- duken
+let renderer = null, glDuk = null;
+function duk(bcanvas) {
+  let wrap = bcanvas.parentElement;
+  if (!wrap.classList.contains('b3wrap')) {
+    wrap = document.createElement('div');
+    wrap.className = 'b3wrap';
+    bcanvas.before(wrap);
+    wrap.appendChild(bcanvas);
+  }
+  if (!renderer) {
+    glDuk = document.createElement('canvas');
+    glDuk.className = 'b3gl';
+    renderer = new THREE.WebGLRenderer({ canvas: glDuk, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+  }
+  if (glDuk.parentElement !== wrap) wrap.prepend(glDuk);
+  return wrap;
+}
+
+// marken: biomets färg med strån, vägen och skogsdungarna, ritad i fyra gånger BattleB:s upplösning
+function markTextur(b, B) {
+  const k = 4, c = document.createElement('canvas');
+  c.width = W * k; c.height = H * k;
+  const g = c.getContext('2d');
+  g.fillStyle = B.ground; g.fillRect(0, 0, c.width, c.height);
+  const r = slump(7);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? B.ground2 : B.tuft; g.globalAlpha = 0.35 + r() * 0.4; g.fillRect(r() * c.width, r() * c.height, 2 + r() * 7, 2 + r() * 3); }
+  g.globalAlpha = 1;
+  for (const f of b.forests) {
+    g.fillStyle = B.ground2; g.globalAlpha = 0.85;
+    g.beginPath(); g.ellipse((f.x + f.w / 2) * k, (f.y + f.h / 2) * k, (f.w / 2 + 10) * k, (f.h / 2 + 8) * k, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = B.tuft; g.globalAlpha = 0.35;
+    g.beginPath(); g.ellipse((f.x + f.w / 2) * k, (f.y + f.h / 2) * k, (f.w / 2) * k, (f.h / 2) * k, 0, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+  const vag = (bredd, farg) => {
+    g.strokeStyle = farg; g.lineWidth = bredd * k; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-20 * k, b.road[0].y * k);
+    for (const p of b.road) g.lineTo((p.x + 12) * k, p.y * k);
+    g.lineTo((W + 20) * k, b.road[b.road.length - 1].y * k); g.stroke();
+  };
+  vag(19, B.roadEdge); vag(13, B.road);
+  g.strokeStyle = B.roadEdge; g.globalAlpha = 0.35; g.lineWidth = 1.2 * k; g.setLineDash([6 * k, 7 * k]);
+  g.beginPath(); for (const p of b.road) g.lineTo((p.x + 12) * k, p.y * k); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function brusTextur(B) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = B.ground; g.fillRect(0, 0, 256, 256);
+  const r = slump(3);
+  for (let i = 0; i < 500; i++) { g.fillStyle = r() < 0.5 ? B.ground2 : B.tuft; g.globalAlpha = 0.3 + r() * 0.4; g.fillRect(r() * 256, r() * 256, 2 + r() * 6, 2 + r() * 3); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30);
+  return t;
+}
+
+// ---------------------------------------------------------------- en strid
+class Vy {
+  constructor(b) {
+    this.b = b;
+    this.klar = false;
+    this.borta = false;
+    this.vis = new Map();
+    this.doende = [];
+    this.fx = [];
+    this.forra = null;
+    this.ray = new THREE.Raycaster();
+    this.mark = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    this.bygg().then(() => { if (!this.borta) { this.klar = true; this.wrap.classList.add('b3on'); } })
+      .catch((e) => { console.warn('3D-striden kunde inte byggas, ritar 2D', e); this.trasig = true; });
+  }
+
+  async bygg() {
+    const b = this.b, nyckel = b.o.biome in BIOMES ? b.o.biome : 'GRAS', B = BIOMES[nyckel], N = NATUR[nyckel];
+    this.wrap = duk(b.canvas);
+    const scen = this.scen = new THREE.Scene();
+    scen.background = new THREE.Color(B.sky);
+    scen.fog = new THREE.Fog(B.sky, 75, 170);
+    this.kam = new THREE.PerspectiveCamera(34, W / H, 0.5, 400);
+    this.kam.position.set(0, 47, 44);
+    this.kam.lookAt(0, 0, 2.5);
+    scen.add(new THREE.HemisphereLight(new THREE.Color(B.sky), new THREE.Color(B.ground).multiplyScalar(0.6), 1.5));
+    const sol = new THREE.DirectionalLight(0xfff1d8, 2.6);
+    sol.position.set(-30, 55, 25);
+    sol.castShadow = true;
+    sol.shadow.mapSize.set(2048, 2048);
+    Object.assign(sol.shadow.camera, { left: -46, right: 46, top: 34, bottom: -34, near: 10, far: 140 });
+    sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.03;
+    scen.add(sol);
+
+    // marken: slagfältet med väg och dungar, runt om biomets mark
+    const falt = new THREE.Mesh(new THREE.PlaneGeometry(W * S, H * S), new THREE.MeshStandardMaterial({ map: markTextur(b, B), roughness: 0.95 }));
+    falt.rotation.x = -Math.PI / 2; falt.receiveShadow = true; scen.add(falt);
+    const ute = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ map: brusTextur(B), roughness: 1 }));
+    ute.rotation.x = -Math.PI / 2; ute.position.y = -0.02; ute.receiveShadow = true; scen.add(ute);
+
+    // naturen: BattleB:s dungar, stenar och hus på sina platser, och mer runt slagfältet
+    const r = slump((b.o.seed || 11) * 7 + 3);
+    const val = (l) => l[Math.floor(r() * l.length)];
+    const grupp = {};
+    const lagg = (namn, m) => (grupp[namn] ||= []).push(m);
+    for (const f of b.forests) for (const t of f.trees) { const p = varld(t.x + 8, t.y + 14); lagg(val(N.trad), mx(p.x, 0, p.z, r() * 6.3, 0.42 + r() * 0.16)); }
+    for (const f of b.forests) for (let i = 0; i < 3; i++) { const p = varld(f.x + r() * f.w, f.y + r() * f.h); lagg(val(N.buske), mx(p.x, 0, p.z, r() * 6.3, 0.7 + r() * 0.4)); }
+    for (const s of b.rocks) { const p = varld(s.x, s.y); lagg(val(N.sten), mx(p.x, 0, p.z, r() * 6.3, s.s * S * 1.1)); }
+    for (const h of b.houses) { const p = varld(h.x + 12, h.y + 14); lagg(val(N.hus), mx(p.x, 0, p.z, (r() < 0.5 ? 0 : Math.PI / 2) + (r() - 0.5) * 0.3, 0.5)); }
+    // en skogsrand runt slagfältet (inte framför kameran, där den skulle skymma)
+    for (let i = 0; i < 70; i++) {
+      const sida = Math.floor(r() * 3);
+      let x, z;
+      if (sida === 0) { x = (r() - 0.5) * 110; z = -H * S / 2 - 3 - r() * 22; }
+      else { x = (sida === 1 ? -1 : 1) * (W * S / 2 + 3 + r() * 18); z = (r() - 0.5) * (H * S + 30); }
+      lagg(r() < 0.75 ? val(N.trad) : val(N.buske), mx(x, 0, z, r() * 6.3, 0.45 + r() * 0.2));
+    }
+    for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 110, z = (r() - 0.5) * 70; if (Math.abs(x) < W * S / 2 && Math.abs(z) < H * S / 2) continue; lagg(val(N.sten), mx(x, 0, z, r() * 6.3, 0.8 + r())); }
+    const gras = [];
+    for (let i = 0; i < 260; i++) { const p = varld(r() * W, r() * H); gras.push(mx(p.x, 0, p.z, r() * 6.3, 0.8 + r() * 0.6)); }
+    await Promise.all([
+      ...Object.entries(grupp).map(([n, l]) => instanser(scen, n, l)),
+      instanser(scen, N.gras, gras, false),
+    ]);
+
+    // enheterna: din fraktions soldat, fiendens efter biomet; vintervagnen i snön
+    const min = SOLDAT[window.IMPERIUM?.solo?.faction] || 'soldat';
+    this.soldat = [min, nyckel === 'SNO' ? 'soldat_vinter' : (min === 'soldat' ? 'soldat_stjarn' : 'soldat')];
+    this.vagn = nyckel === 'SNO' ? 'stridsvagn_vinter' : 'stridsvagn';
+    const behov = new Set(b.units.map((u) => `${u.type}:${this.modell(u.type, u.side)}`));
+    await Promise.all([...behov].map((k) => { const [typ, n] = k.split(':'); return typ === 'INF' ? soldatMall(n) : typ === 'TANK' ? vagnMall(n) : luftMall(n); }));
+    for (const u of b.units) await this.skapa(u);
+    this.ringGeo = new THREE.RingGeometry(0.95, 1.2, 28).rotateX(-Math.PI / 2);
+    this.ringar(b.units);
+  }
+
+  ringar(units) {
+    for (const u of units) {
+      const v = this.vis.get(u);
+      if (!v || v.ring) continue;
+      v.ring = new THREE.Mesh(this.ringGeo || new THREE.RingGeometry(0.95, 1.2, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: FARG[u.side], transparent: true, opacity: 0.6, depthWrite: false }));
+      v.ring.position.y = 0.04;
+      v.ring.scale.setScalar(u.type === 'INF' ? 2.6 : 3.3);
+      v.mark.add(v.ring);
+    }
+  }
+
+  // vilken modell enheten får: din forskning för dina, grundmodellen för fienden
+  modell(typ, sida) {
+    const steg = sida === 0 ? forskat(typ) : 0;
+    const n = GEN[typ].find(([min]) => steg >= min)?.[1];
+    return n || (typ === 'INF' ? this.soldat[sida] : typ === 'TANK' ? this.vagn : 'jaktplan');
+  }
+
+  async skapa(u) {
+    const namn = this.modell(u.type, u.side);
+    const v = { typ: u.type, namn, eld: ELD[namn] ?? (u.type === 'INF' ? 0xffd24f : u.type === 'TANK' ? 0xffa23c : 0xff7a3c), sida: u.side, rot: new THREE.Group(), mark: new THREE.Group(), riktning: u.side === 0 ? 0 : Math.PI, fx: u.x, fy: u.y, cd: u.cd, hp0: u.hp || 10 };
+    v.rot.add(v.mark);
+    if (u.type === 'INF') {
+      const mall = await soldatMall(namn);
+      v.man = [];
+      const plats = [[0.7, 0], [-0.9, 1.4], [-0.9, -1.4]];
+      for (const [px, pz] of plats) {
+        const o = lagfarg(SkeletonUtils.clone(mall.scene), u.side);
+        o.traverse((m) => { if (m.isMesh) m.frustumCulled = false; });
+        o.position.set(px, 0, pz);
+        o.scale.setScalar(SKALA.INF);
+        const mixer = new THREE.AnimationMixer(o);
+        const akt = {};
+        for (const c of mall.animations) akt[c.name] = mixer.clipAction(c);
+        for (const k of ['skjut', 'falla_fram', 'falla']) if (akt[k]) { akt[k].setLoop(THREE.LoopOnce, 1); akt[k].clampWhenFinished = true; }
+        const s = { o, mixer, akt, nu: null, dod: false };
+        this.spela(s, 'sta', 0, Math.random());
+        v.man.push(s);
+        v.rot.add(o);
+      }
+    } else if (u.type === 'TANK') {
+      const t = await nyVagn(namn, u.side);
+      t.skala = (STORLEK[namn] || 6) / t.langd;
+      t.rot.scale.setScalar(t.skala);
+      v.vagn = t; v.rot.add(t.rot);
+    } else {
+      const f = await nyFlygare(namn, u.side);
+      f.rot.scale.setScalar((STORLEK[namn] || 6) / f.langd);
+      v.plan = new THREE.Group(); v.plan.add(f.rot); v.plan.position.y = HOJD.FLYG;
+      v.snurr = f.snurr;
+      v.rot.add(v.plan);
+    }
+    v.rot.position.copy(varld(u.x, u.y));
+    v.rot.rotation.y = v.riktning;
+    this.scen.add(v.rot);
+    this.vis.set(u, v);
+    return v;
+  }
+
+  spela(s, namn, fade = 0.2, start) {
+    if (s.nu === namn || !s.akt[namn]) return;
+    const ny = s.akt[namn];
+    ny.reset();
+    if (start != null) ny.time = start * ny.getClip().duration;
+    ny.play();
+    if (s.nu && s.akt[s.nu]) s.akt[s.nu].crossFadeTo(ny, fade, false);
+    s.nu = namn;
+  }
+
+  // mynningsblixt, spårljus och träffar
+  skott(fran, till, farg, tjock, liv = 0.12) {
+    const d = new THREE.Vector3().subVectors(till, fran), l = d.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(tjock, tjock, l, 5, 1, true), new THREE.MeshBasicMaterial({ color: farg, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.copy(fran).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    this.scen.add(m);
+    this.fx.push({ o: m, liv, max: liv, typ: 'skott' });
+    const bl = new THREE.Mesh(new THREE.SphereGeometry(tjock * 4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    bl.position.copy(fran); this.scen.add(bl);
+    this.fx.push({ o: bl, liv: 0.08, max: 0.08, typ: 'blixt' });
+  }
+  small(p, stor) {
+    const eld = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    eld.position.copy(p); this.scen.add(eld);
+    this.fx.push({ o: eld, liv: 0.6, max: 0.6, typ: 'eld', stor });
+    const ljus = new THREE.PointLight(0xff9a3c, 60 * stor, 14 * stor);
+    ljus.position.copy(p).y += 1.5; this.scen.add(ljus);
+    this.fx.push({ o: ljus, liv: 0.5, max: 0.5, typ: 'ljus', styrka: 60 * stor });
+    for (let i = 0; i < 6 * stor; i++) {
+      const rok = new THREE.Mesh(new THREE.SphereGeometry(0.6 + Math.random() * 0.6, 8, 6), new THREE.MeshStandardMaterial({ color: 0x55504a, transparent: true, opacity: 0.8, depthWrite: false, roughness: 1 }));
+      rok.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * stor * 1.5, 0.5, (Math.random() - 0.5) * stor * 1.5));
+      this.scen.add(rok);
+      this.fx.push({ o: rok, liv: 2.2 + Math.random(), max: 3, typ: 'rok', upp: 1 + Math.random() });
+    }
+  }
+
+  uppdatera(t) {
+    const b = this.b;
+    const dt = this.forra == null ? 0.016 : Math.min(0.06, (t - this.forra) / 1000);
+    this.forra = t;
+    const levande = new Set(b.units);
+    for (const u of b.units) {
+      const v = this.vis.get(u);
+      if (!v) { if (!this.skapas?.has(u)) { (this.skapas ||= new Set()).add(u); this.skapa(u).then(() => this.ringar([u])); } continue; }
+      const dx = u.x - v.fx, dy = u.y - v.fy;
+      const rorlig = Math.hypot(dx, dy) > 0.02;
+      v.fx = u.x; v.fy = u.y;
+      const pos = varld(u.x, u.y);
+      v.rot.position.x = pos.x; v.rot.position.z = pos.z;
+      // riktningen: mot målet när enheten skjuter, annars dit den går
+      let mal = null;
+      if (u.target && u.target.hp > 0) mal = Math.atan2(-(u.target.y - u.y), u.target.x - u.x);
+      else if (rorlig) mal = Math.atan2(-dy, dx);
+      const sikta = u.target && Math.hypot(u.target.x - u.x, u.target.y - u.y) <= (u.type === 'INF' ? 58 : u.type === 'TANK' ? 74 : 88) + 1;
+      if (mal != null && (u.type !== 'TANK' || rorlig || !v.vagn)) {
+        let d = mal - v.riktning; d = Math.atan2(Math.sin(d), Math.cos(d));
+        v.riktning += d * Math.min(1, dt * (u.type === 'FLYG' ? 3 : 7));
+        if (v.plan) v.plan.rotation.x = THREE.MathUtils.lerp(v.plan.rotation.x, -Math.sign(d) * Math.min(0.7, Math.abs(d)), dt * 4);
+      }
+      v.rot.rotation.y = v.riktning;
+      const skot = u.cd > v.cd + 100;   // BattleB sätter cd = 800 när enheten skjuter
+      v.cd = u.cd;
+      const tpos = u.target ? varld(u.target.x, u.target.y, HOJD[u.target.type] + (u.target.type === 'INF' ? 1.8 : 1.8)) : null;
+      if (v.man) {
+        const kvar = Math.max(1, Math.ceil(3 * u.hp / v.hp0));
+        v.man.forEach((s, i) => {
+          if (s.dod) return;
+          if (i >= kvar) { s.dod = true; this.spela(s, s.akt.falla_fram ? 'falla_fram' : 'falla', 0.1); s.dodT = 0; return; }
+          if (skot && tpos && (i === 0 || Math.random() < 0.6)) {
+            this.spela(s, 'skjut', 0.05); s.akt.skjut && (s.akt.skjut.reset().play());
+            const fran = s.o.localToWorld(new THREE.Vector3(0.75, 1.4, 0)).clone();
+            this.skott(fran, tpos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0, (Math.random() - 0.5) * 0.8)), v.eld, 0.03);
+          } else if (rorlig) this.spela(s, 'spring');
+          else if (sikta) { if (s.nu !== 'skjut' || !s.akt.skjut?.isRunning()) this.spela(s, 'sikta'); }
+          else this.spela(s, 'sta');
+        });
+        for (const s of v.man) s.mixer.update(dt);
+      } else if (v.vagn) {
+        const vg = v.vagn;
+        if (vg.torn) {
+          const tmal = mal != null && sikta ? mal - v.riktning : 0;
+          let d = tmal - vg.torn.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+          vg.torn.rotation.y += d * Math.min(1, dt * 5);
+          vg.kanon.position.x += ((vg.kanonX ??= vg.kanon.position.x) - vg.kanon.position.x) * Math.min(1, dt * 6);
+        }
+        // svävarna svävar och gungar, bandvagnarna skakar lite när de kör
+        vg.rot.position.y = vg.svav ? vg.svav * vg.skala + Math.sin(t / 400 + u.y) * 0.08 : rorlig ? Math.sin(t / 90) * 0.02 : 0;
+        if (skot && tpos) {
+          let fran;
+          if (vg.torn) { vg.kanon.position.x = vg.kanonX - 0.45; fran = vg.kanon.localToWorld(new THREE.Vector3(vg.mynning, 0, 0)).clone(); }
+          else fran = vg.rot.localToWorld(vg.fore.clone()).clone();
+          this.skott(fran, tpos, v.eld, 0.09, 0.16);
+          this.small(tpos.clone().setY(0.3), 0.35);
+        }
+      } else if (v.plan) {
+        v.plan.position.y = HOJD.FLYG + Math.sin(t / 600 + u.x) * 0.25;
+        for (const s of v.snurr || []) s.nav.rotateOnAxis(s.axel, s.fart * dt);
+        if (skot && tpos) {
+          const fran = v.plan.localToWorld(new THREE.Vector3(1.5, -0.3, 0)).clone();
+          this.skott(fran, tpos, v.eld, 0.07, 0.22);
+          this.small(tpos.clone().setY(0.3), 0.3);
+        }
+      }
+      v.ring && (v.ring.material.color.set(u.sel ? '#ffffff' : FARG[u.side]), v.ring.material.opacity = u.sel ? 0.95 : 0.55);
+      if (v.plan && v.ring) v.ring.position.y = 0.04;
+    }
+    // de som dog sedan förra bilden
+    for (const [u, v] of this.vis) {
+      if (levande.has(u)) continue;
+      this.vis.delete(u);
+      v.dodT = 0;
+      if (v.ring) v.ring.visible = false;
+      if (v.man) for (const s of v.man) if (!s.dod) { s.dod = true; this.spela(s, Math.random() < 0.5 && s.akt.falla_fram ? 'falla_fram' : 'falla', 0.1); }
+      if (v.vagn) this.small(v.rot.position.clone().setY(1), 1.3);
+      if (v.plan) v.faller = true;
+      this.doende.push(v);
+    }
+    for (const v of this.doende) {
+      v.dodT += dt;
+      if (v.man) for (const s of v.man) s.mixer.update(dt);
+      if (v.faller) {
+        v.plan.position.y -= dt * 9; v.plan.rotation.x += dt * 3;
+        if (v.plan.position.y <= 0.3 && !v.smallt) { v.smallt = true; this.small(v.rot.position.clone().setY(0.5), 1.4); v.plan.visible = false; }
+      }
+      if (v.vagn && !v.vrak && (v.vrak = true)) v.vagn.rot.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.25); } });
+      if (v.dodT > 2.2) v.rot.position.y -= dt * 0.8;
+      if (v.dodT > 4.5) { this.scen.remove(v.rot); v.ute = true; }
+    }
+    this.doende = this.doende.filter((v) => !v.ute);
+    // döda soldater i levande grupper sjunker undan
+    for (const v of this.vis.values()) if (v.man) for (const s of v.man) if (s.dod) { s.dodT = (s.dodT || 0) + dt; if (s.dodT > 2.5) s.o.position.y -= dt * 0.6; if (s.dodT > 5) s.o.visible = false; }
+    // effekterna
+    for (const f of this.fx) {
+      f.liv -= dt;
+      const k = Math.max(0, f.liv / f.max);
+      if (f.typ === 'skott' || f.typ === 'blixt') f.o.material.opacity = k;
+      else if (f.typ === 'eld') { f.o.scale.setScalar(f.stor * (0.4 + (1 - k) * 2.6)); f.o.material.opacity = k; f.o.material.color.setHSL(0.08 * k, 1, 0.45 + 0.2 * k); }
+      else if (f.typ === 'ljus') f.o.intensity = f.styrka * k;
+      else if (f.typ === 'rok') { f.o.position.y += dt * f.upp; f.o.scale.multiplyScalar(1 + dt * 0.5); f.o.material.opacity = 0.75 * Math.min(1, f.liv / 1.2); }
+      if (f.liv <= 0) { this.scen.remove(f.o); f.o.geometry?.dispose(); f.o.material?.dispose?.(); }
+    }
+    this.fx = this.fx.filter((f) => f.liv > 0);
+  }
+
+  rita(t) {
+    const r = this.wrap.getBoundingClientRect();
+    const bw = Math.round(r.width), bh = Math.round(r.height);
+    if (bw && bh && (glDuk.width !== Math.round(bw * renderer.getPixelRatio()) || glDuk.height !== Math.round(bh * renderer.getPixelRatio()))) {
+      renderer.setSize(bw, bh, false);
+      this.kam.aspect = bw / bh; this.kam.updateProjectionMatrix();
+    }
+    this.uppdatera(t);
+    renderer.render(this.scen, this.kam);
+    this.hud();
+  }
+
+  // skärm (BattleB:s 480×270) ← världen
+  skarm(x, y, h = 0) {
+    const p = varld(x, y, h).project(this.kam);
+    return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H];
+  }
+  hud() {
+    const b = this.b, c = b.ctx;
+    c.clearRect(0, 0, W, H);
+    c.imageSmoothingEnabled = false;
+    for (const u of b.units) {
+      if (u.side === 0 && u.sel && u.order === 'move') {
+        const [ax, ay] = this.skarm(u.x, u.y), [bx, by] = this.skarm(u.ox, u.oy);
+        c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
+        c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 3, 3);
+      }
+    }
+    for (const u of b.units) {
+      if (u.hp <= 0) continue;
+      const [x, y] = this.skarm(u.x, u.y, HOJD[u.type] + (u.type === 'INF' ? 3.8 : 3.2));
+      drawHpBadge(c, u.hp, Math.round(x) + 4, Math.round(y) - 4, 1);
+    }
+    if (b.box) {
+      const { x0, y0, x1, y1 } = b.box;
+      const hörn = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => this.skarm(x, y));
+      c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath();
+      hörn.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.stroke();
+    }
+  }
+
+  // tryck → världen: nära en enhet = enheten (även flygplanet i luften), annars punkten på marken
+  tillVarld(e) {
+    const r = this.b.canvas.getBoundingClientRect();
+    const sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H;
+    let bast = null, bd = 13;
+    for (const u of this.b.units) {
+      if (u.hp <= 0) continue;
+      const [x, y] = this.skarm(u.x, u.y, HOJD[u.type] + 0.9);
+      const d = Math.hypot(x - sx, y - sy);
+      if (d < bd) { bd = d; bast = u; }
+    }
+    if (bast && !this.b.box) return [bast.x, bast.y];
+    this.ray.setFromCamera(new THREE.Vector2(sx / W * 2 - 1, -(sy / H * 2 - 1)), this.kam);
+    const p = new THREE.Vector3();
+    if (!this.ray.ray.intersectPlane(this.mark, p)) return [sx, sy];
+    return [p.x / S + W / 2, p.z / S + H / 2];
+  }
+
+  stang() {
+    this.borta = true;
+    this.wrap?.classList.remove('b3on');
+    if (this.scen) {
+      this.scen.traverse((o) => { if (o.isMesh && o.geometry && !o.isInstancedMesh) { /* mallarnas geometrier delas – rör dem inte */ } });
+      this.scen.clear();
+    }
+    renderer?.renderLists.dispose();
+  }
+}
+
+// ---------------------------------------------------------------- koppla in i BattleB
+const P = BattleB.prototype;
+const draw2d = P._draw, toWorld2d = P._toWorld, destroy2d = P.destroy;
+P._draw = function (t) {
+  if (!this._v3) { try { this._v3 = new Vy(this); } catch (e) { console.warn(e); this._v3 = { trasig: true }; } }
+  const v = this._v3;
+  if (v.klar && !v.trasig && !v.borta) { try { return v.rita(t); } catch (e) { console.warn('3D-striden föll, ritar 2D', e); v.trasig = true; v.wrap?.classList.remove('b3on'); } }
+  return draw2d.call(this, t);
+};
+P._toWorld = function (e) {
+  const v = this._v3;
+  return v?.klar && !v.trasig ? v.tillVarld(e) : toWorld2d.call(this, e);
+};
+P.destroy = function () { destroy2d.call(this); this._v3?.stang?.(); };
+// BattleB slutar rita när striden är slut och explosionerna klingat av – 3D-vyn får rita färdigt fallen
+const frame2d = P._frame;
+P._frame = function (t) {
+  frame2d.call(this, t);
+  const v = this._v3;
+  if (this.done && v?.klar && !v.borta && (v.doende.length || v.fx.length) && !this.booms.length) {
+    this._raf = requestAnimationFrame((tt) => this._frame(tt));
+  }
+};
+
+// förladda enheterna en stund efter starten, så att första striden inte väntar
+setTimeout(() => {
+  for (const n of ['soldat', 'soldat_vinter', 'soldat_ask', 'soldat_stjarn']) soldatMall(n).catch(() => {});
+  vagnMall('stridsvagn').catch(() => {}); luftMall('jaktplan').catch(() => {}); luftMall('helikopter').catch(() => {});
+  for (const typ of ['INF', 'TANK', 'FLYG']) { const n = GEN[typ].find(([min]) => forskat(typ) >= min)?.[1]; if (n) (typ === 'INF' ? soldatMall : typ === 'TANK' ? vagnMall : luftMall)(n).catch(() => {}); }
+}, 8000);
+window.__strid3d = { Vy, BattleB };

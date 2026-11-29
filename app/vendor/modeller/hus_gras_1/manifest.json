@@ -1,0 +1,55 @@
+{
+  "name": "hus_gras_1",
+  "file": "hus_gras_1.glb",
+  "glb": "hus_gras_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.167,
+    8.75,
+    10.459
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.017,
+      -4.375,
+      -0.225
+    ],
+    "max": [
+      4.15,
+      4.375,
+      10.234
+    ]
+  },
+  "size": [
+    8.75,
+    10.459,
+    8.167
+  ],
+  "sockets": {},
+  "tris": 21540,
+  "materials": [
+    "Plaster",
+    "Window",
+    "Wood",
+    "Concrete",
+    "Wood_Dark",
+    "Roof_Tile",
+    "Brick",
+    "Roof_Metal",
+    "Glow_Warm"
+  ],
+  "islands": 215,
+  "bounds": {
+    "min": [
+      -4.375,
+      -0.225,
+      -4.017
+    ],
+    "max": [
+      4.375,
+      10.234,
+      4.15
+    ]
+  }
+}

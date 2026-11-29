@@ -1,0 +1,50 @@
+{
+  "name": "trad_oken_3",
+  "file": "trad_oken_3.glb",
+  "glb": "trad_oken_3.glb",
+  "mass": 0,
+  "size_model": [
+    8.579,
+    8.796,
+    11.506
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -5.961,
+      -3.447,
+      -0.202
+    ],
+    "max": [
+      2.619,
+      5.348,
+      11.304
+    ]
+  },
+  "size": [
+    8.796,
+    11.506,
+    8.579
+  ],
+  "sockets": {},
+  "tris": 6324,
+  "materials": [
+    "Bark_Palm",
+    "Leaf_Palm",
+    "Leaf_Dry",
+    "Wood_Dark"
+  ],
+  "islands": 580,
+  "bounds": {
+    "min": [
+      -5.348,
+      -0.202,
+      -5.961
+    ],
+    "max": [
+      3.447,
+      11.304,
+      2.619
+    ]
+  }
+}

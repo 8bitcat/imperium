@@ -1,0 +1,49 @@
+{
+  "name": "buske_gras_1",
+  "file": "buske_gras_1.glb",
+  "glb": "buske_gras_1.glb",
+  "mass": 0,
+  "size_model": [
+    2.118,
+    2.17,
+    1.479
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.986,
+      -1.174,
+      -0.073
+    ],
+    "max": [
+      1.132,
+      0.996,
+      1.405
+    ]
+  },
+  "size": [
+    2.17,
+    1.479,
+    2.118
+  ],
+  "sockets": {},
+  "tris": 4284,
+  "materials": [
+    "Bark",
+    "Leaf",
+    "Leaf_Dark"
+  ],
+  "islands": 868,
+  "bounds": {
+    "min": [
+      -0.996,
+      -0.073,
+      -0.986
+    ],
+    "max": [
+      1.174,
+      1.405,
+      1.132
+    ]
+  }
+}

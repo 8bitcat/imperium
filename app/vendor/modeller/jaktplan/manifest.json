@@ -1,0 +1,288 @@
+{
+  "name": "jaktplan",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jaktplan_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 10064,
+      "materials": [
+        "Aircraft_Grey",
+        "Radome",
+        "Steel",
+        "Optic",
+        "DarkMetal",
+        "Aircraft_Dark",
+        "Glow_Green",
+        "Decal_White",
+        "Team",
+        "Glow_Red",
+        "Glow_Warm",
+        "Glass",
+        "Fabric_Olive",
+        "Gun_Metal",
+        "Helmet",
+        "Visor",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.95,
+          -5.7,
+          1.301
+        ],
+        "max": [
+          9.05,
+          5.7,
+          4.92
+        ]
+      },
+      "sockets_model": {
+        "kanon": [
+          5.6,
+          0.45,
+          2.5
+        ],
+        "dysa_v": [
+          -8.55,
+          0.56,
+          2.24
+        ],
+        "dysa_h": [
+          -8.55,
+          -0.56,
+          2.24
+        ],
+        "kamera": [
+          -14.0,
+          0.0,
+          5.7
+        ],
+        "virvel_v": [
+          -2.3,
+          5.7,
+          2.2
+        ],
+        "virvel_h": [
+          -2.3,
+          -5.7,
+          2.2
+        ]
+      }
+    },
+    {
+      "part": "huv",
+      "file": "jaktplan_huv.glb",
+      "pivot_model": [
+        2.55,
+        0.0,
+        2.75
+      ],
+      "tris": 896,
+      "materials": [
+        "Canopy",
+        "Aircraft_Dark"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.513,
+          -0.57,
+          -0.079
+        ],
+        "max": [
+          3.016,
+          0.57,
+          0.63
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "hojdroder",
+      "file": "jaktplan_hojdroder.glb",
+      "pivot_model": [
+        -6.75,
+        1.55,
+        2.22
+      ],
+      "tris": 212,
+      "materials": [
+        "Aircraft_Grey"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.45,
+          -0.25,
+          -0.057
+        ],
+        "max": [
+          1.2,
+          2.5,
+          0.054
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jaktplan_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 4540,
+      "materials": [
+        "Steel",
+        "Gun_Metal",
+        "Rubber",
+        "Aircraft_Grey",
+        "Glow_Warm"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.65,
+          -1.8,
+          0.0
+        ],
+        "max": [
+          5.6,
+          1.8,
+          1.775
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "robot",
+      "file": "jaktplan_robot.glb",
+      "pivot_model": [
+        -1.35,
+        2.3,
+        1.8
+      ],
+      "tris": 832,
+      "materials": [
+        "Decal_White",
+        "Optic",
+        "Paint_Yellow",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.45,
+          -0.151,
+          -0.151
+        ],
+        "max": [
+          1.5,
+          0.151,
+          0.151
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "dysa",
+      "file": "jaktplan_dysa.glb",
+      "pivot_model": [
+        -7.55,
+        0.56,
+        2.24
+      ],
+      "tris": 1784,
+      "materials": [
+        "Metal_Worn",
+        "DarkMetal",
+        "Exhaust",
+        "Glow_Warm"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.95,
+          -0.54,
+          -0.54
+        ],
+        "max": [
+          0.0,
+          0.54,
+          0.54
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 18328,
+  "bounds_model": {
+    "min": [
+      -8.5,
+      -5.851,
+      0.0
+    ],
+    "max": [
+      9.05,
+      5.851,
+      4.92
+    ]
+  },
+  "huv_pivot": [
+    2.55,
+    0.0,
+    2.75
+  ],
+  "hojd_pivot": [
+    -6.75,
+    1.55,
+    2.22
+  ],
+  "balkar": [
+    [
+      -1.35,
+      2.3,
+      1.8000000000000003
+    ],
+    [
+      -2.4,
+      3.9,
+      1.8000000000000003
+    ],
+    [
+      -1.35,
+      -2.3,
+      1.8000000000000003
+    ],
+    [
+      -2.4,
+      -3.9,
+      1.8000000000000003
+    ],
+    [
+      -2.95,
+      5.7,
+      2.06
+    ],
+    [
+      -2.95,
+      -5.7,
+      2.06
+    ]
+  ],
+  "dysor": [
+    [
+      -7.55,
+      0.56,
+      2.24
+    ],
+    [
+      -7.55,
+      -0.56,
+      2.24
+    ]
+  ],
+  "mittlinje_z": 2.2,
+  "fakta": "FLYG \u2014 eget jaktplan: tv\u00e5motorigt, 16,5 m, 11,4 m sp\u00e4nnvidd (Imperiums egen konstruktion)"
+}

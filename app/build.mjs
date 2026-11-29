@@ -86,10 +86,22 @@ byt('<script type="module" src="js/main.js"></script>',
   window.IM_APP = ${JSON.stringify(appCfg)};
   try { if (localStorage.getItem('imperium.mode3d') === null) localStorage.setItem('imperium.mode3d', '1'); } catch (e) { /* privat läge */ }
 </script>
+<script type="importmap">{"imports":{"three":"./app/three/three.module.js","three/addons/":"./app/three/addons/"}}</script>
 <script type="module" src="js/main.js"></script>
+<script type="module" src="app/strid3d.js"></script>
 <script src="app/app.js"></script>`);
 fs.writeFileSync(idx, html);
 fs.cpSync(path.join(APP, 'www-app'), path.join(WWW, 'app'), { recursive: true });
+// three.js till striderna i 3D (www-app/strid3d.js), låst i package.json
+const THREE = path.join(APP, 'node_modules', 'three');
+for (const [fran, till] of [['build/three.module.min.js', 'three.module.js'], ['build/three.core.min.js', 'three.core.min.js'],
+  ['examples/jsm/loaders/GLTFLoader.js', 'addons/loaders/GLTFLoader.js'], ['examples/jsm/utils/SkeletonUtils.js', 'addons/utils/SkeletonUtils.js'],
+  ['examples/jsm/utils/BufferGeometryUtils.js', 'addons/utils/BufferGeometryUtils.js']]) {
+  const src = path.join(THREE, fran);
+  if (!fs.existsSync(src)) { if (fran.includes('three.core')) continue; fel(`three.js saknas: ${fran} (kör npm ci i app/)`); }
+  fs.mkdirSync(path.dirname(path.join(WWW, 'app', 'three', till)), { recursive: true });
+  fs.copyFileSync(src, path.join(WWW, 'app', 'three', till));
+}
 
 // ---- js: världskartan och flaggorna lokalt ----
 const js = (rel, f) => { const p = path.join(WWW, 'js', rel); fs.writeFileSync(p, f(fs.readFileSync(p, 'utf8'))); };

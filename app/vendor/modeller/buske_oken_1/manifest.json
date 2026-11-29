@@ -1,0 +1,48 @@
+{
+  "name": "buske_oken_1",
+  "file": "buske_oken_1.glb",
+  "glb": "buske_oken_1.glb",
+  "mass": 0,
+  "size_model": [
+    1.58,
+    1.743,
+    1.266
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.734,
+      -0.791,
+      -0.132
+    ],
+    "max": [
+      0.845,
+      0.953,
+      1.133
+    ]
+  },
+  "size": [
+    1.743,
+    1.266,
+    1.58
+  ],
+  "sockets": {},
+  "tris": 4284,
+  "materials": [
+    "Bark",
+    "Leaf_Dry"
+  ],
+  "islands": 868,
+  "bounds": {
+    "min": [
+      -0.953,
+      -0.132,
+      -0.734
+    ],
+    "max": [
+      0.791,
+      1.133,
+      0.845
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "trad_sno_3",
+  "file": "trad_sno_3.glb",
+  "glb": "trad_sno_3.glb",
+  "mass": 0,
+  "size_model": [
+    8.115,
+    8.229,
+    15.8
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.116,
+      -4.137,
+      -0.3
+    ],
+    "max": [
+      3.999,
+      4.092,
+      15.5
+    ]
+  },
+  "size": [
+    8.229,
+    15.8,
+    8.115
+  ],
+  "sockets": {},
+  "tris": 28617,
+  "materials": [
+    "Bark_Pine",
+    "Needle",
+    "Snow"
+  ],
+  "islands": 3527,
+  "bounds": {
+    "min": [
+      -4.092,
+      -0.3,
+      -4.116
+    ],
+    "max": [
+      4.137,
+      15.5,
+      3.999
+    ]
+  }
+}
