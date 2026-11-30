@@ -292,6 +292,21 @@ function brusTextur(B) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(30, 30);
   return t;
 }
+// ett mjukt, lite tuggat rökmoln (vitt; färgen sätts per moln), ritas en gång och delas
+let _rok = null;
+function rokTextur() {
+  if (_rok) return _rok;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = slump(11);
+  for (let i = 0; i < 9; i++) {
+    const x = 64 + (r() - 0.5) * 44, y = 64 + (r() - 0.5) * 44, rad = 22 + r() * 22;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  }
+  _rok = new THREE.CanvasTexture(c); _rok.colorSpace = THREE.SRGBColorSpace;
+  return _rok;
+}
 
 // ---------------------------------------------------------------- en strid
 class Vy {
@@ -457,11 +472,15 @@ class Vy {
     const ljus = new THREE.PointLight(0xff9a3c, 60 * stor, 14 * stor);
     ljus.position.copy(p).y += 1.5; this.scen.add(ljus);
     this.fx.push({ o: ljus, liv: 0.5, max: 0.5, typ: 'ljus', styrka: 60 * stor });
+    // röken: mjuka moln som vänder sig mot kameran (förr massiva klot, som såg ut som svarta bollar)
     for (let i = 0; i < 6 * stor; i++) {
-      const rok = new THREE.Mesh(new THREE.SphereGeometry(0.6 + Math.random() * 0.6, 8, 6), new THREE.MeshStandardMaterial({ color: 0x55504a, transparent: true, opacity: 0.8, depthWrite: false, roughness: 1 }));
-      rok.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * stor * 1.5, 0.5, (Math.random() - 0.5) * stor * 1.5));
+      const gra = 0.42 + Math.random() * 0.18;
+      const rok = new THREE.Sprite(new THREE.SpriteMaterial({ map: rokTextur(), color: new THREE.Color(gra, gra * 0.97, gra * 0.93), transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * Math.PI * 2 }));
+      rok.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * stor * 1.5, 0.6, (Math.random() - 0.5) * stor * 1.5));
+      rok.scale.setScalar((1.2 + Math.random() * 1.2) * Math.max(0.6, stor));
       this.scen.add(rok);
-      this.fx.push({ o: rok, liv: 2.2 + Math.random(), max: 3, typ: 'rok', upp: 1 + Math.random() });
+      const liv = 1.8 + Math.random();
+      this.fx.push({ o: rok, liv, max: liv, typ: 'rok', upp: 0.8 + Math.random() * 0.8 });
     }
   }
 
@@ -567,8 +586,8 @@ class Vy {
       if (f.typ === 'skott' || f.typ === 'blixt') f.o.material.opacity = k;
       else if (f.typ === 'eld') { f.o.scale.setScalar(f.stor * (0.4 + (1 - k) * 2.6)); f.o.material.opacity = k; f.o.material.color.setHSL(0.08 * k, 1, 0.45 + 0.2 * k); }
       else if (f.typ === 'ljus') f.o.intensity = f.styrka * k;
-      else if (f.typ === 'rok') { f.o.position.y += dt * f.upp; f.o.scale.multiplyScalar(1 + dt * 0.5); f.o.material.opacity = 0.75 * Math.min(1, f.liv / 1.2); }
-      if (f.liv <= 0) { this.scen.remove(f.o); f.o.geometry?.dispose(); f.o.material?.dispose?.(); }
+      else if (f.typ === 'rok') { f.o.position.y += dt * f.upp; f.o.scale.multiplyScalar(1 + dt * 0.45); f.o.material.opacity = 0.5 * Math.min(1, (f.max - f.liv) / 0.25, f.liv / 1.2); }
+      if (f.liv <= 0) { this.scen.remove(f.o); if (!f.o.isSprite) f.o.geometry?.dispose(); f.o.material?.dispose?.(); }   // sprites delar geometri
     }
     this.fx = this.fx.filter((f) => f.liv > 0);
   }
