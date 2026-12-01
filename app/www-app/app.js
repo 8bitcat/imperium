@@ -186,12 +186,15 @@
       <div class="tagline" id="abinfo"></div>
       <div id="ablist"></div>
       <div class="err" id="abmsg"></div>
+      <button id="abpriv" class="btn" style="display:none">&#128274; INTEGRITETSVAL FÖR REKLAMEN</button>
       <button id="abrest" class="btn">&#8635; ÅTERSTÄLL KÖP</button>
       <button id="abclose" class="btn amber">STÄNG</button>
     </div>`;
     document.body.appendChild(ov);
     $('#abclose').addEventListener('click', () => ov.classList.remove('show'));
     $('#abrest').addEventListener('click', async () => { $('#abmsg').textContent = '…'; $('#abmsg').textContent = await aterstall(false); ritaButik(); });
+    // Googles krav (EU-samtycket och USA:s delstatsregler): spelaren ska kunna ändra sitt val när som helst
+    $('#abpriv').addEventListener('click', () => AD()?.showPrivacyOptionsForm().catch(() => {}));
   }
   async function ritaButik() {
     const lista = $('#ablist');
@@ -199,6 +202,7 @@
     $('#abinfo').textContent = !native() ? 'BUTIKEN FINNS I IPHONE-APPEN'
       : s ? 'ALLT UTOM INGEN REKLAM GÅR TILL RIKET DU SPELAR NU – BELOPPEN VÄXER MED RIKET'
         : 'ALLT UTOM INGEN REKLAM KOMMER IN NÄSTA GÅNG DU SPELAR ETT SOLOSPEL (INTE I RUMMEN)';
+    $('#abpriv').style.display = integritetsval ? '' : 'none';   // .btn sätter display, så inte [hidden]
     const pr = (await hamtaPriser()) || {};
     lista.innerHTML = '';
     for (const p of PRODUKTER) {
@@ -224,7 +228,7 @@
   // ---------- reklamen ----------
   const ANNONS_MELLAN = 180_000, ANNONS_FORST = 120_000;
   const start = Date.now();
-  let senast = 0, laddad = false, redo = false, visar = false, pausFore = null;
+  let senast = 0, laddad = false, redo = false, visar = false, pausFore = null, integritetsval = false;
   const AD = () => plug('AdMob');
   const annonsId = () => CFG.admob?.interstitial || 'ca-app-pub-3940256099942544/4411468910';   // Googles test-id tills Carls finns
   function avbrytAnnonser() { laddad = false; }
@@ -240,6 +244,7 @@
       // 1) Googles samtycke (EU/EES/UK) 2) Apples spårningsfråga 3) AdMob
       const info = await A.requestConsentInfo().catch(() => null);
       if (info && info.status === 'REQUIRED' && info.isConsentFormAvailable) await A.showConsentForm().catch(() => {});
+      integritetsval = info?.privacyOptionsRequirementStatus === 'REQUIRED';   // då visar butiken knappen INTEGRITETSVAL
       const t = await A.trackingAuthorizationStatus().catch(() => null);
       if (t?.status === 'notDetermined') await A.requestTrackingAuthorization().catch(() => {});
       await A.initialize({ initializeForTesting: CFG.admob?.test !== false });
