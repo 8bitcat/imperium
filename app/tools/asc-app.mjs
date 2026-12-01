@@ -7,7 +7,8 @@
 //   node app/tools/asc-app.mjs bilder      skärmbilderna i app/store/skarmbilder (iPhone 6,3" → APP_IPHONE_61, iPad 13" → APP_IPAD_PRO_3GEN_129)
 //   node app/tools/asc-app.mjs granskning  App Review: kontakt (kopieras från Pixelcity) + Notes
 //   node app/tools/asc-app.mjs pris        gratis, alla länder
-//   node app/tools/asc-app.mjs bygge       koppla senaste bygget i ASC till 1.0
+//   node app/tools/asc-app.mjs ny-version [--direkt]  skapa versionen i package.json appVersion (--direkt = släpps när godkänd)
+//   node app/tools/asc-app.mjs bygge       koppla senaste bygget i ASC till versionen som fylls i
 //   node app/tools/asc-app.mjs allt        info + version + bilder + granskning + pris (+ bygge om det finns)
 //   node app/tools/asc-app.mjs skicka      Add for Review – körs BARA när Carl sagt till
 //   --bundle <id>   annan app (t.ex. io.eightbitcat.pixelcity) – bara för koll
@@ -240,6 +241,17 @@ async function pris() {
   await call('POST', '/v2/appAvailabilities', { data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { app: rel('apps', app.id), territoryAvailabilities: { data: ids.map((t) => ({ type: 'territoryAvailabilities', id: '${' + t + '}' })) } } }, included: ids.map((t) => ({ type: 'territoryAvailabilities', id: '${' + t + '}', attributes: { available: t !== 'CHN' }, relationships: { territory: rel('territories', t) } })) });
   console.log(`✓ tillgänglig i ${ids.length - 1} länder, inte Kina (och nya länder automatiskt)`);
 }
+// ny version (appVersion i app/package.json), t.ex. 1.1 när 1.0 aldrig släpptes (Carl 12-01: «bygga allt först och
+// släppa 1.1 direkt»). Apple kopierar texter och bilder från förra versionen. --direkt = släpps själv när Apple godkänt.
+async function nyVersion() {
+  const app = await appen();
+  const vs = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).appVersion;
+  const finns = (await alla(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).find((x) => x.attributes.versionString === vs);
+  const releaseType = args.includes('--direkt') ? 'AFTER_APPROVAL' : 'MANUAL';
+  const v = finns || (await call('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: vs, copyright: TEXT.copyright, releaseType }, relationships: { app: rel('apps', app.id) } } })).data;
+  if (finns) await call('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType } } });
+  console.log(`✓ version ${vs} ${finns ? 'fanns' : 'skapad'} (${v.attributes.appStoreState || v.attributes.appVersionState || 'ny'}), release=${releaseType}`);
+}
 async function bygge() {
   const app = await appen(), v = await versionAv(app);
   const b = (await alla(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3`)).find((x) => x.attributes.processingState === 'VALID');
@@ -276,6 +288,6 @@ async function skicka() {
   console.log(`✓ inskickad till App Review: ${v.attributes.versionString} med bygge ${b.data.attributes.version}`);
 }
 
-const K = { koll, info, version, bilder, granskning, pris, bygge, skicka, allt: async () => { await info(); await version(); await bilder(); await granskning(); await pris(); await bygge(); console.log('App Privacy (reklamdata): ruby app/tools/apple-privacy.rb. Skicka in först på Carls ja: node app/tools/asc-app.mjs skicka'); } };
+const K = { koll, info, version, bilder, granskning, pris, bygge, skicka, 'ny-version': nyVersion, allt: async () => { await info(); await version(); await bilder(); await granskning(); await pris(); await bygge(); console.log('App Privacy (reklamdata): ruby app/tools/apple-privacy.rb. Skicka in först på Carls ja: node app/tools/asc-app.mjs skicka'); } };
 if (!K[cmd]) { console.log('okänt kommando', cmd); process.exit(1); }
 await K[cmd]();
