@@ -89,6 +89,7 @@ byt('<script type="module" src="js/main.js"></script>',
 <script type="importmap">{"imports":{"three":"./app/three/three.module.js","three/addons/":"./app/three/addons/"}}</script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="app/strid3d.js"></script>
+<script type="module" src="app/taktik3d.js"></script>
 <script src="app/app.js"></script>`);
 fs.writeFileSync(idx, html);
 fs.cpSync(path.join(APP, 'www-app'), path.join(WWW, 'app'), { recursive: true });

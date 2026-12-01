@@ -23,8 +23,13 @@
 .b3wrap .b3gl { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 .b3wrap.b3on .b3gl { display: block; }
 .b3wrap.b3on #bcanvas { background: transparent; }
+/* TAKTIK-striden (taktik3d.js): rutnätet är 13 × 8 rutor */
+.b3wrap.b3a { width: min(96vw, 139vh); aspect-ratio: 13 / 8; }
+/* medan modellerna laddas: ingen pixelbild, bara texten */
+.b3wrap.b3vant #bcanvas { background: #04080f; }
 @media (max-height: 500px) and (orientation: landscape) {
   .b3wrap { width: min(96vw, calc((100vh - var(--sat) - var(--sab) - 70px) * 16 / 9)); }
+  .b3wrap.b3a { width: min(96vw, calc((100vh - var(--sat) - var(--sab) - 70px) * 13 / 8)); }
 }
 
 /* ---- butiken och meddelandena ---- */

@@ -426,13 +426,13 @@ class Vy {
       }
     } else if (u.type === 'TANK') {
       const t = await nyVagn(namn, u.side);
-      t.skala = (STORLEK[namn] || 6) / t.langd;
+      t.skala = Math.min(STORLEK[namn] || 6, this.tak || 99) / t.langd;   // tak: TAKTIK-rutan är 5 m
       t.rot.scale.setScalar(t.skala);
       v.vagn = t; v.rot.add(t.rot);
     } else {
       const f = await nyFlygare(namn, u.side);
-      f.rot.scale.setScalar((STORLEK[namn] || 6) / f.langd);
-      v.plan = new THREE.Group(); v.plan.add(f.rot); v.plan.position.y = HOJD.FLYG;
+      f.rot.scale.setScalar(Math.min(STORLEK[namn] || 6, (this.tak || 99) * 1.1) / f.langd);
+      v.plan = new THREE.Group(); v.plan.add(f.rot); v.plan.position.y = this.flyg ?? HOJD.FLYG;
       v.snurr = f.snurr;
       v.rot.add(v.plan);
     }
@@ -554,7 +554,11 @@ class Vy {
       v.ring && (v.ring.material.color.set(u.sel ? '#ffffff' : FARG[u.side]), v.ring.material.opacity = u.sel ? 0.95 : 0.55);
       if (v.plan && v.ring) v.ring.position.y = 0.04;
     }
-    // de som dog sedan förra bilden
+    this.stad(dt, levande);
+  }
+
+  // de som dött faller, vagnarna blir vrak och flygarna störtar; skotten, eldklotet och röken klingar av
+  stad(dt, levande) {
     for (const [u, v] of this.vis) {
       if (levande.has(u)) continue;
       this.vis.delete(u);
@@ -654,7 +658,7 @@ class Vy {
 
   stang() {
     this.borta = true;
-    this.wrap?.classList.remove('b3on');
+    this.wrap?.classList.remove('b3on', 'b3vant', 'b3a');
     if (this.scen) {
       this.scen.traverse((o) => { if (o.isMesh && o.geometry && !o.isInstancedMesh) { /* mallarnas geometrier delas – rör dem inte */ } });
       this.scen.clear();
@@ -663,14 +667,26 @@ class Vy {
   }
 }
 
+// medan modellerna laddas: en mörk duk med texten, inte pixelbilden (Carl 12-01: «den ska bara gå i 3d inte pixalt»)
+function vanta(canvas, t) {
+  const c = canvas.getContext('2d');
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.fillStyle = '#04080f'; c.fillRect(0, 0, canvas.width, canvas.height);
+  c.font = '8px "Press Start 2P", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = '#37e0ff';
+  c.fillText('LADDAR SLAGFÄLTET' + '.'.repeat(1 + Math.floor(t / 400) % 3), canvas.width / 2, canvas.height / 2);
+}
+
 // ---------------------------------------------------------------- koppla in i BattleB
 const P = BattleB.prototype;
 const draw2d = P._draw, toWorld2d = P._toWorld, destroy2d = P.destroy;
 P._draw = function (t) {
   if (!this._v3) { try { this._v3 = new Vy(this); } catch (e) { console.warn(e); this._v3 = { trasig: true }; } }
   const v = this._v3;
-  if (v.klar && !v.trasig && !v.borta) { try { return v.rita(t); } catch (e) { console.warn('3D-striden föll, ritar 2D', e); v.trasig = true; v.wrap?.classList.remove('b3on'); } }
-  return draw2d.call(this, t);
+  if (v.klar && !v.trasig && !v.borta) { try { v.wrap.classList.remove('b3vant'); return v.rita(t); } catch (e) { console.warn('3D-striden föll, ritar 2D', e); v.trasig = true; v.wrap?.classList.remove('b3on'); } }
+  if (!v.trasig && !v.borta) { v.wrap?.classList.add('b3vant'); return vanta(this.canvas, t); }
+  v.wrap?.classList.remove('b3vant');
+  return draw2d.call(this, t);   // nödfallet: ingen WebGL på telefonen
 };
 P._toWorld = function (e) {
   const v = this._v3;
@@ -680,6 +696,9 @@ P.destroy = function () { destroy2d.call(this); this._v3?.stang?.(); };
 // BattleB slutar rita när striden är slut och explosionerna klingat av – 3D-vyn får rita färdigt fallen
 const frame2d = P._frame;
 P._frame = function (t) {
+  // striden står still tills slagfältet är laddat, så att fienden inte hinner anfalla bakom laddningstexten
+  const w = this._v3;
+  if (w && !w.klar && !w.trasig && !this.done) { this.lastT = null; this._draw(t); this._raf = requestAnimationFrame((tt) => this._frame(tt)); return; }
   frame2d.call(this, t);
   const v = this._v3;
   if (this.done && v?.klar && !v.borta && (v.doende.length || v.fx.length) && !this.booms.length) {
@@ -694,3 +713,5 @@ setTimeout(() => {
   for (const typ of ['INF', 'TANK', 'FLYG']) { const n = GEN[typ].find(([min]) => forskat(typ) >= min)?.[1]; if (n) (typ === 'INF' ? soldatMall : typ === 'TANK' ? vagnMall : luftMall)(n).catch(() => {}); }
 }, 8000);
 window.__strid3d = { Vy, BattleB };
+// TAKTIK-striden (taktik3d.js) bygger på samma vy och samma modeller
+export { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall };
