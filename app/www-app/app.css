@@ -32,6 +32,17 @@
   .b3wrap.b3a { width: min(96vw, calc((100vh - var(--sat) - var(--sab) - 70px) * 13 / 8)); }
 }
 
+/* ---- toppknapparna 🏠 ☰ uppe till höger (app.js TOPPKNAPPARNA); webbens ☰ (världshistoriken) ligger i menyn ---- */
+#histbtn { display: none !important; }
+#topbar { padding-right: calc(var(--sar) + 104px) !important; }
+#apptopp { position: fixed; top: calc(var(--sat) + 5px); right: calc(var(--sar) + 6px); z-index: 60; display: flex; gap: 6px; }
+#apptopp .tbtn { font-size: 15px; padding: 6px 10px; line-height: 1; }
+#appmeny { position: fixed; top: calc(var(--sat) + 46px); right: calc(var(--sar) + 6px); z-index: 300; display: none; width: min(300px, 80vw); background: #07111d; box-shadow: 0 8px 30px rgba(0,0,0,.7); }
+body:has(#appmeny.oppen) #toasts { display: none; }
+#appmeny.oppen { display: block; }
+#appmeny .btn { display: block; width: 100%; margin: 6px 0; text-align: left; }
+#apptillbaka { z-index: 9100; }
+
 /* ---- butiken och meddelandena ---- */
 #appbutik .card { max-width: 440px; }
 #appbutik { z-index: 9000; }
@@ -43,6 +54,10 @@
   #appbutik #ablist .btn { margin: 4px 0; }
   #ablist .btn:first-child { grid-column: 1 / -1; }   /* INGEN REKLAM över hela bredden */
 }
+/* belöningen efter en händelse (app.js BELÖNINGEN) */
+#appbelon { z-index: 9000; }
+#appbelon .card { max-width: 460px; }
+#appbelon .ab-rader { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 10px 0 6px; font-size: 9px; line-height: 1.8; text-align: left; color: #e8f6ff; }
 #appmsg {
   position: fixed; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%);
   z-index: 9999; max-width: 90vw; padding: 10px 14px; background: #0a0f14; color: #ffd24f;
@@ -54,11 +69,17 @@
 /* ---- STÅENDE TELEFON: webbens mobilregler (max-width 820px) gäller, appen lägger till skärmkanterna ---- */
 @media (max-width: 820px) and (orientation: portrait) {
   #topbar { padding-top: calc(var(--sat) + 8px); }
-  #resbar { top: calc(var(--sat) + 38px); }
-  #roster, #legendpanel { top: calc(var(--sat) + 48px); }
-  #battlefeed { top: calc(var(--sat) + 48px) !important; }
-  #histpanel { top: calc(var(--sat) + 56px); }
-  #toasts { top: calc(var(--sat) + 102px); }
+  #apptopp { top: calc(var(--sat) + 4px); }
+  /* resursraden under toppraden (som får två rader i ett rum), panelerna under resursraden – --topbot/--resbot mäts av
+     app.js, så att inget ligger ovanpå något annat */
+  #resbar { top: max(calc(var(--sat) + 38px), calc(var(--topbot, 0px) + 4px)); }
+  #roster, #legendpanel, #histpanel { top: calc(var(--resbot, calc(var(--sat) + 100px)) + 6px); }
+  #battlefeed { top: calc(var(--resbot, calc(var(--sat) + 100px)) + 6px) !important; }
+  #roster { max-width: 44vw; }
+  /* notiserna till höger under resursraden (befälhavarna står till vänster) */
+  #toasts { top: calc(var(--resbot, calc(var(--sat) + 100px)) + 6px); left: auto; right: calc(var(--sar) + 6px); transform: none; align-items: flex-end; max-width: 54vw; }
+  #toasts .toast { text-align: right; }
+  #appmeny { top: calc(var(--sat) + 44px); }
   /* knappraden får två rader i stället för att gå utanför skärmen */
   #toggles { bottom: calc(max(var(--sab), 17px) + 5px); flex-wrap: wrap; justify-content: center; width: calc(100vw - 12px); }
   #citypanel { top: calc(var(--sat) + 44px); bottom: calc(max(var(--sab), 17px) + 70px); }
@@ -78,8 +99,11 @@
   #topright { display: inline-block; vertical-align: middle; }
   #histbtn { font-size: 10px; padding: 5px 8px; margin-left: 8px; vertical-align: middle; }
   /* resursraden till höger, så att den aldrig täcker ☰ och rumskoden till vänster */
-  #resbar { top: calc(var(--sat) + 4px); left: auto; right: calc(var(--sar) + 6px); transform: none; font-size: 7px; padding: 4px 10px; gap: 9px; }
-  #toasts { top: calc(var(--sat) + 36px); gap: 4px; }
+  #resbar { top: calc(var(--sat) + 4px); left: auto; right: calc(var(--sar) + 100px); transform: none; font-size: 7px; padding: 4px 10px; gap: 9px; }
+  #apptopp { top: calc(var(--sat) + 3px); }
+  #apptopp .tbtn { font-size: 13px; padding: 5px 9px; }
+  #appmeny { top: calc(var(--sat) + 38px); }
+  #toasts { top: calc(var(--sat) + 36px); gap: 4px; left: auto; right: calc(var(--sar) + 6px); transform: none; align-items: flex-end; max-width: 52vw; }
   .toast { font-size: 7px; padding: 5px 10px; }
   #toasts .toast:nth-last-child(n+4) { display: none; }   /* högst tre åt gången, resten finns i ☰ */
 

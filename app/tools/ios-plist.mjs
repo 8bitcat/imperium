@@ -4,11 +4,12 @@
 //   NSUserTrackingUsageDescription texten i Apples spårningsfråga (ATT), krävs av AdMob
 //   SKAdNetworkItems               Googles SKAdNetwork-id (cstr6suwn9). Googles fulla lista kan läggas till här.
 //   ITSAppUsesNonExemptEncryption  false = ingen exportfråga i TestFlight (appen använder bara Apples HTTPS)
-//   CFBundleDevelopmentRegion/CFBundleLocalizations  sv – spelet är på svenska
+//   CFBundleDevelopmentRegion/CFBundleLocalizations  appens 15 språk (ios-sprak.mjs lägger InfoPlist.strings per språk)
 //   node tools/ios-plist.mjs
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { sprakIos, SPRAK } from './ios-sprak.mjs';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLIST = path.join(APP, 'ios', 'App', 'App', 'Info.plist');
@@ -26,8 +27,10 @@ satt('GADApplicationIdentifier', `<string>${esc(CFG.admob.appId)}</string>`);
 satt('NSUserTrackingUsageDescription', '<string>Används bara för att visa annonser som passar dig bättre. Spelet fungerar lika bra om du säger nej.</string>');
 satt('SKAdNetworkItems', '<array>\n\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n\t</array>');
 satt('ITSAppUsesNonExemptEncryption', '<false/>');
-// spelet finns bara på svenska: App Store visar då «Svenska» under Språk, och iOS-dialogerna (ATT, köp) blir svenska
-satt('CFBundleDevelopmentRegion', '<string>sv</string>');
-satt('CFBundleLocalizations', '<array>\n\t\t<string>sv</string>\n\t</array>');
+// spelet finns på 15 språk (www-app/i18n.js): App Store visar dem under Språk, och iOS-dialogerna (ATT, köp) följer
+// telefonens språk. Engelska är reserv för telefoner på andra språk.
+satt('CFBundleDevelopmentRegion', '<string>en</string>');
+satt('CFBundleLocalizations', `<array>\n${SPRAK.map((s) => `\t\t<string>${s}</string>\n`).join('')}\t</array>`);
 fs.writeFileSync(PLIST, t);
+sprakIos();
 console.log('Info.plist: AdMob', CFG.admob.appId, CFG.admob.test === false ? '(skarp)' : '(test)');

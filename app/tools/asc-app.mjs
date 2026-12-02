@@ -53,9 +53,16 @@ function lasTexter(fil) {
     namn: block('Name', false), undertitel: block('Subtitle', false) || (MD.match(/\*\*Subtitle\*\*[^`]*`([^`]+)`/) || [])[1],
     promo: block('Promotional Text'), beskrivning: block('Description'), nyckelord: block('Keywords'),
     support: block('Support URL'), marknad: block('Marketing URL'), noter: block('Notes', false), copyright: block('Copyright', false),
+    nytt: block("What's New", false), locale: (MD.match(/^Locale:\s*(\S+)/m) || [])[1], id: fil === 'appstore.md' ? 'sv' : fil.slice(9, -3),
   };
 }
+// en-US (huvudspråk) och sv, sedan de 13 andra språken: app/appstore-<id>.md med raden «Locale: xx»
 const SPRAK = { 'en-US': lasTexter('appstore-en.md'), sv: lasTexter('appstore.md') };
+for (const f of fs.readdirSync(APP).filter((f) => /^appstore-[a-z]{2}\.md$/.test(f) && f !== 'appstore-en.md').sort()) {
+  const T = lasTexter(f);
+  if (!T.locale) throw new Error(`${f} saknar raden «Locale: xx»`);
+  SPRAK[T.locale] = T;
+}
 SPRAK.sv.namn ||= 'Imperium: Lagar & Nationer';
 const TEXT = { integritet: 'https://8bitcat.github.io/imperium/integritet.html', copyright: SPRAK.sv.copyright || '2026 8bitcat Productions', noter: SPRAK['en-US'].noter };
 const granser = [['namn', 30], ['undertitel', 30], ['promo', 170], ['beskrivning', 4000], ['nyckelord', 100], ['noter', 4000]];
@@ -158,6 +165,7 @@ async function version() {
   for (const [loc, T] of Object.entries(SPRAK)) {
     const finns = lokal(lok, loc);
     const attr = { description: T.beskrivning, keywords: T.nyckelord, promotionalText: T.promo, supportUrl: T.support, marketingUrl: T.marknad };
+    if (T.nytt && v.attributes.versionString !== '1.0') attr.whatsNew = T.nytt;   // «Nyheter» finns inte på första versionen
     if (finns) await call('PATCH', `/v1/appStoreVersionLocalizations/${finns.id}`, { data: { type: 'appStoreVersionLocalizations', id: finns.id, attributes: attr } });
     else await call('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale: loc, ...attr }, relationships: { appStoreVersion: rel('appStoreVersions', v.id) } } });
     console.log(`✓ ${loc}: beskrivning (${T.beskrivning.length}), nyckelord (${T.nyckelord.length}), promo (${T.promo.length}), support- och marknads-URL`);
@@ -189,12 +197,15 @@ async function laddaUppBild(setId, fil) {
 async function bilder() {
   const app = await appen(), v = await versionAv(app);
   const lok = await alla(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
-  // spelet finns bara på svenska: samma bilder (app/store/skarmbilder) till båda språken
-  for (const [loc, under] of [['en-US', ''], ['sv', '']]) {
+  // varje språk får bilderna på sitt språk: app/store/skarmbilder/<id>/ (node app/tools/skarmbilder.mjs alla --lang <id>)
+  const bara = args.indexOf('--sprak') >= 0 ? args[args.indexOf('--sprak') + 1].split(',') : null;
+  for (const [loc, T] of Object.entries(SPRAK)) {
+    const under = T.id;
+    if (bara && !bara.includes(under)) continue;
     const l = lokal(lok, loc);
     if (!l) { console.log(`✗ ingen lokalisering ${loc} – kör version först`); continue; }
     const mapp = path.join(APP, 'store', 'skarmbilder', under);
-    if (!fs.existsSync(mapp)) { console.log(`✗ ${mapp} saknas – kör node app/tools/skarmbilder.mjs${under ? ' --lang ' + under : ''}`); continue; }
+    if (!fs.existsSync(mapp)) { console.log(`✗ ${mapp} saknas – kör node app/tools/skarmbilder.mjs alla --lang ${under}`); continue; }
     console.log(`${loc}:`);
     await bilderFor(l, mapp);
   }

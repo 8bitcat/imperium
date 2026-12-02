@@ -17,6 +17,9 @@
 //     solospelet, högst en var tredje minut och inte under de två första minuterna. Världen står still medan
 //     annonsen visas. Ingen reklam i rummen (världen väntar inte där) och ingen efter köpet INGEN REKLAM.
 //     Samtyckesrutan (EU, Googles UMP) och Apples spårningsfråga (ATT) visas före första annonsen.
+//   • BELÖNINGEN (1.1, Carl 12-03): efter en händelse kan spelaren frivilligt se en belönad annons till slut – det bra
+//     valet gav dubblas, det dåliga halveras. Annonsenheten är package.json imperium.admob.rewarded (Googles test-id
+//     tills den finns). Högst ett erbjudande i minuten; helsidesannonsen hoppas över när ett erbjudande visas.
 (() => {
   'use strict';
   // rummets värd körs i en dold iframe (?server=1, main.js createRoom) – där finns ingen butik och ingen reklam
@@ -239,7 +242,7 @@
   }
   async function startaAnnonser() {
     const A = AD();
-    if (!A || las().ingenreklam) return;
+    if (!A) return;   // också efter INGEN REKLAM: den belönade annonsen väljer spelaren själv (se BELÖNINGEN)
     try {
       // 1) Googles samtycke (EU/EES/UK) 2) Apples spårningsfråga 3) AdMob
       const info = await A.requestConsentInfo().catch(() => null);
@@ -257,8 +260,10 @@
       };
       A.addListener('interstitialAdDismissed', slut);
       A.addListener('interstitialAdFailedToShow', slut);
+      A.addListener('onRewardedVideoAdReward', () => { belonFick = true; });
       redo = true;
       forbered();
+      forberedBelon();
     } catch { /* ingen reklam den här gången */ }
   }
   async function efterHandelse() {
@@ -267,16 +272,207 @@
     const nu = Date.now();
     if (!A || !s || !laddad || visar || las().ingenreklam) return;
     if (nu - start < ANNONS_FORST || nu - senast < ANNONS_MELLAN) return;
+    if (erbjud || $('#appbelon')?.classList.contains('show') || nu - sagBelon < ANNONS_MELLAN) return;   // erbjudandet först
     visar = true; laddad = false; senast = nu;
     pausFore = !!s.clock?.paused;
     if (s.clock) s.clock.paused = true;            // världen står still medan annonsen visas
     try { await A.showInterstitial(); } catch { visar = false; if (s.clock) s.clock.paused = pausFore; pausFore = null; forbered(); }
   }
 
+  // ---------- BELÖNINGEN ----------
+  // Carl 12-03: «gör annonsen så att man får kolla klart på den för att få dubbla händelsepoäng … eller om det är
+  // negativt hälften negativt … där du hamnar på ett spel du kan spela … när du är klar så får du en reward».
+  // Efter en händelse i solospelet erbjuds en belönad annons (AdMob Rewarded – där finns de spelbara annonserna).
+  // Ser spelaren den till slut dubblas det valet gav som var bra och halveras det som var dåligt. Valets verkan räknas
+  // som skillnaden före/efter klicket i statskassan, politisk makt, forskning, manskap och nationsvärdena (tillfälliga
+  // och permanenta), och belöningen verkställs med webbspelets egen applyChoice. Frivilligt, även efter INGEN REKLAM.
+  const belonId = () => CFG.admob?.rewarded || 'ca-app-pub-3940256099942544/1712485313';   // Googles test-id tills Carls finns
+  const BELON_MELLAN = 60_000;
+  let belonLaddad = false, belonFick = false, fore = null, erbjud = null, sagBelon = 0, senastErbjud = 0;
+  let STATS = null, pengar = (v) => String(Math.round(v));
+  import('../js/stats.js').then((m) => { STATS = m.STATS; }).catch(() => {});
+  import('../js/real.js').then((m) => { pengar = (v) => m.money(v, { sign: true }); }).catch(() => {});
+  async function forberedBelon() {
+    const A = AD();
+    if (!A || !redo || belonLaddad) return;
+    try { await A.prepareRewardVideoAd({ adId: belonId(), isTesting: CFG.admob?.test !== false || !CFG.admob?.rewarded }); belonLaddad = true; }
+    catch { belonLaddad = false; setTimeout(forberedBelon, 60_000); }
+  }
+  const ogon = () => { const s = solo(); return s && { res: { ...s.res }, extra: { ...(s.extra || {}) }, perm: { ...(s.permMods || {}) } }; };
+  function skillnad(a, b) {
+    const d = { res: {}, temp: {}, perm: {} };
+    for (const k of ['money', 'pp', 'rp', 'man']) { const v = (b.res[k] || 0) - (a.res[k] || 0); if (Math.abs(v) > 1e-6) d.res[k] = v; }
+    for (const [fran, till] of [['extra', 'temp'], ['perm', 'perm']]) {
+      for (const k of new Set([...Object.keys(a[fran]), ...Object.keys(b[fran])])) {
+        const v = (b[fran][k] || 0) - (a[fran][k] || 0);
+        if (Math.abs(v) > 1e-6) d[till][k] = v;
+      }
+    }
+    return d;
+  }
+  // + = bra för riket (STATS.inverted: högt är dåligt, t.ex. korruption och oro)
+  const bra = (k, v, stat) => Math.sign(v) * (stat && STATS?.[k]?.inverted ? -1 : 1);
+  function belonVal(d) {
+    const ch = { res: {}, temp: {}, perm: {} }, rader = [];
+    const IKON = { money: '\u{1F4B5}', pp: '\u{2696}\u{FE0F}', rp: '\u{1F52C}', man: '\u{1FA96}' };
+    for (const [grupp, stat] of [['res', false], ['temp', true], ['perm', true]]) {
+      for (const [k, v] of Object.entries(d[grupp])) {
+        const g = bra(k, v, stat);
+        ch[grupp][k] = g > 0 ? v : -v / 2;
+        const fmt = (x) => (grupp === 'res' && k === 'money' ? pengar(x) : `${x > 0 ? '+' : ''}${Math.round(x * 10) / 10}`);
+        rader.push(`${IKON[k] || STATS?.[k]?.icon || '•'} ${fmt(v)} → ${fmt(v + ch[grupp][k])}`);
+      }
+    }
+    return { ch, rader };
+  }
+  function visaErbjudande() {
+    const s = solo(), d = erbjud;
+    if (!s || !d || !belonLaddad) { erbjud = null; return; }
+    const { ch, rader } = belonVal(d);
+    if (!rader.length) { erbjud = null; return; }
+    let ov = $('#appbelon');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appbelon';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">&#128250; BELÖNING</div>
+      <div class="tagline">SE FILMEN TILL SLUT: DET BRA DUBBLAS, DET DÅLIGA HALVERAS</div>
+      <div class="ab-rader">${rader.slice(0, 8).map((r) => `<div>${r}</div>`).join('')}</div>
+      <button id="abjaa" class="btn amber">&#128250; SE FILMEN</button>
+      <button id="abnej" class="btn">NEJ TACK</button>
+    </div>`;
+    const pausFore2 = !!s.clock?.paused;
+    if (s.clock) s.clock.paused = true;          // världen väntar på svaret
+    const klart = () => { ov.classList.remove('show'); erbjud = null; if (s.clock) s.clock.paused = pausFore2; };
+    ov.querySelector('#abnej').addEventListener('click', klart);
+    ov.querySelector('#abjaa').addEventListener('click', async () => {
+      const A = AD();
+      ov.querySelector('#abjaa').disabled = true;
+      belonFick = false; belonLaddad = false; sagBelon = Date.now();
+      let item = null;
+      try { item = await A.showRewardVideoAd(); } catch { /* stängd eller misslyckad */ }
+      if (belonFick || item?.amount != null) {
+        API().applyChoice?.(ch);
+        meddela('📺 TACK! DET BRA DUBBLADES OCH DET DÅLIGA HALVERADES', 5000);
+      } else meddela('FILMEN SÅGS INTE KLART – INGEN BELÖNING DEN HÄR GÅNGEN', 4500);
+      klart();
+      forberedBelon();
+    });
+    document.querySelectorAll('#toasts .toast').forEach((t) => t.remove());   // notiserna ska inte ligga över rutan
+    ov.classList.add('show');
+    senastErbjud = Date.now();
+  }
+  // när händelsens ruta har stängts (ett chansval visar först hur det gick)
+  function narStangd() {
+    if (!erbjud) return;
+    if ($('#eventovl')?.classList.contains('show')) return void setTimeout(narStangd, 300);
+    setTimeout(visaErbjudande, 250);
+  }
+  function kopplaBelon() {
+    const box = $('#evchoices');
+    if (!box) return;
+    // före: ögonblicksbild när ett val trycks; efter (bubblar efter knappens egen lyssnare): vad valet gjorde
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      fore = b && !b.disabled && solo() && native() && redo ? ogon() : null;
+    }, true);
+    box.addEventListener('click', () => {
+      if (!fore) return;
+      const efter = ogon(), d = efter && skillnad(fore, efter);
+      fore = null;
+      if (!d || !(Object.keys(d.res).length + Object.keys(d.temp).length + Object.keys(d.perm).length)) return;
+      if (Date.now() - senastErbjud < BELON_MELLAN || !belonLaddad) return;
+      erbjud = d;
+      narStangd();
+    });
+  }
+
+  // ---------- TOPPKNAPPARNA: 🏠 och ☰ uppe till höger ----------
+  // Carl 12-03 (stående telefon, i ett rum): «menyerna ligger ovanpå varandra … en knapp som tar mig till mitt
+  // hemland … lägg menyn med strecken i högra hörnet uppe … måste kunna hoppa ur spelet och backa tillbaka till
+  // startmenyn». Webbens ☰ (världshistoriken) göms i app.css och finns i den här menyn. Panelerna under resursraden
+  // placeras efter hur hög raden faktiskt är (--resbot), så att de aldrig ligger ovanpå varandra.
+  const iSpel = () => { const t = $('#topbar'); return !!t && t.style.display !== 'none' && getComputedStyle(t).display !== 'none'; };
+  function hemland() {
+    const g = API().globe, s = S();
+    const id = s?.solo?.home || s?.me?.home;
+    const c = id && g?.getCountry(id);
+    if (!c) { meddela('DU HAR INGET HEMLAND ÄN – TRYCK PÅ ETT LAND OCH GÖR DET TILL HEMLAND', 4000); return; }
+    g.animateTo(c.centroid, Math.max(2.2, g.zoom || 0), 1200);
+    g.select(c.id);
+    try { g.onSelect?.(c); } catch { /* panelen öppnas inte i alla lägen */ }
+  }
+  function tillMenyn() {
+    let ov = $('#apptillbaka');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'apptillbaka';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    const rum = S()?.mode === 'player';
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">&#9167; TILL STARTMENYN?</div>
+      <div class="tagline">${rum ? 'DU LÄMNAR RUMMET. DU KAN GÅ MED IGEN MED SAMMA KOD.' : 'PARTIET SPARAS. DU FORTSÄTTER DET FRÅN STARTMENYN.'}</div>
+      <button id="atja" class="btn amber">&#9167; JA, TILL STARTMENYN</button>
+      <button id="atnej" class="btn">AVBRYT</button>
+    </div>`;
+    ov.querySelector('#atnej').addEventListener('click', () => ov.classList.remove('show'));
+    // omladdningen sparar partiet (webbspelets pagehide → saveGame) och visar startmenyn med FORTSÄTT
+    ov.querySelector('#atja').addEventListener('click', () => { try { window.dispatchEvent(new Event('pagehide')); } catch { /* */ } location.reload(); });
+    ov.classList.add('show');
+    stangMeny();
+  }
+  function stangMeny() { $('#appmeny')?.classList.remove('oppen'); }
+  function byggToppknappar() {
+    const box = document.createElement('div');
+    box.id = 'apptopp';
+    box.innerHTML = '<button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
+    document.body.appendChild(box);
+    const meny = document.createElement('div');
+    meny.id = 'appmeny';
+    meny.className = 'panel';
+    meny.innerHTML = `<button class="btn" data-g="hem">&#127968; MITT HEMLAND</button>
+      <button class="btn" data-g="hist">&#128220; VÄRLDSHISTORIK</button>
+      <button class="btn" data-g="sprak">&#127760; SPRÅK · LANGUAGE</button>
+      <button class="btn amber" data-g="ut">&#9167; TILL STARTMENYN</button>`;
+    document.body.appendChild(meny);
+    $('#apphem').addEventListener('click', () => { stangMeny(); hemland(); });
+    $('#appmenyknapp').addEventListener('click', (e) => { e.stopPropagation(); meny.classList.toggle('oppen'); });
+    meny.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-g]')?.dataset.g;
+      if (!g) return;
+      stangMeny();
+      if (g === 'hem') hemland();
+      else if (g === 'hist') $('#histbtn')?.click();
+      else if (g === 'sprak') $('#btnLang')?.click();
+      else if (g === 'ut') tillMenyn();
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#appmeny, #appmenyknapp')) stangMeny(); });
+    // synliga bara i ett parti; --topbot/--resbot = var toppraden och resursraden slutar
+    const matt = () => {
+      const syns = iSpel();
+      box.style.display = syns ? '' : 'none';
+      if (!syns) stangMeny();
+      const rot = document.documentElement.style;
+      const tb = $('#topbar')?.getBoundingClientRect(), rb = $('#resbar')?.getBoundingClientRect();
+      if (tb?.height) rot.setProperty('--topbot', Math.round(tb.bottom) + 'px');
+      if (rb?.height) rot.setProperty('--resbot', Math.round(rb.bottom) + 'px');
+    };
+    matt();
+    setInterval(matt, 700);
+    addEventListener('resize', matt);
+  }
+
   // ---------- koppla in i webbspelet ----------
   function koppla() {
     if (!$('#menu') || !$('#eventovl')) return setTimeout(koppla, 200);
     byggButik();
+    kopplaBelon();
+    byggToppknappar();
     // knappen BUTIK i menyn (efter SPELA MED KOMPISAR) och i verktygsraden (bredvid 3D)
     const mb = document.createElement('button');
     mb.className = 'btn';

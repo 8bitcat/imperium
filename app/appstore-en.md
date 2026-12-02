@@ -1,9 +1,10 @@
 # Imperium – the English App Store page (en-US, primary language)
 
 Read by `node app/tools/asc-app.mjs` (the code blocks under each bold heading). The Swedish page is
-`app/appstore.md`. Working name from 2026-11-28: **Imperium: Laws & Nations** – Carl can still change it before the
-first release. The game itself is in Swedish only; the page says so, and the binary declares Swedish
-(`CFBundleLocalizations`, app/tools/ios-plist.mjs).
+`app/appstore.md`, and the other 13 languages are `app/appstore-<id>.md`. Working name from 2026-11-28:
+**Imperium: Laws & Nations** – Carl can still change it before the first release. From version 1.1 the game is in
+15 languages and follows the phone's language (button 🌐 SPRÅK · LANGUAGE in the main menu); the binary declares all
+15 (`CFBundleLocalizations`, app/tools/ios-plist.mjs).
 
 **Name** (max 30)
 ```
@@ -17,12 +18,12 @@ Rule a nation, write its laws
 
 **Promotional Text** (max 170)
 ```
-Pick any country on a 3D globe and rule it: more than 130 laws, 19 ideologies, 3,000 events – and rooms where you play with friends using a four-letter code.
+Pick any country on a 3D globe and rule it: 130+ laws, 19 ideologies, 3,000 events, battles in 3D – and rooms to play with friends. Now in 15 languages.
 ```
 
 **Description** (max 4,000)
 ```
-Pick any of about 250 countries on a 3D globe and rule it. Imperium is a grand strategy game about laws, ideology and power, in retro pixel style.
+Pick any of about 250 countries on a 3D globe and rule it. Imperium is a grand strategy game about laws, ideology and power, in retro pixel style – now in 15 languages.
 
 WRITE THE LAWS
 More than 130 laws with over 1,400 options: taxes, healthcare, schools, police, media, the army and elections. Every change moves public opinion, the economy and your ideology.
@@ -37,12 +38,16 @@ Build 60 kinds of buildings in 1,500 cities, research 27 fields, run the central
 Scandals, crises, disasters and tempting offers. Every choice has a price, and you cannot take it back.
 
 DIPLOMACY AND WAR
-Trade, alliances, blocs and sanctions. When words are not enough, build an army, justify a war and fight it on a tactical grid or in real time.
+Trade, alliances, blocs and sanctions. When words are not enough, build an army, justify a war and take it to the battlefield.
+
+BATTLES IN 3D
+Fight in real time, or plan every move in TACTICS mode on a grid. Soldiers, tanks and aircraft are real 3D models – and they grow more modern the more you research.
 
 PLAY WITH FRIENDS
 Create a room and share the four-letter code – your friends join from their own phones.
 
-Please note: the game is in Swedish.
+15 LANGUAGES
+English, Swedish, Spanish, German, French, Italian, Portuguese, Polish, Dutch, Norwegian, Danish, Turkish, Indonesian, Vietnamese and Arabic. The game follows your phone's language, and you can switch with the 🌐 button in the main menu.
 
 No account needed – your games are saved on your device. Ads may be shown after events in single-player; the No Ads purchase removes them for good. Optional purchases: No Ads, plus money, research, political power, recruits and a Starter Pack for the single-player game.
 ```
@@ -62,14 +67,16 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (not needed for 1.0)
+**What's New** (1.1)
 ```
-First release.
+Imperium now speaks 15 languages, including Arabic – the game follows your phone's language, or pick one with the 🌐 button in the main menu.
+
+Both kinds of battle are now in 3D: real time and TACTICS on the grid, with soldiers, tanks and aircraft that grow more modern the more you research.
 ```
 
 **Notes** (App Review, English)
 ```
-Imperium: Laws & Nations is a grand strategy game about running a country. The game is in Swedish only (the App Store page says so). No login or account is needed.
+Imperium: Laws & Nations is a grand strategy game about running a country. The game is available in 15 languages and follows the device language. To switch language, tap 🌐 SPRÅK · LANGUAGE in the main menu and choose English. The button names below are the Swedish ones, mostly with the English in brackets. No login or account is needed.
 
 How to play: tap ERÖVRA VÄRLDEN (Conquer the world), tap any country on the globe, tap GÖR TILL HEMLAND (Make home country) and pick a faction. NATION opens the country panel (laws, economy, research, media, agencies); STÄDER & BYGGNADER builds in your cities. Events appear on their own after a few in-game days.
 

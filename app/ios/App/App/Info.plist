@@ -5,7 +5,7 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>sv</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
         <string>Imperium</string>
 	<key>CFBundleExecutable</key>
@@ -82,6 +82,20 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>sv</string>
+		<string>en</string>
+		<string>es</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>it</string>
+		<string>pt</string>
+		<string>pl</string>
+		<string>nl</string>
+		<string>nb</string>
+		<string>da</string>
+		<string>tr</string>
+		<string>id</string>
+		<string>vi</string>
+		<string>ar</string>
 	</array>
 </dict>
 </plist>

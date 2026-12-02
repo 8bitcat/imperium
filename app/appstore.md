@@ -1,7 +1,9 @@
 # Imperium – den svenska App Store-sidan (sv)
 
 Läses av `node app/tools/asc-app.mjs` (kodblocken under varje fetstilad rubrik). Den engelska sidan, som är
-huvudspråket, ligger i `app/appstore-en.md`. Arbetsnamnet sedan 2026-11-28 är **Imperium: Lagar & Nationer**.
+huvudspråket, ligger i `app/appstore-en.md`, och de 13 andra språken i `app/appstore-<id>.md`. Arbetsnamnet sedan
+2026-11-28 är **Imperium: Lagar & Nationer**. Från version 1.1 finns spelet på 15 språk och följer telefonens språk
+(knappen 🌐 SPRÅK · LANGUAGE i huvudmenyn).
 
 **Name** (högst 30)
 ```
@@ -15,12 +17,12 @@ Styr ett land, stifta lagar
 
 **Promotional Text** (högst 170)
 ```
-Välj ett land på 3D-klotet och styr det: över 130 lagar, 19 ideologier, 3 000 händelser – och rum där du spelar mot kompisar med en rumskod på fyra tecken.
+Välj ett land på 3D-klotet och styr det: över 130 lagar, 19 ideologier, 3 000 händelser, strider i 3D – och rum där du spelar med kompisar. Nu på 15 språk.
 ```
 
 **Description** (högst 4 000)
 ```
-Välj vilket som helst av ungefär 250 länder på ett 3D-klot och styr det. Imperium är ett strategispel om lagar, ideologi och makt, i retrostil med pixelgrafik.
+Välj vilket som helst av ungefär 250 länder på ett 3D-klot och styr det. Imperium är ett strategispel om lagar, ideologi och makt, i retrostil med pixelgrafik – nu på 15 språk.
 
 STIFTA LAGARNA
 Över 130 lagar med mer än 1 400 alternativ: skatter, vård, skola, polis, medier, försvar och val. Varje ändring flyttar opinionen, ekonomin och din ideologi.
@@ -35,10 +37,16 @@ Bygg 60 sorters byggnader i 1 500 städer, forska inom 27 områden, styr central
 Skandaler, kriser, katastrofer och frestande erbjudanden. Varje val har ett pris, och det går inte att ångra.
 
 DIPLOMATI OCH KRIG
-Handel, allianser, block och sanktioner. När orden inte räcker bygger du en armé, rättfärdigar ett krig och utkämpar det på ett taktiskt rutnät eller i realtid.
+Handel, allianser, block och sanktioner. När orden inte räcker bygger du en armé, rättfärdigar ett krig och tar det till slagfältet.
+
+STRIDERNA I 3D
+Strid i realtid, eller planera varje drag i TAKTIK på ett rutnät. Soldater, stridsvagnar och flyg är riktiga 3D-modeller – och de blir modernare ju mer du forskar.
 
 SPELA MED KOMPISAR
 Skapa ett rum och ge bort koden på fyra tecken – kompisarna går med från sina egna telefoner.
+
+15 SPRÅK
+Svenska, engelska, spanska, tyska, franska, italienska, portugisiska, polska, nederländska, norska, danska, turkiska, indonesiska, vietnamesiska och arabiska. Spelet följer telefonens språk, och du byter med knappen 🌐 i huvudmenyn.
 
 Inget konto behövs – partierna sparas på din enhet. I solospelet kan en annons visas efter en händelse, och köpet Ingen reklam tar bort dem för alltid. Frivilliga köp: Ingen reklam, och pengar, forskning, politisk makt, rekryter och ett startpaket till solospelet.
 ```
@@ -58,7 +66,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (behövs inte för 1.0)
+**What's New** (1.1)
 ```
-Första versionen.
+Imperium finns nu på 15 språk, även arabiska – spelet följer telefonens språk, eller så väljer du med knappen 🌐 i huvudmenyn.
+
+Båda striderna är nu i 3D: realtid och TAKTIK på rutnätet, med soldater, stridsvagnar och flyg som blir modernare ju mer du forskar.
 ```

@@ -5,3 +5,8 @@ Thumbs.db
 .smoke/
 .bughunt/
 .idndata/
+
+# språken: paket och översättarnas svar (arbetsfiler), nycklarna skrivs av app/build.mjs
+app/tools/i18n/svar/
+app/tools/i18n/del/
+app/tools/i18n/nycklar.json

@@ -32,7 +32,8 @@ const tyst404 = (p) => p.catch((e) => { if (e.status === 404) return null; throw
 
 const REVIEW = 'Open the main menu → SHOP (or the cart button 🛒 in the toolbar during a game). NO ADS (non-consumable) removes the interstitial ads shown after in-game events. All other products are consumables that add in-game resources to the solo game in progress, scaled to the nation’s own daily output: STATE TREASURY / BIG STATE TREASURY / CENTRAL BANK add money (half a year / three years / ten years of income); RESEARCH GRANT / BIG RESEARCH GRANT add research points (half a year / three years); POLITICAL CAPITAL adds political power (half a year); MOBILIZATION adds recruits to the reserve (half a year); STARTER PACK adds half a year of all four. Amounts are shown in the shop before purchase. Consumables only apply to the solo game (not to multiplayer rooms). RESTORE PURCHASES restores NO ADS. Nothing is random.';
 const SKU = BUNDLE + '.';
-const LOC = { sv: 'sv', en: 'en-US' };
+const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no',
+  da: 'da', tr: 'tr', id: 'id', vi: 'vi', ar: 'ar-SA' };
 // namn ≤ 30, beskrivning ≤ 45 tecken. Priser i SEK (Sverige är basland), Apple väljer närmaste prispunkt.
 const PRODUKTER = [
   { namn: 'Ingen reklam', sku: SKU + 'ingenreklam', typ: 'NON_CONSUMABLE', pris: 39, loc: {
@@ -55,6 +56,14 @@ const PRODUKTER = [
   { namn: 'Startpaketet', sku: SKU + 'paket.start', typ: 'CONSUMABLE', pris: 49, loc: {
     sv: ['Startpaketet', 'Pengar, forskning, makt och rekryter.'], en: ['Starter Pack', 'Money, research, power and recruits.'] } },
 ];
+// de 13 andra språken (1.1): app/iap-sprak.json {"<sku-slut>": {"es": [namn, beskrivning], …}}
+{
+  const f = new URL('../iap-sprak.json', import.meta.url);
+  if (fs.existsSync(f)) {
+    const J = JSON.parse(fs.readFileSync(f, 'utf8'));
+    for (const p of PRODUKTER) Object.assign(p.loc, J[p.sku.slice(SKU.length)] || {});
+  }
+}
 for (const p of PRODUKTER) for (const [l, [n, d]] of Object.entries(p.loc)) { if (n.length > 30 || d.length > 45) throw new Error(`för lång text (${p.sku} ${l}): "${n}" ${n.length}/30, "${d}" ${d.length}/45`); }
 
 const befintliga = () => alla(`/v1/apps/${APP}/inAppPurchasesV2?limit=200`);

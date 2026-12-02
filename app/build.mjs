@@ -114,7 +114,17 @@ js('data.js', (t) => {
   }
   return t;
 });
+// landsnamnen på spelarens språk (webbläsarens Intl), inte alltid svenska
+js('names.js', (t) => {
+  const u = "new Intl.DisplayNames(['sv'], { type: 'region' })";
+  if (!t.includes(u)) fel('js/names.js: hittade inte Intl.DisplayNames([\'sv\'])');
+  return t.replace(u, "new Intl.DisplayNames([/^[a-wyz][a-z]$/.test(window.IM_LANG || '') ? window.IM_LANG : 'sv'], { type: 'region' })");
+});
 js('main.js', (t) => {
+  // tal och datum i spelarens format (i18n.js sätter IM_LOCALE; arabiska med västerländska siffror)
+  const loc = t.split("'sv-SE'").length - 1;
+  if (loc !== 3) fel(`js/main.js: väntade 3 'sv-SE', hittade ${loc}`);
+  t = t.replaceAll("'sv-SE'", "(window.IM_LOCALE || 'sv-SE')");
   const u = "`PROTOTYP ${kind} — ${kind === 'A'";
   if (!t.includes(u)) fel('js/main.js: hittade inte stridsrubriken «PROTOTYP ${kind}»');
   return t.replace(u, "`${kind === 'A'");
@@ -147,6 +157,49 @@ const kvar = [];
 })(WWW);
 if (kvar.length) fel('appen hämtar fortfarande från CDN:\n' + kvar.join('\n'));
 
+// ---- språken (docs/SPRAK.md): texterna byts mot uppslag, ordlistorna läggs i www/i18n/<id>.js ----
+const { samlaLogik, byt: bytTexter, htmlTexter } = await import('./tools/i18n-lib.mjs');
+const I18N = path.join(APP, 'tools', 'i18n');
+const sprakFiler = [];
+(function ga(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) { if (!['three', 'vendor', 'i18n'].includes(e.name)) ga(p); continue; }
+    if (e.name.endsWith('.js') && !/^i18n(-dom)?\.js$/.test(e.name)) sprakFiler.push(p);
+  }
+})(WWW);
+const sprakKod = sprakFiler.map((p) => fs.readFileSync(p, 'utf8'));
+samlaLogik(sprakKod);
+const nycklar = {};
+let bytta = 0;
+sprakFiler.forEach((p, i) => {
+  const rel = path.relative(WWW, p).replace(/\\/g, '/');
+  const r = bytTexter(sprakKod[i], rel);
+  for (const k of r.nycklar) (nycklar[k] ||= []).includes(rel) || nycklar[k].push(rel);
+  bytta += r.n;
+  fs.writeFileSync(p, r.kod);
+});
+for (const k of htmlTexter(fs.readFileSync(idx, 'utf8'))) (nycklar[k] ||= []).push('index.html');
+for (const k of ['SPRÅK', 'STÄNG']) nycklar[k] ||= ['app/i18n-dom.js'];
+fs.mkdirSync(I18N, { recursive: true });
+fs.writeFileSync(path.join(I18N, 'nycklar.json'), JSON.stringify(nycklar));
+fs.mkdirSync(path.join(WWW, 'i18n'), { recursive: true });
+const sprakRapport = [];
+for (const f of fs.existsSync(path.join(I18N, 'ut')) ? fs.readdirSync(path.join(I18N, 'ut')) : []) {
+  if (!f.endsWith('.json')) continue;
+  const id = f.slice(0, -5);
+  const ut = JSON.parse(fs.readFileSync(path.join(I18N, 'ut', f), 'utf8'));
+  const d = {};
+  for (const k of Object.keys(nycklar)) if (ut[k] != null && ut[k] !== k) d[k] = ut[k];
+  fs.writeFileSync(path.join(WWW, 'i18n', id + '.js'), `window.__I18N(${JSON.stringify(d)});\n`);
+  sprakRapport.push(`${id} ${Math.round(100 * Object.keys(d).length / Object.keys(nycklar).length)}%`);
+}
+html = fs.readFileSync(idx, 'utf8');
+byt('<head>', '<head>\n<script src="app/i18n.js"></script>');
+byt('</body>', '<script src="app/i18n-dom.js"></script>\n</body>');
+fs.writeFileSync(idx, html);
+
 const antal = (function rakna(dir) { let k = 0; for (const e of fs.readdirSync(dir, { withFileTypes: true })) k += e.isDirectory() ? rakna(path.join(dir, e.name)) : 1; return k; })(WWW);
 const ver = fs.readFileSync(path.join(V4, 'js', 'main.js'), 'utf8').match(/VERSION\s*=\s*'([^']+)'/)?.[1] || '?';
 console.log(`app/www: webbspelet v${ver} – ${antal} filer, ${flaggor} flagglänkar lokala, egna krigsbilder, 3D från start, reklam ${CFG.admob?.test === false ? 'SKARP' : 'TEST'}`);
+console.log(`språk: ${Object.keys(nycklar).length} texter, ${bytta} utbytta i koden; ${sprakRapport.join(', ') || 'bara svenska'}`);
