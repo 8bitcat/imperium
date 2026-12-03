@@ -204,7 +204,7 @@ async function bilder() {
     if (bara && !bara.includes(under)) continue;
     const l = lokal(lok, loc);
     if (!l) { console.log(`✗ ingen lokalisering ${loc} – kör version först`); continue; }
-    const mapp = path.join(APP, 'store', 'skarmbilder', under);
+    const mapp = under === 'sv' ? path.join(APP, 'store', 'skarmbilder') : path.join(APP, 'store', 'skarmbilder', under);   // svenskan ligger överst
     if (!fs.existsSync(mapp)) { console.log(`✗ ${mapp} saknas – kör node app/tools/skarmbilder.mjs alla --lang ${under}`); continue; }
     console.log(`${loc}:`);
     await bilderFor(l, mapp);
