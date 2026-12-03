@@ -44,7 +44,7 @@ MAIN BERSAMA TEMAN
 Buat ruang dan bagikan kode empat karakter – temanmu bergabung dari ponsel mereka sendiri.
 
 15 BAHASA
-Indonesia, Inggris, Swedia, Spanyol, Jerman, Prancis, Italia, Portugis, Polandia, Belanda, Norwegia, Denmark, Turki, Vietnam, dan Arab. Game mengikuti bahasa ponselmu, dan kamu bisa menggantinya lewat tombol 🌐 di menu utama.
+Indonesia, Inggris, Swedia, Spanyol, Jerman, Prancis, Italia, Portugis, Polandia, Belanda, Norwegia, Denmark, Turki, Vietnam, dan Arab. Game mengikuti bahasa ponselmu, dan kamu bisa menggantinya lewat tombol di menu utama.
 
 Tanpa akun – permainanmu tersimpan di perangkatmu. Di mode pemain tunggal, iklan bisa muncul setelah peristiwa; pembelian Tanpa Iklan menghapusnya selamanya. Pembelian opsional: Tanpa Iklan, serta uang, riset, kekuatan politik, rekrutan, dan Paket Pemula untuk mode pemain tunggal.
 ```
@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium kini hadir dalam 15 bahasa, termasuk Arab – game mengikuti bahasa ponselmu, atau pilih lewat tombol 🌐 di menu utama.
+Imperium kini hadir dalam 15 bahasa, termasuk Arab – game mengikuti bahasa ponselmu, atau pilih lewat tombol di menu utama.
 
 Kedua jenis pertempuran kini dalam 3D: real-time dan TAKTIK di grid, dengan prajurit, tank, dan pesawat yang makin modern seiring riset yang kamu lakukan.
 ```

@@ -44,7 +44,7 @@ JUEGA CON AMIGOS
 Crea una sala y comparte el código de cuatro letras: tus amigos se unen desde sus propios móviles.
 
 15 IDIOMAS
-Español, inglés, sueco, alemán, francés, italiano, portugués, polaco, neerlandés, noruego, danés, turco, indonesio, vietnamita y árabe. El juego usa el idioma de tu teléfono, y puedes cambiarlo con el botón 🌐 del menú principal.
+Español, inglés, sueco, alemán, francés, italiano, portugués, polaco, neerlandés, noruego, danés, turco, indonesio, vietnamita y árabe. El juego usa el idioma de tu teléfono, y puedes cambiarlo con el botón del menú principal.
 
 Sin cuenta: tus partidas se guardan en tu dispositivo. En el modo individual pueden aparecer anuncios tras los eventos; la compra Sin anuncios los elimina para siempre. Compras opcionales: Sin anuncios, además de dinero, investigación, poder político, reclutas y un Pack de inicio para el modo individual.
 ```
@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium ya está en 15 idiomas, incluido el árabe: el juego usa el idioma de tu teléfono, o elige uno con el botón 🌐 del menú principal.
+Imperium ya está en 15 idiomas, incluido el árabe: el juego usa el idioma de tu teléfono, o elige uno con el botón del menú principal.
 
 Los dos tipos de batalla ahora son en 3D: tiempo real y TÁCTICA en la cuadrícula, con soldados, tanques y aviones que se modernizan cuanto más investigas.
 ```

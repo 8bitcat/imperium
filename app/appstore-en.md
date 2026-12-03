@@ -3,7 +3,7 @@
 Read by `node app/tools/asc-app.mjs` (the code blocks under each bold heading). The Swedish page is
 `app/appstore.md`, and the other 13 languages are `app/appstore-<id>.md`. Working name from 2026-11-28:
 **Imperium: Laws & Nations** – Carl can still change it before the first release. From version 1.1 the game is in
-15 languages and follows the phone's language (button 🌐 SPRÅK · LANGUAGE in the main menu); the binary declares all
+15 languages and follows the phone's language (button SPRÅK · LANGUAGE in the main menu); the binary declares all
 15 (`CFBundleLocalizations`, app/tools/ios-plist.mjs).
 
 **Name** (max 30)
@@ -47,7 +47,7 @@ PLAY WITH FRIENDS
 Create a room and share the four-letter code – your friends join from their own phones.
 
 15 LANGUAGES
-English, Swedish, Spanish, German, French, Italian, Portuguese, Polish, Dutch, Norwegian, Danish, Turkish, Indonesian, Vietnamese and Arabic. The game follows your phone's language, and you can switch with the 🌐 button in the main menu.
+English, Swedish, Spanish, German, French, Italian, Portuguese, Polish, Dutch, Norwegian, Danish, Turkish, Indonesian, Vietnamese and Arabic. The game follows your phone's language, and you can switch with the button in the main menu.
 
 No account needed – your games are saved on your device. Ads may be shown after events in single-player; the No Ads purchase removes them for good. Optional purchases: No Ads, plus money, research, political power, recruits and a Starter Pack for the single-player game.
 ```
@@ -69,20 +69,20 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium now speaks 15 languages, including Arabic – the game follows your phone's language, or pick one with the 🌐 button in the main menu.
+Imperium now speaks 15 languages, including Arabic – the game follows your phone's language, or pick one with the button in the main menu.
 
 Both kinds of battle are now in 3D: real time and TACTICS on the grid, with soldiers, tanks and aircraft that grow more modern the more you research.
 ```
 
 **Notes** (App Review, English)
 ```
-Imperium: Laws & Nations is a grand strategy game about running a country. The game is available in 15 languages and follows the device language. To switch language, tap 🌐 SPRÅK · LANGUAGE in the main menu and choose English. The button names below are the Swedish ones, mostly with the English in brackets. No login or account is needed.
+Imperium: Laws & Nations is a grand strategy game about running a country. The game is available in 15 languages and follows the device language. To switch language, tap SPRÅK · LANGUAGE in the main menu and choose English. On an English device every button is in English; the names below are the Swedish originals with the English in brackets. No login or account is needed.
 
 How to play: tap ERÖVRA VÄRLDEN (Conquer the world), tap any country on the globe, tap GÖR TILL HEMLAND (Make home country) and pick a faction. NATION opens the country panel (laws, economy, research, media, agencies); STÄDER & BYGGNADER builds in your cities. Events appear on their own after a few in-game days.
 
 In-app purchases: BUTIK (Shop) in the main menu, or the cart button in the bottom bar during a game. "Ingen reklam" (No Ads) is non-consumable and removes all ads; ÅTERSTÄLL KÖP (Restore purchases) restores it. All other products ("Statskassan", "Stora statskassan", "Riksbanken", "Forskningsanslag", "Stora forskningsanslaget", "Politiskt kapital", "Mobilisering", "Startpaketet") are consumables that add in-game money, research points, political power or recruits to the single-player game that is running – please start a single-player game first; the amount is shown before purchase. Nothing is random.
 
-Ads: Google AdMob interstitials, only in single-player, at most once every three minutes and only after the player closes an event. The app shows Google's consent form (UMP) where required and the App Tracking Transparency prompt before ads are requested.
+Ads: Google AdMob interstitials, only in single-player, at most once every three minutes and only after the player closes an event. After some events the player is offered an optional rewarded video (AdMob rewarded ad): watching it to the end doubles the good effects of the choice and halves the bad ones; declining has no penalty, and no reward is given if the video is closed early. Players who bought No Ads never see interstitials but may still choose the optional rewarded video. The app shows Google's consent form (UMP) where required and the App Tracking Transparency prompt before ads are requested.
 
 Multiplayer: SPELA MED KOMPISAR (Play with friends) → SKAPA RUM (Create room) gives a four-character code; a second device joins with GÅ MED I RUMMET. Connections are peer-to-peer (WebRTC via the PeerJS signalling server). Only the name the player types is shared, and only with the players in the room.
 

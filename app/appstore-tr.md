@@ -44,7 +44,7 @@ ARKADAŞLARINLA OYNA
 Bir oda kur ve dört karakterli kodu paylaş – arkadaşların kendi telefonlarından katılsın.
 
 15 DİL
-Türkçe, İngilizce, İsveççe, İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce, Lehçe, Felemenkçe, Norveççe, Danca, Endonezce, Vietnamca ve Arapça. Oyun telefonunun dilini kullanır; ana menüdeki 🌐 düğmesiyle dili değiştirebilirsin.
+Türkçe, İngilizce, İsveççe, İspanyolca, Almanca, Fransızca, İtalyanca, Portekizce, Lehçe, Felemenkçe, Norveççe, Danca, Endonezce, Vietnamca ve Arapça. Oyun telefonunun dilini kullanır; ana menüdeki düğmesiyle dili değiştirebilirsin.
 
 Hesap gerekmez – oyunların cihazında kaydedilir. Tek oyunculu modda olaylardan sonra reklam gösterilebilir; Reklamsız satın alımı reklamları kalıcı olarak kaldırır. İsteğe bağlı satın alımlar: Reklamsız ile tek oyunculu oyun için para, araştırma, siyasi güç, asker ve bir Başlangıç Paketi.
 ```
@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium artık Arapça dahil 15 dilde – oyun telefonunun dilini kullanır ya da ana menüdeki 🌐 düğmesiyle dili sen seçersin.
+Imperium artık Arapça dahil 15 dilde – oyun telefonunun dilini kullanır ya da ana menüdeki düğmesiyle dili sen seçersin.
 
 İki savaş türü de artık 3D: gerçek zamanlı ve ızgarada TAKTİK; araştırma yaptıkça modernleşen askerler, tanklar ve uçaklarla.
 ```

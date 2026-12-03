@@ -44,7 +44,7 @@ SPILL MED VENNER
 Lag et rom og del koden på fire tegn – vennene dine blir med fra sine egne telefoner.
 
 15 SPRÅK
-Norsk, engelsk, svensk, spansk, tysk, fransk, italiensk, portugisisk, polsk, nederlandsk, dansk, tyrkisk, indonesisk, vietnamesisk og arabisk. Spillet følger språket på telefonen, og du bytter med knappen 🌐 i hovedmenyen.
+Norsk, engelsk, svensk, spansk, tysk, fransk, italiensk, portugisisk, polsk, nederlandsk, dansk, tyrkisk, indonesisk, vietnamesisk og arabisk. Spillet følger språket på telefonen, og du bytter med knappen i hovedmenyen.
 
 Ingen konto trengs – spillene lagres på enheten din. I enspiller kan det vises en annonse etter en hendelse, og kjøpet Ingen reklame fjerner dem for godt. Valgfrie kjøp: Ingen reklame, og penger, forskning, politisk makt, rekrutter og en startpakke til enspillerspillet.
 ```
@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium finnes nå på 15 språk, også arabisk – spillet følger språket på telefonen, eller velg med knappen 🌐 i hovedmenyen.
+Imperium finnes nå på 15 språk, også arabisk – spillet følger språket på telefonen, eller velg med knappen i hovedmenyen.
 
 Begge slagtypene er nå i 3D: sanntid og TAKTIKK på rutenettet, med soldater, stridsvogner og fly som blir mer moderne jo mer du forsker.
 ```

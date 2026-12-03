@@ -165,7 +165,7 @@ async function version() {
   for (const [loc, T] of Object.entries(SPRAK)) {
     const finns = lokal(lok, loc);
     const attr = { description: T.beskrivning, keywords: T.nyckelord, promotionalText: T.promo, supportUrl: T.support, marketingUrl: T.marknad };
-    if (T.nytt && v.attributes.versionString !== '1.0') attr.whatsNew = T.nytt;   // «Nyheter» finns inte på första versionen
+    if (T.nytt && v.attributes.versionString !== '1.0') attr.whatsNew = T.nytt;   // «Nyheter» finns inte på första versionen (Apple vägrar 🌐 i texterna)
     if (finns) await call('PATCH', `/v1/appStoreVersionLocalizations/${finns.id}`, { data: { type: 'appStoreVersionLocalizations', id: finns.id, attributes: attr } });
     else await call('POST', '/v1/appStoreVersionLocalizations', { data: { type: 'appStoreVersionLocalizations', attributes: { locale: loc, ...attr }, relationships: { appStoreVersion: rel('appStoreVersions', v.id) } } });
     console.log(`✓ ${loc}: beskrivning (${T.beskrivning.length}), nyckelord (${T.nyckelord.length}), promo (${T.promo.length}), support- och marknads-URL`);

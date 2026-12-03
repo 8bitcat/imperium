@@ -3,7 +3,7 @@
 Läses av `node app/tools/asc-app.mjs` (kodblocken under varje fetstilad rubrik). Den engelska sidan, som är
 huvudspråket, ligger i `app/appstore-en.md`, och de 13 andra språken i `app/appstore-<id>.md`. Arbetsnamnet sedan
 2026-11-28 är **Imperium: Lagar & Nationer**. Från version 1.1 finns spelet på 15 språk och följer telefonens språk
-(knappen 🌐 SPRÅK · LANGUAGE i huvudmenyn).
+(knappen SPRÅK · LANGUAGE i huvudmenyn).
 
 **Name** (högst 30)
 ```
@@ -46,7 +46,7 @@ SPELA MED KOMPISAR
 Skapa ett rum och ge bort koden på fyra tecken – kompisarna går med från sina egna telefoner.
 
 15 SPRÅK
-Svenska, engelska, spanska, tyska, franska, italienska, portugisiska, polska, nederländska, norska, danska, turkiska, indonesiska, vietnamesiska och arabiska. Spelet följer telefonens språk, och du byter med knappen 🌐 i huvudmenyn.
+Svenska, engelska, spanska, tyska, franska, italienska, portugisiska, polska, nederländska, norska, danska, turkiska, indonesiska, vietnamesiska och arabiska. Spelet följer telefonens språk, och du byter med knappen i huvudmenyn.
 
 Inget konto behövs – partierna sparas på din enhet. I solospelet kan en annons visas efter en händelse, och köpet Ingen reklam tar bort dem för alltid. Frivilliga köp: Ingen reklam, och pengar, forskning, politisk makt, rekryter och ett startpaket till solospelet.
 ```
@@ -68,7 +68,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium finns nu på 15 språk, även arabiska – spelet följer telefonens språk, eller så väljer du med knappen 🌐 i huvudmenyn.
+Imperium finns nu på 15 språk, även arabiska – spelet följer telefonens språk, eller så väljer du med knappen i huvudmenyn.
 
 Båda striderna är nu i 3D: realtid och TAKTIK på rutnätet, med soldater, stridsvagnar och flyg som blir modernare ju mer du forskar.
 ```

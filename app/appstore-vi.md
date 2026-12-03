@@ -44,7 +44,7 @@ CHƠI CÙNG BẠN BÈ
 Tạo phòng và chia sẻ mã bốn ký tự – bạn bè tham gia từ điện thoại của họ.
 
 15 NGÔN NGỮ
-Tiếng Việt, Anh, Thụy Điển, Tây Ban Nha, Đức, Pháp, Ý, Bồ Đào Nha, Ba Lan, Hà Lan, Na Uy, Đan Mạch, Thổ Nhĩ Kỳ, Indonesia và Ả Rập. Game dùng ngôn ngữ của điện thoại, và bạn có thể đổi bằng nút 🌐 ở menu chính.
+Tiếng Việt, Anh, Thụy Điển, Tây Ban Nha, Đức, Pháp, Ý, Bồ Đào Nha, Ba Lan, Hà Lan, Na Uy, Đan Mạch, Thổ Nhĩ Kỳ, Indonesia và Ả Rập. Game dùng ngôn ngữ của điện thoại, và bạn có thể đổi bằng nút ở menu chính.
 
 Không cần tài khoản – ván chơi được lưu trên thiết bị của bạn. Ở chế độ chơi đơn, quảng cáo có thể xuất hiện sau các sự kiện; gói Không quảng cáo xóa chúng vĩnh viễn. Mua tùy chọn: Không quảng cáo, cùng tiền, điểm nghiên cứu, quyền lực chính trị, tân binh và Gói khởi đầu cho chế độ chơi đơn.
 ```
@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium nay có 15 ngôn ngữ, gồm cả tiếng Ả Rập – game dùng ngôn ngữ của điện thoại, hoặc bạn chọn bằng nút 🌐 ở menu chính.
+Imperium nay có 15 ngôn ngữ, gồm cả tiếng Ả Rập – game dùng ngôn ngữ của điện thoại, hoặc bạn chọn bằng nút ở menu chính.
 
 Cả hai kiểu trận chiến nay đều là 3D: thời gian thực và CHIẾN THUẬT trên lưới ô, với binh lính, xe tăng và máy bay ngày càng hiện đại khi bạn nghiên cứu nhiều hơn.
 ```

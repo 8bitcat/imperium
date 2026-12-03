@@ -44,7 +44,7 @@ SPEEL MET VRIENDEN
 Maak een kamer aan en deel de code van vier tekens – je vrienden doen mee vanaf hun eigen telefoon.
 
 15 TALEN
-Nederlands, Engels, Zweeds, Spaans, Duits, Frans, Italiaans, Portugees, Pools, Noors, Deens, Turks, Indonesisch, Vietnamees en Arabisch. De game volgt de taal van je telefoon, en met de knop 🌐 in het hoofdmenu wissel je van taal.
+Nederlands, Engels, Zweeds, Spaans, Duits, Frans, Italiaans, Portugees, Pools, Noors, Deens, Turks, Indonesisch, Vietnamees en Arabisch. De game volgt de taal van je telefoon, en met de knop in het hoofdmenu wissel je van taal.
 
 Geen account nodig – je spellen worden op je apparaat opgeslagen. In singleplayer kan na een gebeurtenis een advertentie verschijnen; de aankoop Geen advertenties haalt ze voorgoed weg. Optionele aankopen: Geen advertenties, plus geld, onderzoek, politieke macht, rekruten en een Startpakket voor singleplayer.
 ```
@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.1)
 ```
-Imperium spreekt nu 15 talen, waaronder Arabisch – de game volgt de taal van je telefoon, of kies er een met de knop 🌐 in het hoofdmenu.
+Imperium spreekt nu 15 talen, waaronder Arabisch – de game volgt de taal van je telefoon, of kies er een met de knop in het hoofdmenu.
 
 Beide soorten veldslagen zijn nu in 3D: realtime en TACTIEK op het raster, met soldaten, tanks en vliegtuigen die moderner worden naarmate je meer onderzoekt.
 ```
