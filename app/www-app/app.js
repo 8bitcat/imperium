@@ -426,27 +426,44 @@
     ov.classList.add('show');
     stangMeny();
   }
+  // Carl 12-03: NATION och STÄDER & BYGGNADER låg sist i landets panel och syntes bara om man skrollade ner
+  const ingetHem = () => meddela('DU HAR INGET HEMLAND ÄN – TRYCK PÅ ETT LAND OCH GÖR DET TILL HEMLAND', 4000);
+  function nation() {
+    if (!S()?.solo?.nation) return ingetHem();
+    $('#nationbtn')?.click();   // webbens knapp (dold eller inte) öppnar alltid hemlandets panel
+  }
+  function stader() {
+    const s = S()?.solo, vald = API().globe?.selectedId;
+    if (!s?.home) return ingetHem();
+    // det valda landet om det är ditt, annars hemlandet
+    API().openCityPanel(vald && (vald === s.home || (s.claims || {})[vald]) ? vald : s.home);
+  }
   function stangMeny() { $('#appmeny')?.classList.remove('oppen'); }
   function byggToppknappar() {
     const box = document.createElement('div');
     box.id = 'apptopp';
-    box.innerHTML = '<button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
+    box.innerHTML = '<button id="appnation" class="tbtn" title="NATION">&#127963;&#65039;</button><button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
     document.body.appendChild(box);
     const meny = document.createElement('div');
     meny.id = 'appmeny';
     meny.className = 'panel';
-    meny.innerHTML = `<button class="btn" data-g="hem">&#127968; MITT HEMLAND</button>
+    meny.innerHTML = `<button class="btn" data-g="nation">&#127963;&#65039; NATION</button>
+      <button class="btn" data-g="stader">&#127961; STÄDER &amp; BYGGNADER</button>
+      <button class="btn" data-g="hem">&#127968; MITT HEMLAND</button>
       <button class="btn" data-g="hist">&#128220; VÄRLDSHISTORIK</button>
       <button class="btn" data-g="sprak">&#127760; SPRÅK · LANGUAGE</button>
       <button class="btn amber" data-g="ut">&#9167; TILL STARTMENYN</button>`;
     document.body.appendChild(meny);
     $('#apphem').addEventListener('click', () => { stangMeny(); hemland(); });
+    $('#appnation').addEventListener('click', () => { stangMeny(); nation(); });
     $('#appmenyknapp').addEventListener('click', (e) => { e.stopPropagation(); meny.classList.toggle('oppen'); });
     meny.addEventListener('click', (e) => {
       const g = e.target.closest('[data-g]')?.dataset.g;
       if (!g) return;
       stangMeny();
       if (g === 'hem') hemland();
+      else if (g === 'nation') nation();
+      else if (g === 'stader') stader();
       else if (g === 'hist') $('#histbtn')?.click();
       else if (g === 'sprak') $('#btnLang')?.click();
       else if (g === 'ut') tillMenyn();
@@ -456,6 +473,9 @@
     const matt = () => {
       const syns = iSpel();
       box.style.display = syns ? '' : 'none';
+      const harNation = !!S()?.solo?.nation;
+      $('#appnation').style.display = harNation ? '' : 'none';
+      meny.querySelectorAll('[data-g="nation"], [data-g="stader"]').forEach((b) => { b.style.display = harNation ? '' : 'none'; });
       if (!syns) stangMeny();
       const rot = document.documentElement.style;
       const tb = $('#topbar')?.getBoundingClientRect(), rb = $('#resbar')?.getBoundingClientRect();

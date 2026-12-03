@@ -32,9 +32,9 @@
   .b3wrap.b3a { width: min(96vw, calc((100vh - var(--sat) - var(--sab) - 70px) * 13 / 8)); }
 }
 
-/* ---- toppknapparna 🏠 ☰ uppe till höger (app.js TOPPKNAPPARNA); webbens ☰ (världshistoriken) ligger i menyn ---- */
+/* ---- toppknapparna 🏛 🏠 ☰ uppe till höger (app.js TOPPKNAPPARNA); webbens ☰ (världshistoriken) ligger i menyn ---- */
 #histbtn { display: none !important; }
-#topbar { padding-right: calc(var(--sar) + 104px) !important; }
+#topbar { padding-right: calc(var(--sar) + 152px) !important; }
 #apptopp { position: fixed; top: calc(var(--sat) + 5px); right: calc(var(--sar) + 6px); z-index: 60; display: flex; gap: 6px; }
 #apptopp .tbtn { font-size: 15px; padding: 6px 10px; line-height: 1; }
 #appmeny { position: fixed; top: calc(var(--sat) + 46px); right: calc(var(--sar) + 6px); z-index: 300; display: none; width: min(300px, 80vw); background: #07111d; box-shadow: 0 8px 30px rgba(0,0,0,.7); }
@@ -101,7 +101,7 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #topright { max-width: calc(var(--resleft, 50vw) - var(--sal) - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #histbtn { font-size: 10px; padding: 5px 8px; margin-left: 8px; vertical-align: middle; }
   /* resursraden till höger, så att den aldrig täcker ☰ och rumskoden till vänster */
-  #resbar { top: calc(var(--sat) + 4px); left: auto; right: calc(var(--sar) + 100px); transform: none; font-size: 7px; padding: 4px 10px; gap: 9px; }
+  #resbar { top: calc(var(--sat) + 4px); left: auto; right: calc(var(--sar) + 146px); transform: none; font-size: 7px; padding: 4px 10px; gap: 9px; }
   #apptopp { top: calc(var(--sat) + 3px); }
   #apptopp .tbtn { font-size: 13px; padding: 5px 9px; }
   #appmeny { top: calc(var(--sat) + 38px); }
