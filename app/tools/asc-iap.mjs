@@ -121,6 +121,15 @@ if (cmd === 'lista') {
   for (const iap of list) console.log(await status(iap));
   if (!list.length) console.log('(inga produkter än)');
 }
+if (cmd === 'sprak') {   // språkens granskningsläge per köp (nya språk på godkända köp granskas med nästa version)
+  for (const iap of await befintliga()) {
+    const loc = await alla(`/v2/inAppPurchases/${iap.id}/inAppPurchaseLocalizations?limit=50`);
+    const per = {};
+    for (const l of loc) (per[l.attributes.state || '?'] ||= []).push(l.attributes.locale);
+    const ver = await tyst404(call('GET', `/v2/inAppPurchases/${iap.id}/versions?limit=20`));
+    console.log(iap.attributes.productId.split('.').slice(-2).join('.'), iap.attributes.state, JSON.stringify(per), 'versioner:', (ver?.data || []).map((v) => v.attributes.state).join(',') || '–');
+  }
+}
 if (cmd === 'prispunkter') {
   const list = await befintliga();
   if (!list.length) throw new Error('ingen produkt att läsa prispunkter för');

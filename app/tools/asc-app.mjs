@@ -287,9 +287,10 @@ async function skicka() {
   //    (inAppPurchaseSubmissions ger FIRST_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION; lärt av tddworks/asc-cli PR #27).
   const iInskick = new Set(items.map((i) => i.relationships?.inAppPurchaseVersion?.data?.id).filter(Boolean));
   for (const iap of await alla(`/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)) {
-    if (iap.attributes.state !== 'READY_TO_SUBMIT') continue;
+    // också godkända köp som har ett nytt utkast (t.ex. nya språk 12-03) – utkastet granskas med appversionen
+    if (!['READY_TO_SUBMIT', 'APPROVED'].includes(iap.attributes.state)) continue;
     const iv = (await alla(`/v2/inAppPurchases/${iap.id}/versions?limit=20`)).find((x) => ['PREPARE_FOR_SUBMISSION', 'REJECTED', 'DEVELOPER_REJECTED'].includes(x.attributes.state));
-    if (!iv) { console.log(`- ${iap.attributes.productId}: ingen version att skicka`); continue; }
+    if (!iv) { if (iap.attributes.state === 'READY_TO_SUBMIT') console.log(`- ${iap.attributes.productId}: ingen version att skicka`); continue; }
     if (iInskick.has(iv.id)) { console.log(`✓ köp redan i inskicket: ${iap.attributes.productId}`); continue; }
     try { await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), inAppPurchaseVersion: rel('inAppPurchaseVersions', iv.id) } } }); console.log(`✓ köp med i inskicket: ${iap.attributes.productId}`); }
     catch (e) { throw new Error(`köpet ${iap.attributes.productId} kunde inte läggas i inskicket – skickar INTE: ${e.message.replace(/\s+/g, ' ').slice(0, 400)}`); }
