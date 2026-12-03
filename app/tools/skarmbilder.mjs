@@ -103,7 +103,7 @@ async function enhet(namn, E) {
     console.log(' ', path.relative(APP, fil));
   };
   const tryck = (sel, text) => page.evaluate(([sel, text]) => {
-    const b = [...document.querySelectorAll(sel)].find((x) => x.offsetParent && x.textContent.replace(/\s+/g, ' ').includes(text));
+    const b = [...document.querySelectorAll(sel)].find((x) => x.offsetParent && x.textContent.replace(/\s+/g, ' ').includes(window.__t ? window.__t(text) : text));
     if (!b) throw new Error(`hittar ingen knapp «${text}» i ${sel}`);
     b.click();
   }, [sel, text]);
@@ -155,7 +155,7 @@ async function enhet(namn, E) {
       for (const c of owned) { for (const e of Object.values(s.aiEmpires)) e.owned = e.owned.filter((x) => x !== c); s.aiOwned[c] = k; }
       s.aiEmpires[k] = { name: g.getCountry(k).name, color, owned, empireId: null };
     }
-    s.nation.formation = { type: 'empire', id: 'stormakt', name: 'Svenska stormaktsväldet', icon: '\u{1F9AC}' };
+    s.nation.formation = { type: 'empire', id: 'stormakt', name: window.__t ? window.__t('Svenska stormaktsväldet') : 'Svenska stormaktsväldet', icon: '\u{1F9AC}' };
     s.clock.day = 1284;   // ett rike som tagit så mycket har spelat i några år
     s.res.money = Math.max(s.res.money, 4800); s.res.man = Math.max(s.res.man, 2400); s.res.pp = Math.max(s.res.pp, 640);
     st.debug.gro.recompute();
@@ -211,17 +211,17 @@ async function enhet(namn, E) {
   if (['nationen', 'lagarna', 'ideologin', 'forskning'].some(med)) {
     await page.evaluate(() => { const g = window.__imperium.globe; const c = g.getCountry('752'); g.select(c.id); g.onSelect(c); });
     await page.waitForTimeout(600);
-    await tryck('button', 'NATION');
+    await page.evaluate(() => document.querySelector('#nationbtn').click());
     await page.waitForTimeout(800);
     if (med('nationen')) await foto('nationen');
     if (med('lagarna')) {
-      await tryck('#nation button', 'LAGAR');
+      await page.evaluate(() => document.querySelector('.nattab[data-tab="lagar"]').click());
       await page.waitForTimeout(500);
       await page.evaluate(() => document.querySelectorAll('#natbody .lawcat')[1]?.scrollIntoView({ block: 'start' }));
       await foto('lagarna');
     }
     if (med('ideologin') && mina.includes('ideologin')) {
-      await tryck('#nation button', 'IDEOLOGI');
+      await page.evaluate(() => document.querySelector('.nattab[data-tab="ideologi"]').click());
       await skrolla(0);
       await foto('ideologin');
     }
@@ -229,10 +229,10 @@ async function enhet(namn, E) {
       await page.evaluate(() => document.querySelector('.nattab[data-tab="forskning"]').click());
       await page.waitForTimeout(500);
       // trädet: förbanden och de militära grenarna, där forskningen syns i klara nivåer
-      await page.evaluate(() => { const t = [...document.querySelectorAll('#natbody .gtitle')].find((x) => /MILITÄR/.test(x.textContent)); t.scrollIntoView({ block: 'start' }); });
+      await page.evaluate(() => { const t = [...document.querySelectorAll('#natbody .gtitle')].find((x) => x.textContent.includes(window.__t ? window.__t('MILITÄR') : 'MILITÄR')) || document.querySelectorAll('#natbody .gtitle')[1]; t?.scrollIntoView({ block: 'start' }); });
       await foto('forskning');
     }
-    await tryck('#nation button', 'STÄNG');
+    await page.evaluate(() => document.querySelector('#natclose').click());
     await page.evaluate(() => document.querySelector('#infoclose')?.click());
   }
   if (med('staderna')) {

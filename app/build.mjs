@@ -127,7 +127,19 @@ js('main.js', (t) => {
   t = t.replaceAll("'sv-SE'", "(window.IM_LOCALE || 'sv-SE')");
   const u = "`PROTOTYP ${kind} — ${kind === 'A'";
   if (!t.includes(u)) fel('js/main.js: hittade inte stridsrubriken «PROTOTYP ${kind}»');
-  return t.replace(u, "`${kind === 'A'");
+  t = t.replace(u, "`${kind === 'A'");
+  // svenska pluraländelser som värden (ENHET${…'ER'}) går inte att översätta: hela meningen i singular och plural
+  const byt = (gammal, ny, vad) => { if (!t.includes(gammal)) fel(`js/main.js: hittade inte ${vad}`); t = t.replace(gammal, ny); };
+  byt("`\\u{1F480} ${lost} ENHET${lost > 1 ? 'ER' : ''} FÖRLORAD${lost > 1 ? 'E' : ''} I FÄLT — LOGISTIKEN RÄCKER INTE`",
+    "(lost > 1 ? `\\u{1F480} ${lost} ENHETER FÖRLORADE I FÄLT — LOGISTIKEN RÄCKER INTE` : `\\u{1F480} ${lost} ENHET FÖRLORAD I FÄLT — LOGISTIKEN RÄCKER INTE`)", '«ENHET${…} FÖRLORAD»');
+  byt("`\\u{1F4B0} LYDSTATSSKATT FRÅN ${n} LYDSTAT${n > 1 ? 'ER' : ''}: +${money(tax)} +${taxRp} \\u{1F52C} +${taxPp} \\u{2696}\\u{FE0F}`",
+    "(n > 1 ? `\\u{1F4B0} LYDSTATSSKATT FRÅN ${n} LYDSTATER: +${money(tax)} +${taxRp} \\u{1F52C} +${taxPp} \\u{2696}\\u{FE0F}` : `\\u{1F4B0} LYDSTATSSKATT FRÅN ${n} LYDSTAT: +${money(tax)} +${taxRp} \\u{1F52C} +${taxPp} \\u{2696}\\u{FE0F}`)", '«LYDSTAT${…}»');
+  return t;
+});
+js('research.js', (t) => {
+  const u = "`${1 + v} RUT${v ? 'OR' : 'A'}`";
+  if (!t.includes(u)) fel('js/research.js: hittade inte «RUT${v ? …}»');
+  return t.replace(u, "(v ? `${1 + v} RUTOR` : `${1 + v} RUTA`)");
 });
 let flaggor = 0;
 (function ga(dir) {

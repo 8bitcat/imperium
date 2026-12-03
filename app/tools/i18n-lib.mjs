@@ -39,12 +39,18 @@ export const BEHALL = new Set(['a3', 'word', 'abbr', 'code', 'id', 'key', 'kind'
 const FILREGEL = {
   'js/agencies-data.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.indexOf(node) === 2; },
   // talens enheter: [1e9, 'MDR'] → "12,5 MDR"
+  // ledarna: riktiga personnamn behålls, arketyperna (Spionmästaren, Järnkanslern …) översätts
+  'js/leaders.js': (node, anc) => (anc.some((a) => a.type === 'VariableDeclarator' && a.id?.name === 'GENERIC_LEADERS') && egenskapsnamn(forfader(anc, 1)) === 'n' ? true : null),
   'js/real.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.length === 2 && p.elements.indexOf(node) === 1 && /^[A-ZÅÄÖ]{2,}$/.test(node.value) ? true : null; },
 };
 
 // ser strängen ut som något spelaren läser? (inte css, html utan text, id, url, färg, väljare, shader)
+// kodvärden som hamnar i visningsfält (reason, role, unit, party …) men som logiken, nätet eller sparfilerna läser
+const ALDRIG = new Set(['imperium.save.', 'taken', 'att', 'def', 'left', 'right', 'green', 'nat', 'liberal', 'center',
+  'pts', 'yrs', 'pp', 'ABCDEFGHJKLMNPRSTUVWXYZ', 'ABCD', 'feedrow live', ' class="neg"', ' class="pos"']);
 export function arText(s, iVisning) {
   if (!s || s.length < 2) return false;
+  if (ALDRIG.has(s) || /^var\(--[\w-]+\)$/.test(s.trim()) || /^[a-z][\w-]*( [a-z][\w-]*)+$/.test(s.trim()) && !/[åäö]/.test(s) && /^(dz|feed|ab-|cb|ev|b3)/.test(s.trim())) return false;
   if (/\b(uniform|varying|attribute|precision|gl_\w+|void main)\b/.test(s)) return false;
   if (!/\s/.test(s.trim()) && (/[\/\\]/.test(s) || /\.[a-z0-9]{2,5}$/i.test(s) || /^\w+(\.\w+)+$/.test(s.trim()))) return false; // sökvägar, filnamn, io.x.y
   if (/^(https?:|data:|blob:|\.?\/|#[0-9a-f]{3,8}$|rgba?\(|hsla?\()/i.test(s)) return false;

@@ -460,7 +460,7 @@
       const rot = document.documentElement.style;
       const tb = $('#topbar')?.getBoundingClientRect(), rb = $('#resbar')?.getBoundingClientRect();
       if (tb?.height) rot.setProperty('--topbot', Math.round(tb.bottom) + 'px');
-      if (rb?.height) rot.setProperty('--resbot', Math.round(rb.bottom) + 'px');
+      if (rb?.height) { rot.setProperty('--resbot', Math.round(rb.bottom) + 'px'); rot.setProperty('--resleft', Math.round(rb.left) + 'px'); }
     };
     matt();
     setInterval(matt, 700);

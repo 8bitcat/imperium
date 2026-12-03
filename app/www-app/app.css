@@ -97,6 +97,8 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #topbar { padding: calc(var(--sat) + 4px) calc(var(--sar) + 10px) 4px calc(var(--sal) + 10px); font-size: 7px; }
   #topleft { display: none; }
   #topright { display: inline-block; vertical-align: middle; }
+  /* rikets läge slutar före resursraden (--resleft mäts av app.js); längre språk får «…» i stället för att gå in under */
+  #topright { max-width: calc(var(--resleft, 50vw) - var(--sal) - 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #histbtn { font-size: 10px; padding: 5px 8px; margin-left: 8px; vertical-align: middle; }
   /* resursraden till höger, så att den aldrig täcker ☰ och rumskoden till vänster */
   #resbar { top: calc(var(--sat) + 4px); left: auto; right: calc(var(--sar) + 100px); transform: none; font-size: 7px; padding: 4px 10px; gap: 9px; }
