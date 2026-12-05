@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LIVE = process.argv.includes('--live');
-const PORT = 8481;
+const PORT = Number(process.env.SMOKE_PORT) || 8481;
 const BASE = LIVE ? 'https://8bitcat.github.io/imperium' : `http://localhost:${PORT}`;
 const OUT = join(ROOT, '.smoke');
 const DAYS = 120;
