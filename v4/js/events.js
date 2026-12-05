@@ -132,6 +132,7 @@ import { EVENTS as STATSFINANS } from './events/statsfinans.js';
 import { EVENTS as DEMOKRATI } from './events/demokrati.js';
 import { EVENTS as YTTERLIGHETER } from './events/ytterligheter.js';
 import { EVENTS as BROTT } from './events/brott.js';   // V5.18 LAG OCH ORDNING
+import { EVENTS as BROTT2 } from './events/brott2.js';   // V5.24 BROTT 2
 import { EVENTS as MEDIER } from './events/medier.js';   // V5.20 MEDIERNA
 import { EVENTS as MYNDIGHETER } from './events/myndigheter.js';   // V5.21 MYNDIGHETERNA
 import { EVENTS as IDENTITET } from './events/identitet.js';   // V5.22 STOLTHETEN
@@ -1182,6 +1183,7 @@ export const EVENTS = [
   ...VARDAG, ...KATASTROF, ...AFFARER, ...DIPLOMATI, ...INTRIGER, ...FRAMTID, ...KURIOSA, ...KEDJOR, ...RIKET,
   ...REAKTIONER, ...PROTESTER, ...MIGRATION, ...STATSFINANS, ...DEMOKRATI, ...SAMHALLSLIV, ...KONSEKVENSER,
   ...YTTERLIGHETER, ...BROTT, ...MEDIER, ...MYNDIGHETER, ...IDENTITET,
+  ...BROTT2,   // V5.24
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
