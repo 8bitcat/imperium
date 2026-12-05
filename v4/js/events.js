@@ -99,6 +99,12 @@ import { money, people } from './real.js';
 //   c.myn.kinds.<slag>                    budgetnivån för den första av slaget (0 nedlagd … 3 normal … 6 enorm, −1 = ingen)
 //   Fältet myn: '<slag>' | 'any' väljer myndigheten (kräver c.myn.kinds.<slag> >= 1 / c.myn.open i when).
 //   Platshållare {myndighet} och {slag}. Valen kan ha mynBudget: ±N, mynChef: true, mynSkill: ±N, mynStang: true.
+//
+// STRAFFEN (sentencing.js, fliken BROTT → ⚖️ STRAFFEN, händelserna i events/straff.js):
+//   c.sent.death/corporal/kin/labor/exile/deport/life   antal brott med det straffet
+//   c.sent.harsher/milder/milderGrave                   brott straffade strängare/mildare än vid start
+//   c.sent.prisonRise, sinceReform, shame              fångarna mot start · dagar sedan reformen (9999) · fördömandet
+//   Valet straff: [brott | 'mildast' | 'hardast' | straff-id ('death', 'corporal' …), 'skarp' | 'mildra'] — ett steg, utan ⚖️.
 
 import { EVENTS as EKONOMI } from './events/ekonomi.js';
 import { EVENTS as HALSA } from './events/halsa.js';
@@ -133,6 +139,7 @@ import { EVENTS as DEMOKRATI } from './events/demokrati.js';
 import { EVENTS as YTTERLIGHETER } from './events/ytterligheter.js';
 import { EVENTS as BROTT } from './events/brott.js';   // V5.18 LAG OCH ORDNING
 import { EVENTS as BROTT2 } from './events/brott2.js';   // V5.24 BROTT 2
+import { EVENTS as STRAFF } from './events/straff.js';   // STRAFFEN
 import { EVENTS as MEDIER } from './events/medier.js';   // V5.20 MEDIERNA
 import { EVENTS as MYNDIGHETER } from './events/myndigheter.js';   // V5.21 MYNDIGHETERNA
 import { EVENTS as IDENTITET } from './events/identitet.js';   // V5.22 STOLTHETEN
@@ -1184,6 +1191,7 @@ export const EVENTS = [
   ...REAKTIONER, ...PROTESTER, ...MIGRATION, ...STATSFINANS, ...DEMOKRATI, ...SAMHALLSLIV, ...KONSEKVENSER,
   ...YTTERLIGHETER, ...BROTT, ...MEDIER, ...MYNDIGHETER, ...IDENTITET,
   ...BROTT2,   // V5.24
+  ...STRAFF,   // STRAFFEN
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

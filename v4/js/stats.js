@@ -75,13 +75,14 @@ export function computeStats(nation, sources = {}) {
     // V5.23: stoltheten, flaggan och symbolerna (V5.22) — källan skickades in men räknades aldrig
     const idn = sources.identity?.[id] || 0;
     const bud = sources.budget?.[id] || 0;   // BUDGETEN: skatter, anslag och regleringar mot startläget
-    const sum = b + law + ideo + res + mods + dev + extra + faith + bank + protest + utopia + bld + med + myn + idn + bud;
+    const sent = sources.sentencing?.[id] || 0;   // STRAFFEN: straffen för brotten mot startläget
+    const sum = b + law + ideo + res + mods + dev + extra + faith + bank + protest + utopia + bld + med + myn + idn + bud + sent;
     const total = Math.max(-100, Math.min(100, sum));
     // V5.15: raw har inget tak uppåt. Det är raw som ger pengar, forskning,
     // politisk makt och rekryter per dag (UNCAPPED) — statistiken och allt
     // annat läser fortfarande total (−100…100).
     const raw = Math.max(-100, sum);
-    breakdown[id] = { base: b, laws: law, ideology: ideo, research: res, modifiers: mods, development: dev, extra, faith, bank, protest, utopia, buildings: bld, media: med, agencies: myn, identity: idn, budget: bud, total, raw };
+    breakdown[id] = { base: b, laws: law, ideology: ideo, research: res, modifiers: mods, development: dev, extra, faith, bank, protest, utopia, buildings: bld, media: med, agencies: myn, identity: idn, budget: bud, sentencing: sent, total, raw };
   }
   return breakdown;
 }
