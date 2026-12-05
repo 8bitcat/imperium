@@ -73,6 +73,76 @@ export function creditRoom(debt, Y, tier, idx) {
   return Math.max(0, lim - debt);
 }
 
+// ---------- V5.24: SKULDEN KOMMER AV UNDERSKOTT ----------
+// Carl: «har du bra ekonomi forskning och bra ekonomi generellt ska du inte ha någon statsskuld,
+// utan den kommer om du är i deficit». Förut lade lagarnas skuldeffekt (s.debtPolicy) på skuld
+// varje månad även när statskassan växte, så skulden steg i ett land med överskott.
+// Nu avgör BUDGETENS SALDO (statskassans löpande in- och utflöde, ett månadssnitt — main.js: s.fisc):
+//   ÖVERSKOTT  lagarnas kostnader täcks av överskottet (ingen ny skuld). Halva överskottet och
+//              ekonomin (ekonomiforskningen, BNP- och inkomstvärdet: econBonus) betalar av skulden,
+//              utöver bankens avbetalning — skulden går stadigt mot noll.
+//   UNDERSKOTT lagarnas kostnader lånas till, och halva underskottet läggs på skulden. Den växer.
+//   JÄMNT      ingen ny skuld; ekonomin betalar av lite.
+// Allt i % av BNP per spelår (+ = skulden växer); main.js lägger på en fjärdedel varje månad.
+export const SURPLUS_SHARE = 0.5;      // så stor del av överskottet som betalar av skulden
+export const DEFICIT_SHARE = 0.5;      // så stor del av underskottet som blir ny skuld
+export const BAL_EPS = 0.1;            // under så här (% av BNP per år) räknas budgeten som jämn
+// Saldot mäts i spelets pengar per dag. I % av BNP: hela inkomsten som överskott ≈ BAL_SCALE % av
+// BNP per år (staten tar in ungefär en tredjedel av BNP, men ett överskott på mer än några procent
+// är sällsynt), högst ±BAL_MAX.
+export const BAL_SCALE = 10, BAL_MAX = 10;
+export function balPctOf(bal, income) {
+  return Math.max(-BAL_MAX, Math.min(BAL_MAX, (bal || 0) / Math.max(10, income || 0) * BAL_SCALE));
+}
+
+// ekonomins egen avbetalning (% av BNP per år): ekonomiforskningen + BNP- och inkomstvärdet
+export function econBonus({ tier = 0, gdp = 0, income = 0 } = {}) {
+  const t = Math.min(tier, 9) + 0.5 * Math.max(0, tier - 9);
+  const r = 0.4 * t, g = 0.03 * Math.max(0, Math.min(100, gdp)), i = 0.02 * Math.max(0, Math.min(100, income));
+  return { total: Math.min(12, r + g + i), research: r, economy: g + i };
+}
+
+// f = { policy (lagarnas skuldtryck), balPct (budgetens saldo), known (finns ett saldo än?),
+//       overdraft (statskassan under noll), econ: { tier, gdp, income } }
+// → { mode: 'surplus' | 'deficit' | 'balanced', pct, parts: { policy, bal, econ, research } }
+export function debtFlow(f) {
+  const policy = f.policy || 0, bal = f.known ? f.balPct || 0 : 0;
+  const eb = econBonus(f.econ);
+  if (f.overdraft || bal < -BAL_EPS) {
+    const gap = Math.min(BAL_MAX, Math.max(f.overdraft ? 1 : 0, -bal));
+    const p = Math.max(0.25, policy + DEFICIT_SHARE * gap);
+    return { mode: 'deficit', pct: p, parts: { policy, bal: DEFICIT_SHARE * gap, econ: 0, research: 0 } };
+  }
+  const fromBal = bal > BAL_EPS ? SURPLUS_SHARE * Math.min(BAL_MAX, bal) : 0;
+  const econ = bal > BAL_EPS ? eb.total : eb.total * 0.5;
+  const pct = Math.min(0, policy) - fromBal - econ;
+  return { mode: bal > BAL_EPS ? 'surplus' : 'balanced', pct, parts: { policy: Math.min(0, policy), covered: Math.max(0, policy), bal: fromBal, econ, research: bal > BAL_EPS ? eb.research : eb.research * 0.5 } };
+}
+
+const pf = (v) => String(Math.round(Math.abs(v) * 10) / 10).replace('.', ',');
+// raden i banken som förklarar varför skulden stiger eller sjunker
+// share = saldot delat med statens dagsinkomst (visas i % av inkomsterna)
+export function debtFlowText(df, balPct, econTier, share = 0) {
+  const P = df.parts;
+  const sh = `${Math.round(Math.abs(share) * 100)} % AV STATENS INKOMSTER`;
+  if (df.mode === 'deficit') {
+    return `<span style="color:var(--red)">\u{1F53B} BUDGETEN GÅR MED UNDERSKOTT${balPct < -BAL_EPS ? ` (-${sh}, -${pf(balPct)} % AV BNP PER ÅR)` : ' — STATSKASSAN ÄR UNDER NOLL'}: `
+      + `STATEN LÅNAR ${pf(df.pct)} % AV BNP PER ÅR OCH SKULDEN VÄXER.</span>`
+      + `<br><small>SKULDEN KOMMER AV UNDERSKOTT: ${P.policy > 0.05 ? `LAGARNAS KOSTNADER ${pf(P.policy)} % + ` : ''}HALVA UNDERSKOTTET ${pf(P.bal)} %`
+      + `${P.policy < -0.05 ? ` - LAGARNAS ÖVERSKOTT ${pf(P.policy)} %` : ''}. `
+      + 'FÅ BUDGETEN I ÖVERSKOTT SÅ BÖRJAR SKULDEN KRYMPA.</small>';
+  }
+  const head = df.mode === 'surplus'
+    ? `<span style="color:#4ae37a">\u{2705} BUDGETEN GÅR MED ÖVERSKOTT (+${sh}, +${pf(balPct)} % AV BNP PER ÅR): SKULDEN KRYMPER MED ${pf(-df.pct)} % AV BNP PER ÅR UTÖVER AVBETALNINGEN.</span>`
+    : `<span style="color:#4ae37a">\u{2696}\u{FE0F} BUDGETEN GÅR JÄMNT UPP: INGEN NY SKULD${df.pct < -0.05 ? ` — EKONOMIN BETALAR AV ${pf(-df.pct)} % AV BNP PER ÅR` : ''}.</span>`;
+  const bits = [];
+  if (P.bal > 0.05) bits.push(`HALVA ÖVERSKOTTET ${pf(P.bal)} %`);
+  if (P.econ > 0.05) bits.push(`EKONOMIN ${pf(P.econ)} % (VARAV EKONOMIFORSKNING NIVÅ ${econTier || 0}: ${pf(P.research)} %)`);
+  if (P.policy < -0.05) bits.push(`LAGARNAS ÖVERSKOTT ${pf(P.policy)} %`);
+  return head + `<br><small>SKULDEN KOMMER BARA AV UNDERSKOTT. ${bits.length ? 'AVBETALAS AV: ' + bits.join(' + ') + '. ' : ''}`
+    + (P.covered > 0.05 ? `LAGARNAS KOSTNADER (${pf(P.covered)} % AV BNP) TÄCKS AV ÖVERSKOTTET — INGEN NY SKULD.` : '') + '</small>';
+}
+
 // Statsbankruttens kris i samhället (avtar dag för dag)
 export function crisisMods(left) {
   if (!(left > 0)) return {};

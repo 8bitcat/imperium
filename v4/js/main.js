@@ -51,6 +51,11 @@ import { PALETTE, LAYOUTS, SHAPES, EMOJI, flagSvg, flagDataUrl, randomSpec, pres
 import { DEMOCRACY } from './democracy-data.js';   // V5.20: världens pass
 import { BANK_MONTH, MONTHS_PER_YEAR, RATINGS, PLAN_YEARS, DEFAULT_PLAN, MISS_LIMIT, DEFAULT_DAYS, CRISIS_DAYS, LOAN_SHARE,
   ratingOf, annuity, creditRoom, crisisMods } from './bank.js';
+// V5.24: forskningen i statistiken och missnöjet, skulden ur underskottet
+import { researchIndFx, researchIndIds, RESEARCH_IND_SPEED, researchCalm, calmSpeedup, calmProtest, reliefOf,
+  researchIndNote } from './research-effects.js';
+import { setResearchFx } from './statistics.js';
+import { debtFlow, debtFlowText, balPctOf } from './bank.js';
 import { FAITHS, FAITH_KEYS, faithKind, convertRate, sharesOf, compositionOf, majorityFaith, mismatch, chaosOf, chaosLabel, chaosMods } from './faith.js';
 import { POSTS, MINISTER_COST, makeCandidate, clashOf, cabinetMods, loyaltyLevel,
   levelOf, levelMult, xpToNext, LEVEL_TITLES, MAX_LEVEL } from './ministers.js';
@@ -1583,7 +1588,8 @@ function recomputeNation() {
     extra: mergeMods(mergeMods(mergeMods(mergeMods(s.extra, s.permMods), s.factionMods), s.leaderMods), cabinetMods(s.nation)),
     faith: chaosMods(s.faith?.chaos || 0),   // V5.12: religiöst kaos
     bank: crisisMods(s.bank?.crisis || 0),   // V5.13: statsbankruttens kris
-    protest: protestMods(grievTotal(s.griev)),   // V5.16: missnöjet — protester och strejker
+    // V5.16: missnöjet — protester och strejker. V5.24: forskningen i oro m.m. dämpar dem
+    protest: calmProtest(protestMods(grievTotal(s.griev)), researchCalm(s.nation.research)),
     utopia: utopiaMods(),                        // V5.17: utopier som spricker
     buildings: buildingMods(),                   // V5.17: stadsbyggnaderna (täckning i riket)
     media: mediaSourceMods(),                    // V5.20: public service och nyhetskanalerna
@@ -1592,6 +1598,14 @@ function recomputeNation() {
   };
   s.stats = computeStats(s.nation, s.nationSources);
   syncFaith();
+  syncResearchFx();   // V5.24
+}
+
+// V5.24: forskningens direkta verkan på statistikmåtten i rikets länder (research-effects.js)
+function syncResearchFx() {
+  const s = state.solo;
+  if (!s?.nation) { setResearchFx(null); return; }
+  setResearchFx({ cids: new Set([s.home, ...Object.keys(s.claims || {})]), fx: researchIndFx(s.nation.research) });
 }
 
 // V5.23 TILLVÄXTEN: hemlandet först (vikt 1), sedan varje annat land efter sin ekonomiska tyngd
@@ -2147,6 +2161,8 @@ function indBoost() {
       out[m] = cur == null ? k : (k > 1 || cur > 1 ? Math.max(cur, k) : Math.min(cur, k));
     }
   }
+  // V5.24: måtten forskningen drar (research-effects.js) glider dit fortare
+  for (const m of researchIndIds(s?.nation?.research)) out[m] = Math.max(out[m] || 1, RESEARCH_IND_SPEED);
   return out;
 }
 
@@ -2220,7 +2236,8 @@ function applyGameToIndicators(out) {
     out.rating = bankRating().idx;
     // underskottet i statskassan är en del av budgetunderskottet
     if (Number.isFinite(out.budgetbal)) {
-      out.budgetbal -= (s.debtPolicy || 0) / 10 + 100 * Math.max(0, -(s.res?.money || 0)) / Math.max(1, bankY());
+      // V5.24: lagarnas skuldtryck räknas bara i underskott (bank.js: debtFlow)
+      out.budgetbal -= debtFlowNow().pct + 100 * Math.max(0, -(s.res?.money || 0)) / Math.max(1, bankY());
     }
   }
   refreshDerived(out);
@@ -2310,6 +2327,7 @@ function policyGoalStats() {
 function addGriev(kind, amt) {
   const g = (state.solo.griev ||= {});
   const k = GRIEV_KINDS[kind] ? kind : 'ekonomi';
+  if (amt > 0) amt *= 1 - researchCalm(state.solo.nation?.research).damp;   // V5.24: forskningen dämpar nytt missnöje
   g[k] = Math.max(0, Math.min(100, (g[k] || 0) + amt));
   if (!(g[k] > 0.05)) delete g[k];
 }
@@ -2492,8 +2510,9 @@ function tickGriev() {
   const s = state.solo;
   const g = (s.griev ||= {});
   const before = Math.round(grievTotal(g));
+  const cm = researchCalm(s.nation?.research);   // V5.24: forskningen får missnöjet att klinga av fortare
   for (const k of Object.keys(g)) {
-    g[k] = g[k] * 0.988 - 0.04;
+    g[k] = g[k] * cm.keep - cm.drop;
     if (!(g[k] > 0.05)) delete g[k];
   }
   if (s.res.money < 0) addGriev('underskott', 0.12 + 0.35 * Math.min(2, -s.res.money / Math.max(1, creditLine())));
@@ -2513,6 +2532,37 @@ function tickGriev() {
     }
   }
   if (Math.round(grievTotal(g)) !== before) recomputeNation();
+}
+
+// V5.24: raden under MISSNÖJE — vad forskningen i oro, trygghet, integration, politik och
+// korruption gör med missnöjet (research-effects.js: researchCalm)
+function calmLine() {
+  const cm = researchCalm(state.solo?.nation?.research);
+  if (!(cm.c > 0.001)) {
+    return '<div class="rsub">\u{1F52C} INGEN FORSKNING DÄMPAR MISSNÖJET ÄN — FORSKA I UNREST, SAFETY, INTEGRATION, POLITICAL ELLER CORRUPTION</div>';
+  }
+  const pc = (x) => Math.round(x * 100);
+  const by = cm.by.map(([b, L]) => `${RESEARCH[b].name.toUpperCase()} ${L}`).join(', ');
+  return `<div class="rsub">\u{1F52C} <span class="dp">FORSKNINGEN DÄMPAR MISSNÖJET</span>: NYTT MISSNÖJE -${pc(cm.damp)} % `
+    + `\u{00B7} KLINGAR AV ${fmtNum(calmSpeedup(cm))} GGR FORTARE \u{00B7} PROTESTERNAS VERKAN -${pc(cm.protestCut)} % (${by})</div>`;
+}
+
+function calmShort() {
+  const cm = researchCalm(state.solo?.nation?.research);
+  return cm.c > 0.001 ? `NYTT MISSNÖJE -${Math.round(cm.damp * 100)} %, KLINGAR AV ${fmtNum(calmSpeedup(cm))} GGR FORTARE`
+    : 'ÄNNU INGET (UNREST, SAFETY, INTEGRATION, POLITICAL, CORRUPTION)';
+}
+
+// V5.24: en klar nivå i en lugnande gren tar bort en del av missnöjet direkt
+function researchRelief(branch, tier) {
+  const s = state.solo;
+  const amt = reliefOf(branch, tier);
+  const tot = grievTotal(s.griev);
+  if (!amt || !(tot >= 1)) return;
+  const cut = Math.min(amt, tot);
+  for (const k of Object.keys(s.griev)) addGriev(k, -cut * s.griev[k] / tot);
+  toast(`\u{1F52C} ${RESEARCH[branch].icon} FORSKNINGEN LUGNAR LANDET — MISSNÖJET -${Math.round(cut)}`, 'amber', 6000);
+  recomputeNation();
 }
 
 // ----- chocker i statistiken (händelsernas ind: { … }) -----
@@ -2795,6 +2845,7 @@ function realityBox() {
   lines.push(`<div class="rline"><span>\u{1F620} MISSNÖJE</span><b style="color:${col}">${Math.round(tot)} / 100 — ${mood}</b></div>`
     + `<div class="gbar"><div style="width:${Math.min(100, tot)}%;background:${col}"></div></div>`
     + (causes.length ? `<div class="rsub">${causes.slice(0, 4).map((k) => `${GRIEV_KINDS[k].icon} ${GRIEV_KINDS[k].name} ${Math.round(g[k])}`).join(' &nbsp;\u{00B7}&nbsp; ')}</div>` : ''));
+  lines.push(calmLine());   // V5.24: hur mycket forskningen dämpar missnöjet
   const m = s.res.money;
   const cl = creditLine();
   if (m < 0) {
@@ -3795,6 +3846,7 @@ function diffMods(newMods, curMods) {
 function tickDay() {
   const s = state.solo;
   s.clock.day++;
+  const money0 = s.res.money;   // V5.24: budgetens saldo i dag (noteFiscalDay)
   tickIndLag();   // V5.6: statistiken glider mot det läge politiken pekar ut
   if (tickPolicyPhase()) recomputeNation();   // V5.16: lagarna slår igenom gradvis
   if (state.mode === 'solo' && s.clock.day % 10 === 0) tickPopulation();   // V5.7
@@ -4008,6 +4060,7 @@ function tickDay() {
       s.researchQueue.splice(s.researchQueue.indexOf(rq), 1);
       s.nation.research[rq.branch] = Math.max(s.nation.research[rq.branch] || 0, rq.tier);
       recomputeNation();
+      researchRelief(rq.branch, rq.tier);   // V5.24: oro, trygghet m.m. lugnar landet direkt
       toast(`\u{1F52C} FORSKNING KLAR: ${rq.name.toUpperCase()}`, 'amber', 5000);
       if (Math.random() < 0.5) newsFor('research', { val: rq.name });   // V5.20
       if (rq.unlock === 'nuke') toast('\u{2622}\u{FE0F} KÄRNVAPEN UPPLÅST — NY KNAPP VID RÄTTFÄRDIGAT KRIG', 'red', 7000);
@@ -4075,6 +4128,7 @@ function tickDay() {
 
   // AI-världen körs lokalt i solo; i multiplayer sköter TV:n den
   if (state.mode === 'solo' && s.clock.day % 4 === 0) aiWorldTick();
+  noteFiscalDay(money0);   // V5.24: överskott eller underskott — avgör om skulden växer
 }
 
 // ---------- V5: MODIFIERARE & HÄNDELSER ----------
@@ -8831,6 +8885,46 @@ function applyBankToIndicators(out) {
   return out;
 }
 
+// ---------- V5.24: SKULDEN KOMMER AV UNDERSKOTT ----------
+// Budgetens saldo = hur mycket statskassan ändras på en dag av det löpande (inkomster, drift,
+// myndigheter, medier, avtal, sanktioner, räntan på underskottet …), utan bankens avbetalning
+// och utan det spelaren köper. s.fisc = { bal (💰 per dag, ett månadssnitt), n (dagar) }.
+let bankPaidToday = 0;
+function noteFiscalDay(money0) {
+  const s = state.solo;
+  const net = (s.res.money - money0) + bankPaidToday;
+  bankPaidToday = 0;
+  if (!Number.isFinite(net)) return;
+  const f = (s.fisc ||= { bal: net, n: 0 });
+  f.n = Math.min(30, (f.n || 0) + 1);
+  f.bal = Math.round((f.bal + (net - f.bal) / f.n) * 100) / 100;
+}
+// budgetens saldo delat med statens dagsinkomst (+ = överskott), och i % av BNP per spelår (bank.js: balPctOf)
+function fiscalShare() {
+  const f = state.solo?.fisc;
+  return f?.n ? f.bal / Math.max(10, moneyPerDay()) : 0;
+}
+function fiscalBalPct() {
+  const f = state.solo?.fisc;
+  return f?.n ? balPctOf(f.bal, moneyPerDay()) : 0;
+}
+// skuldens flöde just nu (bank.js: debtFlow) — % av BNP per spelår, + = skulden växer
+function debtFlowNow() {
+  const s = state.solo;
+  return debtFlow({
+    policy: (s.debtPolicy || 0) / 10, balPct: fiscalBalPct(), known: !!s.fisc?.n,
+    overdraft: (s.res?.money || 0) < 0,
+    econ: { tier: s.nation?.research?.economy || 0, gdp: s.stats?.gdp?.total || 0, income: s.stats?.income?.total || 0 },
+  });
+}
+// testkrokar
+state.debug.v524 = {
+  calm: () => researchCalm(state.solo?.nation?.research), fx: () => researchIndFx(state.solo?.nation?.research),
+  fisc: () => state.solo?.fisc, balPct: () => fiscalBalPct(), flow: () => debtFlowNow(), tickBank: () => tickBank(),
+  relief: (b, t) => researchRelief(b, t),
+  setResearch: (b, L) => { state.solo.nation.research[b] = L; recomputeNation(); },
+};
+
 function tickBank() {
   const s = state.solo;
   if (!s?.nation || !hasIndicatorData()) return;
@@ -8848,8 +8942,9 @@ function tickBank() {
     if (b.missed >= MISS_LIMIT) { stateBankrupt(); return; }
   }
   // din politik: lagarnas skuldeffekt blir ett underskott (eller överskott) som
-  // sprids ut över tio spelår — generösa pensioner måste lånas till varje månad
-  const flow = (s.debtPolicy || 0) / 40 / 100 * Y;
+  // sprids ut över tio spelår — generösa pensioner måste lånas till varje månad.
+  // V5.24: men bara i underskott — med överskott täcks lagarna och skulden betalas av (bank.js: debtFlow)
+  const flow = debtFlowNow().pct / MONTHS_PER_YEAR / 100 * Y;
   const wasZero = !(b.debt > 0);
   b.debt = Math.max(0, b.debt + flow);
   if (b.debt < 1) { b.debt = 0; return; }
@@ -8869,6 +8964,7 @@ function tickBank() {
   const before = debtPct();
   if (canAfford(pay)) {   // V5.16: betalas på kredit om kassan inte räcker
     s.res.money -= pay;
+    bankPaidToday += pay;   // V5.24: avbetalningen är inte en del av budgetens saldo
     b.debt = Math.max(0, b.debt + interest - pay);
     b.missed = 0;
     b.log.unshift({ day: s.clock.day, pay, paid: pay, pct: debtPct() });
@@ -8877,6 +8973,7 @@ function tickBank() {
     // pengarna räcker inte: allt som finns går till banken, resten läggs på skulden med straffavgift
     const paid = Math.max(0, Math.floor(spendable()));
     s.res.money -= paid;
+    bankPaidToday += paid;
     b.debt = b.debt + interest - paid + (pay - paid) * 0.1;
     b.missed = (b.missed || 0) + 1;
     b.log.unshift({ day: s.clock.day, pay, paid, pct: debtPct() });
@@ -8966,10 +9063,8 @@ function renderBankTab(body) {
   const g = document.createElement('div');
   g.className = 'natgroup';
   const yearsLeft = b.debt > 0 ? Math.ceil(bill.months / MONTHS_PER_YEAR) : 0;
-  const flowYear = (s.debtPolicy || 0) / 10;
-  const flowTxt = Math.abs(flowYear) < 0.05 ? 'DIN POLITIK GÅR JÄMNT UPP — INGEN NY SKULD'
-    : flowYear > 0 ? `<span style="color:var(--red)">DIN POLITIK KOSTAR MER ÄN DEN GER: STATEN LÅNAR ${fmtNum(flowYear)} % AV BNP PER ÅR</span>`
-    : `<span style="color:#4ae37a">DIN POLITIK GER ÖVERSKOTT: ${fmtNum(-flowYear)} % AV BNP PER ÅR BETALAR AV SKULDEN</span>`;
+  // V5.24: skulden växer bara i underskott — raden säger varför den stiger eller sjunker
+  const flowTxt = `<span class="debtwhy">${debtFlowText(debtFlowNow(), fiscalBalPct(), s.nation?.research?.economy || 0, fiscalShare())}</span>`;
   g.innerHTML = `<div class="gtitle">▸ \u{1F3E6} STATSSKULDEN</div>
     <div class="bankhead"><span class="brating" style="--rc:${rt.color}">${rt.id}</span>
       <div><b>${b.debt > 0 ? fmtInd('debt', pct) : 'INGEN SKULD'}</b>${b.debt > 0 ? ` &nbsp;(${money(b.debt)})` : ''}<br>
@@ -9526,7 +9621,8 @@ function renderResearchTab(body) {
   const f1 = (v) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
   body.innerHTML = `<div class="reshead">DU HAR <b>${s.res.rp} \u{1F52C}</b> FORSKNINGSPOÄNG · <b>+${f1(inc.total)}</b> PER DAG`
     + `<small>${inc.base} GRUND + ${f1(inc.stat)} RESEARCH OUTPUT + ${f1(inc.rd)} FOU (${fmtNum(inc.rdPct)} % AV BNP) + ${inc.bld} BYGGNADER — INGET TAK</small>`
-    + `<small>TAKT <b>\u{00D7}${speed.toFixed(2)}</b> \u{00B7} <b>${slots}</b> PROJEKT SAMTIDIGT (ETT TILL PER 80 RESEARCH OUTPUT) \u{00B7} GENOMBROTT OCH BAKSLAG KAN HÄNDA</small></div>`;
+    + `<small>TAKT <b>\u{00D7}${speed.toFixed(2)}</b> \u{00B7} <b>${slots}</b> PROJEKT SAMTIDIGT (ETT TILL PER 80 RESEARCH OUTPUT) \u{00B7} GENOMBROTT OCH BAKSLAG KAN HÄNDA</small>`
+    + `<small>FORSKNINGEN FLYTTAR STATISTIKEN DIREKT (HÅLL MUSEN ÖVER EN NIVÅ) OCH DÄMPAR MISSNÖJET: ${calmShort()}</small></div>`;
   // FORSKNINGSKÖN högst upp: vad som pågår och vad som står på tur
   const active = activeResearch();
   const qbox = document.createElement('div');
@@ -9614,7 +9710,8 @@ function renderResearchTab(body) {
           const extra = (t.unlock === 'nuke' ? ' <span class="dn">\u{2622}\u{FE0F} LÅSER UPP KÄRNVAPEN</span>' : '')
             + (units ? ' ' + units : '')
             + (need.length ? ` <span class="dn">\u{1F512} KRÄVER ${need.map((m) => `${RESEARCH[m.branch].name.toUpperCase()} T${m.tier}`).join(', ')}</span>` : '')
-            + (t.desc ? ` <span class="desc">${t.desc}</span>` : '');
+            + (t.desc ? ` <span class="desc">${t.desc}</span>` : '')
+            + researchIndNote(bid);   // V5.24: vad nivån gör med statistiken
           setPreview(`<span class="dc">${tag} ${t.name.toUpperCase()} — ${cost} \u{1F52C} · CA ${Math.ceil(tierDays(i) / speed)} DAGAR</span> &nbsp; ` + deltaHtml(t.mods || {}) + extra);
         });
         box.addEventListener('mouseleave', () => setPreview());
@@ -11568,6 +11665,7 @@ function gamePayload() {
         lawFxBy: s.lawFxBy || null,   // V5.19
         lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
+        fisc: s.fisc || null,   // V5.24: budgetens saldo (skulden växer bara i underskott)
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -11646,6 +11744,7 @@ function saveSession() {
       lawFxBy: s.lawFxBy || null,   // V5.19
       lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
+      fisc: s.fisc || null,   // V5.24
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
 }
@@ -11717,6 +11816,7 @@ function restoreSession(snap, home) {
   s.crimeHist = snap.crimeHist || []; s.crimeNews = snap.crimeNews || []; s.crimeStart = snap.crimeStart || 0;   // V5.18
   s.ident = snap.ident || null;   // V5.12
   s.bank = snap.bank || null;   // V5.13
+  s.fisc = snap.fisc || null;   // V5.24: ett äldre parti räknar saldot från i dag
   s.stateFlags = snap.stateFlags || {};
   s.bloc = snap.bloc || null;
   s.aiBlocs = snap.aiBlocs || [];

@@ -399,6 +399,25 @@ export const RESEARCH = {
       { name: 'No Obstacle Stands', desc: 'BERG, FLODER OCH MINFÄLT — INGET STOPPAR DIG', mods: { readiness: 26, milpower: 18 }, unit: { INF: { mv: 1 }, TANK: { mv: 1 }, FLYG: { mv: 1 } } },
     ],
   },
+
+  // ===== V5.24: BARNAFÖDANDE (Carl: «Child birth») =====
+  // Fler barn föds och färre dör i barnsäng. Nationsvärdena nedan är välfärden runt
+  // familjerna (och vad den kostar: income); själva födslarna, barnen per kvinna och
+  // befolkningstillväxten flyttas direkt i statistiken (research-effects.js: RESEARCH_IND).
+  childbirth: {
+    name: 'Barnafödande', icon: '\u{1F476}', group: 'civil',
+    tiers: [
+      { name: 'Maternity Clinics', desc: 'MÖDRAVÅRD I VARJE KOMMUN — FÄRRE DÖR I BARNSÄNG', mods: { qol: 3, hdi: 2, welfare: 3, income: -1 } },
+      { name: 'Child Allowance Reform', desc: 'HÖGRE BARNBIDRAG — DET LÖNAR SIG ATT SKAFFA BARN', mods: { welfare: 5, approval: 4, income: -2 } },
+      { name: 'Fertility Treatment Program', desc: 'GRATIS IVF — BARNLÖSA PAR FÅR HJÄLP', mods: { qol: 6, hdi: 4, approval: 5, income: -2 } },
+      { name: 'Family Housing Initiative', desc: 'STÖRRE BOSTÄDER TILL BARNFAMILJERNA', mods: { qol: 8, welfare: 8, stability: 4, income: -3 } },
+      { name: 'Universal Childcare', desc: 'FÖRSKOLA FÖR ALLA — FÖRÄLDRAR KAN BÅDE JOBBA OCH HA BARN', mods: { welfare: 12, qol: 10, manpower: 6, income: -3 } },
+      { name: 'Neonatal Intensive Care', desc: 'NÄSTAN INGA NYFÖDDA DÖR LÄNGRE', mods: { hdi: 10, qol: 14, welfare: 14, approval: 8, income: -3 } },
+      { name: 'Artificial Womb Research', desc: 'GRAVIDITETEN BLIR SÄKER FÖR ALLA', mods: { hdi: 14, qol: 18, welfare: 18, manpower: 12, income: -4 } },
+      { name: 'Generational Renewal', desc: 'VARJE ÅRSKULL ÄR STÖRRE ÄN DEN FÖRRA', mods: { qol: 22, welfare: 22, manpower: 18, stability: 10, approval: 12, income: -4 } },
+      { name: 'The Baby Boom Nation', desc: 'ETT UNGT LAND SOM ALDRIG ÅLDRAS', mods: { qol: 28, welfare: 28, manpower: 26, stability: 14, approval: 18, gdp: 10, income: -3 } },
+    ],
+  },
 };
 
 // V5.15: forskningen tar aldrig slut. Efter grenens sista namngivna nivå kommer
@@ -415,6 +434,7 @@ export const ENDLESS_NAME = {
   energy: 'Energy Frontier', computing: 'Compute Scaling', agriculture: 'Harvest Science',
   space: 'Deep Space Program', infrastructure: 'Mega-Projects', artillery: 'Fire Doctrine',
   airdefense: 'Sky Shield', medicine: 'Field Medicine', engineering: 'Engineering Doctrine',
+  childbirth: 'Family Future',   // V5.24
 };
 
 // V5.23 TILLVÄXTEN: en nivå ger aldrig mindre av något gott än nivån före i samma gren
@@ -463,6 +483,8 @@ export const NEEDS = {
   'medicine:4': { healthcare: 3 }, 'medicine:8': { healthcare: 7 },
   'agriculture:6': { education: 5 }, 'agriculture:7': { climate: 4 },
   'infrastructure:5': { computing: 4 }, 'infrastructure:7': { energy: 6 },
+  // V5.24 BARNAFÖDANDE: IVF och neonatalvård bygger på sjukvården, konstgjord livmoder på datorer
+  'childbirth:3': { healthcare: 2 }, 'childbirth:6': { healthcare: 5 }, 'childbirth:7': { computing: 5 },
 };
 
 // ---------- V5.15: OÄNDLIGA NIVÅER ----------
