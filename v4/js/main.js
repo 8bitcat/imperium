@@ -18,6 +18,8 @@ import { initMedia, mediaSummary, mediaMods, mediaCostPct, mediaIndTargets, pres
 import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COSTS, KINDS as AG_KINDS, KIND_IDS as AG_KIND_IDS,
   LOGO_STYLES, EMBLEMS, emblemSvg, logoSvg, cleanLogo, defaultLogo, agencyListFor, initAgencies, newAgency, agencyMods,
   agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies } from './agencies.js';   // V5.21 MYNDIGHETERNA
+import { BUDGET_V, initBudget, cleanBudget, budgetEffects, budgetMods, budgetGlide, budgetMonth, budgetApplyInd, budgetGriev, budgetCost,
+  changedItems as budgetChanged, renderBudgetTab, budgetDraft, setBudgetDraft, clone as budgetClone } from './budget.js';   // BUDGETEN
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
   tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
 import { MODIFIERS, modifierMods, tickModifiers, tickTrend, grant as grantMod, revoke as revokeMod, activeList as modList } from './modifiers.js';
@@ -1555,6 +1557,7 @@ function initNation(countryId) {
   s.crimeHist = []; s.crimeNews = []; s.crimeStart = 0;   // V5.18
   s.media = null; s.news = [];   // V5.20: medierna skapas när de först behövs (mediaState)
   s.agencies = null;             // V5.21: myndigheterna likaså (agencyState)
+  s.budget = null;               // BUDGETEN: skapas ur landets verkliga nivåer när statistiken finns (budgetState)
   s.lawSince = {}; s.utopiaWarned = {}; s.crackAt = {};   // V5.17: när ytterlighetslagarna antogs (V5.20: + när utopin sprack)
   recomputeNation();
   $('#resbar').style.display = 'flex';
@@ -1589,6 +1592,7 @@ function recomputeNation() {
     media: mediaSourceMods(),                    // V5.20: public service och nyhetskanalerna
     agencies: agencySourceMods(),                // V5.21: myndigheternas budget
     identity: idnSourceMods(),                   // V5.22: stoltheten, flaggan, passet och symbolerna
+    budget: budgetMods(state.solo.budget),       // BUDGETEN: skatter, anslag och regleringar mot startläget
   };
   s.stats = computeStats(s.nation, s.nationSources);
   syncFaith();
@@ -2215,6 +2219,7 @@ function applyGameToIndicators(out) {
       out[k] = Math.max(d?.min ?? 0, Math.min(d?.max ?? 1e15, out[k] * f));
     }
   }
+  applyBudgetToIndicators(out);   // BUDGETEN: skattesatserna, anslagen och regleringarnas utfall
   applyIdnToIndicators(out);   // V5.22: turismen, utvandringen, förfalskningarna och helgdagarnas BNP
   if (s?.bank && hasIndicatorData()) {
     out.rating = bankRating().idx;
@@ -3834,6 +3839,7 @@ function tickDay() {
   tickCrime();    // V5.18: brottskurvan och brottskrönikan
   tickMedia();    // V5.20: medierna, deras kostnad och nyhetsbandet
   tickAgencies(); // V5.21: myndigheternas budget och vart de drar statistiken
+  tickBudget();   // BUDGETEN: saldot mot startläget, effekterna glider in, överskottet amorterar
   tickIdentity(); // V5.22: stoltheten, flaggan, passet, ambassaderna, helgdagarna och monumenten
   tickNatDay();   // V5.20: nationaldagen
   tickDiplomacy();
@@ -5842,6 +5848,7 @@ function renderNationTab() {
   if (natTab === 'landet') return renderLandTab(body);   // V5.12
   if (natTab === 'media') return renderMediaTab(body);   // V5.20
   if (natTab === 'myndigheter') return renderAgencyTab(body);   // V5.21
+  if (natTab === 'budget') return renderBudgetTab(body, budgetApi());   // BUDGETEN
   if (natTab === 'banken') return renderBankTab(body);   // V5.13
   if (natTab === 'lagar') return renderLawsTab(body);
   if (natTab === 'ideologi') return renderIdeologyTab(body);
@@ -8057,6 +8064,79 @@ function renderAgencyTab(body) {
   }
   g2.appendChild(kr);
   body.appendChild(g2);
+}
+
+// ---------- BUDGETEN (budget.js) — skatter, anslag per område och regleringar ----------
+// state.solo.budget skapas ur hemlandets verkliga nivåer (statistiken utan politik) och allt räknas mot
+// det startläget, så en orörd budget ändrar ingenting. Saldot mot start går genom statskassan varje dag
+// (tickBudget), nationsvärdena blir källan `budget` i computeStats och statistiken dras i
+// applyGameToIndicators. Underskott lever på bankens kredit som allt annat; överskott amorterar varje månad.
+function budgetState() {
+  const s = state.solo;
+  if (!s?.nation || !s.home || !hasIndicatorData()) return null;
+  if (s.budget?.start && s.budget.home === s.home && s.budget.v === BUDGET_V) return s.budget;
+  const plain = realmIndicators(myRealmParts().filter((p) => p.cid === s.home), null, {}, baselineTotalsOf, null, true);
+  if (!plain) return null;
+  const fresh = initBudget(s.home, plain);
+  s.budget = s.budget?.home === s.home ? cleanBudget(s.budget, fresh) : fresh;
+  return s.budget;
+}
+function budgetCtx() { return { Y: bankY(), debt: state.solo?.bank?.debt || 0 }; }
+function applyBudgetToIndicators(out) {
+  const s = state.solo, b = s?.budget;
+  if (!out || !b?.start || !s.nation || b.home !== s.home) return;
+  budgetApplyInd(out, b, s.nation.laws, budgetCtx());
+}
+function tickBudget() {
+  const s = state.solo;
+  const b = budgetState();
+  if (!b) return;
+  const e = budgetEffects(b, s.nation.laws, budgetCtx());
+  if (e.moneyDay) { s.res.money += e.moneyDay; b.acc = (b.acc || 0) + e.moneyDay; }   // inte avrundat, som myndigheterna
+  if (budgetGlide(b, e)) recomputeNation();
+  if (s.clock.day % BANK_MONTH === 0) {
+    const paid = budgetMonth(b, s.bank, s.res);
+    if (paid > 0) toast(`\u{1F4B8} BUDGETENS ÖVERSKOTT AMORTERAR ${money(paid)} PÅ STATSSKULDEN`, '', 4000);
+  }
+}
+function budgetRerender() {
+  if (!$('#nation').classList.contains('show') || natTab !== 'budget') return;
+  const sc = $('#natbody').scrollTop;
+  renderNationTab();
+  $('#natbody').scrollTop = sc;
+}
+// spelaren lägger fram ett budgetförslag: ⚖️, missnöje för nedskärningar och skattehöjningar
+function applyBudget(next) {
+  const s = state.solo, b = budgetState();
+  if (!b || !next) return false;
+  const ch = budgetChanged(b.cur, next);
+  if (!ch.length) return false;
+  const ctx = budgetCtx();
+  const worse = budgetEffects(b, s.nation.laws, ctx, next).moneyDay < budgetEffects(b, s.nation.laws, ctx).moneyDay - 1e-6;
+  if (worse && s.res.money < 0 && (!incomeOk() || s.res.money < -creditLine())) {
+    warn('BANKEN LÅNAR INTE UT MER — DU KAN INTE ÖKA UNDERSKOTTET NU');
+    return false;
+  }
+  if (!mediaPay(budgetCost(b.cur, next))) return false;
+  for (const [k, x] of budgetGriev(b, b.cur, next)) addGriev(k, x);
+  b.cur = budgetClone(next);
+  (b.log ||= []).unshift({ day: s.clock.day, n: ch.length });
+  b.log.length = Math.min(b.log.length, 12);
+  toast(`\u{1F4B8} BUDGETEN ÄR ANTAGEN — ${ch.length} ÄNDRING${ch.length > 1 ? 'AR' : ''}`, 'amber', 5000);
+  logEvent(`\u{1F4B8} NY STATSBUDGET: ${ch.length} ÄNDRING${ch.length > 1 ? 'AR' : ''}`, { mine: true });
+  recomputeNation();
+  renderResbar();
+  budgetRerender();
+  return true;
+}
+function budgetApi() {
+  const s = state.solo, b = budgetState();
+  return {
+    b, laws: s.nation?.laws, ctx: budgetCtx(), ind: myIndicators() || {},
+    treasury: s.res?.money || 0, credit: creditLine(), debt: s.bank?.debt || 0, debtPolicy: s.debtPolicy || 0, pp: s.res?.pp || 0,
+    deltaHtml, setPreview, toast, apply: applyBudget, rerender: budgetRerender,
+    toggleAmort: () => { if (b) { b.amort = !b.amort; budgetRerender(); } },
+  };
 }
 
 // ---------- V5.12: LANDET-fliken — namnet, passet och tron ----------
@@ -11568,6 +11648,7 @@ function gamePayload() {
         lawFxBy: s.lawFxBy || null,   // V5.19
         lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
+        budget: s.budget || null,   // BUDGETEN
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -11646,6 +11727,7 @@ function saveSession() {
       lawFxBy: s.lawFxBy || null,   // V5.19
       lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
+      budget: s.budget || null,   // BUDGETEN
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
 }
@@ -11706,6 +11788,7 @@ function restoreSession(snap, home) {
   s.crackAt = snap.crackAt || null; s.expelled = snap.expelled || 0;
   s.media = snap.media || null; s.news = snap.news || [];   // V5.20
   s.agencies = snap.agencies || null;   // V5.21
+  s.budget = snap.budget || null;   // BUDGETEN (saknas i äldre partier — budgetState skapar startläget)
   s.identity = snap.identity || null;   // V5.22
   s.poll = snap.poll || null;   // V5.22: opinionen och valen
   if (snap.leaders) s.leaders = snap.leaders;   // V5.22: AI-världens ledare, minnet av misslyckade anfall och försvarsvågorna
@@ -12258,3 +12341,5 @@ window.__imperium = {
   renderTicker, newsFor, mediaState, mediaSum, tickMedia, tickExtremes, closeChannel, censorChannel, setPs, grantChannel,   // V5.20
   agencyState, setAgencyBudget, newBoss, foundAgency, tickAgencies, agencyCtx, renderAgencyTab, openDesigner,   // V5.21
 };
+// BUDGETEN: testkrokar
+window.__imperium.budget = { budgetState, budgetCtx, applyBudget, tickBudget, budgetEffects, budgetDraft, setBudgetDraft, budgetApi };
