@@ -11,7 +11,7 @@ const { STATS } = await import(R('stats.js'));
 const { IND, LAW_EFFECTS } = await import(R('statistics.js'));
 const { LAW_KIND, LAW_SV, GRIEV_IDS } = await import(R('realism.js'));
 
-const PARTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+const PARTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
 const errs = [], warns = [];
 const E = (m) => errs.push(m), W = (m) => warns.push(m);
 const IDEOS = new Set(Object.keys(IDEOLOGIES));

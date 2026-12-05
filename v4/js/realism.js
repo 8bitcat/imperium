@@ -164,7 +164,7 @@ const SPEED = {
   unempmale: [1, 4], unempedu: [1, 4], infl: [0.5], lendrate: [0.75], realrate: [0.75], stockcap: [0.5],
   fdi: [1], tourists: [1, 0.35, true], airpax: [1, 0.35, true], exports: [2, 0.15, true], imports: [2, 0.15, true],
   tax: [2, 3], govspend: [2, 3], healthx: [3, 1], edux: [3, 0.8], milx: [1, 1.5],
-  netmig: [1], popgrowth: [3, 0.4], birth: [5, 1.2], death: [5, 0.6], fert: [6, 0.08],
+  netmig: [0.25], popgrowth: [3, 0.4], birth: [5, 1.2], death: [5, 0.6], fert: [6, 0.08],
   life: [6, 0.35], lifefem: [6, 0.35], lifemale: [6, 0.35],
   infmort: [5, 0.08, true], u5mort: [5, 0.08, true], neonatal: [5, 0.08, true], matmort: [5, 0.1, true],
   literacy: [8, 1.2], youthlit: [6, 1.5], litfem: [8, 1.2], schoolyears: [10, 0.12],
@@ -184,6 +184,8 @@ const SPEED = {
   exclusion: [6, 1], homeless: [2, 0.25, true], houseprice: [2, 0.12, true], rentshare: [3, 2], hhdebt: [3, 6],
   medinc: [2, 0.15, true], wage: [2, 0.15, true], minwage: [1], foodprice: [1], fuelprice: [0.5], elprice: [0.75],
   carewait: [2], pisa: [6, 4], housingshort: [3, 0.15, true], sickleave: [2, 1], mentalill: [4, 1],
+  // V5.24: flödena svarar på en gränslag inom veckor (nettoinvandringen ovan likaså) — stocken är trög
+  asylum: [0.25], newcitizens: [0.5], emig: [0.5],
 };
 // halveringstid per grupp för allt som inte står ovan
 const GROUP_HL = { eko: 2, arb: 1.5, hal: 5, jor: 4, bef: 6, dem: 8, rel: 12, kun: 6, sam: 2, brt: 2, ekb: 2,

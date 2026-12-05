@@ -67,6 +67,12 @@ const FX_RIPPLE_KIND = {
   trygghet: { prisoners: ['*', 1.2], feelsafe: ['+', 2] },
 };
 
+// V5.24: statistikmåtten som spridningen kan lägga till ett 💀 val i lagen cat (förhandsrutan
+// visar lagens egna mått före spridningen)
+export function rippleFxIds(cat) {
+  return new Set([...Object.keys(FX_RIPPLE_ALL), ...Object.keys(FX_RIPPLE_KIND[LAW_KIND[cat]] || {})]);
+}
+
 // lag.val → nivå (alla ✨ och 💀 får 'utopia'/'brutal' automatiskt)
 export const LAW_TUNE = {
   // buffa mycket
@@ -102,6 +108,12 @@ export const LAW_TUNE = {
   'immigration.noborders': 'debuff2',
   'healthcare_quality.minimal': 'debuff2',
   'economic_system.communal': 'debuff2',
+};
+
+// V5.24: val vars statistik ska slå igenom fortare än nivån säger (indSpeed). Massutvisningen
+// (Carl): utrikes födda och andra generationen ska falla kraftigt inom några månader, inte år.
+export const LAW_IND_SPEED = {
+  'immigration.deportation': 12,
 };
 
 // ideologi eller ideologi.doktrin → nivå
@@ -208,6 +220,11 @@ export function applyLawTuning(LAWS) {
       }
     }
   }
+  for (const [key, k] of Object.entries(LAW_IND_SPEED)) {
+    const [cat, id] = key.split('.');
+    const o = LAWS[cat]?.options.find((x) => x.id === id);
+    if (o?.tune) o.tune = { ...o.tune, indSpeed: k };
+  }
 }
 
 // körs sist i ideologies.js
@@ -297,6 +314,7 @@ export function tuneNote(t, o = null) {
     t.good !== 1 ? `DET BRA \u{00D7}${fx(t.good)}` : '',
     t.bad !== 1 ? `DET DÅLIGA \u{00D7}${fx(t.bad)}` : '',
     t.speed > 1 ? `SLÅR IGENOM ${fx(t.speed)} GÅNGER FORTARE` : t.speed < 1 ? `SLÅR IGENOM ${fx(Math.round(10 / t.speed) / 10)} GÅNGER LÅNGSAMMARE` : '',
+    t.indSpeed >= 6 ? `STATISTIKEN ${t.indSpeed} GÅNGER FORTARE` : '',   // V5.24
     t.cost < 1 ? `${Math.round((1 - t.cost) * 100)} % BILLIGARE` : t.cost > 1 ? `${Math.round((t.cost - 1) * 100)} % DYRARE` : '',
     t.stingStart ? 'SPRICKER SENARE OCH LÅNGSAMMARE' : '',
   ].filter(Boolean);

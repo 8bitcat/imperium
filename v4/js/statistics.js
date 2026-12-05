@@ -25,6 +25,7 @@ import { FX_511 } from './laws-511.js';
 import { FAITHS, FAITH_KEYS, sharesOf, compositionOf } from './faith.js';
 import { DEMOCRACY } from './democracy-data.js';     // V5.16: EIU:s demokratiindex
 import { regimeOf, REGIMES, DEMO_SUBS } from './realism.js';
+import { speedOf } from './realism.js';   // V5.24: lawMovedIds
 import { RATINGS } from './bank.js';
 import { applyFxTuning } from './tuning.js';   // V5.19: buffarna och debuffarna
 import { realOf, embassiesGuess, START_YEAR } from './identity.js';   // V5.22: rikets symboler i verkligheten
@@ -1925,6 +1926,43 @@ for (const [cat, opts] of Object.entries(BR2_LAW_EFFECTS)) {
   }
 }
 
+// V5.24 MIGRATIONEN PÅ RIKTIGT (Carl: «om man har Mass deportations ska invandringssiffran för
+// både utrikes födda och andra generationen gå ner enormt, och nästan inga ska komma in»).
+// Lagarna som stänger gränsen sätter nu inflödet (immig) direkt — nettot och utvandringen följer
+// (countryIndicators). Utvisningarna tar andra generationen också, och emigrationsförbuden höjer
+// nettot i stället för att sänka det (färre lämnar landet, lika många kommer). Läggs sist.
+const LAW_EFFECTS_524 = {
+  immigration: {
+    deportation: { migrants: ['*', 0.01], secondgen: ['*', 0.4], netmig: ['%pop', -0.012], immig: ['*', 0.02], asylum: ['*', 0.01], newcitizens: ['*', 0.02] },
+    expulsion: { secondgen: ['*', 0.1], immig: ['*', 0.1] },
+    exitban: { netmig: ['*', 1], immig: ['*', 0.05], asylum: ['*', 0.1], newcitizens: ['*', 0.4] },
+    closed: { netmig: ['*', 1], immig: ['*', 0.1], asylum: ['*', 0.08], newcitizens: ['*', 0.5] },
+    restricted: { immig: ['*', 0.5], newcitizens: ['*', 0.8] },
+    goldenvisa: { immig: ['*', 0.6] }, points: { immig: ['*', 0.7] }, managed: { immig: ['*', 0.75] },
+  },
+  citizenship: {
+    denaturalize: { secondgen: ['*', 0.5], immig: ['*', 0.5] },
+  },
+  emigration: {
+    exittax: { netmig: ['*', 1], immig: ['*', 1] }, bonded: { netmig: ['*', 1], immig: ['*', 1] },
+    exitvisa: { netmig: ['*', 1], immig: ['*', 1] }, approved: { netmig: ['*', 1], immig: ['*', 1] },
+    banned: { netmig: ['*', 1], immig: ['*', 1] }, kinpunish: { netmig: ['*', 1], immig: ['*', 1] },
+  },
+  border_control: {
+    fences: { immig: ['*', 0.75] }, wall: { immig: ['*', 0.6] }, militarized: { immig: ['*', 0.4] },
+    clearedzone: { netmig: ['*', 1], immig: ['*', 0.05] },
+  },
+  visa_policy: {
+    alliesonly: { immig: ['*', 0.8] }, guided: { immig: ['*', 0.6] }, closed: { immig: ['*', 0.4] },
+  },
+};
+for (const [cat, opts] of Object.entries(LAW_EFFECTS_524)) {
+  if (!LAWS[cat]) continue;
+  for (const [opt, fx] of Object.entries(opts)) {
+    if (LAWS[cat].options.some((o) => o.id === opt)) addLawFx(cat, opt, fx);
+  }
+}
+
 // V5.19: buffade val syns starkare i statistiken, debuffade svagare (tuning.js)
 applyFxTuning(LAW_EFFECTS, LAWS, IND);
 
@@ -2582,6 +2620,31 @@ function lawFxOf(cat, opt) {
 // V5.20: vilka mått ett lagval rör (main.js: statistiken rör sig fortare för buffade, ✨ och 💀 val)
 export function lawFxIds(cat, opt) { return lawFxOf(cat, opt).map(([id]) => id); }
 
+// V5.24: ALLA mått ett lagval flyttar märkbart i landet cid — direkt, via nationsvärdena och via
+// följdmåtten (politiska fångar, utrikes födda, brottsindex …). main.js låter buffade, ✨ och 💀 val
+// driva hela den listan i sin takt; förut rörde sig följdmåtten i vanlig takt och släpade efter.
+const movedCache = new Map();
+const MIG_OWN = new Set(['migrants', 'secondgen']);
+export function lawMovedIds(cat, opt, mods, cid) {
+  const key = `${cat}.${opt}@${cid}`;
+  const hit = movedCache.get(key);
+  if (hit) return hit;
+  const ids = new Set(lawFxIds(cat, opt));
+  if (BASE[cid]) {
+    const a = countryIndicators(cid, null, null, null);
+    const b = countryIndicators(cid, mods || {}, {}, { [cat]: opt });
+    // invandrarandelen drivs fort bara av lagar som själva utvisar (main.js: s.expelled), och
+    // tillväxtmåtten med ett tak per år (BNP per capita, export …) behåller sin takt — annars
+    // skulle forskningens tillväxt också gå trettio gånger fortare så länge lagen gäller
+    for (const r of biggestChanges(a, b, 1e9)) {
+      if (r.rel >= 0.25 && !MIG_OWN.has(r.id) && !r.id.startsWith('r_') && !speedOf(r.id, IND[r.id]?.group)[2]) ids.add(r.id);
+    }
+  }
+  const out = [...ids];
+  movedCache.set(key, out);
+  return out;
+}
+
 // V5.8: mått som hänger ihop med andra mått följer med dem (efter lagarna, så
 // att t.ex. hårdare straff → fler fångar → fullare fängelser). I startläget är
 // alla kvoter 1, så de verkliga värdena visas oförändrade.
@@ -2785,12 +2848,18 @@ export function countryIndicators(cid, T, T0 = null, laws = null) {
   }
   // nettoinvandringen följer invandringsvärdet: +100 ≈ 0,4 % av folkmängden per år
   v.netmig = (b.netmig || 0) + (LIVE?.[cid]?.p || b.pop) * 0.004 * ((D.immigration || 0) / 100);
+  // V5.24: inflödet finns före lagarna, så att en lag kan stänga det direkt (immig)
+  const im0 = Number.isFinite(v.emig) ? Math.max(0, v.netmig + v.emig) : undefined;
+  if (im0 != null) v.immig = im0;
+  let netFixed = false, immSet = false;
   // lagar som slår direkt på ett mått (bara de som skiljer sig från startläget)
   for (const cat in laws || {}) {
     const opt = laws[cat];
     if (opt === DEFAULT_LAW[cat]) continue;
     for (const [id, [op, n, k]] of lawFxOf(cat, opt)) {
       if (!Number.isFinite(v[id])) continue;
+      if (id === 'netmig' && (op === '%pop' || op === '=')) netFixed = true;
+      if (id === 'immig') immSet = true;
       v[id] = op === '+' ? v[id] + n : op === '*' ? v[id] * n : op === '=' ? n : op === '%pop' ? (LIVE?.[cid]?.p || b.pop) * n
         : op === '~' ? v[id] + (n - v[id]) * (k ?? 0.6) : v[id];   // V5.16: '~' drar måttet mot en nivå
       if (IND[id]) v[id] = clampV(v[id], IND[id].min, IND[id].max);
@@ -2804,6 +2873,13 @@ export function countryIndicators(cid, T, T0 = null, laws = null) {
       const [add, mul] = rfx[id];
       v[id] = clampV(v[id] * mul + add, IND[id]?.min ?? 0, IND[id]?.max);
     }
+  }
+  // V5.24: en lag som stänger gränsen sätter inflödet, och flödena håller ihop
+  // (invandrare = netto + utvandrare). Sätter lagen också nettot (utvisningar) räknas
+  // de utvisade som utvandrare; annars följer nettot det stängda inflödet.
+  if (im0 != null && immSet) {
+    if (netFixed) v.emig = Math.max(v.emig, v.immig - v.netmig);
+    else v.netmig = v.immig - v.emig;
   }
   if (Number.isFinite(v.r_sekular)) faithStep(v, b, cid, laws);   // V5.12
   // V5.7: befolkningen lever — dagens folkmängd i stället för startårets
@@ -3037,6 +3113,10 @@ export function refreshDerived(out) {
     out.agencyskill = clampV(5 + (out.goveff || 0) * 1.8, 1, 9.5);
   }
   const pop = out.pop || 0;
+  // V5.24: utrikes födda och inflödet följer andelen och flödena som de är just nu (efter
+  // trögheten), så att en utvisningslag syns lika fort i antalen som i andelen
+  if (Number.isFinite(out.migrants) && pop) out.migstock = out.migrants / 100 * pop;
+  if (Number.isFinite(out.emig) && Number.isFinite(out.netmig)) out.immig = Math.max(0, out.netmig + out.emig);
   if (Number.isFinite(out.gdppc) && pop) out.gdp = out.gdppc * pop;
   const gdp = out.gdp || 0;
   if (Number.isFinite(out.gdppcppp) && pop) out.gdpppp = out.gdppcppp * pop;

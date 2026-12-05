@@ -42,6 +42,8 @@ import { INDICATORS, IND, IND_GROUPS, RANKINGS, fmtInd, setIndicatorData, hasInd
   baseOf as baseOfInd, countryIndicators, realmIndicators, biggestChanges, rankBy, realmPyramid, setFaith, refreshDerived,
   worldMedian, lawFxIds, addStatDelta, OVER_STATS } from './statistics.js';
 import { BR2_NEWS, BR2_GOOD, BR2_ODD, extendCrimeFamilies, br2Tiles, br2TabHtml } from './crime2.js';   // V5.24 BROTT 2
+import { lawMovedIds } from './statistics.js';   // V5.24: följdmåtten följer lagens takt
+import { rippleFxIds } from './tuning.js';        // V5.24: förhandsrutan visar lagens egna mått först
 import { newSaveId, writeSave, listSaves, readSave, deleteSave, renameSave, copySave, exportSave, importSave,
   persist as persistSaves, storageInfo } from './saves.js';   // V5.18 SPARADE SPEL
 import { svName, alpha2 } from './names.js';
@@ -2179,9 +2181,11 @@ function myIndicators(target = false) {
 function indBoost() {
   const s = state.solo, out = {};
   for (const [cat, id] of Object.entries(s?.nation?.laws || {})) {
-    const k = lawOption(cat, id)?.tune?.indSpeed;
+    const o = lawOption(cat, id), k = o?.tune?.indSpeed;
     if (!k || k === 1) continue;
-    for (const m of lawFxIds(cat, id)) {
+    // V5.24: ✨, 💀 och de snabbaste valen driver ALLA mått de flyttar, också följdmåtten
+    const all = k > 1 && s.home && (o.brutal || o.utopia || k >= 6);
+    for (const m of (all ? lawMovedIds(cat, id, o.mods, s.home) : lawFxIds(cat, id))) {
       const cur = out[m];
       out[m] = cur == null ? k : (k > 1 || cur > 1 ? Math.max(cur, k) : Math.min(cur, k));
     }
@@ -2204,13 +2208,15 @@ function tickIndLag() {
   // V5.16: invandrarandelen kan inte växa fortare än folk faktiskt flyttar hit
   const migCap = migrantCap(plain.netmig + (s.indLag.netmig ?? 0), plain.pop);
   const boost = indBoost();
-  const mig0 = s.indLag.migrants ?? 0;
+  // V5.24: andra generationen utvisas också (Mass deportation, Expulsion Acts) och lämnar landet
+  const migSum = () => (s.indLag.migrants ?? 0) + ((boost.secondgen || 1) > 1.5 ? s.indLag.secondgen ?? 0 : 0);
+  const mig0 = migSum();
   for (const id of Object.keys(goal)) {
     if (NO_LAG.has(id) || !Number.isFinite(goal[id]) || !Number.isFinite(plain[id])) continue;
     s.indLag[id] = lagStep(id, IND[id]?.group, s.indLag[id] ?? 0, goal[id] - plain[id], plain[id], migCap, boost[id] || 1);
   }
   // V5.20: utvisas folk i en lags takt lämnar de också landet — befolkningen krymper lika mycket
-  const out = mig0 - (s.indLag.migrants ?? 0);
+  const out = mig0 - migSum();
   if ((boost.migrants || 1) > 1.5 && out > 1e-4 && Number.isFinite(plain.migrants)) {
     const f = Math.min(0.5, out / 100);
     for (const { cid } of parts) if (state.facts[cid]?.p) state.facts[cid].p = Math.max(1000, state.facts[cid].p * (1 - f));
@@ -5882,7 +5888,7 @@ function renderStatsTab(body) {
 
 // V5.6: vad en lag skulle göra med den verkliga statistiken — visas i
 // förhandsrutan bredvid nationsvärdena när man hovrar ett alternativ
-function indicatorPreview(deltaMods, laws2 = null) {
+function indicatorPreview(deltaMods, laws2 = null, cat = null, o = null) {
   const s = state.solo;
   if (!s?.stats || !hasIndicatorData()) return '';
   const T = statTotals(s.stats);
@@ -5895,11 +5901,33 @@ function indicatorPreview(deltaMods, laws2 = null) {
   const dd = (b?.debt ?? 0) - (a?.debt ?? 0);
   const budget = Math.abs(dd) >= 0.5
     ? `<span class="${dd > 0 ? 'dn' : 'dp'}">\u{1F3E6} ${dd > 0 ? 'STATEN LÅNAR' : 'ÖVERSKOTT BETALAR AV'} ${fmtNum(Math.abs(dd) / 10)} % AV BNP MER PER ÅR</span>` : '';
-  const ch = biggestChanges(a, b, 6).filter((c) => c.id !== 'debt' && c.id !== 'interestpay').slice(0, 4);
-  if (!ch.length) return budget ? '<br>' + budget : '';
+  // V5.24: ✨, 💀 och kraftigt buffade val visar fler mått, och lagens egna mått först
+  const big = !!(o && (o.brutal || o.utopia || (o.tune?.indSpeed || 1) >= 4));
+  const n = big ? 9 : 4;
+  let all = biggestChanges(a, b, 60).filter((c) => c.id !== 'debt' && c.id !== 'interestpay');
+  if (big && cat) {
+    // lagens egna mått (utan 💀-spridningen) först, och först av allt de i lagens egen grupp
+    const rip = o.brutal ? rippleFxIds(cat) : new Set();
+    const own = lawFxIds(cat, o.id).filter((id) => !rip.has(id));
+    const cnt = {};
+    for (const id of own) { const g = IND[id]?.group; if (g) cnt[g] = (cnt[g] || 0) + 1; }
+    const home = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0];
+    const rank = (c) => (IND[c.id]?.group === home && own.includes(c.id) ? 0 : own.includes(c.id) ? 1 : 2);
+    all = [...all.filter((c) => rank(c) === 0).slice(0, 7), ...all.filter((c) => rank(c) === 1), ...all.filter((c) => rank(c) === 2)];
+  }
+  const ch = all.slice(0, n);
+  // V5.24: lagar som utvisar säger hur många som tvingas lämna landet (main.js: tickIndLag, s.expelled)
+  let exp = '';
+  if (o && (o.tune?.indSpeed || 1) > 1.5 && Number.isFinite(a?.migrants) && Number.isFinite(b?.migrants) && b.migrants < a.migrants - 0.5
+    && cat && lawFxIds(cat, o.id).includes('migrants')) {
+    const gone = Math.max(0, a.migrants - b.migrants) + Math.max(0, (a.secondgen ?? 0) - (b.secondgen ?? 0));
+    exp = `<span class="dn">\u{1F9F3} ${fmtInd('migstock', gone / 100 * (a.pop || 0))} MÄNNISKOR TVINGAS LÄMNA LANDET</span>`;
+  }
+  const extra = [exp, budget].filter(Boolean).join(' &nbsp;\u{00B7}&nbsp; ');
+  if (!ch.length) return extra ? '<br>' + extra : '';
   return '<br>\u{1F4CA} ' + ch.map((c) => `<span class="${c.good == null ? 'dc' : c.good ? 'dp' : 'dn'}">`
     + `${c.name.toUpperCase()} ${fmtInd(c.id, c.from)} \u{2192} ${fmtInd(c.id, c.to)}</span>`).join(' &nbsp;\u{00B7}&nbsp; ')
-    + (budget ? ' &nbsp;\u{00B7}&nbsp; ' + budget : '');
+    + (extra ? ' &nbsp;\u{00B7}&nbsp; ' + extra : '');
 }
 
 // ---------- V5.18 LAG OCH ORDNING: fliken BROTT ----------
@@ -9599,7 +9627,7 @@ function renderLawsTab(body) {
         if (isCur) { setPreview(`<span class="dc">${o.name.toUpperCase()} — NUVARANDE LAG</span>` + lawDesc); return; }
         const dm = diffMods(o.mods, cur?.mods);
         setPreview(`<span class="dc">${def.name.toUpperCase()} \u{2192} ${o.name.toUpperCase()} — KOSTAR ${cost} \u{2696}\u{FE0F}</span> &nbsp; `
-          + deltaHtml(dm) + indicatorPreview(dm, { ...s.nation.laws, [cat]: o.id }) + lawDesc);
+          + deltaHtml(dm) + indicatorPreview(dm, { ...s.nation.laws, [cat]: o.id }, cat, o) + lawDesc);
       });
       btn.addEventListener('mouseleave', () => setPreview());
       btn.addEventListener('click', () => {
