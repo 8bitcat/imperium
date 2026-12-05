@@ -912,6 +912,22 @@
   .bgval b.pend { color: var(--amber); }
   .bgfx { grid-column: 1 / -1; font-size: 6px; line-height: 1.8; color: var(--holo-dim); }
   .bgfx .dp { color: #4ae37a; } .bgfx .dn { color: var(--red); } .bgfx .dc { color: var(--holo-dim); }
+  /* BUDGETEN V2: bärkraften och byggprojekten */
+  #bgCarry .dp, #bgProjects .dp { color: #4ae37a; } #bgCarry .dn, #bgProjects .dn { color: var(--red); } #bgCarry .dc { color: var(--holo-dim); }
+  .bgmeter { position: relative; height: 14px; margin: 8px 0 6px; border: 1px solid rgba(55,224,255,0.35); background: rgba(0,12,20,0.6); }
+  .bgmeter i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(74,227,122,0.45); }
+  .bgmeter.over i { background: rgba(255,79,79,0.55); }
+  .bgmeter span { position: relative; display: block; text-align: center; font-size: 6px; line-height: 12px; color: var(--text); }
+  .bgprojs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px; margin: 6px 0; }
+  .bgproj { display: flex; flex-direction: column; gap: 4px; padding: 6px 7px; border: 1px solid rgba(55,224,255,0.16); background: rgba(0,12,20,0.45); }
+  .bgproj.busy { border-color: var(--amber); }
+  .bgproj.done { border-color: rgba(74,227,122,0.6); }
+  .bgproj.locked { opacity: 0.6; }
+  .bgproj .lawopt { font-size: 6px; padding: 5px 6px; }
+  .bgproj .lawopt:disabled { opacity: 0.4; cursor: not-allowed; }
+  .bgpst { font-size: 6px; line-height: 1.8; color: var(--holo-dim); }
+  .bgbar { height: 6px; margin: 2px 0; border: 1px solid rgba(255,176,46,0.5); }
+  .bgbar i { display: block; height: 100%; background: var(--amber); }
   @media (max-width: 820px) {
     .bgrow { grid-template-columns: minmax(0, 1fr) 78px; }
     .bglab { grid-column: 1 / -1; }

@@ -19,7 +19,8 @@ import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COS
   LOGO_STYLES, EMBLEMS, emblemSvg, logoSvg, cleanLogo, defaultLogo, agencyListFor, initAgencies, newAgency, agencyMods,
   agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies } from './agencies.js';   // V5.21 MYNDIGHETERNA
 import { BUDGET_V, initBudget, cleanBudget, budgetEffects, budgetMods, budgetGlide, budgetMonth, budgetApplyInd, budgetGriev, budgetCost,
-  changedItems as budgetChanged, renderBudgetTab, budgetDraft, setBudgetDraft, clone as budgetClone } from './budget.js';   // BUDGETEN
+  changedItems as budgetChanged, renderBudgetTab, budgetDraft, setBudgetDraft, clone as budgetClone,
+  carryOf, projectTick, projectCheck, projectPp, PROJECTS as BUDGET_PROJECTS } from './budget.js';   // BUDGETEN (+ bärkraften och byggprojekten)
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
   tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
 import { MODIFIERS, modifierMods, tickModifiers, tickTrend, grant as grantMod, revoke as revokeMod, activeList as modList } from './modifiers.js';
@@ -8343,14 +8344,48 @@ function renderAgencyTab(body) {
 function budgetState() {
   const s = state.solo;
   if (!s?.nation || !s.home || !hasIndicatorData()) return null;
-  if (s.budget?.start && s.budget.home === s.home && s.budget.v === BUDGET_V) return s.budget;
+  if (s.budget?.start && s.budget.home === s.home && s.budget.v === BUDGET_V) {
+    if (!s.budget.e0) s.budget.e0 = budgetEcon();   // bärkraften mäts mot ekonomin när budgeten skapades
+    return s.budget;
+  }
   const plain = realmIndicators(myRealmParts().filter((p) => p.cid === s.home), null, {}, baselineTotalsOf, null, true);
   if (!plain) return null;
   const fresh = initBudget(s.home, plain);
   s.budget = s.budget?.home === s.home ? cleanBudget(s.budget, fresh) : fresh;
+  if (!s.budget.e0) s.budget.e0 = budgetEcon();
   return s.budget;
 }
-function budgetCtx() { return { Y: bankY(), debt: state.solo?.bank?.debt || 0 }; }
+// EKONOMINS BÄRKRAFT (budget.js: carryOf): det spelet redan mäter om ekonomin — nationsvärdenas raw (BNP,
+// inkomst, fabriker), ekonomiforskningen, statens dagsinkomst (inkomsten, länderna, byggnaderna) delat med
+// rikets grundinkomst, rikets BNP (bankY), råvarorna och kreditbetyget. Jämförs med e0 (när budgeten skapades).
+function budgetEcon() {
+  const s = state.solo, st = s?.stats || {};
+  const raw = (k) => st[k]?.raw ?? st[k]?.total ?? 0;
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const Y = bankY();
+  let bld = 0;
+  try { bld = buildingYield().money || 0; } catch { /* inga städer än */ }
+  return {
+    gdp: r3(raw('gdp')), income: r3(raw('income')), factory: r3(raw('factory')),
+    tier: s?.nation?.research?.economy || 0,
+    ratio: r3((moneyPerDay() + bld) * 4 * YEAR_DAYS / Math.max(1, Y)),
+    Y: Math.round(Y), res: ownedResources().size, rating: bankRating().idx,
+    crisis: (s?.bank?.crisis || 0) > 0 || (s?.bank?.defaultUntil || 0) > (s?.clock?.day || 0),
+  };
+}
+// räknas om bara när något som bär den har ändrats (budgetCtx anropas ofta — statistiken, fliken)
+let carryCache = null;
+function budgetCarry() {
+  const s = state.solo, b = s?.budget;
+  if (!b?.e0 || !s?.nation) return carryOf(null, null);
+  const st = s.stats || {};
+  const key = [s.clock?.day, st.gdp?.raw, st.income?.raw, st.factory?.raw, s.nation.research?.economy, Object.keys(s.claims || {}).length, s.bank?.debt, s.res?.money < 0].join('|');
+  if (carryCache && carryCache.key === key && carryCache.b === b && carryCache.e0 === b.e0) return carryCache.c;
+  const c = carryOf(budgetEcon(), b.e0);
+  carryCache = { key, b, e0: b.e0, c };
+  return c;
+}
+function budgetCtx() { return { Y: bankY(), debt: state.solo?.bank?.debt || 0, carry: budgetCarry() }; }
 function applyBudgetToIndicators(out) {
   const s = state.solo, b = s?.budget;
   if (!out || !b?.start || !s.nation || b.home !== s.home) return;
@@ -8360,6 +8395,14 @@ function tickBudget() {
   const s = state.solo;
   const b = budgetState();
   if (!b) return;
+  // byggprojekten: en dag till — utan pengar och kredit står bygget still (och kostar inget i dag)
+  for (const id of projectTick(b, s.clock.day, spendable() > 0)) {
+    const P = BUDGET_PROJECTS[id];
+    toast(`${P.icon} ${P.name} STÅR KLAR!`, 'amber', 8000);
+    logEvent(`${P.icon} ${P.name} STÅR KLAR`, { mine: true });
+    globe.addFireworks(capitalLL(s.home), 5000);
+    budgetRerender();
+  }
   const e = budgetEffects(b, s.nation.laws, budgetCtx());
   if (e.moneyDay) { s.res.money += e.moneyDay; b.acc = (b.acc || 0) + e.moneyDay; }   // inte avrundat, som myndigheterna
   if (budgetGlide(b, e)) recomputeNation();
@@ -8398,13 +8441,41 @@ function applyBudget(next) {
   budgetRerender();
   return true;
 }
+// STATLIGA BYGGPROJEKT: starta (⚖️, kräver forskning och att banken lånar ut) och avbryt (inget tillbaka)
+function startBudgetProject(id) {
+  const s = state.solo, b = budgetState();
+  const P = BUDGET_PROJECTS[id];
+  if (!b || !P) return false;
+  const chk = projectCheck(b, id, s.nation.research, s.nation.laws);
+  if (!chk.ok) { warn(chk.why); return false; }
+  if (!(spendable() > 0)) { warn('BANKEN LÅNAR INTE UT MER — DU KAN INTE STARTA ETT BYGGE NU'); return false; }
+  if (!mediaPay(projectPp(P))) return false;
+  b.proj[id] = { day: s.clock.day, prog: 0, done: null, stall: false };
+  toast(`\u{1F3D7}\u{FE0F} BYGGET AV ${P.name} HAR BÖRJAT \u{2014} KLART OM ${P.days} DAGAR`, 'amber', 6000);
+  logEvent(`\u{1F3D7}\u{FE0F} STATLIGT BYGGPROJEKT: ${P.name}`, { mine: true });
+  renderResbar();
+  budgetRerender();
+  return true;
+}
+function cancelBudgetProject(id) {
+  const b = budgetState();
+  const p = b?.proj?.[id];
+  if (!p || p.done) return false;
+  delete b.proj[id];
+  toast(`\u{2716} BYGGET AV ${BUDGET_PROJECTS[id].name} ÄR AVBRUTET`, 'red', 5000);
+  logEvent(`\u{2716} BYGGPROJEKTET ${BUDGET_PROJECTS[id].name} AVBRÖTS`, { mine: true });
+  budgetRerender();
+  return true;
+}
 function budgetApi() {
   const s = state.solo, b = budgetState();
   return {
     b, laws: s.nation?.laws, ctx: budgetCtx(), ind: myIndicators() || {},
     treasury: s.res?.money || 0, credit: creditLine(), debt: s.bank?.debt || 0, debtPolicy: s.debtPolicy || 0, pp: s.res?.pp || 0,
+    research: s.nation?.research || {},
     deltaHtml, setPreview, toast, apply: applyBudget, rerender: budgetRerender,
     toggleAmort: () => { if (b) { b.amort = !b.amort; budgetRerender(); } },
+    startProject: startBudgetProject, cancelProject: cancelBudgetProject,
   };
 }
 
@@ -12809,4 +12880,6 @@ window.__imperium = {
   agencyState, setAgencyBudget, newBoss, foundAgency, tickAgencies, agencyCtx, renderAgencyTab, openDesigner,   // V5.21
 };
 // BUDGETEN: testkrokar
-window.__imperium.budget = { budgetState, budgetCtx, applyBudget, tickBudget, budgetEffects, budgetDraft, setBudgetDraft, budgetApi };
+window.__imperium.budget = { budgetState, budgetCtx, applyBudget, tickBudget, budgetEffects, budgetDraft, setBudgetDraft, budgetApi,
+  budgetEcon, carry: () => budgetCarry(), startProject: startBudgetProject, cancelProject: cancelBudgetProject, projects: BUDGET_PROJECTS,
+  effects: (cur) => { const b = budgetState(); return b ? budgetEffects(b, state.solo.nation.laws, budgetCtx(), cur || null) : null; } };
