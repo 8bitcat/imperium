@@ -2739,6 +2739,11 @@ function faithStep(v, b, cid, laws) {
   v.netmig = (v.netmig || 0) - (LIVE?.[cid]?.p || b.pop) * 0.012 * ch;
 }
 
+// V5.24: ditt rikes forskning i statistiken — main.js sätter { cids: Set, fx: researchIndFx(…) }
+// i recomputeNation. Gäller bara länder i riket och bara när politiken räknas (laws ≠ null).
+let RESFX = null;
+export function setResearchFx(r) { RESFX = r; }
+
 // laws = landets lagar (för LAW_EFFECTS); null = inga direkta lageffekter
 export function countryIndicators(cid, T, T0 = null, laws = null) {
   const b = BASE[cid];
@@ -2766,6 +2771,15 @@ export function countryIndicators(cid, T, T0 = null, laws = null) {
       v[id] = op === '+' ? v[id] + n : op === '*' ? v[id] * n : op === '=' ? n : op === '%pop' ? (LIVE?.[cid]?.p || b.pop) * n
         : op === '~' ? v[id] + (n - v[id]) * (k ?? 0.6) : v[id];   // V5.16: '~' drar måttet mot en nivå
       if (IND[id]) v[id] = clampV(v[id], IND[id].min, IND[id].max);
+    }
+  }
+  // V5.24: forskningen drar sina mått direkt, som en lag (research-effects.js: RESEARCH_IND)
+  const rfx = laws && RESFX?.cids?.has(cid) ? RESFX.fx : null;
+  if (rfx) {
+    for (const id in rfx) {
+      if (!Number.isFinite(v[id])) continue;
+      const [add, mul] = rfx[id];
+      v[id] = clampV(v[id] * mul + add, IND[id]?.min ?? 0, IND[id]?.max);
     }
   }
   if (Number.isFinite(v.r_sekular)) faithStep(v, b, cid, laws);   // V5.12
