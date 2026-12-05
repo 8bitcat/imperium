@@ -2188,6 +2188,7 @@ let CRIME_MED = {};
 // V5.24 BROTT 2: de nya brotten räknas in i Anmälda brott och i Brottslighet
 CRIME_SUM.push(...BR2_SUM);
 CRIME_KEYS.push(...BR2_KEYS);
+export const CRIME_IDX_KEYS = CRIME_KEYS;   // STRAFFEN: sentencing.js låter Brottslighet följa brotten
 
 // V5.10: befolkningspyramiden — Världsbankens andel av männen (pm…) resp.
 // kvinnorna (pf…) i varje femårsgrupp. Grupp 0–2 är barn (0–14), 13–16 är 65+.

@@ -27,6 +27,7 @@ const S = await imp(join(JS, 'statistics.js'));
 const R = await imp(join(JS, 'realism.js'));   // V5.16
 const AG = await imp(join(JS, 'agencies.js'));   // V5.21
 const IDN = await imp(join(JS, 'identity.js'));   // V5.22
+const SENT = await imp(join(JS, 'sentencing.js'));   // STRAFFEN
 S.setIndicatorData(JSON.parse(readFileSync(join(ROOT, 'v4/data/indicators.json'), 'utf8')),
   JSON.parse(readFileSync(join(ROOT, 'v4/data/facts.json'), 'utf8')));
 
@@ -48,11 +49,11 @@ const FAKE_516 = { demo: [0.5, 9.8], regime: [0, 3], demo_el: [0, 10], demo_gov:
   poverty365: [0, 80], poverty685: [0, 95], natpov: [3, 70] };
 const IND_IDS = new Set([...S.INDICATORS.map((d) => d.id), ...Object.keys(FAKE_516)]);
 const RES_KEYS = new Set(['money', 'pp', 'rp', 'man']);
-const CHOICE_KEYS = new Set(['text', 'tip', 'cost', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'risk', 'next', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn']);   // V5.20: + medierna, V5.21: + myndigheterna, V5.22: + idn
+const CHOICE_KEYS = new Set(['text', 'tip', 'cost', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'risk', 'next', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff']);   // V5.20: + medierna, V5.21: + myndigheterna, V5.22: + idn
 const EVENT_KEYS = new Set(['id', 'icon', 'weight', 'cooldown', 'title', 'text', 'when', 'choices', 'rare', 'chain', 'kind', 'react', 'myn']);   // V5.21: + myn
 // V5.15: utfallen i ett chansval (risk.win / risk.lose)
-const OUTCOME_KEYS = new Set(['text', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn']);   // V5.16: + undo/griev/ind
-const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn'];
+const OUTCOME_KEYS = new Set(['text', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff']);   // V5.16: + undo/griev/ind
+const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff'];
 const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'kanal', 'ps', 'myndighet', 'slag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta']);   // V5.22: + identiteten   // V5.21: + myndighet/slag   // V5.20: + kanal/ps   // V5.17: + utopi/brutal
 const nextRefs = [];   // [var, id] — kontrolleras när alla filer är lästa
 const CAPS = { money: 2500, pp: 60, rp: 150, man: 25 };
@@ -152,6 +153,15 @@ function sampleCtx(emptyInd = false) {
       }, 'c.myn', new Set(['count', 'open', 'closed', 'big', 'cut', 'skill', 'spend', 'kinds']));
     })(),
     poll: rnd(20, 70),   // V5.22: regeringens stöd i opinionen (%)
+    // STRAFFEN: antal brott per straff, skärpta/mildrade mot start, fångarna mot start
+    sent: (() => {
+      const n = (p, hi = 3) => (Math.random() < p ? Math.ceil(rnd(0, hi)) : 0);
+      const h = n(0.4, 6), m = n(0.35, 6), any = h || m;
+      const o = { death: n(0.15), corporal: n(0.08), kin: n(0.06), labor: n(0.08), exile: n(0.05), deport: n(0.1), life: Math.floor(rnd(0, 4)),
+        harsher: h, milder: m, milderGrave: m ? Math.floor(rnd(0, m + 1)) : 0,
+        prisonRise: any && Math.random() < 0.7 ? rnd(0.3, 2.4) : 1, sinceReform: any ? Math.floor(rnd(0, 1200)) : 9999, shame: Math.round(rnd(0, 20) * Math.random()) };
+      return strictProxy(o, 'c.sent', new Set(Object.keys(o)));
+    })(),
     // V5.22 STOLTHETEN: flaggan, passet, ambassaderna, helgdagarna, monumenten, ordnarna
     idn: (() => {
       const custom = Math.random() < 0.3, mons = Math.random() < 0.5 ? 0 : Math.floor(rnd(1, 6));
@@ -210,6 +220,12 @@ function effects(c, P, E) {
   if (c.mynSkill != null && (!Number.isInteger(c.mynSkill) || !c.mynSkill || Math.abs(c.mynSkill) > 2)) E(P + ': mynSkill heltal ±2 (inte 0)');
   if (c.mynChef != null && c.mynChef !== true) E(P + ': mynChef = true eller utelämnas');
   if (c.mynStang != null && c.mynStang !== true) E(P + ': mynStang = true eller utelämnas');
+  // STRAFFEN: straff = [brott | 'mildast' | 'hardast' | straff-id, 'skarp' | 'mildra']
+  if (c.straff != null) {
+    const [tg, dir] = Array.isArray(c.straff) ? c.straff : [];
+    if (!SENT.CRIMES[tg] && !SENT.SENT_TARGETS.includes(tg)) E(`${P}: straff[0] = ett brott (${SENT.CRIME_IDS.join(' ')}) eller ${SENT.SENT_TARGETS.join(' | ')}`);
+    if (dir !== 'skarp' && dir !== 'mildra') E(`${P}: straff[1] = 'skarp' | 'mildra'`);
+  }
   // V5.22 STOLTHETEN: idn = { pride ±10, recog ±10, attach ±0.3, prestige ±40, topple, tragedy, golden: 'off', flagLaw, anthemRule, exitVisa: false, dissidentPass: false }
   if (c.idn != null) {
     const I = c.idn;
@@ -281,6 +297,11 @@ function checkEvent(ev, where) {
   if (ev.myn != null && !ev.chain) {
     const need = ev.myn === 'any' ? /c\.myn\.open/ : new RegExp('c\\.myn\\.kinds\\.' + ev.myn + '\\b');
     if (!need.test(String(ev.when))) E(ev.myn === 'any' ? "myn: 'any' kräver att when frågar c.myn.open" : `myn: '${ev.myn}' kräver att when frågar c.myn.kinds.${ev.myn} (>= 1)`);
+  }
+  // STRAFFEN: straff: [straff-id, …] gäller ett brott som har det straffet — villkoret måste fråga c.sent.<straff>
+  for (const c of [...(ev.choices || []), ...(ev.choices || []).flatMap((x) => [x.risk?.win, x.risk?.lose])]) {
+    const tg = c?.straff?.[0], tp = tg === 'dod' ? 'death' : tg;
+    if (tp && SENT.TYPES[tp] && !ev.chain && !new RegExp('c\\.sent\\.' + tp + '\\b').test(String(ev.when))) E(`straff: ['${tg}', …] kräver att when frågar c.sent.${tp} (>= 1)`);
   }
   if (ev.chain != null && ev.chain !== true) E('chain ska vara true eller utelämnas');
   // villkoret (en kedjehändelse lottas aldrig — den behöver inget villkor)

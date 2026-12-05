@@ -21,6 +21,10 @@ import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COS
 import { BUDGET_V, initBudget, cleanBudget, budgetEffects, budgetMods, budgetGlide, budgetMonth, budgetApplyInd, budgetGriev, budgetCost,
   changedItems as budgetChanged, renderBudgetTab, budgetDraft, setBudgetDraft, clone as budgetClone,
   carryOf, projectTick, projectCheck, projectPp, PROJECTS as BUDGET_PROJECTS } from './budget.js';   // BUDGETEN (+ bärkraften och byggprojekten)
+import { SENT_V, CRIMES as SENT_CRIMES, CRIME_IDS as SENT_IDS, TYPES as SENT_TYPES, initSentencing, cleanSentencing, legalize as sentLegalize,
+  sentEffects, sentMods, sentGlide, sentApplyInd, sentGriev, sentCost, sentChanged, sentCtx, stepSentence, pickCrime, fmtSent,
+  cloneSent, frameOf as sentFrameOf, renderSentTab, sentDraft, setSentDraft } from './sentencing.js';   // STRAFFEN
+import { CRIME_IDX_KEYS } from './statistics.js';
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
   tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
 import { MODIFIERS, modifierMods, tickModifiers, tickTrend, grant as grantMod, revoke as revokeMod, activeList as modList } from './modifiers.js';
@@ -1588,6 +1592,7 @@ function initNation(countryId) {
   s.media = null; s.news = [];   // V5.20: medierna skapas när de först behövs (mediaState)
   s.agencies = null;             // V5.21: myndigheterna likaså (agencyState)
   s.budget = null;               // BUDGETEN: skapas ur landets verkliga nivåer när statistiken finns (budgetState)
+  s.sentencing = null;           // STRAFFEN: skapas ur landets verkliga straff när statistiken finns (sentState)
   s.lawSince = {}; s.utopiaWarned = {}; s.crackAt = {};   // V5.17: när ytterlighetslagarna antogs (V5.20: + när utopin sprack)
   recomputeNation();
   $('#resbar').style.display = 'flex';
@@ -1624,6 +1629,7 @@ function recomputeNation() {
     agencies: agencySourceMods(),                // V5.21: myndigheternas budget
     identity: idnSourceMods(),                   // V5.22: stoltheten, flaggan, passet och symbolerna
     budget: budgetMods(state.solo.budget),       // BUDGETEN: skatter, anslag och regleringar mot startläget
+    sentencing: sentMods(state.solo.sentencing), // STRAFFEN: straffen för brotten mot startläget
   };
   s.stats = computeStats(s.nation, s.nationSources);
   syncFaith();
@@ -2169,7 +2175,7 @@ function myIndicators(target = false) {
   const extra = { soldiers: mySoldiers(), reserve: (s.res?.man || 0) * PEOPLE_PER_MAN, treasury: myTreasury() };
   const goal = realmIndicators(parts, statTotals(s.stats), extra, baselineTotalsOf, s.nation?.laws);
   if (!goal) return null;
-  if (target) return applyGameToIndicators(goal);
+  if (target) return applyGameToIndicators(goal, true);   // STRAFFEN: målet, inte det som glidit in
   const plain = realmIndicators(parts, null, extra, baselineTotalsOf, null, true);
   const now = {};
   for (const [id, g] of Object.entries(goal)) {
@@ -2237,7 +2243,7 @@ function tickIndLag() {
 
 // ---------- V5.16 VERKLIGHETEN (realism.js) ----------
 // Det spelet själv vet bättre än statistiken: statskassan, missnöjet, banken.
-function applyGameToIndicators(out) {
+function applyGameToIndicators(out, target = false) {
   const s = state.solo;
   if (!out) return out;
   applyBankToIndicators(out);
@@ -2265,6 +2271,7 @@ function applyGameToIndicators(out) {
     }
   }
   applyBudgetToIndicators(out);   // BUDGETEN: skattesatserna, anslagen och regleringarnas utfall
+  applySentToIndicators(out, target);   // STRAFFEN: brotten, fångarna, strafftiden och återfallen
   applyIdnToIndicators(out);   // V5.22: turismen, utvandringen, förfalskningarna och helgdagarnas BNP
   if (s?.bank && hasIndicatorData()) {
     out.rating = bankRating().idx;
@@ -2391,6 +2398,7 @@ function noteLawChange(cat, from, to) {
     logEvent(`\u{2728} UTOPIN ${neu.name.toUpperCase()} INFÖRS (${LAW_SV[cat].toUpperCase()})`, { mine: true });
   }
   s.lawLog.length = Math.min(s.lawLog.length, 30);
+  queueMicrotask(sentLawCheck);   // STRAFFEN: ett straff som blivit olagligt kläms in i den nya ramen (lagen är satt när detta körs)
   // V5.20: kanalerna rapporterar
   newsFor(neu?.brutal ? 'law_brutal' : neu?.utopia ? 'law_utopia' : r.delta < -1 ? 'law_bad' : 'law_good', { lag: LAW_SV[cat], val: neu?.name || to });
   if (r.amt) addGriev(r.kind, r.amt);
@@ -2473,7 +2481,7 @@ function naturalRelTo(cid) {
   // HISTORIENS ÄRR: en ideologi som landet aldrig förlåtit (eller som du själv avskyr hos dem)
   const g = mutualGrudge(s.nation, s.home, ideoOf(cid), cid);
   if (g.v) base = Math.max(-95, base - relPenaltyOf(g.v));
-  const sh = brutalShame() + idnShame();   // V5.22: symbolpolitiken (helig flagga, tvångssång, gyllene pass …)
+  const sh = brutalShame() + idnShame() + sentShame();   // V5.22: symbolpolitiken · STRAFFEN: avrättningar, spöstraff, familjestraff
   return sh ? Math.max(-95, Math.round(base - sh * shameWeight(axesOf(ideoOf(cid)).auth))) : base;
 }
 // utopin spricker: varna en gång när det börjar märkas, och fyll på missnöjet
@@ -3963,6 +3971,7 @@ function tickDay() {
   tickMedia();    // V5.20: medierna, deras kostnad och nyhetsbandet
   tickAgencies(); // V5.21: myndigheternas budget och vart de drar statistiken
   tickBudget();   // BUDGETEN: saldot mot startläget, effekterna glider in, överskottet amorterar
+  tickSentencing();   // STRAFFEN: fängelsernas kostnad, effekterna glider in
   tickIdentity(); // V5.22: stoltheten, flaggan, passet, ambassaderna, helgdagarna och monumenten
   tickNatDay();   // V5.20: nationaldagen
   tickDiplomacy();
@@ -4266,6 +4275,7 @@ function eventCtx() {
     media: mediaCtx(),
     myn: agencyCtx(),   // V5.21
     idn: idnCtx(),      // V5.22
+    sent: sentEventCtx(),   // STRAFFEN
     poll: state.solo.poll?.gov ?? 50,   // V5.22: regeringens stöd i opinionen
   };
 }
@@ -4482,6 +4492,7 @@ function effectHtml(ch) {
   }
   bits.push(...mediaEffectBits(ch));   // V5.20
   bits.push(...agencyEffectBits(ch));  // V5.21
+  bits.push(...sentEffectBits(ch));    // STRAFFEN
   // V5.15: chansval (egen rad) och följder
   if (ch.next) bits.push('<span class="enext">\u{23F3} DET HÄR KAN FÅ FÖLJDER…</span>');
   let risk = '';
@@ -4598,6 +4609,7 @@ function applyChoice(ch) {
   applyMediaChoice(ch);   // V5.20: kanal / nykanal / fortroende
   applyAgencyChoice(ch);  // V5.21: mynBudget / mynChef / mynSkill / mynStang
   applyIdnChoice(ch);     // V5.22: stoltheten, flaggan, monumenten, passen
+  applySentChoice(ch);    // STRAFFEN: straff: [brott, 'skarp' | 'mildra']
   // V5.15: följdhändelse om 10–45 dagar (kanske — next kan innehålla null)
   const nx = rollNext(ch.next);
   if (nx) (s.eventQueue ||= []).push({ id: nx, day: s.clock.day + 10 + Math.floor(Math.random() * 36), vars: ch.vars || null });
@@ -6023,6 +6035,8 @@ function crimeLaws() {
 function renderCrimeTab(body) {
   const s = state.solo;
   body.innerHTML = '';
+  crimeSubBar(body);   // STRAFFEN: underflikarna
+  if (crimeSub === 'straffen') return renderSentTab(body, sentApi());
   const now = myIndicators(), goal = myIndicators(true);
   if (!now || !Number.isFinite(now.crimeidx)) {
     body.innerHTML = '<div class="natgroup crnote">BROTTSSTATISTIKEN LADDAS…</div>';
@@ -8477,6 +8491,173 @@ function budgetApi() {
     toggleAmort: () => { if (b) { b.amort = !b.amort; budgetRerender(); } },
     startProject: startBudgetProject, cancelProject: cancelBudgetProject,
   };
+}
+
+// ---------- STRAFFEN (sentencing.js) — vilket straff varje brott ger, inom lagarnas ram ----------
+// state.solo.sentencing skapas ur hemlandets verkliga straff (Sverige som mall, skalat efter fångarna) och
+// klämt i startlagarna. Allt räknas mot det startläget: orörda straff ändrar ingenting. Effekterna glider in
+// (tickSentencing), nationsvärdena blir källan `sentencing` i computeStats, statistiken dras i
+// applyGameToIndicators och fängelsernas merkostnad går genom statskassan varje dag. En lagändring som
+// gör ett straff olagligt klämmer in det (sentLawCheck, från noteLawChange).
+let sentFxCache = null, sentVer = 0;
+function sentState() {
+  const s = state.solo;
+  if (!s?.nation || !s.home || !hasIndicatorData()) return null;
+  if (s.sentencing?.start && s.sentencing.home === s.home && s.sentencing.v === SENT_V) return s.sentencing;
+  const plain = realmIndicators(myRealmParts().filter((p) => p.cid === s.home), null, {}, baselineTotalsOf, null, true);
+  if (!plain) return null;
+  const fresh = initSentencing(s.home, plain, defaultLaws());
+  s.sentencing = s.sentencing?.home === s.home ? cleanSentencing(s.sentencing, fresh) : fresh;
+  // ett äldre parti kan redan ha lagar som inte tillåter startstraffen
+  sentLegalize(s.sentencing, s.nation.laws, sentCtxNow());
+  sentVer++;
+  return s.sentencing;
+}
+function sentCtxNow() {
+  const s = state.solo;
+  return { Y: bankY(), auth: axesOf(s?.nation).auth, migrants: s?.sentencing?.ctx0?.migrants ?? 8 };
+}
+// målet (sentEffects) räknas en gång per dag och när något ändrats — myIndicators frågar ofta
+function sentFx(fresh = false) {
+  const s = state.solo, st = s?.sentencing;
+  if (!st?.start || !s.nation) return null;
+  const k = `${s.clock?.day}:${sentVer}`;
+  if (!fresh && sentFxCache?.k === k) return sentFxCache.e;
+  const e = sentEffects(st, s.nation.laws, sentCtxNow());
+  sentFxCache = { k, e };
+  return e;
+}
+function applySentToIndicators(out, target = false) {
+  const s = state.solo, st = s?.sentencing;
+  if (!out || !st?.start || !s.nation || st.home !== s.home) return;
+  sentApplyInd(out, st, target ? sentFx() : null, CRIME_IDX_KEYS, target);
+}
+function tickSentencing() {
+  const s = state.solo;
+  const st = sentState();
+  if (!st) return;
+  const e = sentFx(true);
+  if (e.moneyDay) s.res.money += e.moneyDay;   // inte avrundat, som budgeten
+  if (sentGlide(st, e, s.nation.laws)) recomputeNation();
+}
+// omvärldens fördömande av avrättningar, spöstraff, straffarbete, förvisning och familjestraff (naturalRelTo)
+function sentShame() {
+  return state.solo?.sentencing?.start ? (sentFx()?.shame || 0) : 0;
+}
+// en lag har ändrats: straff som blivit olagliga kläms in i den nya ramen och spelaren får veta det
+function sentLawCheck() {
+  const s = state.solo, st = s?.sentencing;
+  if (!st?.start || !s.nation) return;
+  sentVer++;
+  const ch = sentLegalize(st, s.nation.laws, sentCtxNow());
+  if (!ch.length) return;
+  const txt = ch.slice(0, 3).map((c) => `${SENT_CRIMES[c.cid].name}: ${fmtSent(c.from)} \u{2192} ${fmtSent(c.to)}`).join(' \u{00B7} ');
+  toast(`\u{2696}\u{FE0F} DEN NYA LAGEN ÄNDRAR STRAFFEN FÖR ${ch.length} BROTT \u{2014} ${txt}${ch.length > 3 ? ' \u{2026}' : ''}`, 'amber', 9000);
+  logEvent(`\u{2696}\u{FE0F} STRAFFEN ANPASSAS TILL LAGEN: ${ch.map((c) => `${SENT_CRIMES[c.cid].name} ${fmtSent(c.to)}`).join(', ')}`, { mine: true });
+  (st.log ||= []).unshift({ day: s.clock?.day || 0, t: `LAGEN ÄNDRADE ${ch.length} STRAFF: ${txt}` });
+  st.log.length = Math.min(st.log.length, 12);
+  sentRerender();
+}
+function sentRerender() {
+  if (!$('#nation').classList.contains('show') || natTab !== 'brott') return;
+  const sc = $('#natbody').scrollTop;
+  renderNationTab();
+  $('#natbody').scrollTop = sc;
+}
+// spelaren lägger fram en straffreform: ⚖️, missnöje, och omvärlden reagerar på nya hårda straff
+function applySentence(next) {
+  const s = state.solo, st = sentState();
+  if (!st || !next) return false;
+  const laws = s.nation.laws, ctx = sentCtxNow();
+  for (const cid of SENT_IDS) if (!next[cid]) next[cid] = { ...st.cur[cid] };
+  const ch = sentChanged(st.cur, next);
+  if (!ch.length) return false;
+  const e0 = sentEffects(st, laws, ctx), e1 = sentEffects(st, laws, ctx, next);
+  if (e1.moneyDay < e0.moneyDay - 1e-6 && s.res.money < 0 && (!incomeOk() || s.res.money < -creditLine())) {
+    warn('BANKEN LÅNAR INTE UT MER — DU HAR INTE RÅD MED FLER FÅNGAR NU');
+    return false;
+  }
+  if (!mediaPay(sentCost(st.cur, next))) return false;
+  for (const [k, x] of sentGriev(st, st.cur, next, laws, ctx)) addGriev(k, x);
+  const txt = ch.slice(0, 3).map((cid) => `${SENT_CRIMES[cid].name}: ${fmtSent(next[cid])}`).join(' \u{00B7} ') + (ch.length > 3 ? ' \u{2026}' : '');
+  st.cur = cloneSent(next);
+  st.last = s.clock.day;
+  (st.log ||= []).unshift({ day: s.clock.day, t: txt });
+  st.log.length = Math.min(st.log.length, 12);
+  sentVer++;
+  // nya avrättningar och kroppsstraff: omvärlden fördömer direkt (och sedan varje dag i naturalRelTo)
+  const dSh = e1.shame - e0.shame;
+  if (dSh > 0.5) {
+    for (const cid of Object.keys(s.rel || {})) {
+      if (s.claims?.[cid]) continue;
+      relChange(cid, -Math.round(dSh * 0.8 * shameWeight(axesOf(ideoOf(cid)).auth)));
+    }
+    toast('\u{1F30D} OMVÄRLDEN FÖRDÖMER DINA NYA STRAFF \u{2014} RELATIONERNA SJUNKER', 'red', 7000);
+  }
+  toast(`\u{2696}\u{FE0F} STRAFFREFORMEN ÄR ANTAGEN \u{2014} ${ch.length} BROTT`, 'amber', 5000);
+  logEvent(`\u{2696}\u{FE0F} STRAFFREFORM: ${txt}`, { mine: true });
+  newsFor(dSh > 0.5 ? 'law_brutal' : 'law_good', { lag: 'straffen', val: txt.toLowerCase() });
+  recomputeNation();
+  renderResbar();
+  sentRerender();
+  return true;
+}
+function sentApi() {
+  const s = state.solo, st = sentState();
+  return {
+    st, laws: s.nation?.laws, ctx: sentCtxNow(), ind: myIndicators() || {}, goal: myIndicators(true) || {}, pp: s.res?.pp || 0,
+    deltaHtml, setPreview, toast, apply: applySentence, rerender: sentRerender,
+  };
+}
+// händelsernas villkor c.sent (se events.js)
+function sentEventCtx() {
+  const s = state.solo, st = s?.sentencing;
+  return sentCtx(st?.start ? st : null, s?.nation?.laws, sentCtxNow(), s?.clock?.day || 0);
+}
+// händelsernas val straff: [brott | 'mildast' | 'hardast' | 'dod', 'skarp' | 'mildra'] — utan ⚖️
+function sentChoiceTarget(ch) {
+  const st = state.solo?.sentencing;
+  if (!ch?.straff || !st?.start) return null;
+  const cid = pickCrime(st, state.solo.nation.laws, sentCtxNow(), ch.straff[0]);
+  return cid ? { cid, dir: ch.straff[1] === 'skarp' ? 1 : -1 } : null;
+}
+function applySentChoice(ch) {
+  const s = state.solo, tg = sentChoiceTarget(ch);
+  if (!tg) return;
+  const st = s.sentencing, ctx = sentCtxNow();
+  let nx = stepSentence(st.cur[tg.cid], tg.cid, tg.dir, s.nation.laws, ctx);
+  // benådning: dödsstraffet blir livstid (eller det strängaste fängelse lagen tillåter)
+  if ((ch.straff[0] === 'dod' || ch.straff[0] === 'death') && tg.dir < 0 && st.cur[tg.cid].t === 'death') {
+    const fr = sentFrameOf(tg.cid, s.nation.laws, ctx);
+    nx = fr.types.life.ok ? { t: 'life' } : fr.types.prison.ok ? { t: 'prison', y: fr.types.prison.hi } : nx;
+  }
+  const was = st.cur[tg.cid];
+  st.cur[tg.cid] = nx;
+  st.last = s.clock.day;
+  (st.log ||= []).unshift({ day: s.clock.day, t: `${SENT_CRIMES[tg.cid].name}: ${fmtSent(was)} \u{2192} ${fmtSent(nx)} (HÄNDELSE)` });
+  st.log.length = Math.min(st.log.length, 12);
+  sentVer++;
+  recomputeNation();
+}
+function sentEffectBits(ch) {
+  const tg = sentChoiceTarget(ch);
+  if (!tg) return [];
+  return [`<span class="ec">\u{2696}\u{FE0F} STRAFFET FÖR ${SENT_CRIMES[tg.cid].name} ${tg.dir > 0 ? 'SKÄRPS' : 'MILDRAS'}</span>`];
+}
+// BROTT-fliken har två underflikar: översikten och straffen
+let crimeSub = 'oversikt';
+function crimeSubBar(body) {
+  const bar = document.createElement('div');
+  bar.className = 'landsub';
+  for (const [id, t] of [['oversikt', '\u{1F6A8} BROTTSLIGHETEN'], ['straffen', '\u{2696}\u{FE0F} STRAFFEN']]) {
+    const b = document.createElement('button');
+    b.className = 'lawopt' + (crimeSub === id ? ' cur' : '');
+    b.dataset.sub = id;
+    b.textContent = t;
+    b.addEventListener('click', () => { crimeSub = id; renderNationTab(); $('#natbody').scrollTop = 0; });
+    bar.appendChild(b);
+  }
+  body.appendChild(bar);
 }
 
 // ---------- V5.12: LANDET-fliken — namnet, passet och tron ----------
@@ -12182,6 +12363,7 @@ function gamePayload() {
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
         fisc: s.fisc || null,   // V5.24: budgetens saldo (skulden växer bara i underskott)
         budget: s.budget || null,   // BUDGETEN
+        sentencing: s.sentencing || null,   // STRAFFEN
         ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
       },
       world: state.world || {},
@@ -12263,6 +12445,7 @@ function saveSession() {
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
       fisc: s.fisc || null,   // V5.24
       budget: s.budget || null,   // BUDGETEN
+      sentencing: s.sentencing || null,   // STRAFFEN
       ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
@@ -12326,6 +12509,7 @@ function restoreSession(snap, home) {
   s.media = snap.media || null; s.news = snap.news || [];   // V5.20
   s.agencies = snap.agencies || null;   // V5.21
   s.budget = snap.budget || null;   // BUDGETEN (saknas i äldre partier — budgetState skapar startläget)
+  s.sentencing = snap.sentencing || null;   // STRAFFEN (saknas i äldre partier — sentState skapar startläget)
   s.identity = snap.identity || null;   // V5.22
   s.poll = snap.poll || null;   // V5.22: opinionen och valen
   if (snap.leaders) s.leaders = snap.leaders;   // V5.22: AI-världens ledare, minnet av misslyckade anfall och försvarsvågorna
@@ -12883,3 +13067,7 @@ window.__imperium = {
 window.__imperium.budget = { budgetState, budgetCtx, applyBudget, tickBudget, budgetEffects, budgetDraft, setBudgetDraft, budgetApi,
   budgetEcon, carry: () => budgetCarry(), startProject: startBudgetProject, cancelProject: cancelBudgetProject, projects: BUDGET_PROJECTS,
   effects: (cur) => { const b = budgetState(); return b ? budgetEffects(b, state.solo.nation.laws, budgetCtx(), cur || null) : null; } };
+// STRAFFEN: testkrokar — tillståndet, verkan, reformen, lagkollen och fliken
+window.__imperium.sentencing = { sentState, sentCtxNow, sentFx, applySentence, tickSentencing, sentLawCheck, sentShame, sentApi, sentEventCtx,
+  sentEffects, frameOf: sentFrameOf, sentDraft, setSentDraft, TYPES: SENT_TYPES, CRIMES: SENT_CRIMES,
+  setSub: (x) => { crimeSub = x; } };
