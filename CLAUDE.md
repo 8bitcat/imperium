@@ -45,7 +45,7 @@ peerjs@1.5.4, qrcode-generator@1.4.4). `file://` funkar inte.
 | `war.js` · `integration.js` · `stance.js` | casus belli/krav/historiska riken (32 st — BARA grundlandet `core` kan utropa sitt rike, och ALLA `lands` krävs helt annekterade: lydstater och delvis tagna länder räknas inte, se `empireOwnedIds` i main.js) · integration av erövrat land · ländernas hållning |
 | `geopolitics.js` | V5.8: VÄRLDSLÄGET — kalla krig (spänning 0–100, incidenter, kris → ibland varmt krig), val i demokratier, revolutioner/kupper som river upp lagarna. Ren logik; main.js kopplar in den via `geoApi(ctx)` i `aiWorldTick` |
 | `diplomacy.js` · `blocs.js` · `ministers.js` · `ranking.js` | relationer/sanktioner · block + fanor · kabinett · världsrankning |
-| `economy.js` · `resources.js` · `buildings.js` · `factions.js` · `leaders.js` | inkomst/arméstorlek · naturtillgångar · stadsbyggnader (60 st, 30 platser per stad — se Byggboom och Tillväxten) · 4 faktioner · 200+ ledare |
+| `economy.js` · `resources.js` · `buildings.js` · `factions.js` · `leaders.js` | inkomst/arméstorlek · naturtillgångar · stadsbyggnader (85 st, 45 platser per stad — se Byggboom, Tillväxten och Makten och följderna) · 4 faktioner · 200+ ledare |
 | `battleA.js` · `units.js` | taktikstriden (Advance Wars-lik, används för ALLA krig) · enheter/sprites. `battleB.js` är oanvänd |
 | `globe.js` · `globe3d.js` | pixelglob (d3) · WebGL-planet. All ritning går via `_project`/`_front` så den funkar i båda |
 | `net.js` · `data.js` · `names.js` | PeerJS (värden äger världen) · kartdata · svenska landsnamn |
@@ -97,7 +97,7 @@ sedan går med som vanlig `player` (`state.hosting`). Kompisar går med på kode
 - **Händelserna** (`events/ytterligheter.js`, prefix `yt_`): villkoren `c.utopias`, `c.utopiaCrack`, `c.utopiaAge`, `c.brutals`, `c.brutalAge` och `c.shame`; platshållarna `{utopi}`, `{utopilag}`, `{brutal}` och `{brutallag}`; valet `undo: 'utopi' | 'brutal'` (`undoExtreme`).
 
 **Byggboom (V5.17, `buildings.js`):**
-- Städerna har 30 platser (`CITY_SLOTS`, 15 före V5.23), och stadspanelen visar ALLA städer (`cityPanelCities`). Spelaren bockar för städer och bygger i alla på en gång (`buildChooser` och `buildTargets`).
+- Städerna har 45 platser (`CITY_SLOTS`, 15 före V5.23, 30 före V5.24), och stadspanelen visar ALLA städer (`cityPanelCities`). Spelaren bockar för städer och bygger i alla på en gång (`buildChooser` och `buildTargets`).
 - Stadsbyggnaderna byggs parallellt, förbanden ett i taget.
 - Nya fält:
   - `stats` ger nationsvärden efter täckning, alltså andelen av rikets folk som bor i en stad med byggnaden (`buildingCover` → `coverageMods`, källan `buildings`).
@@ -188,6 +188,7 @@ sedan går med som vanlig `player` (`state.hosting`). Kompisar går med på kode
 - **Brotten** (`crime2.js`, `events/brott2.js` prefix `br2_`): 35 nya mått, tre nya familjer, 60 lagar som rör dem, nya sektioner i BROTT (per 100 000, snabbast stigande/sjunkande, uppklaring per brott). 24 nya räknas i crimetotal/crimecount/convicted, resten överlappar gamla mått.
 - **Migrationen på riktigt** (`LAW_EFFECTS_524` sist i statistics.js): gränslagarna sätter inflödet direkt och nettot/utvandringen följer. Utvisningarna tar andra generationen också (räknas i `s.expelled`). Massdeportation: utrikes födda 21 % → 5 %, andra generationen 10,7 → 3,4 %, invandrare 91 000 → 2 500/år på 60 dagar; Expulsion Acts 21 → 0,8 % och 10,7 → 0,3 %. `lawMovedIds` låter följdmåtten gå i lagens takt. Förhandsrutan visar lagens egna mått först och hur många som tvingas lämna landet.
 - **12 nya 💀** i `laws511/part24.js` (check-laws granskar del 24).
+- **45 byggplatser per stad** (`CITY_SLOTS`, förut 30) och **25 nya byggnader** (buildings.js, 85 st): luftvärnsbatteri, artilleriregemente, skyddsrum, bilfabrik, robotfabrik, kontorskvarter, tunnelbana, bioteklabb, gymnasium, universitetssjukhus (ett per land), psykiatrisk klinik, idrotts- och simhall, återvinningscentral, nationalmonument (ett per land), ungdomsgård, kasino, djurpark, underrättelsecentral (en per land), gränsstation, stadshus, gaskraftverk (kräver olja), fusionskraftverk (ett per land, energi T5), storjordbruk, stålverk (kräver järn) och pappersbruk (kräver timmer). Varje byggnad finns högst en gång per stad, så 45 av 85 måste väljas.
 - **Historiens ärr** (`grudges.js`): ideologi × land → länder som hatar den (Tyskland + nationalsocialism → Israel, de slaviska länderna m.fl.). Läggs i `naturalRelTo` + en chock när ideologin antas; landkortet visar «HATAR DIN IDEOLOGI». Ett ideologibyte kostar 2–5 gånger mer efter avståndet från landets rötter och har en övergång (`s.ideoShift`) med fallande stabilitet och kupprisk; misslyckas den kommer den gamla ideologin och lagarna tillbaka (`s.ideoCooldown` 120 dagar). AI-imperierna får garnisoner och erövrar bara det de kan hålla (2000 dagar: uppror 17–31 → 0, erövringar 18–35 → 10–11). AI-länder kan i kris välja fascism, nationalsocialism, anarkism, imperialism, militärstyre eller teokrati (`aiIdeologyShift`, geopolitics.js).
 - Testkrokar: `IMPERIUM.debug.v524`, `IMPERIUM.debug.ideo`, `window.__imperium.budget`. Röktestet tar porten ur `SMOKE_PORT`.
 
