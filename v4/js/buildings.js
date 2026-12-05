@@ -3,7 +3,8 @@
 // daily = daglig avkastning. resource = landet producerar råvaran. tradeSlot = +1 handelsavtal.
 //
 // V5.17 BYGGBOOM (Henrys önskemål): 30 nya byggnader, 15 platser per stad och bygge i
-// många städer på en gång. V5.23 TILLVÄXTEN: 20 till (60 st) och 30 platser per stad. Nya fält:
+// många städer på en gång. V5.23 TILLVÄXTEN: 20 till (60 st) och 30 platser per stad.
+// V5.24 (Carl: «45 byggnader … i varje stad»): 25 till (85 st) och 45 platser per stad. Nya fält:
 //   cat        avdelning i byggmenyn (BUILD_CATS)
 //   drift      driftkostnad i % av rikets dagsinkomst när VARJE stad har byggnaden — varje
 //              byggnad kostar sin stads andel av folket. driftFix = % per byggnad (en per land)
@@ -134,9 +135,69 @@ export const BUILDINGS = {
     daily: { money: 10 }, stats: { gdp: 3, qol: -1 }, desc: 'OLJA UR HAVSBOTTEN' },
   marinbas: { cat: 'mil', name: 'MARINBAS', icon: '\u{1F531}', money: 520, days: 10, drift: 2, research: ['navy', 2],
     stats: { milpower: 7, readiness: 5, safety: 2 }, desc: 'FLOTTAN VAKTAR KUSTEN' },
+
+  // ---------- V5.24 45 PLATSER: 25 nya ----------
+  // militärt
+  luftvarn: { cat: 'mil', name: 'LUFTVÄRNSBATTERI', icon: '\u{1F6E1}\u{FE0F}', money: 360, days: 8, drift: 2, research: ['airdefense', 1],
+    stats: { readiness: 4, safety: 3, milpower: 3 }, desc: 'ROBOTAR MOT FIENDENS FLYG' },
+  artilleri: { cat: 'mil', name: 'ARTILLERIREGEMENTE', icon: '\u{1F4A5}', money: 400, days: 9, drift: 2, research: ['artillery', 1],
+    stats: { milpower: 6, readiness: 3 }, desc: 'KANONER SOM NÅR MILAVIS' },
+  skyddsrum: { cat: 'mil', name: 'SKYDDSRUM', icon: '\u{1F9F1}', money: 260, days: 6,
+    stats: { safety: 3, stability: 3, readiness: 2 }, desc: 'BETONG UNDER STADEN — PLATS FÖR ALLA' },
+  // ekonomi & handel
+  bilfabrik: { cat: 'eko', name: 'BILFABRIK', icon: '\u{1F697}', money: 520, days: 11, drift: 1, research: ['engineering', 1],
+    daily: { money: 6 }, stats: { factory: 8, gdp: 4, income: 2, qol: -1 }, desc: 'LÖPANDE BAND OCH TUSENTALS JOBB' },
+  robotfabrik: { cat: 'eko', name: 'ROBOTFABRIK', icon: '\u{1F916}', money: 900, days: 16, drift: 1, research: ['engineering', 3],
+    daily: { money: 8, rp: 1 }, stats: { factory: 12, gdp: 5, income: 3, unrest: 1 }, desc: 'MASKINER SOM BYGGER MASKINER' },
+  kontor: { cat: 'eko', name: 'KONTORSKVARTER', icon: '\u{1F3E2}', money: 300, days: 7,
+    daily: { money: 5 }, stats: { gdp: 4, income: 2 }, desc: 'BANKER, BYRÅER OCH HUVUDKONTOR' },
+  tunnelbana: { cat: 'eko', name: 'TUNNELBANA', icon: '\u{1F687}', money: 800, days: 16, drift: 2, research: ['infrastructure', 2],
+    stats: { gdp: 4, qol: 4, factory: 3, income: 1 }, desc: 'PENDLARNA UNDER JORDEN, BILARNA UR STADEN' },
+  // kunskap
+  biotek: { cat: 'kun', name: 'BIOTEKLABB', icon: '\u{1F9EC}', money: 560, days: 11, drift: 1, research: ['medicine', 2],
+    daily: { rp: 3 }, stats: { research: 4, hdi: 2, gdp: 2 }, desc: 'VACCIN, GENER OCH NYA MEDICINER' },
+  gymnasium: { cat: 'kun', name: 'GYMNASIUM', icon: '\u{1F4D0}', money: 180, days: 5, drift: 3,
+    stats: { hdi: 4, research: 2, integration: 2, gdp: 1 }, desc: 'TRE ÅR TILL FÖR VARJE TONÅRING' },
+  // välfärd
+  unisjukhus: { cat: 'val', name: 'UNIVERSITETSSJUKHUS', icon: '\u{2695}\u{FE0F}', money: 1100, days: 20, driftFix: 3, perCountry: 1, research: ['healthcare', 3],
+    daily: { rp: 2 }, stats: { hdi: 6, qol: 5, research: 3, manpower: 2, approval: 2 }, desc: 'SPETSVÅRD OCH FORSKNING — ETT PER LAND' },
+  psykiatri: { cat: 'val', name: 'PSYKIATRISK KLINIK', icon: '\u{1F9E0}', money: 240, days: 6, drift: 3,
+    stats: { qol: 3, safety: 2, hdi: 2, unrest: -1 }, desc: 'HJÄLP FÖR DEN SOM MÅR DÅLIGT' },
+  idrottshall: { cat: 'val', name: 'IDROTTS- OCH SIMHALL', icon: '\u{1F3CA}', money: 200, days: 5, drift: 1,
+    stats: { qol: 3, hdi: 2, approval: 2, unrest: -1 }, desc: 'SIMSKOLA, INNEBANDY OCH GYM' },
+  atervinning: { cat: 'val', name: 'ÅTERVINNINGSCENTRAL', icon: '\u{267B}\u{FE0F}', money: 260, days: 6, drift: 1, research: ['climate', 1],
+    stats: { qol: 3, hdi: 2, factory: 2 }, desc: 'SOPORNA BLIR NYA RÅVAROR' },
+  // samhälle & kultur
+  monument: { cat: 'sam', name: 'NATIONALMONUMENT', icon: '\u{1F5FD}', money: 600, days: 14, perCountry: 1,
+    daily: { money: 2 }, stats: { ideopower: 5, stability: 3, approval: 3 }, desc: 'STOLTHETEN I STEN — ETT PER LAND' },
+  ungdomsgard: { cat: 'sam', name: 'UNGDOMSGÅRD', icon: '\u{1F6F9}', money: 130, days: 3, drift: 1,
+    stats: { integration: 3, unrest: -2, safety: 2, qol: 1 }, desc: 'NÅGONSTANS ATT VARA EFTER SKOLAN' },
+  kasino: { cat: 'sam', name: 'KASINO', icon: '\u{1F3B0}', money: 400, days: 8,
+    daily: { money: 9 }, stats: { gdp: 2, corruption: 3, qol: -1, unrest: 1 }, desc: 'HUSET VINNER ALLTID — OCH STATEN TAR SKATT' },
+  djurpark: { cat: 'sam', name: 'DJURPARK', icon: '\u{1F992}', money: 300, days: 7,
+    daily: { money: 3 }, stats: { qol: 3, approval: 2 }, desc: 'GIRAFFER, PINGVINER OCH SKOLRESOR' },
+  // ordning & kontroll
+  underrattelse: { cat: 'kon', name: 'UNDERRÄTTELSECENTRAL', icon: '\u{1F575}\u{FE0F}', money: 700, days: 14, driftFix: 2, perCountry: 1, research: ['espionage', 2],
+    stats: { statepower: 5, safety: 4, readiness: 3, freedom: -2 }, desc: 'AGENTER, KODER OCH AVLYSSNING — EN PER LAND' },
+  gransstation: { cat: 'kon', name: 'GRÄNSSTATION', icon: '\u{1F6C2}', money: 240, days: 5, drift: 2, research: ['immigration', 1],
+    stats: { immigration: -5, safety: 3, statepower: 2, integration: 1 }, desc: 'PASSKONTROLL OCH TULL' },
+  stadshus: { cat: 'kon', name: 'STADSHUS', icon: '\u{1F3F0}', money: 300, days: 7, drift: 2,
+    stats: { stability: 4, statepower: 3, corruption: -2, approval: 1 }, desc: 'KOMMUNEN STYR NÄRA MEDBORGARNA' },
+  // energi
+  gaskraft: { cat: 'eng', name: 'GASKRAFTVERK', icon: '\u{1F525}', money: 420, days: 9, research: ['energy', 1], needs: ['OLJA'],
+    daily: { money: 3 }, stats: { factory: 9, income: 4, qol: -2 }, desc: 'SNABB EL UR NATURGAS — KRÄVER OLJA' },
+  fusion: { cat: 'eng', name: 'FUSIONSKRAFTVERK', icon: '\u{1F31F}', money: 3200, days: 40, driftFix: 4, perCountry: 1, research: ['energy', 5],
+    daily: { money: 30, rp: 2 }, stats: { factory: 20, income: 8, research: 4, qol: 2 }, desc: 'EN SOL PÅ JORDEN — ETT PER LAND' },
+  // råvaror
+  storgard: { cat: 'rav', name: 'STORJORDBRUK', icon: '\u{1F69C}', money: 320, days: 7, resource: 'SPANNMAL', research: ['agriculture', 2],
+    daily: { money: 4 }, stats: { factory: 2, qol: 1 }, desc: 'TRAKTORER OCH TUSEN HEKTAR — SPANNMÅL' },
+  stalverk: { cat: 'rav', name: 'STÅLVERK', icon: '\u{1F529}', money: 560, days: 12, drift: 1, research: ['engineering', 2], needs: ['JARN'],
+    daily: { money: 5 }, stats: { factory: 10, gdp: 3, income: 3, qol: -2 }, desc: 'MASUGNAR GÖR JÄRN TILL STÅL — KRÄVER JÄRN' },
+  pappersbruk: { cat: 'rav', name: 'PAPPERSBRUK', icon: '\u{1F4C3}', money: 300, days: 7, needs: ['TIMMER'],
+    daily: { money: 4 }, stats: { factory: 5, gdp: 2, qol: -1 }, desc: 'SKOGEN BLIR PAPPER OCH KARTONG — KRÄVER TIMMER' },
 };
 
-export const CITY_SLOTS = 30;   // V5.17: 3 → 15, V5.23: 15 → 30
+export const CITY_SLOTS = 45;   // V5.17: 3 → 15, V5.23: 15 → 30, V5.24: 30 → 45
 
 // V5.23 TILLVÄXTEN: ingen mättnad längre — varje byggnad ger fullt i varje stad.
 // (V5.17: efter 14 städer per sort gav varje ny mindre och mindre.)
