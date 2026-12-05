@@ -1068,6 +1068,24 @@
   .crdrv small { font-size: 5px; color: var(--holo-dim); }
   .crnews div { font-size: 7px; line-height: 2.1; }
   .crnews .d { color: var(--holo-dim); font-size: 6px; margin-right: 6px; }
+  /* V5.24 BROTT 2: brotten i siffror och uppklaringen per brottstyp */
+  .br2bar { display: flex; height: 10px; margin: 4px 0 8px; border: 1px solid rgba(55,224,255,0.2); background: rgba(0,12,20,0.8); overflow: hidden; }
+  .br2bar i { display: block; height: 100%; }
+  .br2row { display: grid; grid-template-columns: minmax(150px, 1.7fr) 0.9fr 0.7fr 0.5fr 0.8fr 1.2fr; gap: 6px; font-size: 7px; margin: 4px 0; align-items: baseline; }
+  .br2row > span:not(:first-child) { text-align: right; }
+  .br2row b { font-weight: normal; }
+  .br2row small { font-size: 5px; color: var(--holo-dim); text-align: right; }
+  .br2clr { display: grid; grid-template-columns: minmax(120px, 1.3fr) 0.8fr 1.3fr 0.6fr 1fr; gap: 6px; font-size: 7px; margin: 4px 0; align-items: center; }
+  .br2clr > span:nth-child(2), .br2clr > span:nth-child(4) { text-align: right; }
+  .br2clr .bar { position: relative; height: 8px; background: rgba(0,12,20,0.8); border: 1px solid rgba(55,224,255,0.2); }
+  .br2clr .bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+  .br2clr small { font-size: 5px; color: var(--holo-dim); }
+  @media (max-width: 820px) {
+    .br2row { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .br2row > span:nth-child(3), .br2row > span:nth-child(4), .br2row small { display: none; }
+    .br2clr { grid-template-columns: minmax(0, 1fr) 70px auto; }
+    .br2clr > span:nth-child(2), .br2clr small { display: none; }
+  }
   @media (max-width: 820px) {
     .crtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .crcols { grid-template-columns: 1fr; }

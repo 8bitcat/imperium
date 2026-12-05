@@ -39,6 +39,7 @@ import { money, people, soldiersOf, soldiersText, PEOPLE_PER_MAN } from './real.
 import { INDICATORS, IND, IND_GROUPS, RANKINGS, fmtInd, setIndicatorData, hasIndicatorData, isEstimated,
   baseOf as baseOfInd, countryIndicators, realmIndicators, biggestChanges, rankBy, realmPyramid, setFaith, refreshDerived,
   worldMedian, lawFxIds, addStatDelta, OVER_STATS } from './statistics.js';
+import { BR2_NEWS, BR2_GOOD, BR2_ODD, extendCrimeFamilies, br2Tiles, br2TabHtml } from './crime2.js';   // V5.24 BROTT 2
 import { newSaveId, writeSave, listSaves, readSave, deleteSave, renameSave, copySave, exportSave, importSave,
   persist as persistSaves, storageInfo } from './saves.js';   // V5.18 SPARADE SPEL
 import { svName, alpha2 } from './names.js';
@@ -2603,6 +2604,8 @@ const CRIME_GOOD = ['TRYGGHETEN ÖKAR I {STAD} — FLER VÅGAR GÅ UT PÅ KVÄLL
   'LUGNASTE MÅNADEN PÅ ÅR I {STAD}', 'FRITIDSGÅRDEN I {STAD} FULL VARJE KVÄLL — UNGDOMSBROTTEN MINSKAR'];
 const CRIME_ODD = ['TJUV STAL 300 KILO OST I {STAD}', 'RÅNARE GLÖMDE SIN PLÅNBOK PÅ BANKEN I {STAD}',
   'KYRKKLOCKAN I {STAD} STULEN — HITTAD I EN LADA', 'PAPEGOJA AVSLÖJADE INBROTTSTJUV I {STAD}'];
+// V5.24 BROTT 2: krönikan skriver också om de nya brotten (crime2.js)
+Object.assign(CRIME_NEWS, BR2_NEWS); CRIME_GOOD.push(...BR2_GOOD); CRIME_ODD.push(...BR2_ODD);
 
 function crimeCityPick() {
   const list = [];
@@ -5640,6 +5643,7 @@ const CRIME_FAMILIES = [
   { icon: '\u{1F4BC}', name: 'EKOBROTT', ids: ['embezzle', 'insider', 'bribery', 'moneylaundering', 'taxevasion', 'welfarefraud', 'laborcrime', 'shadow'] },
   { icon: '\u{1F697}', name: 'TRAFIK, NATUR & UNGA', ids: ['dui', 'hitrun', 'traffic', 'speeding', 'youthcrime', 'animalcruelty', 'envcrime', 'poaching', 'illegallog'] },
 ];
+extendCrimeFamilies(CRIME_FAMILIES);   // V5.24 BROTT 2: de nya brotten och tre nya familjer
 // vad som driver brotten: 'up' = mer av det ger mer brott
 const CRIME_DRIVERS = [
   ['unemp', 'ARBETSLÖSHET', 'up', 'DRIVER STÖLD OCH VÅLD'], ['youthunemp', 'UNGDOMSARBETSLÖSHET', 'up', 'UNGA UTAN JOBB DRAS TILL GÄNGEN'],
@@ -5752,15 +5756,21 @@ function renderCrimeTab(body) {
     ['\u{26D3}\u{FE0F}', 'FÅNGAR', crimeCount(prisonersN), `${fmtInd('prisoners', now.prisoners)} \u{00B7} FYLLT TILL ${fmtInd('prisonocc', now.prisonocc)}`],
     ['\u{1F620}', 'OTRYGGHETEN', `${Math.round(s.griev?.trygghet || 0)} / 100`, 'MISSNÖJET ÖVER BROTTEN (LÄGET I LANDET)'],
   ];
+  tiles.push(...br2Tiles(now, { per, crimeCount, fmtInd, arrow }));   // V5.24 BROTT 2
   let h = `<div class="crintro">ALLA BROTT I RIKET, I VERKLIGA TAL. LAGAR, POLIS, ARBETSLÖSHET, KLYFTOR OCH GÄNG FLYTTAR DEM — PÅ ETT PAR ÅR, INTE PÅ EN DAG. PILEN VISAR VART DE ÄR PÅ VÄG. ~ = UPPSKATTAT.</div>`;
   h += '<div class="crtiles">' + tiles.map(([i, t, v, sub]) => `<div class="crtile"><div class="ct">${i} ${t}</div><div class="cv">${v}</div><div class="cs">${sub}</div></div>`).join('') + '</div>';
   // kurvan
   h += `<div class="natgroup"><div class="gtitle">\u{1F4C8} BROTTSLIGHETEN ÖVER TID</div>${crimeSpark(s.crimeHist, s.crimeStart)}</div>`;
+  // V5.24 BROTT 2: brotten i siffror per familj, de som ökar och minskar mest, uppklaringen per brottstyp
+  const plain0 = realmIndicators(myRealmParts(), null, {}, baselineTotalsOf, null, true) || {};
+  h += br2TabHtml({ now, plain: plain0, IND, families: CRIME_FAMILIES, fmtInd, fmtNum, crimeCount, worldMedian,
+    isEst: (id) => isEstimated(s.home, id) });
   // brotten
   for (const fam of CRIME_FAMILIES) {
     const ids = fam.ids.filter((id) => IND[id] && Number.isFinite(now[id]));
     if (!ids.length) continue;
-    h += `<div class="natgroup"><div class="gtitle">${fam.icon} ${fam.name} <span class="gcount">PER 100 000 OCH ÅR \u{00B7} MOT VÄRLDEN \u{00B7} PLATS</span></div>`;
+    const famN = ids.reduce((a, id) => a + (IND[id].fmt === 'per100k' && IND[id].better === 'low' ? per(id) : 0), 0);   // V5.24
+    h += `<div class="natgroup"><div class="gtitle">${fam.icon} ${fam.name} <span class="gcount">${famN > 0 ? `\u{2248} ${crimeCount(famN)} BROTT PER ÅR \u{00B7} ` : ''}PER 100 000 OCH ÅR \u{00B7} MOT VÄRLDEN \u{00B7} PLATS</span></div>`;
     for (const id of ids) {
       const d = IND[id], v = now[id], med = worldMedian(id);
       const r = med > 0 ? v / med : 1;

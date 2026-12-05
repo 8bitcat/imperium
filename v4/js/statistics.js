@@ -28,6 +28,7 @@ import { regimeOf, REGIMES, DEMO_SUBS } from './realism.js';
 import { RATINGS } from './bank.js';
 import { applyFxTuning } from './tuning.js';   // V5.19: buffarna och debuffarna
 import { realOf, embassiesGuess, START_YEAR } from './identity.js';   // V5.22: rikets symboler i verkligheten
+import { BR2_INDICATORS, BR2_T, BR2_SUM, BR2_KEYS, BR2_LAW_EFFECTS, br2Model, br2Follow } from './crime2.js';   // V5.24: brott 2
 
 export const IND_GROUPS = [
   { id: 'eko', name: 'EKONOMI', icon: '\u{1F4B0}' },
@@ -1913,6 +1914,17 @@ for (const [cat, opts] of Object.entries(LAW_EFFECTS_518)) {
   }
 }
 
+// V5.24 BROTT 2 (crime2.js): 35 nya brotts- och rättsmått i grupperna BROTT & SÄKERHET,
+// EKOBROTT och POLIS & RÄTTSVÄSENDE, och de befintliga lagarnas effekter på dem
+INDICATORS.push(...BR2_INDICATORS);
+for (const d of BR2_INDICATORS) IND[d.id] = d;
+for (const [cat, opts] of Object.entries(BR2_LAW_EFFECTS)) {
+  if (!LAWS[cat]) continue;
+  for (const [opt, fx] of Object.entries(opts)) {
+    if (LAWS[cat].options.some((o) => o.id === opt)) addLawFx(cat, opt, fx);
+  }
+}
+
 // V5.19: buffade val syns starkare i statistiken, debuffade svagare (tuning.js)
 applyFxTuning(LAW_EFFECTS, LAWS, IND);
 
@@ -2135,6 +2147,9 @@ const T518 = {
   drugdeaths: { '752': 5, '840': 32, '124': 20, '826': 9, '276': 2.6 },
 };
 let CRIME_MED = {};
+// V5.24 BROTT 2: de nya brotten räknas in i Anmälda brott och i Brottslighet
+CRIME_SUM.push(...BR2_SUM);
+CRIME_KEYS.push(...BR2_KEYS);
 
 // V5.10: befolkningspyramiden — Världsbankens andel av männen (pm…) resp.
 // kvinnorna (pf…) i varje femårsgrupp. Grupp 0–2 är barn (0–14), 13–16 är 65+.
@@ -2354,6 +2369,12 @@ export function setIndicatorData(raw, facts) {
       if (Number.isFinite(b[k])) continue;
       b[k] = v;
       if (t8(k) == null || k === 'gangmurders') (EST[cid] ||= new Set()).add(k);
+    }
+    // V5.24 BROTT 2: 35 nya brotts- och rättsmått (crime2.js), verkliga tal ur BR2_T där de finns
+    for (const [k, v] of Object.entries(br2Model(b, { cid, H, G, V, Net, urb, law, corr, rich, unst, cars, alc, youth, C, eff, gng }))) {
+      if (Number.isFinite(b[k])) continue;
+      b[k] = v;
+      if (BR2_T[k]?.[cid] == null) (EST[cid] ||= new Set()).add(k);
     }
     for (const k of ['crimetotal', 'convicted', 'crimecount']) (EST[cid] ||= new Set()).add(k);
     // V5.16 VERKLIGHETEN: demokratiindexet (EIU 2024). Saknas landet räknas det fram
@@ -2695,6 +2716,8 @@ function followers(v, b, pop) {
     set('sentence', v.sentence * pw(rPri, 0.4));
     set('prisonescape', v.prisonescape * pw(cl(ratio('prisonocc'), 0.5, 3), 0.5));
     set('guards', v.guards * pw(prop, 0.5));
+    // V5.24 BROTT 2: de nya brotten följer samma orsaker (crime2.js)
+    br2Follow({ v, set, mulK, d0, ratio, cl, pw, prop, viol, org, rPol, rClr, rAlc, rDrug, gdpR });
   }
   // Brottslighet: brotten jämförda med medianlandet, vägda ihop (geometriskt medel)
   let s = 0, n = 0, s0 = 0, n0 = 0;
