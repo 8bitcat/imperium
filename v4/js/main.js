@@ -62,6 +62,11 @@ import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf
   NOTES, NOTE_COST_PCT, NOTE_DAYS, STAMP_TOPICS, STAMP_GAP, MISPRINT_CHANCE, EMB_OPEN_USD, EMB_YEAR_USD, EMB_PP, embassiesGuess, prideStep, prideMods,
   sumMods } from './identity.js';   // V5.22 STOLTHETEN
 import { tickGeopolitics, findColdWar, coldWarsOf, otherSide, tensionLabel, recentRevolutions } from './geopolitics.js';
+// HISTORIENS ÄRR: hatade ideologier, svåra ideologibyten, AI som håller sina erövringar och väljer ytterligheter
+import { grudgeOf, mutualGrudge, hatersOf, hateLabel, relPenaltyOf, GRUDGE_SHOW, ideologyResistance, resistanceLabel,
+  shiftPlan, shiftRisk, shiftTurbulence, shiftSpeed } from './grudges.js';
+import { isExtreme, extremePick, crisisLevel, doctrineFor, provokeColdWar, reformLaws as geoReformLaws, revolutionRisk } from './geopolitics.js';
+import { hateIntegration, aiIntegRate } from './integration.js';
 
 const $ = (s) => document.querySelector(s);
 const PLAYER_COLORS = ['#ff4f4f', '#4fa8ff', '#ffd24f', '#b06bff', '#ff9f3e', '#3ee6c8', '#ff6fd8', '#a4e34a'];
@@ -136,6 +141,10 @@ state.debug = {
     conquer: (c) => { const s = state.solo; s.claims[c] = { color: soloColor(), playerName: 'DU' }; startIntegration(c); recomputeNation(); },
     puppet: (c) => { state.solo.claims[c] = { color: puppetColor(), playerName: 'DIN LYDSTAT', puppet: true }; recomputeNation(); },
     invest: (c, kind, n) => { raiseDev(worldCtx().world, c, kind, n); recomputeNation(); } },
+  // HISTORIENS ÄRR
+  ideo: { adopt: (id) => adoptIdeology(id), plan: (id) => ideoPlanFor(id), shift: () => state.solo?.ideoShift, fail: () => failIdeoShift(),
+    rel: (c) => relOf(c), natural: (c) => naturalRelTo(c), grudge: (c) => mutualGrudge(state.solo.nation, state.solo.home, ideoOf(c), c),
+    aiShift: (c) => aiIdeologyShift(worldCtx().world, c, true), canHold: (a, t) => aiCanHold(worldCtx().world, a, t), crisis: (c) => aiCrisis(worldCtx().world, c) },
 };
 
 document.fonts?.load('10px "Press Start 2P"').then(() => { globe.sceneDirty = true; }).catch(() => {});
@@ -786,6 +795,17 @@ function renderFactDiplomacy(c) {
   head.innerHTML = `<b>RELATION:</b> <span style="color:${lab.color}">${rel > 0 ? '+' : ''}${rel} ${lab.name}</span>`
     + (ally ? ' <span style="color:#4ae37a">\u{1F91D} ALLIERAD</span>' : '');
   el.appendChild(head);
+  // HISTORIENS ÄRR: ideologin som landet aldrig förlåtit — eller som ditt folk avskyr hos dem
+  const gr = mutualGrudge(s.nation, s.home, ideoOf(c.id), c.id);
+  if (gr.v >= GRUDGE_SHOW) {
+    const hb = document.createElement('div');
+    hb.className = 'grudge';
+    hb.style.cssText = `font-size:7px;line-height:2;color:${gr.v >= 65 ? 'var(--red)' : 'var(--amber)'}`;
+    hb.innerHTML = gr.dir === 'they'
+      ? `\u{1F525} <b>${gr.v >= 45 ? 'HATAR' : 'OGILLAR'} DIN IDEOLOGI</b> (${hateLabel(gr.v)}) <span style="color:var(--holo-dim)">— ${gr.why}</span>`
+      : `\u{1F525} <b>DITT FOLK AVSKYR DERAS IDEOLOGI</b> (${hateLabel(gr.v)}) <span style="color:var(--holo-dim)">— ${gr.why}</span>`;
+    el.appendChild(hb);
+  }
   // tillhör landet ett AI-block? det gör en attack farligare — hela blocket ser det
   const aib = aiBlocOf(c.id);
   if (aib) {
@@ -1576,7 +1596,7 @@ function recomputeNation() {
   s.ideoFx ||= { ...ideologyMods(s.nation) };
   s.nationSources = {
     laws: roundMods(s.lawFx),
-    ideology: roundMods(s.ideoFx),
+    ideology: roundMods(mergeMods(s.ideoFx, ideoShiftMods())),   // HISTORIENS ÄRR: övergångens skakningar
     research: researchMods(s.nation),
     modifiers: modifierMods(s.mods),
     development: devSrc,
@@ -2294,7 +2314,7 @@ function tickPolicyPhase() {
   }
   if (by._rest) { glide(by._rest, {}); if (!Object.keys(by._rest).length) delete by._rest; }
   if (moved) s.lawFx = sumFx(by);
-  glide(s.ideoFx ||= {}, ideologyMods(s.nation), ideoTune(s.nation)?.speed || 1);
+  glide(s.ideoFx ||= {}, ideologyMods(s.nation), (ideoTune(s.nation)?.speed || 1) * shiftSpeed(s.ideoShift));   // HISTORIENS ÄRR: folket står emot
   return moved;
 }
 // V5.19: ungefär hur många dagar ett val tar på sig att slå igenom
@@ -2417,7 +2437,10 @@ function brutalShame() {
 // relationen ett land vill ha till dig: ideologin + fördömandet av brutala lagar
 function naturalRelTo(cid) {
   const s = state.solo;
-  const base = naturalRelation(s.nation, ideoOf(cid), religionFor(s.home), religionFor(cid)) + idnRelTo(cid);   // V5.22: ambassad, visum
+  let base = naturalRelation(s.nation, ideoOf(cid), religionFor(s.home), religionFor(cid)) + idnRelTo(cid);   // V5.22: ambassad, visum
+  // HISTORIENS ÄRR: en ideologi som landet aldrig förlåtit (eller som du själv avskyr hos dem)
+  const g = mutualGrudge(s.nation, s.home, ideoOf(cid), cid);
+  if (g.v) base = Math.max(-95, base - relPenaltyOf(g.v));
   const sh = brutalShame() + idnShame();   // V5.22: symbolpolitiken (helig flagga, tvångssång, gyllene pass …)
   return sh ? Math.max(-95, Math.round(base - sh * shameWeight(axesOf(ideoOf(cid)).auth))) : base;
 }
@@ -2827,6 +2850,18 @@ function realityBox() {
     lines.push(`<div class="rline"><span>\u{1F480} BRUTALA LAGAR (${ex.brutal.length})</span><b style="color:var(--red)">VÄRLDEN FÖRDÖMER: -${Math.round(sh * shameWeight(20))} HOS FRIA LÄNDER</b></div>`
       + `<div class="rsub">${ex.brutal.map((b) => b.o.name.toUpperCase()).join(' \u{00B7} ')}</div>`);
   }
+  // HISTORIENS ÄRR: ideologiskiftet som pågår, och länderna som aldrig förlåtit din ideologi
+  if (s.ideoShift) {
+    const sh = s.ideoShift;
+    const pct = Math.round(100 * Math.min(1, (s.clock.day - sh.day0) / Math.max(1, sh.days)));
+    lines.push(`<div class="rline"><span>\u{231B} ÖVERGÅNG TILL ${(IDEOLOGIES[sh.to]?.name || '').toUpperCase()}</span><b style="color:var(--amber)">${pct} % — MOTSTÅND ${resistanceLabel(sh.res)}</b></div>`
+      + `<div class="gbar"><div style="width:${pct}%;background:var(--amber)"></div></div>`);
+  }
+  const hatedBy = hatersOf(s.nation, s.home, globe.countries.map((c) => c.id).filter((cid) => !s.claims[cid]), ideoOf, 45);
+  if (hatedBy.length) {
+    lines.push(`<div class="rline"><span>\u{1F525} ${hatedBy.length} LÄNDER HATAR DIN IDEOLOGI</span><b style="color:var(--red)">${hatedBy.slice(0, 3).map((h) => cname(h.cid)).join(', ')}</b></div>`
+      + `<div class="rsub">${hatedBy[0].why}</div>`);
+  }
   const goal = policyGoalStats();
   const moving = Object.keys(STATS).filter((k) => Math.round(goal[k].total - s.stats[k].total) !== 0).length;
   if (moving) lines.push(`<div class="rsub">\u{1F4DC} LAGAR OCH IDEOLOGI SLÅR IGENOM — ${moving} VÄRDEN ÄR PÅ VÄG (PILARNA NEDAN)</div>`);
@@ -3076,6 +3111,16 @@ function geoApi(ctx) {
       logEvent(text);
     },
     relChange: home ? (cid, d) => relChange(cid, d) : null,
+    // HISTORIENS ÄRR: ärren gör kalla krig troligare, krisen föder ytterligheter, och bara den
+    // som kan hålla det den tar låter ett kallt krig bli varmt
+    grudge: (a, b) => mutualGrudge(ideoOf(a), a, ideoOf(b), b).v,
+    crisis: (cid) => aiCrisis(world, cid),
+    religion: (cid) => religionFor(cid),
+    canHotWar: (cw) => {
+      if (home && (cw.a === home || cw.b === home)) return true;
+      const [att, target] = powerOf(world, cw.a) >= powerOf(world, cw.b) ? [cw.a, cw.b] : [cw.b, cw.a];
+      return aiCanHold(world, att, target);
+    },
     say: (t, k, ms) => toast(t, k, ms),
     log: (t, o) => logEvent(t, o),
     name: (cid) => cname(cid),
@@ -3121,6 +3166,9 @@ function onRegimeChange(world, cid, from, to, kind, changes, sponsor) {
     delete world.leaders?.[cid];   // den gamla ledaren är borta
     logEvent(text, { war: kind === 'kupp' });
   }
+  // HISTORIENS ÄRR: ett steg till en ytterlighet syns tydligt, och grannarna som avskyr den reagerar
+  if (isExtreme(to) && !isExtreme(from)) aiTurnedExtreme(world, cid, from, to);
+  regimeRelShock(cid, from, to);
   // en ny regim som avskyr din ideologi säger upp alliansen
   const s = state.solo;
   if (s?.nation && isAlly(cid) && allyBlockedBy(s.nation, ideoOf(cid))) {
@@ -3505,7 +3553,8 @@ function startIntegration(cid) {
   if (s.integ[cid]) return;
   const theirIdeo = (state.world?.[cid] || countryIdeology(cid)).ideology;
   const adj = isAdjacentToRealm(cid);
-  const pct = startPercent(s.nation?.ideology, theirIdeo, religionFor(s.home), religionFor(cid), adj);
+  // HISTORIENS ÄRR: ett folk som avskyr din ideologi börjar djupare i minus
+  const pct = Math.max(-95, startPercent(s.nation?.ideology, theirIdeo, religionFor(s.home), religionFor(cid), adj) - occFriction(cid).startPen);
   if (!adj) toast(`\u{2757} ${cname(cid)} SAKNAR LANDGRÄNS TILL DITT RIKE — INTEGRATIONEN BLIR MYCKET SVÅR`, 'red', 9000);
   s.integ[cid] = { pct, unrestDays: 0 };
   const p = phaseOf(pct);
@@ -3531,8 +3580,19 @@ function neededIn(cid) {
   const s = state.solo;
   if (!s?.nation) return 0;
   const theirIdeo = (state.world?.[cid] || countryIdeology(cid)).ideology;
-  return garrisonNeeded(state.facts[cid]?.p, s.nation.ideology, theirIdeo,
-    religionFor(s.home), religionFor(cid), isAdjacentToRealm(cid));
+  return Math.round(garrisonNeeded(state.facts[cid]?.p, s.nation.ideology, theirIdeo,
+    religionFor(s.home), religionFor(cid), isAdjacentToRealm(cid)) * occFriction(cid).needMul);   // HISTORIENS ÄRR
+}
+
+// HISTORIENS ÄRR: hur hårt folket i ett erövrat land eller en lydstat står emot din ideologi —
+// historiens ärr (grudges.js) och det ideologiska avståndet till landets egen
+function occFriction(cid) {
+  const s = state.solo;
+  if (!s?.nation) return hateIntegration(0, 0);
+  // en tvingad ideologi (lydstatens fana) ändrar inte vad folket tycker — då räknas landets rötter
+  const own = s.stateFlags?.[cid]?.type === 'ideology' ? countryIdeology(cid) : (state.world?.[cid] || countryIdeology(cid));
+  const theirs = { ideology: own.ideology, doctrine: own.doctrine || null };
+  return hateIntegration(grudgeOf(s.nation, s.home, cid, theirs).v, ideologyDistance(s.nation, theirs));
 }
 
 // dagens integrationstakt för ett land (negativ = landet glider ur händerna)
@@ -3550,7 +3610,7 @@ function integRate(cid) {
   });
   // V5.22: din flagga på stadshusen snabbar på när det går framåt, landets egen saktar in
   const f = OCC_FLAGS[s.identity?.occFlag]?.integ ?? 1;
-  return r > 0 ? r * f : r;
+  return r > 0 ? r * f * occFriction(cid).rateMul : r;   // HISTORIENS ÄRR: ett fientligt folk integreras långsammare
 }
 
 // daglig integration + oro + risk för uppror
@@ -3837,6 +3897,7 @@ function tickDay() {
   tickIdentity(); // V5.22: stoltheten, flaggan, passet, ambassaderna, helgdagarna och monumenten
   tickNatDay();   // V5.20: nationaldagen
   tickDiplomacy();
+  tickIdeoShift();   // HISTORIENS ÄRR: ideologibytet skakar landet, och kan sluta i en kupp
   tickBlocApplications();
   tickMinisters();
   // V5: lydstaterna betalar halva sin inkomst, forskning och politiska makt till
@@ -3938,8 +3999,10 @@ function tickDay() {
   });
   // lydstater gör uppror om din stabilitet är för låg (under "40%")
   const puppetIds = Object.keys(s.claims).filter((cid) => s.claims[cid].puppet);
-  if (puppetIds.length && st.stability.total < -20 && s.clock.day % 15 === 0 && Math.random() < 0.5) {
-    const cid = puppetIds[Math.floor(Math.random() * puppetIds.length)];
+  // HISTORIENS ÄRR: en lydstat vars folk avskyr din ideologi gör uppror redan när stabiliteten är högre
+  const restless = puppetIds.filter((cid) => st.stability.total < -20 + 60 * (1 - occFriction(cid).rateMul));
+  if (restless.length && s.clock.day % 15 === 0 && Math.random() < 0.5) {
+    const cid = restless[Math.floor(Math.random() * restless.length)];
     delete s.claims[cid];
     for (const k of Object.keys(s.cityB || {})) if (k.startsWith(cid + ':')) delete s.cityB[k];
     toast(`SJÄLVSTÄNDIGHETSUPPROR! ${(globe.getCountry(cid)?.name || '?').toUpperCase()} LÄMNAR DITT VÄLDE`, 'red', 7000);
@@ -4715,6 +4778,88 @@ function aiWantsFight(world, att, target) {
   return might >= def * need;
 }
 
+// ---------- HISTORIENS ÄRR: AI:n håller det den tar — och tar bara det den kan hålla ----------
+// Carl: «om de invaderar ett land ska det kunna hålla kvar det utan problem, annars ska det inte
+// vara aggressiva». Ockupationen kräver en garnison efter landets storlek, ideologi, tro och hur
+// mycket folket avskyr erövrarens ideologi. Riket orkar bara bära så många garnisoner samtidigt.
+function aiGarrisonNeed(world, conq, cid) {
+  const a = ideoOf(conq), b = ideoOf(cid);
+  const fr = hateIntegration(grudgeOf(a, conq, cid, b).v, ideologyDistance(a, b));
+  const near = aiDistanceTo(world, conq, cid) <= aiReach(world, conq) * 0.5;   // nära baserna = sammanhängande
+  const base = garrisonNeeded(state.facts[cid]?.p, a.ideology, b.ideology, religionFor(conq), religionFor(cid), near);
+  return Math.max(2, Math.round(base * 0.5 * fr.needMul));
+}
+// Hur många garnisonsförband riket orkar hålla uppe (kärnlandets ekonomi och utveckling)
+function aiHoldBudget(world, cid) {
+  const d = world.dev?.[cid] || {};
+  return 4 + econOf(state.facts[cid]?.p, cid) + (d.mil || 0) * 3 + (d.eco || 0) * 2;
+}
+// Kan riket hålla målet? Logistiken räcker, inget halvsmält land kvar (under pacificeringen),
+// och garnisonerna för det som ännu inte assimilerats + det nya ryms i budgeten.
+function aiCanHold(world, att, target, { reconquer = false } = {}) {
+  if (!globe.getCountry(target)) return false;
+  if (aiDistanceTo(world, att, target) > aiReach(world, att) * 0.85) return false;
+  let committed = 0;
+  for (const h of world.aiEmpires?.[att]?.owned || []) {
+    const it = world.aiInteg?.[h];
+    if (!it || it.pct >= 75) continue;
+    if (it.pct < 40 && !reconquer) return false;   // smält det förra först
+    committed += aiGarrisonNeed(world, att, h);
+  }
+  return committed + aiGarrisonNeed(world, att, target) <= aiHoldBudget(world, att);
+}
+
+// Hur djup är krisen i ett AI-land? 0..1 — verkliga mått, förlorade krig och land, angrepp.
+function aiCrisis(world, cid) {
+  const day = worldDay();
+  const d = world.defeats?.[cid];
+  const recent = d && day - d.day < 240;
+  return crisisLevel(baseOfInd(cid), {
+    defeated: !!recent,
+    attacked: (world.aiWars || []).some((w) => w.target === cid) || (world.moving || []).some((m) => m.target === cid && !m.defensive),
+    lostLand: recent ? d.n : 0,
+  });
+}
+function noteDefeat(world, cid) {
+  if (!cid) return;
+  const day = worldDay();
+  const d = (world.defeats ||= {})[cid];
+  world.defeats[cid] = { day, n: d && day - d.day < 240 ? d.n + 1 : 1 };
+}
+
+// Ett AI-land har tagit steget till en ytterlighet: tydligt besked, grannarna som avskyr den
+// rustar, och den starkaste av dem kan se landet som sin huvudfiende.
+function aiTurnedExtreme(world, cid, from, to) {
+  const T = (IDEOLOGIES[to]?.name || to).toUpperCase();
+  const F = (IDEOLOGIES[from]?.name || from).toUpperCase();
+  const text = `\u{26A0}\u{FE0F} ${cname(cid)} HAR TAGIT STEGET TILL ${IDEOLOGIES[to]?.icon || ''} ${T} (FÖRUT ${F})`;
+  toast(text, 'red', 10000);
+  logEvent(text, { war: true });
+  (world.aiTally ||= {}).extremes = (world.aiTally.extremes || 0) + 1;
+  const n = { ideology: to, doctrine: ideoOf(cid).doctrine };
+  const ctx = worldCtx();
+  const pool = globe.countries.map((c) => c.id).filter((x) => x !== cid && !ctx.blocked.has(x) && !world.aiOwned?.[x]);
+  const haters = hatersOf(n, cid, pool, ideoOf, 55);
+  if (!haters.length) return;
+  const near = new Set(nearestCountryIds(globe.getCountry(cid), 6, ctx) || []);
+  for (const h of haters) if (near.has(h.cid) && stanceOf(world, h.cid) === 'neutral') shiftStance(world, h.cid, 'defensive', `HATAR ${T} I ${cname(cid)}`);
+  logEvent(`\u{1F525} ${haters.slice(0, 4).map((h) => cname(h.cid)).join(', ')} AVSKYR ${T} I ${cname(cid)} — ${haters[0].why}`, { war: true });
+  const big = haters.filter((h) => h.v >= 70).sort((a, b) => powerOf(world, b.cid) - powerOf(world, a.cid))[0];
+  if (big && Math.random() < 0.5) provokeColdWar(geoApi(ctx), big.cid, cid, `${big.why}`);
+}
+
+// En ny regim i ett AI-land: blir avskyn mellan er större slår det igenom i relationen direkt
+function regimeRelShock(cid, from, to) {
+  const s = state.solo;
+  if (state.mode !== 'solo' || !s?.nation || s.rel?.[cid] == null || s.claims?.[cid]) return;
+  const doc = ideoOf(cid).doctrine;
+  const g0 = mutualGrudge(s.nation, s.home, { ideology: from, doctrine: null }, cid).v;
+  const g1 = mutualGrudge(s.nation, s.home, { ideology: to, doctrine: doc }, cid);
+  if (g1.v - g0 < 20) return;
+  relChange(cid, -Math.round((g1.v - g0) * 0.5));
+  toast(`\u{1F525} ${cname(cid)}: ${g1.dir === 'they' ? 'DEN NYA REGIMEN HATAR DIN IDEOLOGI' : 'DITT FOLK AVSKYR DEN NYA REGIMEN'} — ${g1.why}`, 'red', 8000);
+}
+
 function maybeAttackPlayer(ctx) {
   const { world } = ctx;
   const mine = state.mode === 'tv'
@@ -4735,7 +4880,9 @@ function maybeAttackPlayer(ctx) {
   if (isAlly(att) || truceLeft(att)) return;
   // V5.8: står ni i kallt krig skramlar de hellre med vapnen än anfaller
   const cwP = s?.home ? findColdWar(world.coldWars, att, s.home) : null;
-  if (cwP && Math.random() < 0.65) {
+  // HISTORIENS ÄRR: en makt som avskyr din ideologi skramlar mindre och anfaller oftare
+  const hates = !!s?.nation && mutualGrudge(s.nation, s.home, ideoOf(att), att).v >= 70;
+  if (cwP && Math.random() < (hates ? 0.35 : 0.65)) {
     cwP.tension = Math.min(100, cwP.tension + 6);
     toast(`\u{1F6E1}\u{FE0F} ${cname(att)} SKRAMLAR MED VAPNEN MOT DIG — MEN ANFALLER INTE`, 'red', 6000);
     return;
@@ -4750,6 +4897,7 @@ function maybeAttackPlayer(ctx) {
   })).sort((a, b) => b.score - a.score);
   const tgt = scored[0];
   if (!aiWantsFight(world, att, tgt.cid)) return;   // de vågar inte — än
+  if (!aiCanHold(world, att, tgt.cid)) return;      // HISTORIENS ÄRR: de kan inte hålla det — då låter de bli
   // ideologisk fiendskap gör dem villigare att gå på dig
   if (s?.nation && ideologyDistance(s.nation, ideoOf(att)) < 25 && Math.random() < 0.6) return;
   world.aiWars.push({ att, target: tgt.cid, ticks: 3 + Math.floor(Math.random() * 3), vsPlayer: true });
@@ -4943,25 +5091,45 @@ function aiDevelopmentTick(ctx) {
   if (changed && state.infraLayer) refreshInfraLayer();
 }
 
-// Länder byter ideologi när de kört fast — för att låsa upp nya fördelar
-function aiIdeologyShift(world, cid) {
-  if (Math.random() > 0.25) return;
+/// Länder byter ideologi när de kört fast — för att låsa upp nya fördelar.
+// HISTORIENS ÄRR: folket står emot en ideologi långt från landets rötter (många försök rinner ut
+// i sanden), och i en kris kan landet ta steget till en ytterlighet — sällan, men det händer.
+// force = testkrok: bytet blir av.
+function aiIdeologyShift(world, cid, force = false) {
+  if (!force && Math.random() > 0.25) return;
   const wstate = (state.world ||= {});
   const wn = (wstate[cid] ||= { laws: defaultLaws(), ...countryIdeology(cid) });
   const dream = aiDream(world, cid);
-  const wanted = {
-    mil: ['nationalism', 'imperialism', 'fascism', 'monarchism'],
-    eco: ['liberalism', 'conservatism', 'democracy'],
-    wel: ['socialdemocracy', 'socialism', 'democracy'],
-    space: ['democracy', 'liberalism', 'communism', 'socialdemocracy'],
-  }[dream];
-  const next = wanted[Math.floor(Math.random() * wanted.length)];
+  const religion = religionFor(cid);
+  const crisis = aiCrisis(world, cid);
+  // ytterligheten: ~3 % av bytena i lugna tider, mycket mer i djup kris, oftare i militärstater
+  const xChance = (0.03 + 0.35 * crisis * crisis) * (dream === 'mil' ? 1.8 : 1);
+  let next = Math.random() < xChance && (state.facts[cid]?.p || 0) > 2e5 ? extremePick(wn.ideology, cid, crisis, religion) : null;
+  const extreme = !!next;
+  if (!next) {
+    const wanted = {
+      mil: ['nationalism', 'conservatism', 'monarchism'],
+      eco: ['liberalism', 'conservatism', 'democracy'],
+      wel: ['socialdemocracy', 'socialism', 'democracy'],
+      space: ['democracy', 'liberalism', 'communism', 'socialdemocracy'],
+    }[dream];
+    next = wanted[Math.floor(Math.random() * wanted.length)];
+  }
   if (!IDEOLOGIES[next] || next === wn.ideology) return;
-  const old = IDEOLOGIES[wn.ideology]?.name || '?';
+  // ju längre från rötterna, desto oftare stoppas bytet (ytterligheten kommer i en kris, inte i ett beslut)
+  if (!extreme && !force && Math.random() < ideologyResistance(cid, wn, next, { religion }) * 0.8) return;
+  const from = wn.ideology;
+  const old = IDEOLOGIES[from]?.name || '?';
   wn.ideology = next;
-  wn.doctrine = Object.keys(IDEOLOGIES[next].doctrines || {})[0] || wn.doctrine;
-  toast(`\u{1F5F3}\u{FE0F} ${cname(cid)} BYTER IDEOLOGI: ${old.toUpperCase()} \u{2192} ${IDEOLOGIES[next].name.toUpperCase()}`, '', 7000);
-  logEvent(`\u{1F5F3}\u{FE0F} ${cname(cid)} BYTER IDEOLOGI TILL ${IDEOLOGIES[next].name.toUpperCase()}`);
+  wn.doctrine = extreme ? doctrineFor(next, religion) : (Object.keys(IDEOLOGIES[next].doctrines || {})[0] || wn.doctrine);
+  if (extreme) {
+    geoReformLaws(wn, 2, 8);   // den nya regimen river upp lagarna
+    aiTurnedExtreme(world, cid, from, next);
+  } else {
+    toast(`\u{1F5F3}\u{FE0F} ${cname(cid)} BYTER IDEOLOGI: ${old.toUpperCase()} \u{2192} ${IDEOLOGIES[next].name.toUpperCase()}`, '', 7000);
+    logEvent(`\u{1F5F3}\u{FE0F} ${cname(cid)} BYTER IDEOLOGI TILL ${IDEOLOGIES[next].name.toUpperCase()}`);
+  }
+  regimeRelShock(cid, from, next);
   if (selectedCountry?.id === cid) refreshInfoPanel();
 }
 
@@ -5002,37 +5170,68 @@ function aiMergeArmies(ctx) {
   }
 }
 
-// AI-imperiernas provinser har egna integrationsmätare — och gör uppror
+// AI-imperiernas provinser har egna integrationsmätare — och gör uppror.
+// HISTORIENS ÄRR: ett AI-rike som valt sitt krig klokt håller det det tagit. Garnisonen fylls på
+// upp till det landet kräver (aiGarrisonNeed), integrationen går stadigt framåt med full garnison,
+// och ett uppror måste slå garnisonen för att lyckas — gör det det, försöker riket ta tillbaka landet.
 function tickAiIntegration(ctx) {
   const { world } = ctx;
   world.aiInteg ||= {};
+  // ett rike som tagit mer än det orkar (garnisonerna över budgeten) får inte fram trupp i tid
+  const over = {};
   for (const [cid, conq] of Object.entries(world.aiOwned || {})) {
+    if ((world.aiInteg[cid]?.pct ?? 0) < 75) over[conq] = (over[conq] || 0) + aiGarrisonNeed(world, conq, cid);
+  }
+  for (const conq of Object.keys(over)) over[conq] = over[conq] > aiHoldBudget(world, conq);
+  for (const [cid, conq] of Object.entries(world.aiOwned || {})) {
+    const a = ideoOf(conq), b = ideoOf(cid);
+    const fr = hateIntegration(grudgeOf(a, conq, cid, b).v, ideologyDistance(a, b));
     const it = (world.aiInteg[cid] ||= {
-      pct: startPercent(
-        (state.world?.[conq] || countryIdeology(conq)).ideology,
-        (state.world?.[cid] || countryIdeology(cid)).ideology,
-        religionFor(conq), religionFor(cid)),
+      pct: Math.max(-95, Math.round(startPercent(a.ideology, b.ideology, religionFor(conq), religionFor(cid)) * 0.7) - fr.startPen),
       unrestDays: 0,
     });
     if (it.pct >= 100) continue;
-    it.pct = Math.min(100, it.pct + 0.35 + 0.05 * (world.dev?.[conq]?.eco || 0));
-    if (it.pct < 40) {
-      it.unrestDays++;
-      if (it.unrestDays > 30 + Math.floor(Math.random() * 20)) {
-        // provinsen sliter sig loss ur imperiet
-        delete world.aiOwned[cid];
-        delete world.aiInteg[cid];
-        delete world.aiPuppets?.[cid];   // V5: lydstatsbandet bryts också
-        const emp = world.aiEmpires[conq];
-        if (emp) emp.owned = emp.owned.filter((x) => x !== cid);
-        countryArmy(cid).units = Array.from({ length: 4 }, (_, i) => mkUnit(i === 3 ? 'TANK' : 'INF', 1));
-        toast(`\u{1F525} ${cname(cid)} GÖR UPPROR OCH BRYTER SIG UR ${(emp?.name || cname(conq)).toUpperCase()}!`, 'amber', 9000);
-        logEvent(`\u{1F525} ${cname(cid)} BRÖT SIG UR ${(emp?.name || cname(conq)).toUpperCase()}`, { war: true });
-        worldChanged();
-      }
-    } else {
+    const need = aiGarrisonNeed(world, conq, cid);
+    const gar = countryArmy(cid);
+    // riket skickar och värvar ockupationstrupp tills garnisonen räcker
+    if (gar.units.length < need && Math.random() < (over[conq] ? 0.12 : 0.6)) gar.units.push(mkUnit(Math.random() < 0.25 ? 'TANK' : 'INF', 1));
+    const ratio = gar.units.length / need;
+    it.pct = Math.max(-95, Math.min(100, it.pct + aiIntegRate({ ratio, eco: world.dev?.[conq]?.eco || 0, puppet: !!world.aiPuppets?.[cid], rateMul: fr.rateMul })));
+    if (it.pct >= 20 || ratio >= 1) { it.unrestDays = Math.max(0, it.unrestDays - 2); continue; }
+    it.unrestDays++;
+    if (it.unrestDays < 12 || Math.random() > 0.15) continue;
+    // upproret måste slå garnisonen
+    const emp = world.aiEmpires[conq];
+    const ename = (emp?.name || cname(conq)).toUpperCase();
+    const n = Math.max(2, Math.round(armySizeOf(state.facts[cid]?.p, cid) * 0.5 * fr.needMul));
+    const rebels = Array.from({ length: n }, (_, i) => mkUnit(i % 3 === 2 ? 'TANK' : 'INF', 0));
+    const r = autoResolve(rebels, gar.units);
+    world.aiTally ||= {};
+    if (r.winner !== 0) {
+      gar.units = r.survivorsD.map((u) => ({ ...u, side: 1 }));
       it.unrestDays = 0;
+      world.aiTally.crushed = (world.aiTally.crushed || 0) + 1;
+      logEvent(`\u{1F6E1}\u{FE0F} ${ename} SLÅR NER UPPRORET I ${cname(cid)}`, { war: true });
+      continue;
     }
+    // provinsen sliter sig loss ur imperiet
+    delete world.aiOwned[cid];
+    delete world.aiInteg[cid];
+    delete world.aiPuppets?.[cid];   // V5: lydstatsbandet bryts också
+    if (emp) emp.owned = emp.owned.filter((x) => x !== cid);
+    gar.units = r.survivorsA.slice(0, 8).map((u) => ({ ...u, side: 1 }));
+    if (gar.units.length < 2) gar.units.push(mkUnit('INF', 1), mkUnit('INF', 1));
+    world.aiTally.lost = (world.aiTally.lost || 0) + 1;
+    noteDefeat(world, conq);
+    toast(`\u{1F525} ${cname(cid)} GÖR UPPROR OCH BRYTER SIG UR ${ename}!`, 'amber', 9000);
+    logEvent(`\u{1F525} ${cname(cid)} BRÖT SIG UR ${ename}`, { war: true });
+    // riket försöker genast ta tillbaka landet — om det fortfarande står och når dit
+    if (globe.getCountry(conq) && !world.aiOwned[conq] && !ctx.blocked.has(conq) && aiCanReach(world, conq, cid)
+      && !world.aiWars.some((w) => w.att === conq && w.target === cid)) {
+      world.aiWars.push({ att: conq, target: cid, ticks: 1, reconquer: true });
+      logEvent(`\u{2694}\u{FE0F} ${ename} SKICKAR TRUPPER FÖR ATT TA TILLBAKA ${cname(cid)}`, { war: true });
+    }
+    worldChanged();
   }
 }
 
@@ -5146,11 +5345,21 @@ function advanceGoals(ctx) {
     - aiDefenceAt(t) * 0.6
     - aiDistanceTo(world, cid, t) * 7
     // mål som gränsar till det man redan äger är värda mycket mer — sammanhängande rike
-    + (nearestCountryIds(globe.getCountry(t), 3, ctx) || []).filter((n) => world.aiOwned[n] === cid || n === cid).length * 3;
+    + (nearestCountryIds(globe.getCountry(t), 3, ctx) || []).filter((n) => world.aiOwned[n] === cid || n === cid).length * 3
+    // HISTORIENS ÄRR: ett folk som avskyr erövrarens ideologi är dyrt att hålla — och tvärtom lockar avskyn
+    - grudgeOf(ideoOf(cid), cid, t, ideoOf(t)).v / 10 + grudgeOf(ideoOf(t), t, cid, ideoOf(cid)).v / 15;
   reachable.sort((a, b) => score(b) - score(a));
-  // ta det bästa målet man faktiskt vågar sig på
-  const next = reachable.find((t) => aiWantsFight(world, cid, t)) || null;
-  if (!next && reachable.length) return;   // bygg upp styrkan först, ge inte upp målet
+  // ta det bästa målet man faktiskt vågar sig på — och kan HÅLLA (HISTORIENS ÄRR)
+  const next = reachable.find((t) => aiWantsFight(world, cid, t) && aiCanHold(world, cid, t)) || null;
+  if (!next && reachable.length) {
+    // inget mål går att hålla just nu: oftast väntar riket, ibland läggs planen på is
+    if (Math.random() < 0.06 && !reachable.some((t) => aiCanHold(world, cid, t))) {
+      delete world.aiGoals[cid];
+      shiftStance(world, cid, 'neutral', 'KAN INTE HÅLLA MER');
+      logEvent(`\u{1F54A}\u{FE0F} ${cname(cid)} LÄGGER ${goal.name.toUpperCase()} PÅ IS — RIKET KAN INTE HÅLLA MER LAND`);
+    }
+    return;   // bygg upp styrkan först, ge inte upp målet
+  }
   if (!next && free.length) {
     // målen finns kvar men ligger utanför räckhåll — vänta tills riket vuxit närmare
     return;
@@ -5346,6 +5555,7 @@ function checkArrivals() {
       world.aiOwned[m.target] = m.att;
       emp.owned.push(m.target);
       (world.rest ||= {})[m.att] = worldDay() + 40 + Math.floor(Math.random() * 80);   // V5.8: riket vilar
+      (world.aiTally ||= {}).conquests = (world.aiTally.conquests || 0) + 1;   // HISTORIENS ÄRR
       defA.units = r.survivorsA.map((u) => ({ ...u, side: 1 })); // ockupationsstyrka
       // V5: ett klokt imperium annekterar inte allt. Stora, avlägsna eller
       // ideologiskt närstående länder blir LYDSTATER i stället — billigare att
@@ -5373,6 +5583,7 @@ function checkArrivals() {
       worldChanged();
     } else {
       defA.units = r.survivorsD;
+      noteDefeat(world, m.att);   // HISTORIENS ÄRR: ett förlorat fälttåg skakar angriparen
       toast(`\u{1F6E1}\u{FE0F} ${cname(m.target)} SLOG TILLBAKA ${attName}S INVASION!`, 'amber', 7000);
       // AI:n lär sig: nästa försök kräver en större styrka — och efter tre
       // misslyckanden ger den upp målet i stället för att mala på i evighet
@@ -9261,9 +9472,22 @@ function renderIdeologyTab(body) {
   const gt = document.createElement('div');
   gt.className = 'gtitle';
   // V5.19: priset beror på ideologin — buffade är billigare, debuffade dyrare
-  const ic = Object.keys(IDEOLOGIES).map(ideologyCost);
-  gt.textContent = `▸ BYT IDEOLOGI (${Math.min(...ic)}–${Math.max(...ic)} \u{2696}\u{FE0F} + TILLFÄLLIG ORO)`;
+  // HISTORIENS ÄRR: priset, övergången och kupprisken beror på hur långt ifrån landets rötter
+  // (startideologin, demokratiindexet, tron) den nya ideologin ligger
+  const ic = Object.keys(IDEOLOGIES).filter((k) => k !== s.nation.ideology).map((k) => ideoPlanFor(k).cost);
+  gt.textContent = `▸ BYT IDEOLOGI (${Math.min(...ic)}–${Math.max(...ic)} \u{2696}\u{FE0F} EFTER MOTSTÅNDET)`;
   body.appendChild(gt);
+  const shNow = s.ideoShift;
+  if (shNow) {
+    const left = Math.max(0, shNow.day0 + shNow.days - s.clock.day);
+    const pct = Math.round(100 * (1 - left / Math.max(1, shNow.days)));
+    const sb = document.createElement('div');
+    sb.style.cssText = 'font-size:7px;line-height:2;margin:4px 0 8px;color:var(--amber)';
+    sb.innerHTML = `\u{231B} ÖVERGÅNG TILL ${(IDEOLOGIES[shNow.to]?.name || '').toUpperCase()} PÅGÅR: ${pct} % — ${left} DAGAR KVAR`
+      + ` <span style="color:var(--holo-dim)">(MOTSTÅND ${resistanceLabel(shNow.res)}, KUPPRISK ${Math.round(shiftRisk(shNow.res, shNow.to, s.stats?.stability?.total ?? 0) * 100)} % I MÅNADEN)</span>`
+      + `<div class="gbar"><div style="width:${pct}%;background:var(--amber)"></div></div>`;
+    body.appendChild(sb);
+  }
   // Ideologierna står i lodräta LED — man vandrar ett steg i taget, uppifrån
   // och ner, och byter led bara via ledens toppar.
   const grid = document.createElement('div');
@@ -9292,7 +9516,8 @@ function renderIdeologyTab(body) {
         if (isCur) { setPreview('<span class="dc">NUVARANDE IDEOLOGI</span>' + tuneNote(ideo.tune)); return; }
         if (blocked) { setPreview(`<span class="dn">\u{1F512} ${blocked}</span>` + tuneNote(ideo.tune)); return; }
         const dm = diffMods(ideo.mods, ideologyMods(s.nation));
-        setPreview(`<span class="dc">${ideo.name.toUpperCase()} — ${ideologyCost(iid)} \u{2696}\u{FE0F} + TILLFÄLLIG ORO</span> &nbsp; ` + deltaHtml(dm) + indicatorPreview(dm) + tuneNote(ideo.tune));
+        const pl = ideoPlanFor(iid);   // HISTORIENS ÄRR
+        setPreview(`<span class="dc">${ideo.name.toUpperCase()} — ${pl.cost} \u{2696}\u{FE0F}, MOTSTÅND ${resistanceLabel(pl.res)}, ÖVERGÅNG ~${pl.days} DAGAR</span> &nbsp; ` + deltaHtml(dm) + indicatorPreview(dm) + tuneNote(ideo.tune));
       });
       card.addEventListener('mouseleave', () => setPreview());
       card.addEventListener('click', () => {
@@ -9327,7 +9552,7 @@ function renderIdeologyTab(body) {
   body.appendChild(grid);
   const hint = document.createElement('div');
   hint.style.cssText = 'font-size:6px;color:var(--holo-dim);line-height:2;margin-top:6px';
-  hint.textContent = 'DU VANDRAR ETT STEG I TAGET I DITT LED. FÖR ATT BYTA LED MÅSTE DU FÖRST TA DIG UPP TILL LEDETS TOPP. SIDOGRENARNA NÅS BARA FRÅN IDEOLOGIN DE HÄNGER PÅ.';
+  hint.textContent = 'DU VANDRAR ETT STEG I TAGET I DITT LED. FÖR ATT BYTA LED MÅSTE DU FÖRST TA DIG UPP TILL LEDETS TOPP. SIDOGRENARNA NÅS BARA FRÅN IDEOLOGIN DE HÄNGER PÅ. JU LÄNGRE FRÅN LANDETS RÖTTER (STARTIDEOLOGIN, DEMOKRATIN, TRON) DEN NYA IDEOLOGIN LIGGER, DESTO DYRARE, LÄNGRE OCH FARLIGARE BLIR ÖVERGÅNGEN — ETT STORT SKIFTE KAN SLUTA I EN KUPP.';
   body.appendChild(hint);
 
   // bekräftelserutan längst ner
@@ -9338,10 +9563,24 @@ function renderIdeologyTab(body) {
     const reqTxt = pick.requires
       ? '<br><span style="color:var(--red)">TVINGAR OM LAGAR: ' + Object.keys(pick.requires).map((c) => LAWS[c].name.toUpperCase()).join(', ') + '</span>'
       : '';
-    const pCost = ideologyCost(natIdeoPick);   // V5.19: buffade ideologier är billigare
+    // HISTORIENS ÄRR: priset, övergången, kupprisken och vilka länder som kommer att hata dig
+    const plan = ideoPlanFor(natIdeoPick);
+    const pCost = plan.cost;
+    const pickN = { ideology: natIdeoPick, doctrine: pick.doctrines ? Object.keys(pick.doctrines)[0] : null };
+    const hat = hatersOf(pickN, s.home, globe.countries.map((c) => c.id).filter((cid) => !s.claims[cid]), ideoOf);
+    const hatTxt = hat.length
+      ? `<div style="color:var(--red)">\u{1F525} ${hat.length} LÄNDER KOMMER ATT HATA DIN IDEOLOGI: `
+        + hat.slice(0, 6).map((h) => `${cname(h.cid)} (${hateLabel(h.v)})`).join(', ') + (hat.length > 6 ? ' …' : '')
+        + ` — ${hat[0].why}</div>` : '';
+    const riskTxt = plan.risk > 0.004 ? ` • RISK FÖR KUPP ${Math.round(plan.risk * 100)} % I MÅNADEN UNDER ÖVERGÅNGEN` : '';
+    const coolLeft = Math.max(0, (s.ideoCooldown || 0) - s.clock.day);
     box.innerHTML = `<div style="font-size:9px;color:var(--amber);margin-bottom:4px">${pick.icon} BYT TILL ${pick.name.toUpperCase()}?</div>
       <div>SÅ PÅVERKAS DINA VÄRDEN: ${deltaHtml(diffMods(pick.mods, ideologyMods(s.nation)))}</div>
-      <div style="color:var(--holo-dim)">KOSTAR ${pCost} \u{2696}\u{FE0F} (DU HAR ${s.res.pp}) + 30 TILLFÄLLIG ORO • SLÅR IGENOM UNDER ~${phaseDays(pick.tune)} DAGAR${reqTxt}</div>${tuneNote(pick.tune)}`;
+      <div style="color:var(--holo-dim)">KOSTAR ${pCost} \u{2696}\u{FE0F} (DU HAR ${s.res.pp}) + 30 TILLFÄLLIG ORO • SLÅR IGENOM UNDER ~${phaseDays(pick.tune)} DAGAR${reqTxt}</div>`
+      + `<div style="color:${plan.res >= 0.55 ? 'var(--red)' : 'var(--amber)'}">MOTSTÅND I FOLKET: ${resistanceLabel(plan.res)} (${Math.round(plan.res * 100)} %) • ÖVERGÅNG ~${plan.days} DAGAR MED LÄGRE STABILITET OCH MER ORO${riskTxt}</div>`
+      + (plan.blocked ? `<div style="color:var(--red)">\u{1F512} ${plan.blocked}</div>` : '')
+      + (coolLeft ? `<div style="color:var(--red)">\u{1F512} EFTER DEN MISSLYCKADE ÖVERGÅNGEN MÅSTE DU VÄNTA ${coolLeft} DAGAR</div>` : '')
+      + hatTxt + tuneNote(pick.tune);
     const btnRow = document.createElement('div');
     btnRow.style.cssText = 'display:flex;gap:8px;margin-top:8px';
     const okBtn = document.createElement('button');
@@ -9349,20 +9588,12 @@ function renderIdeologyTab(body) {
     okBtn.style.margin = '0';
     okBtn.textContent = 'BEKRÄFTA BYTET';
     okBtn.addEventListener('click', () => {
+      if (coolLeft) { warn(`EFTER KUPPEN MÅSTE DU VÄNTA ${coolLeft} DAGAR`); return; }
+      if (plan.blocked) { warn(plan.blocked); return; }
       if (s.res.pp < pCost) { warn(`KRÄVER ${pCost} \u{2696}\u{FE0F} POLITICAL POWER — DU HAR ${s.res.pp}`); return; }
-      s.res.pp -= pCost;
-      s.nation.ideology = natIdeoPick;
-      s.nation.doctrine = pick.doctrines ? Object.keys(pick.doctrines)[0] : null;
-      const lawsBefore = { ...s.nation.laws };
-      const forced = enforceRequirements(s.nation);
-      for (const c of forced) noteLawChange(c, lawsBefore[c], s.nation.laws[c]);   // V5.16: folket märker det
-      s.extra.unrest = (s.extra.unrest || 0) + 30;
+      const id = natIdeoPick;
       natIdeoPick = null;
-      recomputeNation(); renderResbar(); renderNationTab();
-      toast(`NY IDEOLOGI: ${pick.icon} ${pick.name.toUpperCase()} (+30 ORO ETT TAG)`, 'amber', 5000);
-      newsFor('ideology', { val: pick.name }, 2);   // V5.20
-      offerFlag("ideology", s.nation.ideology);
-      if (forced.length) toast('LAGAR TVINGADES OM: ' + forced.map((c) => LAWS[c].name.toUpperCase()).join(', '), 'red', 6000);
+      adoptIdeology(id, plan);   // HISTORIENS ÄRR: övergången, omvärldens reaktion
     });
     const noBtn = document.createElement('button');
     noBtn.className = 'btn';
@@ -9374,6 +9605,126 @@ function renderIdeologyTab(body) {
     body.appendChild(box);
     box.scrollIntoView({ block: 'nearest' });
   }
+}
+
+// ---------- HISTORIENS ÄRR: ideologibytet är ett skifte, inte en knapptryckning ----------
+// Carl: «att implementera en ideologi i ett särskilt land ska också vara mycket mycket svårare».
+// Priset, övergångens längd och kupprisken kommer ur grudges.js (shiftPlan): hur långt den nya
+// ideologin ligger från landets rötter. Under övergången (s.ideoShift) skakar landet, missnöjet
+// växer och ideologins fördelar slår igenom långsammare — och ett stort skifte kan sluta i en kupp.
+function ideoPlanFor(id) {
+  const s = state.solo;
+  return shiftPlan(s.home, s.nation, id, {
+    religion: religionFor(s.home), stability: s.stats?.stability?.total ?? 0,
+    midShift: s.ideoShift || null, day: s.clock?.day || 0,
+  });
+}
+
+function adoptIdeology(id, plan = ideoPlanFor(id)) {
+  const s = state.solo;
+  const pick = IDEOLOGIES[id];
+  if (!s?.nation || !pick || id === s.nation.ideology) return;
+  const day = s.clock?.day || 0;
+  const from = { ideology: s.nation.ideology, doctrine: s.nation.doctrine };
+  s.res.pp -= plan.cost;
+  s.nation.ideology = id;
+  s.nation.doctrine = pick.doctrines ? Object.keys(pick.doctrines)[0] : null;
+  const lawsBefore = { ...s.nation.laws };
+  const forced = enforceRequirements(s.nation);
+  for (const c of forced) noteLawChange(c, lawsBefore[c], s.nation.laws[c]);   // V5.16: folket märker det
+  s.extra.unrest = (s.extra.unrest || 0) + 30;
+  s.ideoShift = { from: from.ideology, fromDoc: from.doctrine, to: id, day0: day, days: plan.days, res: plan.res,
+    forced: Object.fromEntries(forced.map((c) => [c, lawsBefore[c]])) };
+  // omvärlden: länder som nu avskyr dig får en chock direkt — resten driver dit i sin takt
+  const cids = globe.countries.map((c) => c.id).filter((cid) => cid !== s.home && !s.claims[cid]);
+  const was = new Map(hatersOf(from, s.home, cids, ideoOf, 1).map((h) => [h.cid, h.v]));
+  const haters = hatersOf(s.nation, s.home, cids, ideoOf).filter((h) => h.v - (was.get(h.cid) || 0) >= 20);
+  for (const h of haters) {
+    if (s.rel?.[h.cid] != null) relChange(h.cid, -Math.round((h.v - (was.get(h.cid) || 0)) * 0.5));
+  }
+  recomputeNation(); renderResbar(); renderNationTab();
+  toast(`NY IDEOLOGI: ${pick.icon} ${pick.name.toUpperCase()} — ÖVERGÅNGEN TAR ~${plan.days} DAGAR (MOTSTÅND ${resistanceLabel(plan.res)})`, 'amber', 7000);
+  logEvent(`${pick.icon} DU INFÖR ${pick.name.toUpperCase()} — MOTSTÅND ${resistanceLabel(plan.res)}, ÖVERGÅNG ~${plan.days} DAGAR`, { mine: true });
+  if (haters.length) {
+    const top = haters.slice(0, 4).map((h) => cname(h.cid)).join(', ');
+    const more = haters.length > 4 ? ` OCH ${haters.length - 4} LÄNDER TILL` : '';
+    toast(`\u{1F525} ${top}${more} HATAR DIN NYA IDEOLOGI — ${haters[0].why}`, 'red', 10000);
+    for (const h of haters.slice(0, 5)) logEvent(`\u{1F525} ${cname(h.cid)} HATAR ${pick.name.toUpperCase()} (${hateLabel(h.v)}) — ${h.why}`, { mine: true });
+    // en stormakt som avskyr dig ser dig nu som sin huvudfiende
+    const world = worldCtx().world;
+    const big = haters.filter((h) => h.v >= 75 && !world.aiOwned?.[h.cid]).sort((a, b) => powerOf(world, b.cid) - powerOf(world, a.cid))[0];
+    if (state.mode === 'solo' && big && powerOf(world, big.cid) >= 20 && Math.random() < 0.6) provokeColdWar(geoApi(worldCtx()), big.cid, s.home, 'HATAR DIN IDEOLOGI');
+  }
+  newsFor('ideology', { val: pick.name }, 2);   // V5.20
+  offerFlag("ideology", s.nation.ideology);
+  if (forced.length) toast('LAGAR TVINGADES OM: ' + forced.map((c) => LAWS[c].name.toUpperCase()).join(', '), 'red', 6000);
+}
+
+// Övergångens skakningar som en del av ideologins källa i nationsvärdena
+function ideoShiftMods() {
+  const s = state.solo;
+  return s?.ideoShift ? shiftTurbulence(s.ideoShift, s.clock?.day || 0) : {};
+}
+
+function tickIdeoShift() {
+  const s = state.solo;
+  const sh = s?.ideoShift;
+  if (!sh || !s.nation) return;
+  const day = s.clock.day;
+  const age = day - sh.day0;
+  const name = (IDEOLOGIES[sh.to]?.name || sh.to).toUpperCase();
+  if (age >= sh.days) {
+    s.ideoShift = null;
+    recomputeNation();
+    toast(`\u{2705} ÖVERGÅNGEN TILL ${name} ÄR FULLBORDAD — LANDET HAR LUGNAT SIG`, 'amber', 8000);
+    logEvent(`\u{2705} ÖVERGÅNGEN TILL ${name} ÄR FULLBORDAD`, { mine: true });
+    return;
+  }
+  if (day % 6 === 0) recomputeNation();   // skakningarna klingar av dag för dag
+  // missnöjet växer så länge folket står emot
+  if (day % 10 === 0) {
+    const A = axesOf({ ideology: sh.to }), B = axesOf({ ideology: sh.from });
+    const kind = A.auth - B.auth > 15 ? 'frihet' : Math.abs(A.econ - B.econ) > 30 ? 'ekonomi' : 'identitet';
+    addGriev(kind, (0.6 + 2.4 * sh.res) * (1 - age / sh.days));
+  }
+  // varje månad: håller det, eller tar motståndet makten?
+  if (age > 0 && age % 30 === 0) {
+    const p = shiftRisk(sh.res, sh.to, s.stats?.stability?.total ?? 0);
+    if (p > 0 && Math.random() < p) { failIdeoShift(); return; }
+    if (p >= 0.03 && !sh.warned) {
+      sh.warned = true;
+      toast(`\u{26A0}\u{FE0F} MOTSTÅNDET MOT ${name} VÄXER — RISK FÖR KUPP UNDER ÖVERGÅNGEN (${Math.round(p * 100)} % I MÅNADEN)`, 'red', 9000);
+      logEvent(`\u{26A0}\u{FE0F} MOTSTÅNDET MOT ${name} VÄXER`, { mine: true });
+    }
+  }
+}
+
+// Skiftet misslyckas: militären och oppositionen tar makten och den förra ideologin återställs
+function failIdeoShift() {
+  const s = state.solo;
+  const sh = s.ideoShift;
+  if (!sh) return;
+  const failed = (IDEOLOGIES[sh.to]?.name || sh.to).toUpperCase();
+  const back = IDEOLOGIES[sh.from];
+  s.nation.ideology = sh.from;
+  s.nation.doctrine = sh.fromDoc ?? (back?.doctrines ? Object.keys(back.doctrines)[0] : null);
+  for (const [cat, law] of Object.entries(sh.forced || {})) {
+    const now = s.nation.laws[cat];
+    if (law && now !== law) { s.nation.laws[cat] = law; noteLawChange(cat, now, law); }
+  }
+  const before = { ...s.nation.laws };
+  for (const c of enforceRequirements(s.nation)) noteLawChange(c, before[c], s.nation.laws[c]);
+  s.ideoShift = null;
+  s.ideoCooldown = s.clock.day + 120;
+  s.res.pp = Math.floor(s.res.pp * 0.5);
+  s.extra.unrest = (s.extra.unrest || 0) + 25;
+  s.extra.stability = (s.extra.stability || 0) - 20;
+  addGriev('frihet', 10);
+  recomputeNation(); renderResbar();
+  if ($('#nation').classList.contains('show')) renderNationTab();
+  toast(`\u{1F396}\u{FE0F} KUPP! ÖVERGÅNGEN TILL ${failed} MISSLYCKADES — ${(back?.name || sh.from).toUpperCase()} ÅTERSTÄLLS OCH HALVA DIN POLITISKA MAKT ÄR BORTA`, 'red', 12000);
+  logEvent(`\u{1F396}\u{FE0F} KUPP — ÖVERGÅNGEN TILL ${failed} MISSLYCKADES`, { mine: true, war: true });
+  newsFor('ideology', { val: back?.name || sh.from }, 2);
 }
 
 // ---------- FORSKNING-fliken ----------
@@ -11250,6 +11601,10 @@ function aiWorldSummary() {
     coldWars: state.hostWorld.coldWars || [],
     revolutions: (state.hostWorld.revolutions || []).slice(0, 12),
     aiWars: (state.hostWorld.aiWars || []).map(({ att, target, goal }) => ({ att, target, goal: goal ? { name: goal.name, icon: goal.icon } : null })),
+    // HISTORIENS ÄRR: AI-länder vars ideologi ändrats (revolution, val, ytterlighet) — spelarna behöver dem för ärren
+    ideo: Object.fromEntries(Object.entries(state.world || {})
+      .filter(([cid, n]) => n?.ideology && n.ideology !== countryIdeology(cid).ideology)
+      .map(([cid, n]) => [cid, [n.ideology, n.doctrine || null]])),
   };
 }
 
@@ -11320,6 +11675,11 @@ function startPlayer(name, code) {
       } else if (t === 'state') {
         state.players = d.players;
         state.aiWorldRemote = d.aiWorld || null;
+        // HISTORIENS ÄRR: AI-ländernas ideologier lever på värden — relationerna och ärren läser dem här
+        for (const [cid, [ideology, doctrine]] of Object.entries(d.aiWorld?.ideo || {})) {
+          const wn = ((state.world ||= {})[cid] ||= { laws: defaultLaws(), ...countryIdeology(cid) });
+          wn.ideology = ideology; wn.doctrine = doctrine;
+        }
         const me = state.players.find((p) => p.id === net.myId);
         if (me) state.me = me;
         // första gången mitt hemland bekräftas: starta nationssystemet på mobilen
@@ -11568,6 +11928,7 @@ function gamePayload() {
         lawFxBy: s.lawFxBy || null,   // V5.19
         lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
+        ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -11646,6 +12007,7 @@ function saveSession() {
       lawFxBy: s.lawFxBy || null,   // V5.19
       lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
+      ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
 }
@@ -11700,6 +12062,7 @@ function restoreSession(snap, home) {
   s.eventQueue = snap.eventQueue || [];   // V5.15
   s.lawFx = snap.lawFx || null; s.ideoFx = snap.ideoFx || null;   // V5.16
   s.lawFxBy = snap.lawFxBy || null;   // V5.19
+  s.ideoShift = snap.ideoShift || null; s.ideoCooldown = snap.ideoCooldown || 0;   // HISTORIENS ÄRR
   s.griev = snap.griev || {}; s.lawLog = snap.lawLog || []; s.indHist = snap.indHist || [];
   s.lawSince = snap.lawSince || {}; s.utopiaWarned = snap.utopiaWarned || {};   // V5.17
   // V5.20: sprickan är en risk — ett äldre parti fortsätter spricka där det var

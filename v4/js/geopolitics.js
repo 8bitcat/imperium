@@ -89,12 +89,72 @@ function firstDoctrine(id) {
   return Object.keys(IDEOLOGIES[id]?.doctrines || {})[0] || null;
 }
 
+// ---------- YTTERLIGHETERNA ----------
+// Carl: «AI-länder kan välja mellan dystopiska eller väldigt intensiva ideologier som fascism,
+// nationalsocialism, anarkism och imperialism. Chansen ska vara lägre, men den ska absolut kunna
+// finnas.» Krisen (instabilitet, förlorade krig, ekonomin i fritt fall) gör dem mycket mer sannolika.
+export const EXTREME_IDS = ['fascism', 'natsoc', 'anarchism', 'imperialism', 'stratocracy', 'theocracy'];
+export const isExtreme = (id) => EXTREME_IDS.includes(id);
+
+// Historisk färg: vart ett land i kris brukar dra. Vikterna multipliceras med grundvikten.
+const EXTREME_FLAVOR = {
+  '392': { imperialism: 2.5, fascism: 1.3 }, '643': { imperialism: 2.5, stratocracy: 1.2 },
+  '380': { fascism: 2 }, '724': { fascism: 1.6, anarchism: 2 }, '620': { fascism: 1.4 },
+  '276': { fascism: 1.2, natsoc: 1.4 }, '040': { fascism: 1.2 }, '348': { fascism: 1.4 },
+  '642': { fascism: 1.4 }, '300': { stratocracy: 1.6, anarchism: 1.5 }, '792': { imperialism: 1.8, stratocracy: 1.6 },
+  '156': { imperialism: 1.8 }, '826': { imperialism: 1.6 }, '250': { imperialism: 1.4, anarchism: 1.2 },
+  '804': { anarchism: 1.6 }, '076': { stratocracy: 1.8 }, '032': { stratocracy: 1.8, fascism: 1.2 },
+  '152': { stratocracy: 1.6 }, '818': { stratocracy: 1.8 }, '586': { stratocracy: 2, theocracy: 1.4 },
+  '764': { stratocracy: 2 }, '364': { theocracy: 2 }, '004': { theocracy: 2.5 }, '682': { theocracy: 2 },
+};
+const RELIGIOUS = ['ISLAM', 'KATOLSK', 'ORTODOX', 'JUDISK', 'KRISTEN'];
+
+// Hur djup är krisen? 0..1 — revolutionsrisken ur verkliga mått, plus förlorade krig och angrepp.
+export function crisisLevel(base, { defeated = false, attacked = false, lostLand = 0 } = {}) {
+  return clamp01(revolutionRisk(base) * 1.2 + (defeated ? 0.3 : 0) + (attacked ? 0.12 : 0) + Math.min(0.3, lostLand * 0.15));
+}
+
+// Vilken ytterlighet blir det? Lottas med vikter; null om inget passar.
+// cur = nuvarande ideologi, cid = landet (färgen ovan), religion = landets tro.
+export function extremePick(cur, cid, crisis = 0, religion = null) {
+  const fl = EXTREME_FLAVOR[cid] || {};
+  const c = clamp01(crisis);
+  const opts = [
+    { id: 'fascism', w: 1 + 2.5 * c },
+    { id: 'imperialism', w: 1 + 1.5 * c },
+    { id: 'stratocracy', w: 1.2 + 2 * c },
+    { id: 'anarchism', w: 0.5 + 1.2 * c },
+    { id: 'natsoc', w: c > 0.45 ? 0.15 + 0.5 * c : 0.05 },
+    { id: 'theocracy', w: RELIGIOUS.includes(religion) ? 0.5 + 1.2 * c : 0 },
+  ].map((o) => ({ ...o, w: o.w * (fl[o.id] || 1) }))
+    .filter((o) => o.id !== cur && o.w > 0 && IDEOLOGIES[o.id]);
+  return opts.length ? pickWeighted(opts).id : null;
+}
+
+// Teokratin får den doktrin som passar landets tro
+export function doctrineFor(id, religion) {
+  if (id === 'theocracy') {
+    if (religion === 'ISLAM') return 'islamic';
+    if (religion === 'JUDISK') return 'jewish';
+    return 'christian';
+  }
+  return firstDoctrine(id);
+}
+
 // Vad blir det av landet efter revolutionen? Diktaturer faller oftast för
 // folkresningar som kräver demokrati — men ibland tar militären makten.
 // Demokratier i kris drar åt populism, nationalism eller socialism, och
 // ibland gör armén en kupp. Ett främmande lands ombud kan också styra utfallet.
-export function revolutionOutcome(cur, base, push = null) {
+// how = { crisis 0..1, cid, religion }: i en djup kris kan revolutionen eller kuppen föra
+// landet till en ytterlighet — sällan, men det händer.
+export function revolutionOutcome(cur, base, push = null, how = {}) {
   if (push && IDEOLOGIES[push] && push !== cur) return { ideology: push, kind: 'ombud' };
+  const crisis = how.crisis ?? revolutionRisk(base);
+  const xChance = 0.05 + 0.4 * crisis * crisis;   // ~6 % i lugna länder, ~25 % i djup kris
+  if (Math.random() < xChance) {
+    const x = extremePick(cur, how.cid, crisis, how.religion);
+    if (x) return { ideology: x, kind: x === 'stratocracy' ? 'kupp' : 'folk', extreme: true };
+  }
   const gini = base?.gini ?? 36;
   const un = base?.unemp ?? 6;
   let opts;
@@ -173,6 +233,8 @@ export function reformLaws(nation, steps = 2, maxCats = 99) {
 //   hotWar(att, target)               — kalla kriget slår över
 //   regimeChanged(cid, from, to, kind, changes)
 //   say(text, kind, ms), log(text, opts), name(cid)
+//   HISTORIENS ÄRR (valfria): grudge(a, b) 0–100, crisis(cid) 0..1, religion(cid),
+//   canHotWar(cw) — false = den starkare sidan kan inte hålla det den skulle ta
 // }
 export function tickGeopolitics(api) {
   const w = api.world;
@@ -202,14 +264,15 @@ function tickColdWars(api) {
     // länder som försvunnit (erövrats) kan inte föra kallt krig
     if (!api.exists(cw.a) || !api.exists(cw.b)) { w.coldWars = w.coldWars.filter((x) => x !== cw); continue; }
     if (api.atWar(cw.a, cw.b)) continue;   // redan varmt — väntar ut kriget
-    const gap = ideologyDistance(api.ideoOf(cw.a), api.ideoOf(cw.b));
+    const gap = gapOf(api, cw.a, cw.b);
     if (gap < COLD_WAR_END_GAP) { endColdWar(api, cw, 'IDEOLOGIERNA HAR NÄRMAT SIG'); continue; }
     const A = api.name(cw.a), B = api.name(cw.b);
     const mine = involvesPlayer(api, cw);
     // en kris som byggts upp avgörs nu: oftast drar sig båda tillbaka
     if (cw.crisis) {
       cw.crisis = false;
-      if (Math.random() < 0.18) {
+      // HISTORIENS ÄRR: bara en makt som kan hålla det den tar går över till varmt krig
+      if (Math.random() < 0.18 && (!api.canHotWar || api.canHotWar(cw))) {
         cw.tension = 70;
         const text = `\u{1F525} DET KALLA KRIGET BLIR VARMT: ${A} MOT ${B}!`;
         api.say(text, 'red', 10000);
@@ -274,7 +337,7 @@ function maybeStartColdWar(api) {
       const a = powers[i].id, b = powers[j].id;
       if (findColdWar(w.coldWars, a, b) || api.atWar(a, b) || api.allied(a, b)) continue;
       if (coldWarsOf(w.coldWars, a).length >= 2 || coldWarsOf(w.coldWars, b).length >= 2) continue;
-      const gap = ideologyDistance(api.ideoOf(a), api.ideoOf(b));
+      const gap = gapOf(api, a, b);
       if (gap < COLD_WAR_GAP) continue;
       // kalla krig mot dig blir lite vanligare än din storlek ensam motiverar
       const you = api.playerHome && (a === api.playerHome || b === api.playerHome) ? 3 : 1;
@@ -298,15 +361,39 @@ function revolution(api, cid, push = null, sponsor = null) {
   const n = api.nationOf(cid);
   if (!n) return false;
   const from = n.ideology;
-  const out = revolutionOutcome(from, api.base(cid), push);
+  const religion = api.religion?.(cid) || null;
+  const out = revolutionOutcome(from, api.base(cid), push, { crisis: api.crisis?.(cid), cid, religion });
   if (!out || out.ideology === from) return false;
   n.ideology = out.ideology;
-  n.doctrine = firstDoctrine(out.ideology);
+  n.doctrine = doctrineFor(out.ideology, religion);
   const changes = reformLaws(n, 3);
   api.world.revolutions.unshift({ cid, day: api.day, from, to: out.ideology, kind: out.kind, sponsor });
   if (api.world.revolutions.length > 40) api.world.revolutions.length = 40;
   api.regimeChanged(cid, from, out.ideology, out.kind, changes, sponsor);
   return true;
+}
+
+// Ett regimskifte till en ideologi som en stormakt avskyr kan starta ett kallt krig direkt.
+export function provokeColdWar(api, a, b, why = '') {
+  const w = api.world;
+  w.coldWars ||= [];
+  if (a === b || findColdWar(w.coldWars, a, b) || api.atWar(a, b) || api.allied(a, b)) return null;
+  if (w.coldWars.length >= MAX_COLD_WARS + 1) return null;
+  if (coldWarsOf(w.coldWars, a).length >= 2 || coldWarsOf(w.coldWars, b).length >= 2) return null;
+  const cw = { a, b, since: api.day, tension: rnd(45, 60), last: why };
+  w.coldWars.push(cw);
+  const mine = involvesPlayer(api, cw);
+  const text = mine
+    ? `\u{2744}\u{FE0F} KALLT KRIG: ${api.name(otherSide(cw, api.playerHome))} SER DIG SOM SIN HUVUDFIENDE${why ? ' — ' + why : ''}`
+    : `\u{2744}\u{FE0F} KALLT KRIG MELLAN ${api.name(a)} OCH ${api.name(b)}${why ? ' — ' + why : ''}`;
+  api.say(text, mine ? 'red' : '', mine ? 9000 : 6000);
+  api.log(text, { mine });
+  return cw;
+}
+
+// Ideologiskt avstånd + historiens ärr (api.grudge, 0–100) — styr kalla krigens början och slut
+function gapOf(api, a, b) {
+  return ideologyDistance(api.ideoOf(a), api.ideoOf(b)) + (api.grudge ? api.grudge(a, b) * 0.4 : 0);
 }
 
 function tickRegimes(api) {
@@ -317,7 +404,7 @@ function tickRegimes(api) {
     const n = api.nationOf(cid);
     if (!n) continue;
     // revolution: sällsynt, men mycket vanligare där missnöjet är stort
-    if (Math.random() < 0.003 + revolutionRisk(api.base(cid)) * 0.03) {
+    if (Math.random() < 0.003 + revolutionRisk(api.base(cid)) * 0.03 + (api.crisis?.(cid) || 0) * 0.006) {
       revolution(api, cid);
       continue;
     }

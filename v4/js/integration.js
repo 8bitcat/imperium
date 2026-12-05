@@ -153,6 +153,29 @@ export function garrisonNeeded(pop, myIdeo, theirIdeo, myRel, theirRel, adjacent
   return Math.max(2, Math.round(size * (1 + gap * 0.14 + relDiff + (adjacent ? 0 : 0.4))));
 }
 
+// HISTORIENS ÄRR: att tvinga sin ideologi på ett folk som avskyr den (grudges.js, hate 0–100)
+// eller som står långt ifrån den (ideologyDistance 0–100) gör landet svårare att hålla —
+// det börjar djupare i minus, kräver fler soldater och integreras långsammare.
+export function hateIntegration(hate = 0, dist = 0) {
+  const far = Math.max(0, dist - 45);
+  return {
+    startPen: Math.round(hate * 0.35 + far * 0.25),
+    needMul: 1 + hate / 120 + far / 150,
+    rateMul: Math.max(0.35, 1 - hate / 200 - far / 250),
+  };
+}
+
+// AI-imperiernas integration per världstick (fyra dagar). En AI som valt sitt krig klokt har
+// trupp nog på plats — då går det stadigt framåt, och lydstater (egen regering) går fortare.
+// ratio = garnisonens styrka / det landet kräver.
+export function aiIntegRate({ ratio = 1, eco = 0, puppet = false, rateMul = 1 }) {
+  let r = ratio >= 1
+    ? 1.1 + 0.15 * Math.min(4, eco) + 0.4 * Math.min(1, ratio - 1)
+    : -0.25 + 1.2 * ratio;
+  if (r > 0) r *= rateMul * (puppet ? 1.4 : 1);
+  return r;
+}
+
 // V5.23: dev = landets infrastruktur + stadsnivå (0–200). Vägar, skolor och jobb vinner folket.
 export function dailyRate({ researchTier = 0, office = false, armyUnits = 0, needed = 0, sameIdeo = false, adjacent = true, dev = 0 }) {
   // Utan tillräcklig ockupationsstyrka BACKAR integrationen — landet glider ur
