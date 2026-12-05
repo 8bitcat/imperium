@@ -106,9 +106,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.25.0';
+export const VERSION = '5.26.0';
 export const VERSION_DATE = '2026-12-05';
-export const VERSION_NAME = 'BYGGNADERNA';
+export const VERSION_NAME = 'STRAFFEN';
 
 const globe = new Globe($('#globe'));
 
