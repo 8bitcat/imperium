@@ -48,6 +48,7 @@ import { YEAR_DAYS, DEFICIT_FLOOR, RECENT_DAYS, GRIEV_KINDS, GRIEV_IDS, LAW_KIND
 import { PASS_COVERS, PASS_EMBLEMS, passportHtml, defaultIdent, PASS_INKS, PASS_PATTERNS, AVATAR, TITLES, MONTHS, ANIMALS, SHIELDS,
   DIVISIONS, DEFAULT_ARMS, armsSvg, cleanPass, cleanArms } from './passport.js';
 import { PALETTE, LAYOUTS, SHAPES, EMOJI, flagSvg, flagDataUrl, randomSpec, presetSpecs, specFromFlag, cleanSpec, shapeSvg } from './flagmaker.js';   // V5.20
+import { renderFlagControls } from './flagdesigner.js';   // V5.24
 import { DEMOCRACY } from './democracy-data.js';   // V5.20: världens pass
 import { BANK_MONTH, MONTHS_PER_YEAR, RATINGS, PLAN_YEARS, DEFAULT_PLAN, MISS_LIMIT, DEFAULT_DAYS, CRISIS_DAYS, LOAN_SHARE,
   ratingOf, annuity, creditRoom, crisisMods } from './bank.js';
@@ -6401,44 +6402,9 @@ function renderDesigner() {
     for (const e of EMBLEMS) btn(er, `<svg viewBox="0 0 100 100" width="22" height="22">${emblemSvg(e, '#e8f4ff', '#0b1620')}</svg>`, d.em === e, () => { d.em = e; });
     text('TEXT I LOGGAN (HÖGST 6 TECKEN, TOMT = BARA BILDEN)', d.tx, 6, (v) => { d.tx = v.toUpperCase(); });
   } else if (dz.mode === 'flag') {
-    sec('MALL');
-    const lr = row('dzrow dzlay');
-    for (const [id, name] of LAYOUTS) btn(lr, flagSvg({ ...d, layout: id, sym: null }, 44) + `<small>${name}</small>`, d.layout === id, () => { d.layout = id; });
-    sec('FÄRGER — VÄLJ RUTA, SEDAN FÄRG');
-    const sr = row();
-    ['FÄLT 1', 'FÄLT 2', 'FÄLT 3', 'FÄLT 4', 'SYMBOLEN'].forEach((t, i) => {
-      const c = i < 4 ? d.colors[i] : d.symColor;
-      const b = btn(sr, `<i style="background:${c}"></i>${t}`, dz.slot === i, () => { dz.slot = i; });
-      b.classList.add('dzslot');
-    });
-    colorRow(dz.slot < 4 ? d.colors[dz.slot] : d.symColor, (c) => { if (dz.slot < 4) d.colors[dz.slot] = c; else d.symColor = c; });
-    sec('SYMBOL');
-    const tr = row();
-    btn(tr, 'FORMER (FÄRGAS)', dz.symTab === 'shape', () => { dz.symTab = 'shape'; });
-    btn(tr, 'BILDER', dz.symTab === 'emoji', () => { dz.symTab = 'emoji'; });
-    btn(tr, '\u{2716} INGEN', !d.sym, () => { d.sym = null; });
-    const yr = row('dzrow dzsyms');
-    if (dz.symTab === 'shape') for (const [id, name] of Object.entries(SHAPES)) btn(yr, `<svg viewBox="0 0 100 100" width="22" height="22">${shapeSvg(id, '#e8f4ff', '#0b1620')}</svg>`, d.sym === id, () => { d.sym = id; dz.slot = 4; }, name);
-    else for (const e of EMOJI) btn(yr, e, d.sym === e, () => { d.sym = e; });
-    if (d.sym) {
-      sec('PLATS · STORLEK · ANTAL');
-      const pr = row();
-      for (const [k, t] of [['center', 'MITTEN'], ['hoist', 'VID STÅNGEN'], ['canton', 'I HÖRNET']]) btn(pr, t, d.symPos === k, () => { d.symPos = k; });
-      const zr = row();
-      for (const [k, t] of [[1, 'LITEN'], [2, 'MELLAN'], [3, 'STOR']]) btn(zr, t, d.symSize === k, () => { d.symSize = k; });
-      for (const [k, t] of [[1, '\u{00D7}1'], [3, '\u{00D7}3 RAD'], [5, '\u{00D7}5 BÅGE'], [12, '\u{00D7}12 RING']]) btn(zr, t, d.symCount === k, () => { d.symCount = k; });
-    }
-    sec('FORMAT');
-    const fr = row();
-    for (const k of ['3:2', '2:1', '1:1']) btn(fr, k, d.ratio === k, () => { d.ratio = k; });
-    text('FLAGGANS NAMN', d.name, 28, (v) => { d.name = v; });
-    sec('BÖRJA FRÅN');
-    const pre = row('dzrow dzlay');
-    const nc = colorsOf(state.solo.home);
-    for (const p of presetSpecs(nc)) btn(pre, flagSvg(p, 44) + `<small>${p.name}</small>`, false, () => { Object.assign(d, cleanSpec(p)); });
-    const ideo = ideoFlag(state.solo.home, state.solo.nation?.ideology);
-    if (ideo) btn(pre, flagSvg(specFromFlag(ideo), 44) + `<small>IDEOLOGINS FANA</small>`, false, () => { Object.assign(d, cleanSpec(specFromFlag(ideo))); });
-    btn(pre, `<span style="font-size:20px">\u{1F3B2}</span><small>SLUMPA</small>`, false, () => { Object.assign(d, cleanSpec(randomSpec(nc))); });
+    // V5.24: reglagen bor i flagdesigner.js — mallar i grupper, sex färger, fyra symbollager ur biblioteket,
+    // mönster, text, kant och fransar, format, förslag, slumpa och ångra/gör om
+    renderFlagControls(ctl, d, { rerender: renderDesigner, preview: dzPreview, prev: $('#dzPrev'), nc: colorsOf(state.solo.home), ideo: ideoFlag(state.solo.home, state.solo.nation?.ideology) });
     // V5.22: hur flaggan byts — folket är fäst vid den gamla
     sec(`SÅ BYTS FLAGGAN — FOLKET ÄR FÄST VID DEN NUVARANDE TILL ${Math.round(flagAttach() * 100)} %`);
     const mr = row();
