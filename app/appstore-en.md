@@ -67,11 +67,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.1)
+**What's New** (1.2)
 ```
-Imperium now speaks 15 languages, including Arabic – the game follows your phone's language, or pick one with the button in the main menu.
+Our biggest update yet:
 
-Both kinds of battle are now in 3D: real time and TACTICS on the grid, with soldiers, tanks and aircraft that grow more modern the more you research.
+- BUDGET: taxes, spending per area and regulations. A strong economy carries a bigger budget without a deficit, and 14 national construction projects await.
+- SENTENCING: set the punishment for 19 crimes, within the limits your laws allow.
+- 45 building slots per city and 25 new buildings.
+- 35 new crimes and 83 new events, birth rate research, a much bigger flag designer and AI nations that hold what they conquer.
 ```
 
 **Notes** (App Review, English)
@@ -86,7 +89,7 @@ Ads: Google AdMob interstitials, only in single-player, at most once every three
 
 Multiplayer: SPELA MED KOMPISAR (Play with friends) → SKAPA RUM (Create room) gives a four-character code; a second device joins with GÅ MED I RUMMET. Connections are peer-to-peer (WebRTC via the PeerJS signalling server). Only the name the player types is shared, and only with the players in the room.
 
-Content: a political simulation. Historical ideologies – from democracies to dictatorships – are abstract choices with game effects; the game contains no extremist symbols and does not glorify any ideology. Leaders are historical figures shown with positive bonuses. Map data from Natural Earth (public domain), flags are public-domain national flags, tiles from Kenney (CC0), font Press Start 2P (OFL).
+Content: a political simulation. Historical ideologies – from democracies to dictatorships – are abstract choices with game effects; the game contains no extremist symbols and does not glorify any ideology. Leaders are historical figures shown with positive bonuses. New in 1.2: a budget screen (taxes and spending) and a sentencing screen under BROTT (Crime) where the player sets the legal penalty for 19 crimes; harsh penalties such as the death penalty are text-only policy options, only available under the matching laws, and carry clear in-game costs (falling approval, international condemnation). Nothing is depicted graphically. Map data from Natural Earth (public domain), flags are public-domain national flags, tiles from Kenney (CC0), font Press Start 2P (OFL).
 
 Contact: hello@8bitcat.io
 ```

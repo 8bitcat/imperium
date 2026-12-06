@@ -64,9 +64,12 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.1)
+**What's New** (1.2)
 ```
-Imperium parle désormais 15 langues, dont l'arabe – le jeu suit la langue de ton téléphone, ou choisis-la avec le bouton du menu principal.
+Notre plus grosse mise à jour :
 
-Les deux types de bataille passent en 3D : temps réel et TACTIQUE sur la grille, avec des soldats, des chars et des avions qui se modernisent à mesure que tu fais de la recherche.
+- BUDGET : impôts, dépenses par domaine et régulations. Une économie forte supporte un budget plus large sans déficit, et 14 grands chantiers nationaux vous attendent.
+- PEINES : fixez la peine de 19 crimes, dans les limites de vos lois.
+- 45 emplacements par ville et 25 nouveaux bâtiments.
+- 35 nouveaux crimes et 83 nouveaux événements, recherche sur la natalité, un créateur de drapeaux bien plus riche et des nations IA qui gardent ce qu'elles conquièrent.
 ```

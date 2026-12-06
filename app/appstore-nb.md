@@ -64,9 +64,12 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.1)
+**What's New** (1.2)
 ```
-Imperium finnes nå på 15 språk, også arabisk – spillet følger språket på telefonen, eller velg med knappen i hovedmenyen.
+Vår største oppdatering hittil:
 
-Begge slagtypene er nå i 3D: sanntid og TAKTIKK på rutenettet, med soldater, stridsvogner og fly som blir mer moderne jo mer du forsker.
+- BUDSJETT: skatter, utgifter per område og reguleringer. En sterk økonomi bærer et større budsjett uten underskudd, og 14 statlige byggeprosjekter venter.
+- STRAFFER: bestem straffen for 19 forbrytelser, innenfor rammen lovene dine setter.
+- 45 byggetomter per by og 25 nye bygninger.
+- 35 nye forbrytelser og 83 nye hendelser, forskning på fødselstall, en mye større flaggmaker og AI-land som holder på det de erobrer.
 ```

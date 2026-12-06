@@ -64,9 +64,12 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.1)
+**What's New** (1.2)
 ```
-Imperium artık Arapça dahil 15 dilde – oyun telefonunun dilini kullanır ya da ana menüdeki düğmesiyle dili sen seçersin.
+Şimdiye kadarki en büyük güncellememiz:
 
-İki savaş türü de artık 3D: gerçek zamanlı ve ızgarada TAKTİK; araştırma yaptıkça modernleşen askerler, tanklar ve uçaklarla.
+- BÜTÇE: vergiler, alan başına harcamalar ve düzenlemeler. Güçlü bir ekonomi açık vermeden daha büyük bir bütçeyi taşır ve 14 büyük devlet projesi seni bekliyor.
+- CEZALAR: 19 suçun cezasını yasalarının izin verdiği sınırlar içinde belirle.
+- Şehir başına 45 inşaat alanı ve 25 yeni bina.
+- 35 yeni suç ve 83 yeni olay, doğum oranı araştırması, çok daha büyük bir bayrak tasarımcısı ve fethettiklerini elinde tutan yapay zekâ ülkeleri.
 ```

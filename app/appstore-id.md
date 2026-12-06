@@ -64,9 +64,12 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.1)
+**What's New** (1.2)
 ```
-Imperium kini hadir dalam 15 bahasa, termasuk Arab – game mengikuti bahasa ponselmu, atau pilih lewat tombol di menu utama.
+Pembaruan terbesar kami:
 
-Kedua jenis pertempuran kini dalam 3D: real-time dan TAKTIK di grid, dengan prajurit, tank, dan pesawat yang makin modern seiring riset yang kamu lakukan.
+- ANGGARAN: pajak, belanja per bidang, dan regulasi. Ekonomi yang kuat menanggung anggaran lebih besar tanpa defisit, dan 14 proyek pembangunan nasional menanti.
+- HUKUMAN: tentukan hukuman untuk 19 kejahatan, dalam batas yang diizinkan hukummu.
+- 45 petak bangunan per kota dan 25 bangunan baru.
+- 35 kejahatan baru dan 83 peristiwa baru, riset angka kelahiran, pembuat bendera yang jauh lebih besar, dan negara AI yang mempertahankan wilayah taklukannya.
 ```
