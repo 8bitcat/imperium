@@ -905,7 +905,7 @@ export function renderBudgetTab(body, api) {
     const dm = ed.moneyDay - ec.moneyDay;
     const cost = budgetCost(b.cur, draft);
     const gr = budgetGriev(b, b.cur, draft).filter(([, x]) => x > 0);
-    prop.innerHTML = `<span class="lctxt">\u{1F4DD} DITT FÖRSLAG: ${ch.length} ÄNDRING${ch.length > 1 ? 'AR' : ''} \u{00B7} STATSKASSAN <b style="color:${col(dm)}">${moneyDay(dm)}</b> MOT NU`
+    prop.innerHTML = `<span class="lctxt">\u{1F4DD} DITT FÖRSLAG: ${ch.length} ${ch.length > 1 ? 'ÄNDRINGAR' : 'ÄNDRING'} \u{00B7} STATSKASSAN <b style="color:${col(dm)}">${moneyDay(dm)}</b> MOT NU`
       + ` \u{00B7} SALDO MOT START ${sgn(ed.net)} % AV BNP \u{00B7} SKULDEN OM ETT ÅR \u{2248} ${nf(yearOf(ed.net))} %`
       + (gr.length ? `<br><span style="color:var(--red)">MISSNÖJE: ${gr.map(([k, x]) => `${GRIEV_KINDS[k].icon} ${GRIEV_KINDS[k].name} +${nf(x, 0)}`).join(' \u{00B7} ')}</span>` : '') + '</span>';
     const ok = document.createElement('button');

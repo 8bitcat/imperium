@@ -106,7 +106,7 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.26.0';
+export const VERSION = '5.26.1';
 export const VERSION_DATE = '2026-12-05';
 export const VERSION_NAME = 'STRAFFEN';
 
@@ -8448,8 +8448,8 @@ function applyBudget(next) {
   b.cur = budgetClone(next);
   (b.log ||= []).unshift({ day: s.clock.day, n: ch.length });
   b.log.length = Math.min(b.log.length, 12);
-  toast(`\u{1F4B8} BUDGETEN ÄR ANTAGEN — ${ch.length} ÄNDRING${ch.length > 1 ? 'AR' : ''}`, 'amber', 5000);
-  logEvent(`\u{1F4B8} NY STATSBUDGET: ${ch.length} ÄNDRING${ch.length > 1 ? 'AR' : ''}`, { mine: true });
+  toast(`\u{1F4B8} BUDGETEN ÄR ANTAGEN — ${ch.length} ${ch.length > 1 ? 'ÄNDRINGAR' : 'ÄNDRING'}`, 'amber', 5000);
+  logEvent(`\u{1F4B8} NY STATSBUDGET: ${ch.length} ${ch.length > 1 ? 'ÄNDRINGAR' : 'ÄNDRING'}`, { mine: true });
   recomputeNation();
   renderResbar();
   budgetRerender();
