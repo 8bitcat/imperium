@@ -52,7 +52,7 @@ for (const f of fs.readdirSync(SPR)) {
 
 // ---- index.html ----
 const idx = path.join(WWW, 'index.html');
-let html = fs.readFileSync(idx, 'utf8');
+let html = fs.readFileSync(idx, 'utf8').replace(/\r\n/g, '\n');   // Windows-utcheckning kan ge CRLF
 const byt = (fran, till) => {
   const n = html.split(fran).length - 1;
   if (n !== 1) fel(`index.html: hittade ${n} av «${fran.slice(0, 70)}» (väntade 1) – uppdatera app/build.mjs`);
