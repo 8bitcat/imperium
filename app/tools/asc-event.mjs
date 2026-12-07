@@ -73,10 +73,26 @@ for (const [id, E] of Object.entries(EVENTS)) for (const [l, [n, k, lang]] of Ob
 const finns = async () => alla(`/v1/apps/${APP}/appEvents?limit=50`);
 const [, , cmd, a1, a2] = process.argv;
 if (cmd === 'lage') {
-  for (const e of await finns()) console.log(e.id, e.attributes.referenceName, e.attributes.eventState, e.attributes.badge);
+  for (const e of await finns()) {
+    console.log(e.id, e.attributes.referenceName, e.attributes.eventState, e.attributes.badge);
+    // bildernas läge per språk (COMPLETE = klar hos Apple)
+    const lage = {};
+    for (const l of await alla(`/v1/appEvents/${e.id}/localizations?limit=50`)) {
+      for (const s of await alla(`/v1/appEventLocalizations/${l.id}/appEventScreenshots?limit=10`)) {
+        const k = `${s.attributes.appEventAssetType} ${s.attributes.assetDeliveryState?.state}`;
+        (lage[k] ||= []).push(l.attributes.locale);
+      }
+    }
+    for (const [k, v] of Object.entries(lage)) console.log(`  ${k}: ${v.length} (${v.join(' ')})`);
+  }
 }
 if (cmd === 'skapa') {
-  const terr = (await alla('/v1/territories?limit=200')).map((t) => t.id);
+  // bara länderna där appen finns (Kina m.fl. är otillgängliga och ska inte få händelsen heller)
+  const tillg = (await get(`/v1/apps/${APP}/appAvailabilityV2`)).data;
+  const terr = (await alla(`/v2/appAvailabilities/${tillg.id}/territoryAvailabilities?limit=200&include=territory`))
+    .filter((t) => t.attributes.available).map((t) => t.relationships?.territory?.data?.id).filter(Boolean);
+  if (terr.length < 10) throw new Error(`för få länder (${terr.length}) – kolla tillgängligheten`);
+  console.log(`länder: ${terr.length}${terr.includes('CHN') ? ' (MED Kina)' : ' (utan Kina)'}`);
   const har = await finns();
   if (a1 && !EVENTS[a1]) throw new Error(`okänd händelse: ${a1}`);
   for (const [id, E] of Object.entries(EVENTS).filter(([id]) => !a1 || id === a1)) {
