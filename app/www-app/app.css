@@ -156,3 +156,16 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #appbutik #ablist .btn { padding: 6px 10px; font-size: 8px; line-height: 1.5; }
   #appbutik #abrest, #appbutik #abclose { display: inline-block; width: calc(50% - 6px); margin: 6px 2px 0; }
 }
+
+/* ---- FLER SPEL FRÅN 8BITCAT (app.js): de andra apparna med ikon och namn ---- */
+#appfler { z-index: 9000; }
+#appfler .card { max-width: 460px; }
+#appfler #aflist { margin: 8px 0 4px; }
+#appfler #aflist .btn { text-decoration: none; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 6px 0; padding: 8px 12px; text-transform: none; line-height: 1.6; }
+#appfler #aflist img { width: 48px; height: 48px; border-radius: 11px; flex: none; image-rendering: auto; }
+#appfler #aflist .afnamn { flex: 1; font-size: 9px; }
+#appfler #aflist .afhamta { flex: none; font-size: 7px; opacity: .8; }
+@media (max-height: 460px) {
+  #appfler #aflist img { width: 36px; height: 36px; border-radius: 8px; }
+  #appfler #aflist .btn { padding: 5px 10px; margin: 4px 0; }
+}

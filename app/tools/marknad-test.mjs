@@ -1,0 +1,170 @@
+// Prov av appens 1.2-delar för fler nedladdningar (www-app/app.js): BETYGSFRÅGAN, FLER SPEL och DJUPLÄNKARNA.
+// Spelar app/www i en telefonstor webbläsare där Capacitor är en attrapp (InAppReview räknar frågorna, App tar emot
+// länkarna). Slutkod 0 = ALLT GRÖNT. Skärmbilderna hamnar i .smoke/marknad-*.png (git-ignorerad) – titta på dem.
+//   node app/tools/marknad-test.mjs      (kör node app/build.mjs först)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WWW = path.join(APP, 'www');
+const SHOTS = path.join(APP, '..', '.smoke');
+const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
+const { chromium } = createRequire(import.meta.url)(PW);
+if (!fs.existsSync(path.join(WWW, 'index.html'))) throw new Error('app/www saknas – kör node app/build.mjs');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+const TYP = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.webp': 'image/webp' };
+const srv = http.createServer((q, s) => {
+  const p = path.join(WWW, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  if (!p.startsWith(path.normalize(WWW)) || !fs.existsSync(p)) { s.writeHead(404); return s.end(); }
+  s.writeHead(200, { 'content-type': TYP[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(s);
+});
+await new Promise((r) => srv.listen(0, r));
+const BAS = `http://localhost:${srv.address().port}`;
+const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+
+let fel = 0;
+const ok = (villkor, text) => { console.log(`${villkor ? '✓' : '✗'} ${text}`); if (!villkor) fel++; };
+
+// Capacitor-attrappen: native, InAppReview räknar, App sparar lyssnaren på appUrlOpen
+const ATTRAPP = (forinstallt) => {
+  window.__fragor = 0;
+  window.Capacitor = {
+    isNativePlatform: () => true,
+    Plugins: {
+      InAppReview: { requestReview: () => { window.__fragor++; return Promise.resolve(); } },
+      App: { addListener: (n, f) => { if (n === 'appUrlOpen') window.__appUrlOpen = f; return Promise.resolve({ remove() {} }); }, getLaunchUrl: () => Promise.resolve({}) },
+    },
+  };
+  window.__flerLankar = [];
+  window.__flerTest = (u) => window.__flerLankar.push(u);
+  try { if (forinstallt && !sessionStorage.getItem('__satt')) { localStorage.setItem('imperium.app.betyg', forinstallt); sessionStorage.setItem('__satt', '1'); } } catch { /* */ }
+};
+
+async function sida(lang, forinstallt) {
+  const ctx = await browser.newContext({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.route('**/*', (r) => (r.request().url().startsWith(BAS) ? r.continue() : r.abort()));
+  await ctx.addInitScript(ATTRAPP, forinstallt || null);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(120000);
+  const sidfel = [];
+  page.on('pageerror', (e) => sidfel.push(e.message));
+  await page.goto(`${BAS}/?lang=${lang}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#btnFler', { state: 'attached' });
+  await page.waitForTimeout(800);
+  return { ctx, page, sidfel };
+}
+// ett solospel med Sverige, pausat, utan rutor öppna
+async function solo(page) {
+  await page.click('#btnSolo');
+  await page.waitForFunction(() => Object.keys(window.IMPERIUM.cities || {}).length > 0, null, { timeout: 90000 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { const g = window.__imperium.globe; const c = g.getCountry('752'); g.select(c.id); g.onSelect(c); });
+  await page.waitForTimeout(500);
+  await page.click('#claimbtn');
+  await page.waitForSelector('#factionpick.show');
+  await page.click('#factionlist .cbcard');
+  await page.waitForTimeout(1500);
+  await lugna(page);
+}
+const lugna = (page) => page.evaluate(() => {
+  const s = window.IMPERIUM.solo;
+  if (s?.clock) s.clock.paused = true;
+  document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show'));
+});
+// ett glatt ögonblick: ett nytt land i riket (betygsvakten tittar varannan sekund)
+const nyttLand = async (page, cid) => {
+  await page.evaluate((cid) => { const s = window.IMPERIUM.solo; s.claims[cid] = { color: s.claims[s.home].color, playerName: 'DU' }; }, cid);
+  await page.waitForTimeout(2600);
+};
+const betyg = (page) => page.evaluate(() => ({ fragor: window.__fragor, lage: JSON.parse(localStorage.getItem('imperium.app.betyg') || '{}') }));
+
+// ---- 1. första starten: ingen fråga, hur glad spelaren än är ----
+{
+  const { ctx, page, sidfel } = await sida('sv');
+  await solo(page);
+  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 400; });
+  for (const c of ['578', '208', '246', '233']) await nyttLand(page, c);
+  const b = await betyg(page);
+  ok(b.fragor === 0 && b.lage.glada >= 4 && b.lage.starter === 1, `första starten: ingen betygsfråga (glada ${b.lage.glada}, starter ${b.lage.starter}, frågor ${b.fragor})`);
+  ok(!sidfel.length, `första starten: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
+// ---- 2. andra starten: ny spelare (dag 30) får ingen fråga; efter ett spelår frågas det en gång, när det är lugnt ----
+{
+  const { ctx, page, sidfel } = await sida('sv', JSON.stringify({ starter: 1, sist: 0 }));
+  await solo(page);
+  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 30; });
+  for (const c of ['578', '208', '246']) await nyttLand(page, c);
+  let b = await betyg(page);
+  ok(b.fragor === 0 && b.lage.starter === 2, `ny spelare (dag 30, andra starten): ingen fråga (glada ${b.lage.glada}, frågor ${b.fragor})`);
+  // ett spelår senare, men en händelse är öppen: frågan väntar
+  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 200; document.querySelector('#eventovl').classList.add('show'); });
+  await nyttLand(page, '233');
+  await page.waitForTimeout(3000);
+  b = await betyg(page);
+  ok(b.fragor === 0, `händelsen är öppen: frågan väntar (frågor ${b.fragor})`);
+  await page.evaluate(() => document.querySelector('#eventovl').classList.remove('show'));
+  await page.waitForTimeout(4500);
+  b = await betyg(page);
+  ok(b.fragor === 1 && b.lage.n === 1 && b.lage.orsak === 'land', `rutan stängd: Apples betygsfråga en gång (frågor ${b.fragor}, orsak ${b.lage.orsak})`);
+  // forskning räknas också, men högst var 120:e dag
+  await page.evaluate(() => { const r = window.IMPERIUM.solo.nation.research; r.economy = (r.economy || 0) + 1; });
+  await page.waitForTimeout(2600);
+  for (const c of ['428', '440']) await nyttLand(page, c);
+  b = await betyg(page);
+  ok(b.fragor === 1, `samma dag igen: ingen ny fråga (frågor ${b.fragor}, glada ${b.lage.glada})`);
+  ok(!sidfel.length, `betygsfrågan: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
+
+  // ---- 3. djuplänkarna: imperium://budget och imperium://straffen i ett pågående parti ----
+  await page.evaluate(() => window.__appUrlOpen({ url: 'imperium://budget' }));
+  await page.waitForFunction(() => document.querySelector('#nation')?.classList.contains('show') && document.querySelector('.nattab.on')?.dataset.tab === 'budget', null, { timeout: 8000 }).catch(() => {});
+  let flik = await page.evaluate(() => ({ oppen: document.querySelector('#nation')?.classList.contains('show'), flik: document.querySelector('.nattab.on')?.dataset.tab }));
+  ok(flik.oppen && flik.flik === 'budget', `imperium://budget öppnar NATION → BUDGET (${JSON.stringify(flik)})`);
+  await page.screenshot({ path: path.join(SHOTS, 'marknad-budget.png') });
+  await page.evaluate(() => window.__appUrlOpen({ url: 'imperium://straffen' }));
+  await page.waitForTimeout(1500);
+  flik = await page.evaluate(() => ({ flik: document.querySelector('.nattab.on')?.dataset.tab, sub: document.querySelector('#natbody .landsub .cur')?.dataset.sub }));
+  ok(flik.flik === 'brott' && flik.sub === 'straffen', `imperium://straffen öppnar BROTT → STRAFFEN (${JSON.stringify(flik)})`);
+  const okand = await page.evaluate(() => window.__imperiumLank('imperium://finnsinte'));
+  ok(okand === false, 'en okänd länk gör ingenting');
+  await ctx.close();
+}
+
+// ---- 4. FLER SPEL: svenska (med Pixelskolan) och engelska (utan), aldrig Imperium, länkarna med kampanjkoden ----
+for (const [lang, vantat, rubrik] of [
+  ['sv', ['Pixelcity', 'Mobilfabriken', 'Momiji: Lär dig japanska', 'Pixelskolan'], 'FLER SPEL'],
+  ['en', ['Pixelcity: Life Sim', 'Smartphone Empire', 'Momiji: Learn Japanese'], 'MORE GAMES'],
+  ['de', ['Pixelcity', 'Smartphone Empire', 'Momiji: Japanisch lernen'], 'MEHR SPIELE'],
+]) {
+  const { ctx, page, sidfel } = await sida(lang);
+  await page.click('#btnFler');
+  await page.waitForSelector('#appfler.show');
+  await page.waitForTimeout(600);
+  const r = await page.evaluate(() => ({
+    namn: [...document.querySelectorAll('#aflist .afnamn')].map((x) => x.textContent),
+    lankar: [...document.querySelectorAll('#aflist a')].map((x) => x.href),
+    ikoner: [...document.querySelectorAll('#aflist img')].map((x) => x.complete && x.naturalWidth > 0),
+    rubrik: document.querySelector('#appfler .logo').textContent,
+  }));
+  ok(JSON.stringify(r.namn) === JSON.stringify(vantat), `${lang}: FLER SPEL visar ${r.namn.join(', ')}`);
+  ok(r.rubrik.includes(rubrik), `${lang}: rubriken «${r.rubrik.trim()}»`);
+  ok(r.ikoner.length && r.ikoner.every(Boolean), `${lang}: ikonerna ligger i appen (${r.ikoner.length})`);
+  ok(r.lankar.every((u) => /^https:\/\/apps\.apple\.com\/app\/id\d+\?pt=129555837&ct=imperium-flerspel&mt=8$/.test(u)) && !r.lankar.some((u) => u.includes('6840295031')), `${lang}: länkarna har kampanjkoden och aldrig Imperium själv`);
+  await page.screenshot({ path: path.join(SHOTS, `marknad-flerspel-${lang}.png`) });
+  await page.click('#aflist a');
+  const klickat = await page.evaluate(() => window.__flerLankar);
+  ok(klickat.length === 1 && klickat[0].includes('id6818844405'), `${lang}: ett tryck öppnar App Store-länken`);
+  ok(!sidfel.length, `${lang}: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
+await browser.close();
+srv.close();
+console.log(fel ? `\n${fel} FEL` : '\nALLT GRÖNT');
+process.exit(fel ? 1 : 0);

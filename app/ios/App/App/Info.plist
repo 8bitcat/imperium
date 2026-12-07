@@ -97,5 +97,16 @@
 		<string>vi</string>
 		<string>ar</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.eightbitcat.imperium</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>imperium</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

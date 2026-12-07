@@ -70,6 +70,10 @@ byt('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display
   '<link href="vendor/fonts/press-start-2p.css" rel="stylesheet">');
 // appens CSS sist i <head>, så att den vinner över webbspelets <style> vid lika specificitet
 byt('</head>', '<link href="app/app.css" rel="stylesheet">\n</head>');
+// webbens App Store-reklam (Smart App Banner + knappen HÄMTA I APP STORE) hör inte hemma i appen
+byt('<meta name="apple-itunes-app" content="app-id=6840295031">\n', '');
+if ((html.match(/<a id="btnAppStore"/g) || []).length !== 1) fel('index.html: hittade inte knappen #btnAppStore (väntade 1)');
+html = html.replace(/<a id="btnAppStore"[^>]*>[\s\S]*?<\/a>\n?/, '');
 // krediteringen: webbens sprites finns inte i appen
 byt('SPRITES: BERKLEYTORENO &amp; UMREX (NEWGROUNDS) — CC BY-NC-SA 3.0<br>', '');
 byt('TILES: KENNEY.NL — CC0 &nbsp;&#8226;&nbsp; INOFFICIELLT FANVERK', 'TILES: KENNEY.NL — CC0');
@@ -90,6 +94,7 @@ byt('<script type="module" src="js/main.js"></script>',
 <script type="module" src="js/main.js"></script>
 <script type="module" src="app/strid3d.js"></script>
 <script type="module" src="app/taktik3d.js"></script>
+<script src="app/flerspel/data.js"></script>
 <script src="app/app.js"></script>`);
 fs.writeFileSync(idx, html);
 fs.cpSync(path.join(APP, 'www-app'), path.join(WWW, 'app'), { recursive: true });
@@ -176,7 +181,8 @@ const sprakFiler = [];
 (function ga(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (!['three', 'vendor', 'i18n'].includes(e.name)) ga(p); continue; }
+    // flerspel: apparnas namn i App Store (egennamn, översätts inte)
+    if (e.isDirectory()) { if (!['three', 'vendor', 'i18n', 'flerspel'].includes(e.name)) ga(p); continue; }
     if (e.name.endsWith('.js') && !/^i18n(-dom)?\.js$/.test(e.name)) sprakFiler.push(p);
   }
 })(WWW);

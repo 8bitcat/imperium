@@ -20,6 +20,8 @@
 //   • BELÖNINGEN (1.1, Carl 12-03): efter en händelse kan spelaren frivilligt se en belönad annons till slut – det bra
 //     valet gav dubblas, det dåliga halveras. Annonsenheten är package.json imperium.admob.rewarded (Googles test-id
 //     tills den finns). Högst ett erbjudande i minuten; helsidesannonsen hoppas över när ett erbjudande visas.
+//   • 1.2 (Carl 12-07, «steg 2» för fler nedladdningar): BETYGSFRÅGAN efter ett glatt ögonblick, FLER SPEL FRÅN 8BITCAT
+//     i startmenyn och i ☰, och DJUPLÄNKAR imperium://budget … för App Store-händelserna (test: tools/marknad-test.mjs).
 (() => {
   'use strict';
   // rummets värd körs i en dold iframe (?server=1, main.js createRoom) – där finns ingen butik och ingen reklam
@@ -454,6 +456,11 @@
       <button class="btn" data-g="sprak">&#127760; SPRÅK · LANGUAGE</button>
       <button class="btn amber" data-g="ut">&#9167; TILL STARTMENYN</button>`;
     document.body.appendChild(meny);
+    const fler = document.createElement('button');   // (egen rad: menyns html ovan är en färdigöversatt text)
+    fler.className = 'btn';
+    fler.dataset.g = 'fler';
+    fler.innerHTML = '&#127918; FLER SPEL';
+    meny.querySelector('[data-g="ut"]').before(fler);
     $('#apphem').addEventListener('click', () => { stangMeny(); hemland(); });
     $('#appnation').addEventListener('click', () => { stangMeny(); nation(); });
     $('#appmenyknapp').addEventListener('click', (e) => { e.stopPropagation(); meny.classList.toggle('oppen'); });
@@ -466,6 +473,7 @@
       else if (g === 'stader') stader();
       else if (g === 'hist') $('#histbtn')?.click();
       else if (g === 'sprak') $('#btnLang')?.click();
+      else if (g === 'fler') oppnaFler();
       else if (g === 'ut') tillMenyn();
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('#appmeny, #appmenyknapp')) stangMeny(); });
@@ -487,12 +495,182 @@
     addEventListener('resize', matt);
   }
 
+  // ---------- BETYGSFRÅGAN (1.2, Carl 12-07 «steg 2»: fler betyg i App Store) ----------
+  // Apples egen ruta «Gillar du Imperium?» (SKStoreReviewController via @capacitor-community/in-app-review) visas bara
+  // efter ett glatt ögonblick i solospelet: ett nytt land i riket eller en färdig forskningsnivå. Aldrig vid första
+  // starten och aldrig för en helt ny spelare (minst ett spelår = 120 dagar och tre glada ögonblick), högst var 120:e
+  // dag, och bara när spelet är lugnt: ingen strid, ingen händelse eller ruta öppen och ingen annons nyss. Apple visar
+  // själv rutan högst tre gånger om året. På webben och i äldre appar (utan tillägget) händer ingenting.
+  const BETYG = 'imperium.app.betyg';   // { senast: ms, n: frågor, glada: glada ögonblick, starter, sist: ms }
+  const BETYG_DAGAR = 120;
+  const betygLas = () => { try { const v = JSON.parse(localStorage.getItem(BETYG) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+  const betygSpara = (v) => { try { localStorage.setItem(BETYG, JSON.stringify(v)); } catch { /* fullt */ } };
+  const recension = () => plug('InAppReview') || window.__betygTest || null;   // (__betygTest: app/tools/marknad-test.mjs)
+  let gladVantar = null, forraLage = null;
+  function betygStart() {
+    const v = betygLas();
+    if (Date.now() - (v.sist || 0) > 30 * 60_000) v.starter = (v.starter | 0) + 1;   // en omladdning räknas inte som en ny start
+    v.sist = Date.now();
+    betygSpara(v);
+  }
+  const lugnt = () => {
+    const nu = Date.now();
+    if (visar || nu - senast < 60_000 || nu - sagBelon < 60_000) return false;   // annonsen
+    if (S()?.battle || document.querySelector('.overlay.show, #battle.show, #demands.show, #klinch[style*="block"]')) return false;
+    return iSpel();
+  };
+  function gladtOgonblick(orsak) {
+    const v = betygLas();
+    v.glada = (v.glada | 0) + 1;
+    betygSpara(v);
+    const dag = solo()?.clock?.day | 0;
+    if (!recension()?.requestReview) return false;
+    if ((v.starter | 0) < 2 || dag < 120 || v.glada < 3) return false;          // inte första starten, inte en ny spelare
+    if (v.senast && Date.now() - v.senast < BETYG_DAGAR * 864e5) return false;   // högst var 120:e dag
+    gladVantar = { orsak, t: Date.now() };
+    return true;
+  }
+  function betygVakt() {
+    const s = solo();
+    if (!s?.home || !s.nation) { forraLage = null; gladVantar = null; return; }
+    const n = Object.keys(s.claims || {}).length;
+    const f = Object.values(s.nation.research || {}).reduce((a, x) => a + (+x || 0), 0);
+    if (forraLage && forraLage.home === s.home) {
+      if (n > forraLage.n) gladtOgonblick('land');
+      else if (f > forraLage.f) gladtOgonblick('forskning');
+    }
+    forraLage = { home: s.home, n, f };
+    if (!gladVantar) return;
+    if (Date.now() - gladVantar.t > 120_000) { gladVantar = null; return; }    // ögonblicket har gått över
+    if (!lugnt()) return;
+    const v = betygLas();
+    v.senast = Date.now(); v.n = (v.n | 0) + 1; v.orsak = gladVantar.orsak;
+    betygSpara(v);
+    gladVantar = null;
+    try { recension().requestReview()?.catch?.(() => {}); } catch { /* ok */ }
+  }
+
+  // ---------- FLER SPEL FRÅN 8BITCAT (1.2, steg 2) ----------
+  // De andra spelen (och Momiji) med ikon och namn ur flerspel/data.js. Länken går till App Store med en kampanjkod, så
+  // att App Store Connect visar hur många som kom därifrån. Pixelskolan bara på svenska; Imperium själv aldrig.
+  const APP_ID = '6840295031';
+  // appens språk → språket i App Store Connect (svenskan heter likadant; utan träff: engelska)
+  const ASC_SPRAK = { en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no', da: 'da', tr: 'tr', vi: 'vi', ar: 'ar-SA' };
+  const butikLank = (id) => `https://apps.apple.com/app/id${id}?pt=129555837&ct=imperium-flerspel&mt=8`;
+  function flerSpel() {
+    const sprak = window.IM_LANG || '';
+    const loc = sprak === 'sv' || sprak === 'id' ? sprak : ASC_SPRAK[sprak] || 'en-US';
+    return (window.IM_FLERSPEL || []).filter((a) => a.id !== APP_ID && (!a.bara || a.bara === sprak))
+      .map((a) => ({ id: a.id, namn: a.namn[loc] || a.namn['*'] || a.namn['en-US'] || Object.values(a.namn)[0], lank: butikLank(a.id) }));
+  }
+  function oppnaFler() {
+    let ov = $('#appfler');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appfler';
+      ov.className = 'overlay';
+      ov.innerHTML = '<div class="card"><div class="logo" style="font-size:14px"></div><div class="tagline"></div><div id="aflist"></div><button id="afclose" class="btn amber"></button></div>';
+      document.body.appendChild(ov);
+      ov.querySelector('.logo').innerHTML = '&#127918; FLER SPEL';
+      ov.querySelector('.tagline').textContent = 'FLER SPEL FRÅN 8BITCAT';
+      ov.querySelector('#afclose').textContent = 'STÄNG';
+      ov.querySelector('#afclose').addEventListener('click', () => ov.classList.remove('show'));
+    }
+    const lista = ov.querySelector('#aflist');
+    lista.innerHTML = '';
+    for (const app of flerSpel()) {
+      const a = document.createElement('a');
+      a.className = 'btn';
+      a.dataset.app = app.id;
+      a.href = app.lank;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const ikon = document.createElement('img');
+      ikon.src = `app/flerspel/${app.id}.jpg`;
+      ikon.alt = '';
+      const namn = document.createElement('span');
+      namn.className = 'afnamn';
+      namn.dir = 'auto';
+      namn.textContent = app.namn;
+      const till = document.createElement('span');
+      till.className = 'afhamta';
+      till.textContent = 'APP STORE ↗';
+      a.append(ikon, namn, till);
+      // i appen öppnar Capacitor target=_blank utanför appen (App Store); på webben en ny flik
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (window.__flerTest) return void window.__flerTest(a.href);
+        try { window.open(a.href, '_blank'); } catch { location.href = a.href; }
+      });
+      lista.appendChild(a);
+    }
+    ov.classList.add('show');
+  }
+
+  // ---------- DJUPLÄNKAR (1.2): imperium://budget öppnar appen på rätt ställe ----------
+  // App Store-händelserna (app/tools/asc-event.mjs) kräver en länk. Info.plist har schemat imperium:// (tools/ios-plist.mjs)
+  // och Capacitors App-tillägg (@capacitor/app) ger 'appUrlOpen' när appen redan kör och getLaunchUrl() när länken
+  // startade den. Länkarna (nationspanelens flikar i ditt rike):
+  //   imperium://budget     BUDGET          imperium://straffen  BROTT → STRAFFEN
+  //   imperium://lagar      LAGAR           imperium://forskning FORSKNING
+  //   imperium://nation     ÖVERSIKT
+  // Står spelet i startmenyn fortsätter länken det sparade partiet (FORTSÄTT SPELET) om det finns ett, annars stannar
+  // appen i menyn. På webben fungerar samma sak med ?lank=budget (och testet anropar window.__imperiumLank).
+  const LANKAR = { budget: ['budget'], straffen: ['brott', 'straffen'], lagar: ['lagar'], forskning: ['forskning'], nation: ['oversikt'] };
+  let lankTimer = null;
+  function oppnaLank(url) {
+    const m = /^(?:imperium:\/\/|\/?)([a-z]+)/i.exec(String(url || '').trim());
+    const mal = m && LANKAR[m[1].toLowerCase()];
+    if (!mal) return false;
+    clearInterval(lankTimer);
+    let varv = 0, fortsatt = false;
+    lankTimer = setInterval(() => {
+      if (++varv > 120) return void clearInterval(lankTimer);   // högst en minut
+      const s = S()?.solo;
+      if (!s?.nation) {
+        const fort = $('#btnContinue');
+        if (!fortsatt && $('#menu')?.classList.contains('show') && fort && fort.style.display !== 'none' && fort.offsetParent) { fortsatt = true; fort.click(); }
+        return;
+      }
+      if ($('#eventovl')?.classList.contains('show') || $('#battle')?.classList.contains('show') || $('#factionpick')?.classList.contains('show')) return;
+      clearInterval(lankTimer);
+      document.querySelectorAll('#appfler, #appbutik, #appsprak').forEach((o) => o.classList.remove('show'));
+      stangMeny();
+      if (!$('#nation')?.classList.contains('show')) $('#nationbtn')?.click();
+      setTimeout(() => {
+        document.querySelector(`.nattab[data-tab="${mal[0]}"]`)?.click();
+        if (mal[1]) setTimeout(() => document.querySelector(`#natbody .landsub [data-sub="${mal[1]}"]`)?.click(), 150);
+      }, 250);
+    }, 500);
+    return true;
+  }
+  window.__imperiumLank = oppnaLank;
+  function djuplankar() {
+    const P = plug('App');
+    if (P) {
+      try { P.addListener('appUrlOpen', (e) => setTimeout(() => oppnaLank(e?.url), 300))?.catch?.(() => {}); } catch { /* äldre */ }
+      try { P.getLaunchUrl?.().then((r) => { if (r?.url) setTimeout(() => oppnaLank(r.url), 800); }).catch(() => {}); } catch { /* äldre */ }
+    }
+    try { const l = new URLSearchParams(location.search).get('lank'); if (l) setTimeout(() => oppnaLank(l), 800); } catch { /* gammal webbvy */ }
+  }
+
   // ---------- koppla in i webbspelet ----------
   function koppla() {
     if (!$('#menu') || !$('#eventovl')) return setTimeout(koppla, 200);
     byggButik();
     kopplaBelon();
     byggToppknappar();
+    betygStart();
+    setInterval(betygVakt, 2000);
+    djuplankar();
+    // FLER SPEL i startmenyn (efter SPRÅK, som i18n-dom.js lägger efter BUTIK)
+    const fb = document.createElement('button');
+    fb.className = 'btn';
+    fb.id = 'btnFler';
+    fb.innerHTML = '&#127918; FLER SPEL';
+    fb.addEventListener('click', oppnaFler);
+    const satt = () => { const e = $('#btnLang'); if (!e) return void setTimeout(satt, 250); e.after(fb); };
+    satt();
     // knappen BUTIK i menyn (efter SPELA MED KOMPISAR) och i verktygsraden (bredvid 3D)
     const mb = document.createElement('button');
     mb.className = 'btn';

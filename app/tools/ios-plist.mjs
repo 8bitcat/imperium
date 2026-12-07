@@ -4,6 +4,7 @@
 //   NSUserTrackingUsageDescription texten i Apples spårningsfråga (ATT), krävs av AdMob
 //   SKAdNetworkItems               Googles SKAdNetwork-id (cstr6suwn9). Googles fulla lista kan läggas till här.
 //   ITSAppUsesNonExemptEncryption  false = ingen exportfråga i TestFlight (appen använder bara Apples HTTPS)
+//   CFBundleURLTypes               schemat imperium:// (djuplänkarna till App Store-händelserna)
 //   CFBundleDevelopmentRegion/CFBundleLocalizations  appens 15 språk (ios-sprak.mjs lägger InfoPlist.strings per språk)
 //   node tools/ios-plist.mjs
 import fs from 'fs';
@@ -27,6 +28,8 @@ satt('GADApplicationIdentifier', `<string>${esc(CFG.admob.appId)}</string>`);
 satt('NSUserTrackingUsageDescription', '<string>Används bara för att visa annonser som passar dig bättre. Spelet fungerar lika bra om du säger nej.</string>');
 satt('SKAdNetworkItems', '<array>\n\t\t<dict>\n\t\t\t<key>SKAdNetworkIdentifier</key>\n\t\t\t<string>cstr6suwn9.skadnetwork</string>\n\t\t</dict>\n\t</array>');
 satt('ITSAppUsesNonExemptEncryption', '<false/>');
+// djuplänkarna imperium://budget … (www-app/app.js DJUPLÄNKAR, App Store-händelserna i tools/asc-event.mjs)
+satt('CFBundleURLTypes', `<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>${esc(CFG.bundle)}</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>imperium</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>`);
 // spelet finns på 15 språk (www-app/i18n.js): App Store visar dem under Språk, och iOS-dialogerna (ATT, köp) följer
 // telefonens språk. Engelska är reserv för telefoner på andra språk.
 satt('CFBundleDevelopmentRegion', '<string>en</string>');
