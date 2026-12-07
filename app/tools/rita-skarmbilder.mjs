@@ -128,7 +128,7 @@ for (const lang of sprak) {
       const dir = path.join(UT, lang);
       fs.mkdirSync(dir, { recursive: true });
       const fil = path.join(dir, `${enhet}-${i + 1}-${BILDER[i].join('-')}.png`);
-      await page.screenshot({ path: fil });
+      await page.screenshot({ path: fil, timeout: 120000 });
       antal++;
       console.log(`${lang} ${path.basename(fil)} (rubrik ${k.s}px)`);
     }
