@@ -18,6 +18,9 @@ export function fel(k, v) {
   if (a.nr !== b.nr) return `platshållarna {0}… skiljer: ${a.nr.replace(/\u0001/g, ' ')} ≠ ${b.nr.replace(/\u0001/g, ' ')}`;
   if (a.ord !== b.ord) return `orden i klamrar skiljer: ${a.ord.replace(/\u0001/g, ' ')} ≠ ${b.ord.replace(/\u0001/g, ' ')}`;
   if (a.tagg !== b.tagg) return 'html-taggarna skiljer (ska vara exakt samma, med samma attribut)';
+  // en radbrytning i originalet som kommit tillbaka som bokstäverna \n syns som «\n» i spelet (arabiska budgeten 5.26)
+  const bs = (s) => (s.match(/\\n/g) || []).length;
+  if (bs(v) > bs(k)) return 'bokstavligt \\n i översättningen – använd en riktig radbrytning som i originalet';
   return null;
 }
 export function lasSvar(id, nn) {
