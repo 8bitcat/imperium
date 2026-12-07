@@ -305,7 +305,26 @@ async function skicka() {
   await call('PATCH', `/v1/reviewSubmissions/${rs.id}`, { data: { type: 'reviewSubmissions', id: rs.id, attributes: { submitted: true } } });
   console.log(`✓ inskickad till App Review: ${v.attributes.versionString} med bygge ${b.data.attributes.version}`);
 }
+// dra tillbaka ett inskick som väntar på granskning (t.ex. för att byta bygge, Carl 12-07). Bara på Carls ja.
+// Versionen blir DEVELOPER_REJECTED och kan sedan få ett nytt bygge och skickas in igen med skicka.
+async function draTillbaka() {
+  const app = await appen();
+  const rs = (await alla(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`))
+    .filter((r) => ['WAITING_FOR_REVIEW', 'UNRESOLVED_ISSUES'].includes(r.attributes.state));
+  if (!rs.length) { console.log('- inget inskick som väntar på granskning'); return; }
+  for (const r of rs) {
+    await call('PATCH', `/v1/reviewSubmissions/${r.id}`, { data: { type: 'reviewSubmissions', id: r.id, attributes: { canceled: true } } });
+    console.log(`✓ inskicket ${r.id.slice(0, 8)} (${r.attributes.state}) dras tillbaka`);
+  }
+  for (let i = 0; i < 40; i++) {   // Apple avbryter i bakgrunden (CANCELING) – vänta tills det är klart
+    const kvar = (await Promise.all(rs.map((r) => call('GET', `/v1/reviewSubmissions/${r.id}`)))).filter((j) => j.data.attributes.state !== 'COMPLETE' && j.data.attributes.state !== 'CANCELED');
+    const v = (await alla(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=5`))[0];
+    if (!kvar.length && !/WAITING_FOR_REVIEW|IN_REVIEW/.test(v.attributes.appStoreState)) { console.log(`✓ ${v.attributes.versionString} är nu ${v.attributes.appStoreState}`); return; }
+    await new Promise((ok) => setTimeout(ok, 15000));
+  }
+  console.log('- Apple har inte avslutat återkallandet än – kolla med koll');
+}
 
-const K = { koll, info, version, bilder, granskning, pris, bygge, skicka, 'ny-version': nyVersion, allt: async () => { await info(); await version(); await bilder(); await granskning(); await pris(); await bygge(); console.log('App Privacy (reklamdata): ruby app/tools/apple-privacy.rb. Skicka in först på Carls ja: node app/tools/asc-app.mjs skicka'); } };
+const K = { koll, info, version, bilder, granskning, pris, bygge, skicka, 'dra-tillbaka': draTillbaka, 'ny-version': nyVersion, allt: async () => { await info(); await version(); await bilder(); await granskning(); await pris(); await bygge(); console.log('App Privacy (reklamdata): ruby app/tools/apple-privacy.rb. Skicka in först på Carls ja: node app/tools/asc-app.mjs skicka'); } };
 if (!K[cmd]) { console.log('okänt kommando', cmd); process.exit(1); }
 await K[cmd]();
