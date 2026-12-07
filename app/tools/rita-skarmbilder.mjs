@@ -119,7 +119,9 @@ for (const lang of sprak) {
       if (bara && !bara.includes(i + 1)) continue;
       const par = BILDER[i].map((id) => [id, filer.find((f) => f.startsWith(enhet + '-') && f.endsWith(`-${id}.png`))]);
       if (par.some(([, f]) => !f)) { if (enhet === 'iphone') throw new Error(`${lang} ${enhet}: saknar ${par.filter(([, f]) => !f).map(([id]) => id)}`); continue; }
-      const bilder = par.map(([id, f]) => [`${BAS}/${path.relative(APP, path.join(kalla, f)).replace(/\\/g, '/')}`, POS[enhet][id]]);
+      // arabiska: rutorna läses från höger, så beskärningen speglas (utom stadspanelen, som står till höger även där)
+      const spegla = (id, pos) => (lang === 'ar' && id !== 'staderna' ? pos.replace(/^(\d+)%/, (_, x) => `${100 - Number(x)}%`) : pos);
+      const bilder = par.map(([id, f]) => [`${BAS}/${path.relative(APP, path.join(kalla, f)).replace(/\\/g, '/')}`, spegla(id, POS[enhet][id])]);
       await page.setContent(sida(E, RUBRIK[lang][i], bilder, lang === 'ar'), { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => window.__klar);
