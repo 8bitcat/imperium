@@ -64,12 +64,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Bản cập nhật lớn nhất từ trước đến nay:
-
-- NGÂN SÁCH: thuế, chi tiêu theo lĩnh vực và các quy định. Nền kinh tế mạnh gánh được ngân sách lớn hơn mà không thâm hụt, cùng 14 dự án xây dựng quốc gia.
-- HÌNH PHẠT: quyết định mức án cho 19 tội danh, trong khuôn khổ luật pháp của bạn.
-- 45 ô xây dựng mỗi thành phố và 25 công trình mới.
-- 35 tội danh mới và 83 sự kiện mới, nghiên cứu tỷ lệ sinh, công cụ tạo cờ lớn hơn nhiều và các quốc gia AI giữ được những gì chúng chinh phục.
+Sửa lỗi: video phần thưởng tùy chọn sau các sự kiện giờ đã hoạt động đúng như mong đợi.
 ```

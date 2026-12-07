@@ -67,12 +67,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Nuestra mayor actualización hasta ahora:
-
-- PRESUPUESTO: impuestos, gasto por área y regulaciones. Una economía fuerte sostiene un presupuesto mayor sin déficit, y te esperan 14 grandes obras nacionales.
-- PENAS: decide el castigo de 19 delitos, dentro de los límites de tus leyes.
-- 45 solares por ciudad y 25 edificios nuevos.
-- 35 delitos y 83 eventos nuevos, investigación de natalidad, un creador de banderas mucho mayor y naciones de la IA que mantienen lo que conquistan.
+Correcciones: el video de recompensa opcional después de los eventos ya funciona como debe.
 ```

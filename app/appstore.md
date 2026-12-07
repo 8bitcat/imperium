@@ -66,12 +66,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Den största uppdateringen hittills:
-
-- BUDGET: skatter, utgifter per område och reglage. En stark ekonomi bär en större budget utan underskott, och 14 statliga byggprojekt väntar.
-- STRAFF: bestäm straffet för 19 brott, inom ramen som dina lagar sätter.
-- 45 byggplatser per stad och 25 nya byggnader.
-- 35 nya brott och 83 nya händelser, barnafödande i forskningen, en mycket större flaggskapare och AI-länder som håller det de erövrar.
+Rättningar: den frivilliga belöningsvideon efter händelser fungerar nu som den ska.
 ```

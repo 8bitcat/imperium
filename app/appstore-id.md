@@ -64,12 +64,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Pembaruan terbesar kami:
-
-- ANGGARAN: pajak, belanja per bidang, dan regulasi. Ekonomi yang kuat menanggung anggaran lebih besar tanpa defisit, dan 14 proyek pembangunan nasional menanti.
-- HUKUMAN: tentukan hukuman untuk 19 kejahatan, dalam batas yang diizinkan hukummu.
-- 45 petak bangunan per kota dan 25 bangunan baru.
-- 35 kejahatan baru dan 83 peristiwa baru, riset angka kelahiran, pembuat bendera yang jauh lebih besar, dan negara AI yang mempertahankan wilayah taklukannya.
+Perbaikan: video hadiah opsional setelah peristiwa kini berfungsi sebagaimana mestinya.
 ```

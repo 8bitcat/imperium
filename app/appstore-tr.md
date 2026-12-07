@@ -64,12 +64,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Şimdiye kadarki en büyük güncellememiz:
-
-- BÜTÇE: vergiler, alan başına harcamalar ve düzenlemeler. Güçlü bir ekonomi açık vermeden daha büyük bir bütçeyi taşır ve 14 büyük devlet projesi seni bekliyor.
-- CEZALAR: 19 suçun cezasını yasalarının izin verdiği sınırlar içinde belirle.
-- Şehir başına 45 inşaat alanı ve 25 yeni bina.
-- 35 yeni suç ve 83 yeni olay, doğum oranı araştırması, çok daha büyük bir bayrak tasarımcısı ve fethettiklerini elinde tutan yapay zekâ ülkeleri.
+Düzeltmeler: olaylardan sonraki isteğe bağlı ödüllü video artık olması gerektiği gibi çalışıyor.
 ```

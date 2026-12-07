@@ -64,12 +64,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Vår største oppdatering hittil:
-
-- BUDSJETT: skatter, utgifter per område og reguleringer. En sterk økonomi bærer et større budsjett uten underskudd, og 14 statlige byggeprosjekter venter.
-- STRAFFER: bestem straffen for 19 forbrytelser, innenfor rammen lovene dine setter.
-- 45 byggetomter per by og 25 nye bygninger.
-- 35 nye forbrytelser og 83 nye hendelser, forskning på fødselstall, en mye større flaggmaker og AI-land som holder på det de erobrer.
+Rettelser: den valgfrie belønningsvideoen etter hendelser fungerer nå som den skal.
 ```

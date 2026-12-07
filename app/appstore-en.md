@@ -67,14 +67,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Our biggest update yet:
-
-- BUDGET: taxes, spending per area and regulations. A strong economy carries a bigger budget without a deficit, and 14 national construction projects await.
-- SENTENCING: set the punishment for 19 crimes, within the limits your laws allow.
-- 45 building slots per city and 25 new buildings.
-- 35 new crimes and 83 new events, birth rate research, a much bigger flag designer and AI nations that hold what they conquer.
+Fixes: the optional reward video after events now works as intended.
 ```
 
 **Notes** (App Review, English)

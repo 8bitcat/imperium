@@ -64,12 +64,7 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2)
+**What's New** (1.2.1)
 ```
-Onze grootste update tot nu toe:
-
-- BEGROTING: belastingen, uitgaven per terrein en regelgeving. Een sterke economie draagt een grotere begroting zonder tekort, en 14 grote staatsprojecten wachten.
-- STRAFFEN: bepaal de straf voor 19 misdrijven, binnen de grenzen van je wetten.
-- 45 bouwplaatsen per stad en 25 nieuwe gebouwen.
-- 35 nieuwe misdrijven en 83 nieuwe gebeurtenissen, onderzoek naar geboortecijfers, een veel grotere vlaggenmaker en AI-landen die vasthouden wat ze veroveren.
+Verbeteringen: de optionele beloningsvideo na gebeurtenissen werkt nu zoals bedoeld.
 ```
