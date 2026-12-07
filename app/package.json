@@ -31,6 +31,7 @@
     "admob": {
       "appId": "ca-app-pub-7887713166126240~6899176065",
       "interstitial": "ca-app-pub-7887713166126240/6033651103",
+      "rewarded": "ca-app-pub-7887713166126240/2075100503",
       "test": false
     }
   }
