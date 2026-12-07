@@ -10,7 +10,7 @@ Imperium: Wetten & Naties
 
 **Subtitle** (max 30)
 ```
-Regeer een land zoals jij wilt
+Strategie: regeer de wereld
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Geen account nodig – je spellen worden op je apparaat opgeslagen. In singlepla
 
 **Keywords** (max 100, commas without spaces)
 ```
-strategie,politiek,regering,simulator,oorlog,diplomatie,president,geopolitiek,rijk,wereld,premier
+politiek,regering,simulator,oorlog,diplomatie,president,geopolitiek,rijk,premier,dictator,land,staat
 ```
 
 **Support URL**

@@ -10,7 +10,7 @@ Imperium: Yasalar & Uluslar
 
 **Subtitle** (max 30)
 ```
-Ülkeni yönet, kuralları koy
+Strateji: dünyayı yönet
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Hesap gerekmez – oyunların cihazında kaydedilir. Tek oyunculu modda olaylard
 
 **Keywords** (max 100, commas without spaces)
 ```
-strateji,siyaset,politika,hükümet,simülasyon,savaş,diplomasi,başkan,jeopolitik,imparatorluk,devlet
+siyaset,politika,hükümet,simülatör,savaş,diplomasi,başkan,jeopolitik,imparatorluk,devlet,seçim,ülke
 ```
 
 **Support URL**

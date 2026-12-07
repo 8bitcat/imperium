@@ -10,7 +10,7 @@ Imperium: Lois & Nations
 
 **Subtitle** (max 30)
 ```
-Gouverne ton pays, fais la loi
+Stratégie : gouverne le monde
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Aucun compte requis – tes parties sont enregistrées sur ton appareil. En solo
 
 **Keywords** (max 100, commas without spaces)
 ```
-stratégie,politique,gouvernement,simulation,guerre,diplomatie,président,géopolitique,empire,monde
+politique,gouvernement,simulateur,guerre,diplomatie,président,géopolitique,empire,élection,pays
 ```
 
 **Support URL**

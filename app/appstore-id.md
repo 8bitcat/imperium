@@ -10,7 +10,7 @@ Imperium: Hukum & Bangsa
 
 **Subtitle** (max 30)
 ```
-Pimpin negara, buat kebijakan
+Strategi: kuasai dunia
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Tanpa akun – permainanmu tersimpan di perangkatmu. Di mode pemain tunggal, ikl
 
 **Keywords** (max 100, commas without spaces)
 ```
-strategi,politik,pemerintah,simulasi,perang,diplomasi,presiden,geopolitik,kerajaan,pemilu,kekaisaran
+politik,pemerintah,simulator,perang,diplomasi,presiden,geopolitik,kerajaan,pemilu,kekaisaran,negara
 ```
 
 **Support URL**

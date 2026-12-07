@@ -10,7 +10,7 @@ Imperium: Leyes & Naciones
 
 **Subtitle** (max 30)
 ```
-Gobierna un país a tu manera
+Estrategia: gobierna el mundo
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Sin cuenta: tus partidas se guardan en tu dispositivo. En el modo individual pue
 
 **Keywords** (max 100, commas without spaces)
 ```
-estrategia,política,gobierno,simulador,guerra,diplomacia,presidente,geopolítica,imperio,mundo,estado
+política,gobierno,simulador,guerra,diplomacia,presidente,geopolítica,imperio,estado,país,dictador
 ```
 
 **Support URL**

@@ -1,0 +1,140 @@
+// Stående App Store-bilder med rubrik (Carl 12-07, «steg 2»: sökträffen visar de tre första bilderna, och liggande
+// bilder blir små där). Varje bild = en kort rubrik på spelarens språk + två riktiga spelbilder ur
+// app/store/skarmbilder/<språk>/ (tagna med tools/skarmbilder.mjs) staplade och inramade, i spelets pixelstil.
+//   iPhone 6,3" stående 1206×2622, iPad 13" stående 2064×2752
+//   node app/tools/rita-skarmbilder.mjs [--sprak sv,en] [--bara 1,2]   → app/store/skarmbilder-staende/<språk>/
+// Ladda upp: node app/tools/asc-app.mjs bilder --om --mapp skarmbilder-staende
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const KALLA = path.join(APP, 'store', 'skarmbilder');
+const UT = path.join(APP, 'store', 'skarmbilder-staende');
+const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
+const { chromium } = createRequire(import.meta.url)(PW);
+const args = process.argv.slice(2);
+const flagga = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1].split(',') : null; };
+
+// rubrikerna (3–6 ord) per språk, i bildernas ordning
+const RUBRIK = {
+  sv: ['BYGG ETT VÄRLDSRIKE', 'DITT LAND, DINA LAGAR', 'LED STRIDER I 3D', 'FORSKA, BYGG, VÄX', 'VARJE VAL HAR ETT PRIS'],
+  en: ['BUILD A WORLD EMPIRE', 'YOUR COUNTRY, YOUR LAWS', 'COMMAND BATTLES IN 3D', 'RESEARCH, BUILD, GROW', 'EVERY CHOICE HAS A PRICE'],
+  es: ['CREA UN IMPERIO MUNDIAL', 'TU PAÍS, TUS LEYES', 'DIRIGE BATALLAS EN 3D', 'INVESTIGA, CONSTRUYE, CRECE', 'CADA DECISIÓN TIENE UN PRECIO'],
+  de: ['ERSCHAFFE EIN WELTREICH', 'DEIN LAND, DEINE GESETZE', 'FÜHRE SCHLACHTEN IN 3D', 'FORSCHE, BAUE, WACHSE', 'JEDE WAHL HAT IHREN PREIS'],
+  fr: ['BÂTIS UN EMPIRE MONDIAL', 'TON PAYS, TES LOIS', 'MÈNE DES BATAILLES EN 3D', 'RECHERCHE, BÂTIS, GRANDIS', 'CHAQUE CHOIX A UN PRIX'],
+  it: ['COSTRUISCI UN IMPERO MONDIALE', 'IL TUO PAESE, LE TUE LEGGI', 'GUIDA BATTAGLIE IN 3D', 'RICERCA, COSTRUISCI, CRESCI', 'OGNI SCELTA HA UN PREZZO'],
+  pt: ['CRIE UM IMPÉRIO MUNDIAL', 'SEU PAÍS, SUAS LEIS', 'COMANDE BATALHAS EM 3D', 'PESQUISE, CONSTRUA, CRESÇA', 'TODA ESCOLHA TEM UM PREÇO'],
+  pl: ['ZBUDUJ ŚWIATOWE IMPERIUM', 'TWÓJ KRAJ, TWOJE PRAWA', 'DOWODŹ BITWAMI W 3D', 'BADAJ, BUDUJ, ROŚNIJ', 'KAŻDY WYBÓR MA CENĘ'],
+  nl: ['BOUW EEN WERELDRIJK', 'JOUW LAND, JOUW WETTEN', 'LEID VELDSLAGEN IN 3D', 'ONDERZOEK, BOUW, GROEI', 'ELKE KEUZE HEEFT EEN PRIJS'],
+  nb: ['BYGG ET VERDENSRIKE', 'DITT LAND, DINE LOVER', 'LED SLAG I 3D', 'FORSK, BYGG, VOKS', 'HVERT VALG HAR EN PRIS'],
+  da: ['BYG ET VERDENSRIGE', 'DIT LAND, DINE LOVE', 'LED SLAG I 3D', 'FORSK, BYG, VOKS', 'HVERT VALG HAR EN PRIS'],
+  tr: ['BİR DÜNYA İMPARATORLUĞU KUR', 'SENİN ÜLKEN, SENİN YASALARIN', '3D SAVAŞLARI YÖNET', 'ARAŞTIR, İNŞA ET, BÜYÜ', 'HER SEÇİMİN BİR BEDELİ VAR'],
+  id: ['BANGUN KEKAISARAN DUNIA', 'NEGARAMU, HUKUMMU', 'PIMPIN PERTEMPURAN 3D', 'RISET, BANGUN, TUMBUH', 'SETIAP PILIHAN ADA HARGANYA'],
+  vi: ['XÂY DỰNG ĐẾ CHẾ TOÀN CẦU', 'ĐẤT NƯỚC CỦA BẠN, LUẬT CỦA BẠN', 'CHỈ HUY TRẬN ĐÁNH 3D', 'NGHIÊN CỨU, XÂY DỰNG, PHÁT TRIỂN', 'MỌI LỰA CHỌN ĐỀU CÓ GIÁ'],
+  ar: ['ابنِ إمبراطورية عالمية', 'بلدك، قوانينك', 'قُد المعارك ثلاثية الأبعاد', 'ابحث، ابنِ، انمُ', 'لكل قرار ثمن'],
+};
+// bilderna: två spelbilder var (id ur skarmbilder.mjs) och var i bilden beskärningen ligger (object-position)
+const BILDER = [
+  ['imperiet', 'varlden'],
+  ['lagarna', 'nationen'],
+  ['strid', 'taktik'],
+  ['forskning', 'staderna'],
+  ['handelsen', 'ideologin'],   // ideologin finns bara på iPhone: iPad får fyra bilder
+];
+const POS = {
+  // iPhone: beskärningen börjar vid panelens vänsterkant (x % = kant / (1 − 0,526)), så att texten läses från början
+  iphone: { imperiet: '50% 50%', varlden: '50% 50%', lagarna: '14% 0%', nationen: '17% 0%', strid: '50% 45%', taktik: '50% 50%', forskning: '17% 0%', staderna: '90% 0%', handelsen: '38% 50%', ideologin: '17% 0%' },
+  ipad: { imperiet: '50% 45%', varlden: '50% 45%', lagarna: '50% 0%', nationen: '50% 0%', strid: '50% 40%', taktik: '50% 45%', forskning: '50% 0%', staderna: '50% 0%', handelsen: '50% 50%' },
+};
+const ENHET = {
+  iphone: { w: 1206, h: 2622, pad: 64, rubrik: 520, gap: 44, max: 96 },
+  ipad: { w: 2064, h: 2752, pad: 90, rubrik: 520, gap: 60, max: 120 },
+};
+const sprak = flagga('--sprak') || Object.keys(RUBRIK);
+const bara = flagga('--bara')?.map(Number) || null;
+
+const TYP = { '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, s) => {
+  const p = path.join(APP, decodeURIComponent(q.url.split('?')[0]));
+  if (!p.startsWith(APP) || !fs.existsSync(p)) { s.writeHead(404); return s.end(); }
+  s.writeHead(200, { 'content-type': TYP[path.extname(p)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
+  fs.createReadStream(p).pipe(s);
+});
+await new Promise((r) => srv.listen(0, r));
+const BAS = `http://localhost:${srv.address().port}`;
+const browser = await chromium.launch();
+
+const sida = (E, rubrik, bilder, rtl) => `<!doctype html><html dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+<link href="${BAS}/vendor/fonts/press-start-2p.css" rel="stylesheet">
+<style>
+@font-face { font-family: 'Rooyin'; src: url(${BAS}/vendor/fonts/rooyin-free-bold.woff2) format('woff2'); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: ${E.w}px; height: ${E.h}px; overflow: hidden; }
+body { background: radial-gradient(ellipse at 50% 18%, #0e3550 0%, #061524 45%, #03070d 100%); font-family: 'Press Start 2P', 'Rooyin', monospace;
+  display: flex; flex-direction: column; padding: ${E.pad}px; gap: ${E.gap}px; position: relative; }
+body::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(55,224,255,.035) 0 2px, transparent 2px 6px),
+    radial-gradient(2px 2px at 12% 8%, #9fe9ff 50%, transparent 51%), radial-gradient(2px 2px at 82% 5%, #fff 50%, transparent 51%),
+    radial-gradient(3px 3px at 91% 14%, #9fe9ff 50%, transparent 51%), radial-gradient(2px 2px at 6% 17%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 64% 3%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 30% 15%, #9fe9ff 50%, transparent 51%); }
+#rubrik { height: ${E.rubrik}px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; text-align: center; }
+#logo { font-size: ${Math.round(E.max * 0.36)}px; letter-spacing: .35em; color: #ffb02e; text-shadow: 0 0 18px rgba(255,176,46,.55); }
+#text { color: #e9fbff; line-height: 1.32; text-shadow: 0 0 24px rgba(55,224,255,.75), 0 6px 0 #0a3d55; word-break: normal; overflow-wrap: normal; }
+html[dir=rtl] #text { font-family: 'Rooyin', sans-serif; line-height: 1.5; }
+.ram { flex: 1; min-height: 0; position: relative; border: 6px solid #37e0ff; background: #04080f;
+  clip-path: polygon(0 0, calc(100% - 46px) 0, 100% 46px, 100% 100%, 46px 100%, 0 calc(100% - 46px));
+  box-shadow: 0 0 40px rgba(55,224,255,.5); }
+.ram::after { content: ''; position: absolute; inset: 0; border: 3px solid rgba(255,255,255,.12); pointer-events: none; }
+.ram img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style></head><body>
+<div id="rubrik"><div id="logo">IMPERIUM</div><div id="text"></div></div>
+${bilder.map(([src, pos]) => `<div class="ram"><img src="${src}" style="object-position:${pos}"></div>`).join('\n')}
+<script>
+(async () => {
+  const t = document.getElementById('text');
+  t.textContent = ${JSON.stringify(rubrik)};
+  const maxH = ${E.rubrik} - ${Math.round(E.max * 0.36)} - 60, maxW = ${E.w - 2 * E.pad};
+  // typsnittet först (annars mäts rubriken med reservtypsnittet)
+  await Promise.all(["40px 'Press Start 2P'", "40px 'Rooyin'"].map((f) => document.fonts.load(f, t.textContent + 'IMPERIUM').catch(() => {})));
+  await document.fonts.ready;
+  let s = ${E.max};
+  t.style.fontSize = s + 'px';
+  // tre rader högst, och inget ord får brytas: krymp tills allt ryms
+  while (s > 30 && (t.scrollHeight > maxH || t.scrollWidth > maxW || t.getBoundingClientRect().height / (s * 1.32) > 3.1)) { s -= 2; t.style.fontSize = s + 'px'; }
+  window.__klar = { s, h: t.scrollHeight, w: t.scrollWidth, maxW, font: document.fonts.check("40px 'Press Start 2P'") };
+})();
+</script></body></html>`;
+
+let antal = 0;
+for (const lang of sprak) {
+  if (!RUBRIK[lang]) throw new Error(`inga rubriker för ${lang}`);
+  const kalla = lang === 'sv' ? KALLA : path.join(KALLA, lang);
+  for (const [enhet, E] of Object.entries(ENHET)) {
+    const page = await browser.newPage({ viewport: { width: E.w, height: E.h }, deviceScaleFactor: 1 });
+    const filer = fs.readdirSync(kalla);
+    for (let i = 0; i < BILDER.length; i++) {
+      if (bara && !bara.includes(i + 1)) continue;
+      const par = BILDER[i].map((id) => [id, filer.find((f) => f.startsWith(enhet + '-') && f.endsWith(`-${id}.png`))]);
+      if (par.some(([, f]) => !f)) { if (enhet === 'iphone') throw new Error(`${lang} ${enhet}: saknar ${par.filter(([, f]) => !f).map(([id]) => id)}`); continue; }
+      const bilder = par.map(([id, f]) => [`${BAS}/${path.relative(APP, path.join(kalla, f)).replace(/\\/g, '/')}`, POS[enhet][id]]);
+      await page.setContent(sida(E, RUBRIK[lang][i], bilder, lang === 'ar'), { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => window.__klar);
+      const k = await page.evaluate(() => window.__klar);
+      if (k.w > k.maxW) throw new Error(`${lang} ${enhet} ${i + 1}: rubriken ryms inte (${k.w} > ${k.maxW})`);
+      const dir = path.join(UT, lang);
+      fs.mkdirSync(dir, { recursive: true });
+      const fil = path.join(dir, `${enhet}-${i + 1}-${BILDER[i].join('-')}.png`);
+      await page.screenshot({ path: fil });
+      antal++;
+      console.log(`${lang} ${path.basename(fil)} (rubrik ${k.s}px)`);
+    }
+    await page.close();
+  }
+}
+await browser.close();
+srv.close();
+console.log(`${antal} bilder i ${path.relative(process.cwd(), UT)}`);

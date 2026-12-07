@@ -12,7 +12,7 @@ Imperium: Lagar & Nationer
 
 **Subtitle** (högst 30)
 ```
-Styr ett land, stifta lagar
+Strategi: styr hela världen
 ```
 
 **Promotional Text** (högst 170)
@@ -53,7 +53,7 @@ Inget konto behövs – partierna sparas på din enhet. I solospelet kan en anno
 
 **Keywords** (högst 100, komman utan mellanslag)
 ```
-strategi,politik,land,regering,simulator,krig,diplomati,jordglob,president,geopolitik,imperium,stat
+politik,land,regering,krig,diplomati,president,geopolitik,stat,val,diktator,ekonomi,simulator,armé
 ```
 
 **Support URL**

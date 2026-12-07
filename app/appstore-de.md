@@ -10,7 +10,7 @@ Imperium: Gesetze & Nationen
 
 **Subtitle** (max 30)
 ```
-Regiere ein Land, mach Politik
+Strategie: regiere die Welt
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Kein Konto nötig – deine Spielstände werden auf deinem Gerät gespeichert. I
 
 **Keywords** (max 100, commas without spaces)
 ```
-strategie,simulation,regierung,staat,krieg,diplomatie,präsident,geopolitik,weltkarte,wahlen,reich
+politik,regierung,staat,krieg,diplomatie,präsident,geopolitik,weltkarte,wahl,diktator,simulator
 ```
 
 **Support URL**

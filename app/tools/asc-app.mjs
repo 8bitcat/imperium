@@ -67,7 +67,8 @@ SPRAK.sv.namn ||= 'Imperium: Lagar & Nationer';
 const TEXT = { integritet: 'https://8bitcat.github.io/imperium/integritet.html', copyright: SPRAK.sv.copyright || '2026 8bitcat Productions', noter: SPRAK['en-US'].noter };
 const granser = [['namn', 30], ['undertitel', 30], ['promo', 170], ['beskrivning', 4000], ['nyckelord', 100], ['noter', 4000]];
 for (const [loc, T] of Object.entries(SPRAK)) for (const [k, max] of granser) if (T[k] && T[k].length > max) throw new Error(`${loc} ${k} är ${T[k].length} tecken (högst ${max})`);
-const lokal = (lista, loc) => lista.find((l) => l.attributes.locale === loc) || lista.find((l) => l.attributes.locale.split('-')[0] === loc.split('-')[0]);
+// exakt språk först; samma språk i en annan variant bara om den varianten inte har en egen fil (es-MX får aldrig es-ES:s rad)
+const lokal = (lista, loc) => lista.find((l) => l.attributes.locale === loc) || lista.find((l) => l.attributes.locale.split('-')[0] === loc.split('-')[0] && !SPRAK[l.attributes.locale]);
 
 // ---------- appen, info, version ----------
 async function appen() {
@@ -200,11 +201,14 @@ async function bilder() {
   // varje språk får bilderna på sitt språk: app/store/skarmbilder/<id>/ (node app/tools/skarmbilder.mjs alla --lang <id>)
   const bara = args.indexOf('--sprak') >= 0 ? args[args.indexOf('--sprak') + 1].split(',') : null;
   for (const [loc, T] of Object.entries(SPRAK)) {
-    const under = T.id;
-    if (bara && !bara.includes(under)) continue;
+    if (bara && !bara.includes(T.id)) continue;
+    const under = T.id === 'mx' ? 'es' : T.id;   // es-MX har es-ES:s bilder
     const l = lokal(lok, loc);
     if (!l) { console.log(`✗ ingen lokalisering ${loc} – kör version först`); continue; }
-    const mapp = under === 'sv' ? path.join(APP, 'store', 'skarmbilder') : path.join(APP, 'store', 'skarmbilder', under);   // svenskan ligger överst
+    // --mapp <namn>: en annan bildmapp under app/store (skarmbilder-staende = steg 2:s stående bilder, rita-skarmbilder.mjs);
+    // i skarmbilder ligger svenskan överst, i andra mappar under sv/
+    const rot = path.join(APP, 'store', opt('mapp', 'skarmbilder'));
+    const mapp = under === 'sv' && !fs.existsSync(path.join(rot, 'sv')) ? rot : path.join(rot, under);
     if (!fs.existsSync(mapp)) { console.log(`✗ ${mapp} saknas – kör node app/tools/skarmbilder.mjs alla --lang ${under}`); continue; }
     console.log(`${loc}:`);
     await bilderFor(l, mapp);

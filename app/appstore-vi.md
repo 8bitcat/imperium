@@ -10,7 +10,7 @@ Imperium: Luật & Quốc Gia
 
 **Subtitle** (max 30)
 ```
-Lãnh đạo đất nước theo ý bạn
+Chiến lược: thống trị thế giới
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Không cần tài khoản – ván chơi được lưu trên thiết bị của 
 
 **Keywords** (max 100, commas without spaces)
 ```
-chiến lược,chính trị,chính phủ,mô phỏng,chiến tranh,ngoại giao,tổng thống,đế chế,thế giới,bầu cử
+chính trị,chính phủ,chiến tranh,ngoại giao,tổng thống,đế chế,bầu cử,độc tài,đất nước,bản đồ
 ```
 
 **Support URL**

@@ -10,7 +10,7 @@ Imperium: Lover & Nasjoner
 
 **Subtitle** (max 30)
 ```
-Styr et land på din måte
+Strategi: styr hele verden
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Ingen konto trengs – spillene lagres på enheten din. I enspiller kan det vise
 
 **Keywords** (max 100, commas without spaces)
 ```
-strategi,politikk,regjering,simulator,krig,diplomati,president,geopolitikk,stat,verden,valg,rike
+politikk,regjering,simulator,krig,diplomati,president,geopolitikk,stat,valg,rike,diktator,land
 ```
 
 **Support URL**

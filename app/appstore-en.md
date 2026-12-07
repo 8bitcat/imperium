@@ -13,7 +13,7 @@ Imperium: Laws & Nations
 
 **Subtitle** (max 30)
 ```
-Rule a nation, write its laws
+Grand strategy: rule the world
 ```
 
 **Promotional Text** (max 170)
@@ -54,7 +54,7 @@ No account needed – your games are saved on your device. Ads may be shown afte
 
 **Keywords** (max 100, commas without spaces – words already in the name and subtitle are indexed anyway)
 ```
-strategy,politics,country,government,simulator,war,diplomacy,globe,president,geopolitics,empire,sim
+politics,country,government,war,diplomacy,president,geopolitics,empire,election,dictator,economy
 ```
 
 **Support URL**

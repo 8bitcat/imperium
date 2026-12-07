@@ -10,7 +10,7 @@ Imperium: Prawa & Narody
 
 **Subtitle** (max 30)
 ```
-Rządź krajem po swojemu
+Strategia: rządź światem
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Bez konta – rozgrywki zapisują się na twoim urządzeniu. W grze jednoosobowe
 
 **Keywords** (max 100, commas without spaces)
 ```
-strategia,polityka,rząd,symulator,wojna,dyplomacja,prezydent,geopolityka,państwo,wybory,mocarstwo
+polityka,rząd,symulator,wojna,dyplomacja,prezydent,geopolityka,państwo,mocarstwo,dyktator,kraj
 ```
 
 **Support URL**
