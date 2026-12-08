@@ -21,9 +21,9 @@ export const BUILD_CATS = {
 };
 
 export const BUILDINGS = {
-  kasern: { cat: 'mil', name: 'KASERN', icon: '\u{1F396}\u{FE0F}', money: 120, days: 4, unlocksUnit: 'INF', desc: 'GÖR INFANTERI BYGGBART I LANDET' },
+  kasern: { cat: 'mil', name: 'KASERN', icon: '\u{1F396}\u{FE0F}', money: 120, days: 4, unlocksUnit: 'INF', desc: 'GÖR INFANTERI OCH LÄTT MEKANISERAT BYGGBART I LANDET' },
   fabrik: { cat: 'mil', name: 'STRIDSVAGNSFABRIK', icon: '\u{1F3ED}', money: 260, days: 6, unlocksUnit: 'TANK', research: ['tanks', 1], desc: 'GÖR STRIDSVAGNAR BYGGBARA I LANDET' },
-  flygbas: { cat: 'mil', name: 'FLYGBAS', icon: '\u{1F6EB}', money: 340, days: 8, unlocksUnit: 'FLYG', research: ['aircraft', 1], desc: 'GÖR FLYG BYGGBART I LANDET' },
+  flygbas: { cat: 'mil', name: 'FLYGBAS', icon: '\u{1F6EB}', money: 340, days: 8, unlocksUnit: 'JAKT', research: ['aircraft', 1], desc: 'GÖR HELIKOPTRAR OCH STRIDSFLYGPLAN BYGGBARA I LANDET' },
   universitet: { cat: 'kun', name: 'UNIVERSITET', icon: '\u{1F393}', money: 220, days: 5, daily: { rp: 2 }, desc: 'FORSKNING VARJE DAG' },
   bank: { cat: 'eko', name: 'BANK', icon: '\u{1F3E6}', money: 220, days: 5, daily: { money: 8 }, desc: 'PENGAR VARJE DAG' },
   rekryt: { cat: 'mil', name: 'REKRYTERINGSKONTOR', icon: '\u{1F9CD}', money: 150, days: 4, daily: { man: 1 }, desc: 'REKRYTER VARJE DAG' },
@@ -235,7 +235,7 @@ export function buildingEffects(B, STATS) {
 }
 
 // vilken byggnad krävs (någonstans i landet) för att bygga enhetstypen där
-export const UNIT_NEEDS_BUILDING = { INF: 'kasern', TANK: 'fabrik', FLYG: 'flygbas' };
+export const UNIT_NEEDS_BUILDING = { INF: 'kasern', MEK: 'kasern', TANK: 'fabrik', HELI: 'flygbas', JAKT: 'flygbas', FLYG: 'flygbas' };
 
 // handelspriser per råvara: [engångskostnad, daglig kostnad]
 export const TRADE_PRICES = {

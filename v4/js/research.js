@@ -2,7 +2,7 @@
 // och sedan OÄNDLIGT många nivåer till (V5.15, `tierOf`). Allt är data.
 // Kostnad i forskningspoäng; varje nivå kräver föregående. mods = permanenta
 // effekter på nationsvärden. unlock = specialförmågor (t.ex. kärnvapen).
-// combat = extra stridsskada per enhetstyp (INF/TANK/FLYG).
+// combat = extra stridsskada per enhetstyp (INF/TANK/FLYG; V5.29 delas de upp i INF/MEK/TANK/HELI/JAKT, se nedan).
 // unit (V5.15) = förbandens egenskaper per typ: hp (% mer hälsa), rng (rutor
 // räckvidd), mv (rutor rörlighet), heal (hälsa tillbaka varje tur).
 // NEEDS (V5.15) = förkunskaper i andra grenar.
@@ -16,6 +16,8 @@ export const TIER_COST = [50, 120, 250, 500, 900, 1500, 2400, 3800, 5600, 8000];
 
 // Forskningstid i dagar per nivå (index = tier−1).
 export const TIER_DAYS = [6, 10, 15, 20, 26, 34, 44, 56, 70, 88];
+
+import { UNIT_ORDER, splitTypes } from './unittypes.js';
 
 export const RESEARCH = {
   political: {
@@ -437,6 +439,12 @@ export const ENDLESS_NAME = {
   childbirth: 'Family Future',   // V5.24
 };
 
+// V5.29 FÖRBANDSTYPERNA: TANK-bonusar gäller också lätt mekaniserat (MEK), FLYG-bonusar både helikoptrar (HELI)
+// och stridsflygplan (JAKT). Nivåerna ovan skrivs med de gamla nycklarna; här delas de upp en gång för alla.
+for (const def of Object.values(RESEARCH)) {
+  for (const t of def.tiers) { splitTypes(t.combat); splitTypes(t.unit); }
+}
+
 // V5.23 TILLVÄXTEN: en nivå ger aldrig mindre av något gott än nivån före i samma gren
 // (förut t.ex. Safety 25 → 20 och Space-forskning 22 → 20). Dåliga bieffekter rörs inte.
 export const TECH_SPILLOVER = 2;
@@ -510,7 +518,7 @@ export function roman(n) {
 
 // höjda värden som är BRA (oro och korruption är bra när de sjunker)
 const INVERTED = new Set(['corruption', 'unrest', 'justtime']);
-const UNIT_TYPES3 = ['INF', 'TANK', 'FLYG'];
+const UNIT_TYPES3 = UNIT_ORDER;
 const _endless = new Map();
 
 // Nivå i (0-baserat) i en gren — namngiven eller oändlig.
@@ -581,11 +589,11 @@ export function researchMods(nation) {
 
 // stridbonus per enhetstyp (extra skada) från militärforskning
 export function combatBonus(nation) {
-  const bonus = { INF: 0, TANK: 0, FLYG: 0 };
+  const bonus = { INF: 0, MEK: 0, TANK: 0, HELI: 0, JAKT: 0 };
   for (const [branch, tier] of Object.entries(nation?.research || {})) {
     if (!RESEARCH[branch]) continue;
     for (let i = 0; i < tier; i++) {
-      for (const [k, v] of Object.entries(tierOf(branch, i).combat || {})) bonus[k] += v;
+      for (const [k, v] of Object.entries(tierOf(branch, i).combat || {})) bonus[k] = (bonus[k] || 0) + v;
     }
   }
   return bonus;
@@ -609,6 +617,7 @@ export function unitUpgrades(nation) {
     if (!RESEARCH[branch]) continue;
     for (let i = 0; i < tier; i++) {
       for (const [T, u] of Object.entries(tierOf(branch, i).unit || {})) {
+        if (!up[T]) continue;
         for (const [k, v] of Object.entries(u)) up[T][k] += v;
       }
     }

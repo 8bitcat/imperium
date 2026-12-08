@@ -1,7 +1,7 @@
 // IMPERIUM v3 — PROTOTYP A: turbaserad taktikstrid à la Advance Wars
 // Karta med vägar (snabb förflyttning), flod med bro, skog/berg/städer
 // (försvarsbonus), klinch-skärm där antalet sprites speglar HP.
-import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, drawMountain, tint, lighten, warSprite, consolidate } from './units.js';
+import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, drawMountain, tint, lighten, warSprite, consolidate, isAir, UNIT_W } from './units.js';
 
 const COLS = 13, ROWS = 8, TILE = 32;
 const P_COL = '#ff4f4f', E_COL = '#4fa8ff';
@@ -164,7 +164,7 @@ export class BattleA {
   destroy() { this.done = true; cancelAnimationFrame(this._raf); }
   _status(s) { this.o.setStatus?.(s); }
   unitAt(tx, ty) { return this.units.find((u) => u.tx === tx && u.ty === ty && u.hp > 0); }
-  terrDef(u) { return u.type === 'FLYG' ? 0 : DEF_BONUS[this.terr[u.ty][u.tx]]; }
+  terrDef(u) { return isAir(u.type) ? 0 : DEF_BONUS[this.terr[u.ty][u.tx]]; }
 
   // V5.15: forskningen ger förbanden hälsa (hp %), räckvidd (rng), rörlighet (mv)
   // och läkning (heal) — boost.up[typ] från anfallarens/försvararens forskning
@@ -186,11 +186,12 @@ export class BattleA {
   }
 
   moveCost(type, terr) {
-    if (type === 'FLYG') return 1;
+    if (isAir(type)) return 1;
+    const veh = type === 'TANK' || type === 'MEK';   // V5.29: lätt mekaniserat tar sig fram som en lätt vagn
     switch (terr) {
-      case 1: return type === 'TANK' ? 2 : 1;
-      case 2: return type === 'TANK' ? Infinity : 2;
-      case 3: case 5: return type === 'TANK' ? 0.5 : 1;
+      case 1: return veh ? 2 : 1;
+      case 2: return type === 'TANK' ? Infinity : type === 'MEK' ? 3 : 2;
+      case 3: case 5: return veh ? 0.5 : 1;
       case 4: return Infinity; // vatten stoppar allt utom flyg — ta bron!
       default: return 1;
     }
@@ -383,7 +384,7 @@ export class BattleA {
     if (this.round < 30 || this.done) return;
     const atk = this.units.filter((u) => u.side === 0);
     const def = this.units.filter((u) => u.side === 1);
-    const val = (l) => l.reduce((a, u) => a + ({ INF: 1, TANK: 1.9, FLYG: 2.5 }[u.type] || 1) * (u.hp / 10), 0);
+    const val = (l) => l.reduce((a, u) => a + (UNIT_W[u.type] || 1) * (u.hp / 10), 0);
     this.done = true;
     this._status('STRIDEN HAR DRAGIT UT PÅ TIDEN — AVGÖRS PÅ STYRKEFÖRHÅLLANDET');
     this.o.onEnd?.({
@@ -491,7 +492,7 @@ export class BattleA {
     if (this.round >= 30 && !this.done) {
       const atk = this.units.filter((u) => u.side === 0);
       const def = this.units.filter((u) => u.side === 1);
-      const val = (l) => l.reduce((a, u) => a + ({ INF: 1, TANK: 1.9, FLYG: 2.5 }[u.type] || 1) * (u.hp / 10), 0);
+      const val = (l) => l.reduce((a, u) => a + (UNIT_W[u.type] || 1) * (u.hp / 10), 0);
       const attWon = val(atk) >= val(def);
       this.done = true;
       this._status('STRIDEN HAR DRAGIT UT PÅ TIDEN — AVGÖRS PÅ STYRKEFÖRHÅLLANDET');
@@ -788,7 +789,7 @@ export class BattleA {
       }
     }
 
-    const KENNEY_UNIT = { INF: 16, TANK: 8, FLYG: 10 };
+    const KENNEY_UNIT = { INF: 16, MEK: 7, TANK: 8, HELI: 11, JAKT: 10, FLYG: 10 };
     for (const u of this.units) {
       const px = u.tx * TILE, py = u.ty * TILE + 2;
       if (u.side === this.mySide && u.moved && this.turn === this.mySide) c.globalAlpha = 0.5;

@@ -5,7 +5,7 @@ const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // IMPERIUM v3 — pixelerad jordglob med städer, skarpa etiketter, levande handel
 // och arméer som markörer med truppsammansättning + antal.
-import { drawUnit } from './units.js';
+import { drawUnit, UNIT_ORDER, normType } from './units.js';
 
 const LAND_SHADES = ['#123f4c', '#15464f', '#0f3a49', '#174b52', '#113844', '#1a4f57'];
 const OCEAN = '#07243a';
@@ -693,7 +693,7 @@ export class Globe {
   // Ritar en armés sammansättning: en liten figur + antal per truppslag,
   // så man ser om det är infanteri, pansar eller flyg — inte bara en siffra.
   _drawComp(x, comp, color, sx, sy) {
-    const parts = ['INF', 'TANK', 'FLYG'].filter((t) => (comp?.[t] || 0) > 0);
+    const parts = UNIT_ORDER.filter((t) => (comp?.[t] || 0) > 0);
     let ox = sx;
     x.font = '7px "Press Start 2P", monospace';
     x.textAlign = 'left';
@@ -708,7 +708,7 @@ export class Globe {
   }
 
   _compWidth(comp) {
-    const parts = ['INF', 'TANK', 'FLYG'].filter((t) => (comp?.[t] || 0) > 0);
+    const parts = UNIT_ORDER.filter((t) => (comp?.[t] || 0) > 0);
     return parts.reduce((w, t) => w + 13 + String(comp[t]).length * 7 + 4, 0);
   }
 
@@ -761,7 +761,7 @@ export class Globe {
       const p = this._project(ll);
       if (!p) continue;
       const sx = p[0] * ps, sy = p[1] * ps;
-      const mcomp = m.comp || (m.units || []).reduce((a, u) => (a[u.type] = (a[u.type] || 0) + 1, a), {});
+      const mcomp = m.comp || (m.units || []).reduce((a, u) => (a[normType(u.type)] = (a[normType(u.type)] || 0) + 1, a), {});
       const w = Math.max(52, 24 + this._compWidth(mcomp)), h = 20;
       x.fillStyle = '#10151c';
       x.fillRect(sx - w / 2 - 1, sy - h / 2 - 1, w + 2, h + 2);

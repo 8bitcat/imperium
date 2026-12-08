@@ -4,6 +4,7 @@ import { loadWorld, loadCities, loadFacts, loadIndicators } from './data.js';
 import { Globe } from './globe.js';
 import { RESOURCES, RECIPES, resourcesOf } from './resources.js';
 import { STARTER_ARMY, defenderArmy, compOf, autoResolve, biomeFor, BIOMES, mkUnit, loadWarSprites, UNIT_TYPES, consolidate, expandUnits } from './units.js';
+import { UNIT_ORDER, UNIT_W, compText, migrateUnits, isAir } from './unittypes.js';
 import { BattleA } from './battleA.js';
 import { BattleB } from './battleB.js';
 import { STATS, STAT_GROUPS, computeStats, statGoodness, UNCAPPED } from './stats.js';
@@ -108,9 +109,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.28.0';
+export const VERSION = '5.29.0';
 export const VERSION_DATE = '2026-12-08';
-export const VERSION_NAME = 'KABINETTET';
+export const VERSION_NAME = 'FÖRBANDEN';
 
 const globe = new Globe($('#globe'));
 
@@ -1380,7 +1381,7 @@ globe.onSelectArmy = (m) => {
   $('#fcity').innerHTML = esp >= 1 ? `<b>FRAMME:</b> ${pct}% AV VÄGEN` : '';
   if (esp >= 4) {
     const mc = compOf(m.units);
-    $('#fideo').innerHTML = `<b>ENHETER:</b> \u{1FA96}${mc.INF} \u{1F6E1}\u{FE0F}${mc.TANK} \u{2708}\u{FE0F}${mc.FLYG}`;
+    $('#fideo').innerHTML = `<b>ENHETER:</b> ${compText(mc)}`;
   } else {
     $('#fideo').innerHTML = m.goal && esp >= 2 ? `<b>MÅL:</b> ${m.goal.icon} ${m.goal.name.toUpperCase()}` : '';
   }
@@ -1550,10 +1551,14 @@ $('#claimbtn').addEventListener('click', () => {
 });
 
 // ---------- nationsmotorn: init, beräkning, resurser, tid ----------
+// V5.29: fem förbandstyper. Lätt mekaniserat byggs på kasernen utan forskning (järn räcker), helikoptern kräver
+// inte guld och är billigare än jaktplanet; båda byggs på flygbasen efter första flygforskningen.
 const UNIT_BUILD = {
   INF: { name: 'INFANTERI', man: 3, money: 50, days: 3, needs: [] },
+  MEK: { name: 'LÄTT MEKANISERAT', man: 3, money: 80, days: 4, needs: ['JARN'] },
   TANK: { name: 'STRIDSVAGN', man: 5, money: 120, days: 6, needs: ['JARN', 'OLJA'], research: ['tanks', 1] },
-  FLYG: { name: 'FLYGPLAN', man: 4, money: 200, days: 8, needs: ['JARN', 'OLJA', 'GULD'], research: ['aircraft', 1] },
+  HELI: { name: 'HELIKOPTER', man: 3, money: 150, days: 6, needs: ['JARN', 'OLJA'], research: ['aircraft', 1] },
+  JAKT: { name: 'STRIDSFLYGPLAN', man: 4, money: 220, days: 8, needs: ['JARN', 'OLJA', 'GULD'], research: ['aircraft', 1] },
 };
 
 // ---------- stående arméer: varje land har en armé som växer och tar stryk ----------
@@ -3888,16 +3893,13 @@ function tradeSlots() {
 
 function battleBoost() {
   const s = state.solo;
-  if (!s?.stats) return { INF: 0, TANK: 0, FLYG: 0 };
+  if (!s?.stats) return { INF: 0, MEK: 0, TANK: 0, HELI: 0, JAKT: 0 };
   const cb = combatBonus(s.nation);
   const fc = FACTIONS[s.faction]?.combat || {};
   const r = Math.round(Math.max(0, s.stats.readiness.total) / 25);
-  return {
-    INF: cb.INF + r + (fc.INF || 0),
-    TANK: cb.TANK + r + (fc.TANK || 0),
-    FLYG: cb.FLYG + r + (fc.FLYG || 0),
-    up: unitUpgrades(s.nation),   // V5.15: hälsa, räckvidd, rörlighet, läkning
-  };
+  const out = { up: unitUpgrades(s.nation) };   // V5.15: hälsa, räckvidd, rörlighet, läkning
+  for (const T of UNIT_ORDER) out[T] = (cb[T] || 0) + r + (fc[T] || 0);
+  return out;
 }
 
 function renderResbar() {
@@ -5159,13 +5161,16 @@ function aiDevTick(ctx) {
     const tech = d.mil + (st.tech >= 2 ? 2 : st.tech >= 1 ? 0 : -1);
     const add = Math.min(armyCap(c.id) - ca.units.length, Math.max(0, Math.round((1 + d.mil) * st.units)));
     for (let i = 0; i < add; i++) {
-      ca.units.push(mkUnit(tech >= 3 && i % 3 === 0 ? 'FLYG' : tech >= 2 ? 'TANK' : (i % 2 ? 'TANK' : 'INF'), 1));
+      ca.units.push(mkUnit(tech >= 3 && i % 3 === 0 ? (i % 2 ? 'JAKT' : 'HELI') : tech >= 2 ? (i % 4 === 1 ? 'MEK' : 'TANK')
+        : (i % 2 ? 'MEK' : 'INF'), 1));
     }
-    // defensiva länder moderniserar sina gamla förband varje satsning
+    // defensiva länder moderniserar sina gamla förband varje satsning: infanteri → MEK → stridsvagn → helikopter
+    const NEXT = { INF: 'MEK', MEK: 'TANK', TANK: 'HELI', HELI: 'JAKT' };
     const upgrades = st.tech >= 2 ? 2 : tech >= 3 ? 1 : 0;
     for (let i = 0; i < upgrades; i++) {
-      const old = ca.units.find((u) => u.type === 'INF') || (st.tech >= 2 ? ca.units.find((u) => u.type === 'TANK') : null);
-      if (old) old.type = old.type === 'INF' ? 'TANK' : 'FLYG';
+      const old = ca.units.find((u) => u.type === 'INF') || ca.units.find((u) => u.type === 'MEK')
+        || (st.tech >= 2 ? ca.units.find((u) => u.type === 'TANK') || ca.units.find((u) => u.type === 'HELI') : null);
+      if (old) old.type = NEXT[old.type];
     }
   }
   // rymdprogrammet i mål → landet skjuter upp satelliter som syns på globen
@@ -5495,7 +5500,6 @@ function advanceGoals(ctx) {
 }
 
 // ---------- AI:ns fältherrekunskap ----------
-const UNIT_W = { INF: 1, TANK: 1.9, FLYG: 2.5 };
 function forceValue(units) {
   return (units || []).reduce((a, u) => a + (UNIT_W[u.type] || 1) * ((u.hp || 10) / 10), 0);
 }
@@ -5512,12 +5516,16 @@ function craftForce(budget, defUnits, cid) {
   let val = 2;
   const push = (t) => { units.push(mkUnit(t, 1)); val += UNIT_W[t]; };
   let guard = 0;
+  // V5.29: helikoptrar mot pansar, jaktplan mot fiendens flyg, MEK mot helikoptrar och infanteri
+  const n = (t) => units.filter((u) => u.type === t).length;
+  const dArmor = d.TANK + d.MEK, dAir = d.HELI + d.JAKT;
   while (val < budget && units.length < 16 && guard++ < 80) {
-    const nAir = units.filter((u) => u.type === 'FLYG').length;
-    const nTank = units.filter((u) => u.type === 'TANK').length;
-    if (canFly && d.TANK > 0 && nAir < Math.ceil(d.TANK / 2)) push('FLYG');
-    else if (canTank && d.INF > 0 && nTank < Math.ceil(d.INF / 2)) push('TANK');
+    if (canFly && tier >= 2.5 && dAir > 0 && n('JAKT') < Math.ceil(dAir / 2)) push('JAKT');
+    else if (canFly && dArmor > 0 && n('HELI') < Math.ceil(dArmor / 2)) push('HELI');
+    else if (canTank && d.INF > 0 && n('TANK') < Math.ceil(d.INF / 3)) push('TANK');
+    else if (d.HELI > 0 && n('MEK') < d.HELI) push('MEK');
     else if (canTank && units.length % 3 === 2) push('TANK');
+    else if (units.length % 4 === 3) push('MEK');
     else push('INF');
   }
   return units;
@@ -5609,7 +5617,7 @@ function tickAiWars(ctx) {
     });
     markKnown(w.att, w.target);
     const comp = compOf(units);
-    toast(`\u{1F6A9} ${cname(w.att)}S ARMÉ (\u{1FA96}${comp.INF} \u{1F6E1}\u{FE0F}${comp.TANK} \u{2708}\u{FE0F}${comp.FLYG}) MARSCHERAR MOT ${cname(w.target)}`, 'red', 7000);
+    toast(`\u{1F6A9} ${cname(w.att)}S ARMÉ (${compText(comp, true)}) MARSCHERAR MOT ${cname(w.target)}`, 'red', 7000);
     updateMovingMarkers();
   }
 }
@@ -6228,7 +6236,7 @@ function renderNationTab() {
   const info = document.createElement('div');
   info.style.cssText = 'font-size:7px;color:var(--holo-dim);margin-bottom:4px;line-height:1.8';
   info.innerHTML = (s.army
-    ? `NUVARANDE STYRKA: ${soldiersText(s.army.units)} — \u{1FA96}${comp.INF} \u{1F6E1}\u{FE0F}${comp.TANK} \u{2708}\u{FE0F}${comp.FLYG} FÖRBAND &nbsp;•&nbsp; DINA TILLGÅNGAR: ${[...owned].map((r) => RESOURCES[r].icon).join(' ') || '–'}`
+    ? `NUVARANDE STYRKA: ${soldiersText(s.army.units)} — ${compText(comp)} FÖRBAND &nbsp;•&nbsp; DINA TILLGÅNGAR: ${[...owned].map((r) => RESOURCES[r].icon).join(' ') || '–'}`
     : 'INGEN ARMÉ — EN NY MOBILISERAS EFTER NEDERLAG')
     + (s.leader ? `<br>\u{1F3A9} LEDARE: ${s.leader.n.toUpperCase()} (${leaderDesc(s.leader)})` : '');
   armyDiv.appendChild(info);
@@ -10565,7 +10573,7 @@ function renderResearchTab(body) {
   ub.className = 'unitup';
   ub.innerHTML = '<div class="gtitle">\u{25B8} FÖRBANDEN — VAD FORSKNINGEN GJORT MED DEM</div>'
     + `<div class="uugrid"><span></span>${UNIT_STATS.map((x) => `<span class="uuh">${x.icon} ${x.name}</span>`).join('')}`
-    + ['INF', 'TANK', 'FLYG'].map((T) => `<span class="uun">${UNIT_TYPES[T].name}</span>`
+    + UNIT_ORDER.map((T) => `<span class="uun">${UNIT_TYPES[T].name}</span>`
       + UNIT_STATS.map((x) => `<span class="${up[T][x.k] ? 'uuv' : 'uuz'}">${x.fmt(up[T][x.k])}</span>`).join('')).join('')
     + '</div>';
   body.appendChild(ub);
@@ -12709,6 +12717,7 @@ function migrateCrack(s) {
 }
 
 function restoreSession(snap, home) {
+  migrateUnits(snap);   // V5.29: gamla FLYG-förband blir stridsflygplan
   const s = state.solo;
   if (!s || !snap || snap.home !== home) return false;
   s.nation = snap.nation;
@@ -12892,6 +12901,7 @@ $('#bClose').addEventListener('click', () => closeSpectate());
 // Återuppta ett pågående parti efter omladdning (nya versionen behåller spelet)
 function resumeGame(g, id = null, meta = null) {
   if (!g) return false;
+  migrateUnits(g);   // V5.29: gamla FLYG-förband (och byggköns poster) blir stridsflygplan
   if (g.mode === 'solo') {
     startSolo(true);
     // V5.18: partiet fortsätter på sin egen sparplats

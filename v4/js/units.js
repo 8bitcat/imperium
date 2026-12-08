@@ -2,22 +2,33 @@
 // (delas av båda stridsprototyperna och klinch-skärmen)
 import { resourcesOf } from './resources.js';
 import { WEALTH_TIER, armySizeOf } from './economy.js';
+import { UNIT_ORDER, normType, splitTypes } from './unittypes.js';
+export { UNIT_ORDER, isAir, compText, UNIT_ICON, UNIT_W, normType } from './unittypes.js';
 
+// V5.29: fem förbandstyper (unittypes.js). MEK = lätt mekaniserat, HELI = helikopter, JAKT = stridsflygplan.
 export const UNIT_TYPES = {
-  INF:  { name: 'INFANTERI',  baseName: 'INFANTERI',  mv: 3, spd: 30, range: 58,  aggro: 110 },
-  TANK: { name: 'STRIDSVAGN', baseName: 'STRIDSVAGN', mv: 5, spd: 46, range: 74,  aggro: 130 },
-  FLYG: { name: 'FLYGPLAN',   baseName: 'FLYGPLAN',   mv: 6, spd: 80, range: 88,  aggro: 160 },
+  INF:  { name: 'INFANTERI',       baseName: 'INFANTERI',       mv: 3, spd: 30, range: 58, aggro: 110 },
+  MEK:  { name: 'LÄTT MEKANISERAT', baseName: 'LÄTT MEKANISERAT', mv: 6, spd: 54, range: 64, aggro: 120 },
+  TANK: { name: 'STRIDSVAGN',      baseName: 'STRIDSVAGN',      mv: 5, spd: 46, range: 74, aggro: 130 },
+  HELI: { name: 'HELIKOPTER',      baseName: 'HELIKOPTER',      mv: 6, spd: 68, range: 76, aggro: 150 },
+  JAKT: { name: 'STRIDSFLYGPLAN',  baseName: 'STRIDSFLYGPLAN',  mv: 8, spd: 92, range: 90, aggro: 170 },
 };
+UNIT_TYPES.FLYG = UNIT_TYPES.JAKT;   // gamla sparfiler och gamla anrop
 
-// Basskada i % (Advance Wars-stil): rad = anfallare, kolumn = försvarare
+// Basskada i % (Advance Wars-stil): rad = anfallare, kolumn = försvarare.
+// Sten–sax–påse: infanteri < MEK < stridsvagn < helikopter < jaktplan, och MEK:s automatkanoner biter på helikoptrar.
 export const DMG = {
-  INF:  { INF: 55, TANK: 18, FLYG: 8 },
-  TANK: { INF: 70, TANK: 45, FLYG: 12 },
-  FLYG: { INF: 60, TANK: 55, FLYG: 45 },
+  INF:  { INF: 55, MEK: 30, TANK: 18, HELI: 12, JAKT: 6 },
+  MEK:  { INF: 66, MEK: 42, TANK: 24, HELI: 20, JAKT: 8 },
+  TANK: { INF: 70, MEK: 62, TANK: 45, HELI: 10, JAKT: 6 },
+  HELI: { INF: 62, MEK: 64, TANK: 60, HELI: 35, JAKT: 10 },
+  JAKT: { INF: 45, MEK: 48, TANK: 50, HELI: 66, JAKT: 45 },
 };
+for (const row of Object.values(DMG)) row.FLYG = row.JAKT;
+DMG.FLYG = DMG.JAKT;
 
 export function attackDamage(att, def, terrDef = 0) {
-  const base = DMG[att.type][def.type];
+  const base = DMG[normType(att.type)]?.[normType(def.type)] ?? 40;
   const dmg = base * (att.hp / 10) * (1 - 0.12 * terrDef);
   return Math.max(1, Math.round(dmg / 10));
 }
@@ -25,8 +36,8 @@ export function attackDamage(att, def, terrDef = 0) {
 export function mkUnit(type, side) { return { type, side, hp: 10 }; }
 
 export const STARTER_ARMY = () => [
-  mkUnit('INF', 0), mkUnit('INF', 0), mkUnit('INF', 0), mkUnit('INF', 0),
-  mkUnit('TANK', 0), mkUnit('TANK', 0), mkUnit('FLYG', 0),
+  mkUnit('INF', 0), mkUnit('INF', 0), mkUnit('INF', 0), mkUnit('MEK', 0),
+  mkUnit('TANK', 0), mkUnit('TANK', 0), mkUnit('HELI', 0),
 ];
 
 // Försvarsarmén skalar med landets EKONOMI: rika länder är feta byten
@@ -40,16 +51,17 @@ export function defenderArmy(country, facts) {
   for (let i = 0; i < n; i++) {
     let t = 'INF';
     if (i % 3 === 2 && (rich || res.includes('JARN') || res.includes('OLJA'))) t = 'TANK';
-    else if (i % 4 === 3 && (rich || res.includes('GULD'))) t = 'FLYG';
+    else if (i % 4 === 3 && (rich || res.includes('GULD'))) t = i % 8 === 7 && rich ? 'JAKT' : 'HELI';
     else if (i % 5 === 4) t = 'TANK';
+    else if (i % 6 === 1) t = 'MEK';
     units.push(mkUnit(t, 1));
   }
   return units;
 }
 
 export function compOf(units) {
-  const c = { INF: 0, TANK: 0, FLYG: 0 };
-  for (const u of units) c[u.type]++;
+  const c = { INF: 0, MEK: 0, TANK: 0, HELI: 0, JAKT: 0 };
+  for (const u of units) { const t = normType(u.type); c[t] = (c[t] || 0) + 1; }
   return c;
 }
 
@@ -65,7 +77,7 @@ export function consolidate(units, maxUnits = 12) {
   while (out.length > maxUnits && guard++ < 4000) {
     let pair = null;
     // i första hand: slå ihop två av samma truppslag
-    for (const t of ['INF', 'TANK', 'FLYG']) {
+    for (const t of UNIT_ORDER) {
       const l = out.filter((u) => u.type === t).sort((a, b) => a.hp - b.hp);
       if (l.length >= 2) {
         if (!pair || l[0].hp + l[1].hp < pair[0].hp + pair[1].hp) pair = [l[0], l[1]];
@@ -116,8 +128,8 @@ export function autoResolve(atkUnits, defUnits, atkBoost = null, defBoost = null
         if (u.hp <= 0) continue;
         const target = alive[(rounds * 7 + u.hp * 3) % alive.length];
         if (target.hp <= 0) continue;
-        const raw = attackDamage(u, target, defBonus) + (fb?.[u.type] || 0);
-        const soak = 1 + (tb?.up?.[target.type]?.hp || 0) / 100;
+        const raw = attackDamage(u, target, defBonus) + (fb?.[normType(u.type)] || 0);
+        const soak = 1 + (tb?.up?.[normType(target.type)]?.hp || 0) / 100;
         target.hp = Math.max(0, target.hp - Math.max(1, Math.round(raw / soak)));
       }
     };
@@ -225,6 +237,7 @@ export function drawUnit(ctx, type, color, x, y, s = 2, facing = 1) {
     ctx.fillStyle = c;
     ctx.fillRect(xx, y + py * s, w * s, h * s);
   };
+  type = normType(type);
   if (type === 'INF') {
     r(3, 6, 1, 4, dark);            // ryggsäck
     r(5, 0, 5, 1, dark);            // hjälmtopp
@@ -261,7 +274,32 @@ export function drawUnit(ctx, type, color, x, y, s = 2, facing = 1) {
     r(8, 10, 2, 2, STEEL);
     r(11, 10, 2, 2, STEEL);
     r(14, 10, 1, 2, STEEL);
-  } else { // FLYG — jaktplan
+  } else if (type === 'MEK') {    // lätt mekaniserat — hjulpansarbil med vapenstation
+    r(4, 1, 1, 3, dark);            // antenn
+    r(9, 3, 6, 1, STEEL_D);         // automatkanon
+    r(6, 2, 4, 2, color);           // vapenstation
+    r(6, 2, 4, 1, light);
+    r(1, 4, 14, 4, color);          // skrov
+    r(1, 4, 13, 1, light);          // glans
+    r(13, 5, 2, 2, lighten(color, 0.2));   // sluttande front
+    r(1, 7, 14, 1, dark);           // skugga
+    r(3, 5, 2, 1, '#bfe8ff');       // vinkelspegel
+    r(1, 8, 15, 1, '#39424e');      // stänkskärm
+    for (const x of [1, 5, 9, 12]) { r(x, 9, 3, 3, '#232a33'); r(x + 1, 10, 1, 1, STEEL); }   // hjulen
+  } else if (type === 'HELI') {   // attackhelikopter
+    r(0, 2, 16, 1, STEEL_D);        // huvudrotor
+    r(7, 3, 2, 1, INK);             // rotormast
+    r(0, 4, 1, 3, STEEL);           // stjärtrotor
+    r(1, 5, 6, 1, dark);            // stjärtbom
+    r(6, 4, 7, 4, color);           // kropp
+    r(6, 4, 7, 1, light);
+    r(11, 5, 3, 2, '#bfe8ff');      // kabin
+    r(12, 5, 1, 1, '#ffffff');
+    r(14, 6, 2, 1, STEEL_D);        // nosvapen
+    r(7, 8, 5, 1, dark);            // stubbvinge
+    r(7, 9, 2, 1, STEEL);           // raketkapsel
+    r(7, 10, 7, 1, INK);            // medar
+  } else { // JAKT — stridsflygplan
     r(0, 6, 1, 2, '#ff9f3e');       // efterbrännare
     r(1, 6, 1, 2, STEEL_D);         // utblås
     r(2, 3, 2, 3, dark);            // stjärtfena
@@ -286,9 +324,11 @@ export function drawUnit(ctx, type, color, x, y, s = 2, facing = 1) {
 // en äkta blå livery. Arken pekar åt vänster — facing 1 speglas.
 export const WAR_SPRITES = {};
 const SPRITE_DEFS = {
-  INF:  { fileP: 'apc-wheeled.png', tintP: '#ff5a4a', tintE: '#4fa8ff' }, // lätt mekaniserat (DANA)
+  INF:  { fileP: 'apc-wheeled.png', tintP: '#ff5a4a', tintE: '#4fa8ff' }, // infanteriet åker pansarbil till fronten (DANA)
+  MEK:  { fileP: 'apc-wheeled.png', tintP: '#ff5a4a', tintE: '#4fa8ff' }, // lätt mekaniserat (DANA)
   TANK: { fileP: 'tank-tan.png', fileE: 'tank-blue.png', tintP: '#ff5a4a', tintE: '#4fa8ff', enemyPretinted: true },
-  FLYG: { fileP: 'heli-gray.png', tintP: '#ff5a4a', tintE: '#4fa8ff' },
+  HELI: { fileP: 'heli-gray.png', tintP: '#ff5a4a', tintE: '#4fa8ff' },
+  // JAKT har ingen sprite: klinchskärmen ritar pixeljaktplanet (drawUnit)
 };
 const spriteCache = new Map();
 
@@ -304,7 +344,7 @@ export function loadWarSprites(base = 'assets/sprites/') {
 
 // Byt spelarens sprites + enhetsnamn till vald faktion (fiendens blå behålls)
 export function applyFaction(faction, base = 'assets/sprites/') {
-  for (const [type, file] of Object.entries(faction.sprites || {})) {
+  for (const [type, file] of Object.entries(splitTypes({ ...(faction.sprites || {}) }))) {
     if (!SPRITE_DEFS[type]) SPRITE_DEFS[type] = { tintP: '#ff5a4a', tintE: '#4fa8ff' };
     // fienden behåller standardspriten (blåtonad) — lås fast den innan bytet
     if (!SPRITE_DEFS[type].fileE) SPRITE_DEFS[type].fileE = SPRITE_DEFS[type].fileP;
@@ -313,6 +353,7 @@ export function applyFaction(faction, base = 'assets/sprites/') {
   if (faction.color) {
     for (const def of Object.values(SPRITE_DEFS)) def.tintP = faction.color;
   }
+  for (const T of UNIT_ORDER) UNIT_TYPES[T].name = UNIT_TYPES[T].baseName;   // ett fraktionsbyte nollar förra namnen
   for (const [k, n] of Object.entries(faction.unitNames || {})) {
     if (UNIT_TYPES[k]) UNIT_TYPES[k].name = n;
   }
@@ -321,6 +362,7 @@ export function applyFaction(faction, base = 'assets/sprites/') {
 }
 
 export function warSprite(type, side, facing) {
+  type = normType(type);
   const def = SPRITE_DEFS[type];
   if (!def) return null;
   const imgKey = type + '_' + (side === 1 ? 'E' : 'P');

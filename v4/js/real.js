@@ -11,7 +11,7 @@
 
 export const DOLLARS_PER_COIN = 1e8;
 export const PEOPLE_PER_MAN = 1000;
-export const UNIT_SOLDIERS = { INF: 3000, TANK: 5000, FLYG: 4000 };
+export const UNIT_SOLDIERS = { INF: 3000, MEK: 3500, TANK: 5000, HELI: 3000, JAKT: 4000, FLYG: 4000 };
 
 const STEPS = [
   [1e15, 'BILJARDER'],

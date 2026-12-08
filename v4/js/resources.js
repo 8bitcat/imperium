@@ -14,8 +14,10 @@ export const RESOURCES = {
 // Vad som krävs för att bygga vad (används av kommande byggsystem)
 export const RECIPES = [
   { name: 'INFANTERI',  icon: '\u{1FA96}',       needs: ['SPANNMAL'] },
+  { name: 'LÄTT MEKANISERAT', icon: '\u{1F699}', needs: ['JARN'] },
   { name: 'STRIDSVAGN', icon: '\u{1F6E1}️', needs: ['JARN', 'OLJA'] },
-  { name: 'FLYGPLAN',   icon: '✈️',    needs: ['JARN', 'OLJA', 'GULD'] },
+  { name: 'HELIKOPTER', icon: '\u{1F681}', needs: ['JARN', 'OLJA'] },
+  { name: 'STRIDSFLYGPLAN', icon: '✈️', needs: ['JARN', 'OLJA', 'GULD'] },
   { name: 'FLOTTA',     icon: '\u{1F6A2}',       needs: ['TIMMER', 'JARN'] },
   { name: 'SPIONER',    icon: '\u{1F575}️', needs: ['DIAMANT', 'GULD'] },
   { name: 'KÄRNVAPEN',  icon: '☢️',    needs: ['URAN', 'GULD'] },

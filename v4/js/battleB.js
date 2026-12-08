@@ -1,7 +1,7 @@
 // IMPERIUM v3 — PROTOTYP B: realtidsstrid à la Red Alert (utan basbygge)
 // Slagfält i landets biom med väg, skogsdungar (sänker farten), stenar och hus.
 // Markera enheter (tryck/dragruta), tryck på mark = flytta, på fiende = anfall.
-import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, tint, lighten } from './units.js';
+import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, tint, lighten, isAir } from './units.js';
 
 const W = 480, H = 270;
 const P_COL = '#ff4f4f', E_COL = '#4fa8ff';
@@ -156,7 +156,7 @@ export class BattleB {
   }
 
   _inForest(u) {
-    if (u.type === 'FLYG') return false;
+    if (isAir(u.type)) return false;
     return this.forests.some((f) => u.x > f.x - 6 && u.x < f.x + f.w + 6 && u.y > f.y - 6 && u.y < f.y + f.h + 6);
   }
 
@@ -308,11 +308,11 @@ export class BattleB {
         c.lineWidth = 1;
         c.strokeRect(px - 2, py - 2, 36, 32);
       }
-      if (u.type === 'FLYG') {
+      if (isAir(u.type)) {
         c.fillStyle = 'rgba(0,0,0,0.25)';
         c.fillRect(px + 8, py + 20, 16, 3);
       }
-      drawUnit(c, u.type, u.side === 0 ? P_COL : E_COL, px, u.type === 'FLYG' ? py - 10 : py, 2, u.face);
+      drawUnit(c, u.type, u.side === 0 ? P_COL : E_COL, px, u.type === 'JAKT' ? py - 12 : u.type === 'HELI' ? py - 7 : py, 2, u.face);
       drawHpBadge(c, u.hp, px + 20, py + 16, 1);
     }
 
