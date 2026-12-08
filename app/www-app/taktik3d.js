@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { BattleA } from '../js/battleA.js';
 import { BIOMES, drawHpBadge } from '../js/units.js';
-import { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall } from './strid3d.js';
+import { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall, SOLDAT } from './strid3d.js';
 
 const COLS = 13, ROWS = 8, AW = COLS * 32, AH = ROWS * 32;   // BattleA:s duk: 416 × 256
 const T = 5;                                                 // meter per ruta: fältet blir 65 × 40 m
@@ -177,7 +177,7 @@ class VyA extends Vy {
     this.rutMat = new THREE.MeshBasicMaterial({ color: 0x78dcff, transparent: true, opacity: 0.32, depthWrite: false });
     this.lagerNyckel = '';
 
-    const min = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn' }[window.IMPERIUM?.solo?.faction] || 'soldat';
+    const min = SOLDAT[window.IMPERIUM?.solo?.faction] || 'soldat';
     this.soldat = [min, nyckel === 'SNO' ? 'soldat_vinter' : (min === 'soldat' ? 'soldat_stjarn' : 'soldat')];
     this.vagn = nyckel === 'SNO' ? 'stridsvagn_vinter' : 'stridsvagn';
     const behov = new Set(b.units.map((u) => `${u.type}:${this.modell(u.type, u.side)}`));

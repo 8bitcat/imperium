@@ -32,6 +32,7 @@ const tyst404 = (p) => p.catch((e) => { if (e.status === 404) return null; throw
 
 const REVIEW = 'Open the main menu → SHOP (or the cart button 🛒 in the toolbar during a game). NO ADS (non-consumable) removes the interstitial ads shown after in-game events. All other products are consumables that add in-game resources to the solo game in progress, scaled to the nation’s own daily output: STATE TREASURY / BIG STATE TREASURY / CENTRAL BANK add money (half a year / three years / ten years of income); RESEARCH GRANT / BIG RESEARCH GRANT add research points (half a year / three years); POLITICAL CAPITAL adds political power (half a year); MOBILIZATION adds recruits to the reserve (half a year); STARTER PACK adds half a year of all four. Amounts are shown in the shop before purchase. Consumables only apply to the solo game (not to multiplayer rooms). RESTORE PURCHASES restores NO ADS. Nothing is random.';
 const SKU = BUNDLE + '.';
+const REVIEW_FX = 'Non-consumable faction unlock. Start a solo game: main menu → CONQUER THE WORLD → tap any country → MAKE HOME COUNTRY. The faction list shows SHADOW CORPS, SUN LEGION and WOLF HORDE with a lock; tapping one opens the purchase (that faction alone, or ALL THREE FACTIONS as a bundle). After purchase the faction can be chosen; its soldiers have their own 3D models in battles and its stats are balanced against the four free factions (no gameplay advantage overall). Also listed in the SHOP. RESTORE PURCHASES restores it.';
 const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no',
   da: 'da', tr: 'tr', id: 'id', vi: 'vi', ar: 'ar-SA' };
 // namn ≤ 30, beskrivning ≤ 45 tecken. Priser i SEK (Sverige är basland), Apple väljer närmaste prispunkt.
@@ -55,6 +56,16 @@ const PRODUKTER = [
     sv: ['Mobilisering', 'Ett halvårs rekryter till reserven.'], en: ['Mobilization', 'Half a year of recruits for your reserve.'] } },
   { namn: 'Startpaketet', sku: SKU + 'paket.start', typ: 'CONSUMABLE', pris: 49, loc: {
     sv: ['Startpaketet', 'Pengar, forskning, makt och rekryter.'], en: ['Starter Pack', 'Money, research, power and recruits.'] } },
+  // Carl 12-08: tre nya faktioner med egna 3D-soldater, «en av dem för 1$ eller alla tre för 2.9$» → 0,99 / 2,99 USD
+  // (USA som basland, Apple räknar ut de andra länderna). Engångsköp, återställs med ÅTERSTÄLL KÖP.
+  { namn: 'Alla tre faktionerna', sku: SKU + 'faktion.alla', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 2.99, bild: 'faktion', review: REVIEW_FX, loc: {
+    sv: ['Alla tre faktionerna', 'Skuggkåren, Sollegionen och Varghären.'], en: ['All Three Factions', 'Shadow Corps, Sun Legion and Wolf Horde.'] } },
+  { namn: 'Skuggkåren', sku: SKU + 'faktion.skugg', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'faktion', review: REVIEW_FX, loc: {
+    sv: ['Skuggkåren', 'Ny faktion: specialförband i 3D.'], en: ['Shadow Corps', 'New faction: special forces in 3D.'] } },
+  { namn: 'Sollegionen', sku: SKU + 'faktion.sol', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'faktion', review: REVIEW_FX, loc: {
+    sv: ['Sollegionen', 'Ny faktion: pretorianer i 3D.'], en: ['Sun Legion', 'New faction: praetorian legion in 3D.'] } },
+  { namn: 'Varghären', sku: SKU + 'faktion.varg', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'faktion', review: REVIEW_FX, loc: {
+    sv: ['Varghären', 'Ny faktion: stormtrupp i vargpäls i 3D.'], en: ['Wolf Horde', 'New faction: wolf-pelt shock troops in 3D.'] } },
 ];
 // de 13 andra språken (1.1): app/iap-sprak.json {"<sku-slut>": {"es": [namn, beskrivning], …}}
 {
@@ -144,10 +155,10 @@ if (cmd === 'allt') {
   for (const P of PRODUKTER) {
     let iap = list.find((x) => x.attributes.productId === P.sku);
     if (!iap) {
-      const j = await call('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, reviewNote: REVIEW }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
+      const j = await call('POST', '/v2/inAppPurchases', { data: { type: 'inAppPurchases', attributes: { name: P.namn, productId: P.sku, inAppPurchaseType: P.typ, reviewNote: P.review || REVIEW }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
       iap = j.data; console.log(`+ skapad: ${P.sku} (${iap.id})`);
     } else if (!iap.attributes.reviewNote) {   // (det Carl redan fyllt i rörs inte)
-      await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: REVIEW } } });
+      await call('PATCH', `/v2/inAppPurchases/${iap.id}`, { data: { type: 'inAppPurchases', id: iap.id, attributes: { reviewNote: P.review || REVIEW } } });
       console.log(`~ Review Notes: ${P.sku}`);
     }
     const id = iap.id;
@@ -161,18 +172,21 @@ if (cmd === 'allt') {
     // priset: Sverige som basland, Apples prispunkt närmast vårt pris
     const sched = await tyst404(call('GET', `/v2/inAppPurchases/${id}/iapPriceSchedule`));
     if (!sched?.data) {
-      const pts = await alla(`/v2/inAppPurchases/${id}/pricePoints?filter[territory]=SWE&limit=200`);
+      const BAS = P.bas || 'SWE';
+      const pts = await alla(`/v2/inAppPurchases/${id}/pricePoints?filter[territory]=${BAS}&limit=200`);
       const pt = pts.map((p) => ({ id: p.id, pris: +p.attributes.customerPrice })).sort((a, b) => Math.abs(a.pris - P.pris) - Math.abs(b.pris - P.pris))[0];
       if (!pt) throw new Error(`inga prispunkter för ${P.sku}`);
-      await call('POST', '/v1/inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, baseTerritory: { data: { type: 'territories', id: 'SWE' } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p0}' }] } } }, included: [{ type: 'inAppPurchasePrices', id: '${p0}', attributes: { startDate: null }, relationships: { inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] });
-      console.log(`  + pris ${pt.pris} kr${pt.pris !== P.pris ? ` (närmaste Apple-pris till ${P.pris})` : ''}`);
+      await call('POST', '/v1/inAppPurchasePriceSchedules', { data: { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, baseTerritory: { data: { type: 'territories', id: BAS } }, manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${p0}' }] } } }, included: [{ type: 'inAppPurchasePrices', id: '${p0}', attributes: { startDate: null }, relationships: { inAppPurchasePricePoint: { data: { type: 'inAppPurchasePricePoints', id: pt.id } } } }] });
+      console.log(`  + pris ${pt.pris} ${BAS}${pt.pris !== P.pris ? ` (närmaste Apple-pris till ${P.pris})` : ''}`);
     }
     // alla länder, även nya
     const avail = await tyst404(call('GET', `/v2/inAppPurchases/${id}/inAppPurchaseAvailability`));
     if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length} länder`); }
     // granskningsbilden
     const bild = await tyst404(call('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`));
-    if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, PNG));
+    const bfil = P.bild ? PNG.replace('butik-en.jpg', `${P.bild}-en.jpg`) : PNG;
+    if (!bild?.data && fs.existsSync(bfil)) console.log('  + granskningsbild:', await laddaUppBild(id, bfil));
+    else if (!bild?.data) console.log('  - granskningsbild saknas:', bfil);
   }
   console.log('--- läget nu:');
   for (const iap of await befintliga()) console.log(await status(iap));

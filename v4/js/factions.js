@@ -42,4 +42,34 @@ export const FACTIONS = {
     unitNames: { INF: 'ELDKRIGARE', TANK: 'SVÄVARTANK', FLYG: 'LANDKRYSSARE' },
     sprites: { INF: 'stjarnsamvaldet-inf.png', TANK: 'stjarnsamvaldet-tank.png', FLYG: 'stjarnsamvaldet-flyg.png' },
   },
+  // ---- V5.27 (Carl 2026-12-08): tre nya faktioner. I iPhone-appen köps de (premium: true, en för sig eller alla tre);
+  // i webbspelet visas de låsta med en hänvisning till appen (main.js openFactionPick). Balanserade mot de fyra ovan: varje +1 i strid kostar ungefär +0,3 i enhetspris eller
+  // några bonuspoäng, så ingen av dem är starkare totalt – bara annorlunda.
+  skuggkaren: {
+    name: 'SKUGGKÅREN', icon: '\u{1F311}', premium: true,
+    desc: 'Specialförbandet som slår till i mörkret. Mörkerkikare, ljuddämpade vapen och helikopterinsatser — dyra elitsoldater som träffar först.',
+    color: '#9b7dff', kenneyRow: 5,
+    mods: { readiness: 6, research: 3, manpower: -5 },
+    combat: { INF: 2, TANK: 0, FLYG: 1 },
+    cost: { INF: 1.6, TANK: 1.1, FLYG: 1.2 },
+    unitNames: { INF: 'SKUGGOPERATÖR', TANK: 'SPANINGSVAGN', FLYG: 'SMYGHELIKOPTER' },
+  },
+  sollegionen: {
+    name: 'SOLLEGIONEN', icon: '\u{2600}\u{FE0F}', premium: true,
+    desc: 'Ökenimperiets pretorianer i guld och keramik. Tung rustning och starka stridsvagnar, rik statskassa — men svagt flyg.',
+    color: '#ffd23e', kenneyRow: 9,
+    mods: { income: 5, gdp: 3, manpower: -4 },
+    combat: { INF: 1, TANK: 2, FLYG: -1 },
+    cost: { INF: 1.1, TANK: 1.3, FLYG: 1.3 },
+    unitNames: { INF: 'LEGIONÄR', TANK: 'FALANXVAGN', FLYG: 'SOLFALK' },
+  },
+  vargharen: {
+    name: 'VARGHÄREN', icon: '\u{1F43A}', premium: true,
+    desc: 'Nordens råa stormtrupp i vargpäls och fjällpansar. Billiga, många och hårda i närstrid — men folket lider för kriget.',
+    color: '#5fd0ff', kenneyRow: 6,
+    mods: { manpower: 8, readiness: 3, qol: -4 },
+    combat: { INF: 1, TANK: 0, FLYG: 0 },
+    cost: { INF: 0.7, TANK: 1.0, FLYG: 1.3 },
+    unitNames: { INF: 'VARGKRIGARE', TANK: 'ISBRYTARE', FLYG: 'STORMKRÅKA' },
+  },
 };

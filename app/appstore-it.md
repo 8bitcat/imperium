@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Correzioni: il video premio facoltativo dopo gli eventi ora funziona come previsto.
+Tre nuove fazioni con i propri soldati 3D dettagliati:
+
+- CORPO OMBRA – forze speciali con visori notturni e armi silenziate
+- LEGIONE DEL SOLE – pretoriani in armatura d’oro e ceramica
+- ORDA DEL LUPO – truppe d’assalto in pelle di lupo
+
+Comprane una, o tutte e tre a meno. Sono bilanciate con le quattro fazioni gratuite.
 ```

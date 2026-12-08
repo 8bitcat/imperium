@@ -106,9 +106,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.26.2';
-export const VERSION_DATE = '2026-12-07';
-export const VERSION_NAME = 'STRAFFEN';
+export const VERSION = '5.27.0';
+export const VERSION_DATE = '2026-12-08';
+export const VERSION_NAME = 'FAKTIONERNA';
 
 const globe = new Globe($('#globe'));
 
@@ -10511,15 +10511,23 @@ function openFactionPick() {
   const list = $('#factionlist');
   list.innerHTML = '';
   renderColorPick();
+  // V5.27: köpfaktionerna (premium). Webben låser inget; iPhone-appen sätter window.__imperiumFactionGate =
+  // { locked(fid) → bool, open(fid, done) } och öppnar köpet när en låst faktion väljs.
+  const gate = window.__imperiumFactionGate;
   for (const [fid, f] of Object.entries(FACTIONS)) {
     const card = document.createElement('div');
     card.className = 'cbcard';
+    card.dataset.fid = fid;
     const mods = Object.entries(f.mods).map(([k, v]) => `${STATS[k]?.name || k} ${v > 0 ? '+' : ''}${v}`).join(', ');
-    card.innerHTML = `<div class="cbn">${f.icon} ${f.name}</div>
+    // webben (ingen gate): köpfaktionerna finns bara i iPhone-appen – de visas låsta, så att de inte ges bort gratis här
+    const locked = !!(f.premium && (gate ? gate.locked?.(fid) : true));
+    card.innerHTML = `<div class="cbn">${f.icon} ${f.name}${f.premium ? ' <span class="cbnew">★</span>' : ''}${locked ? ' \u{1F512}' : ''}</div>
       <div>${f.desc}</div>
       <div class="cbu">ENHETER: ${Object.values(f.unitNames).join(' · ')}</div>
       <div class="cbu">BONUS: ${mods}</div>`;
     card.addEventListener('click', () => {
+      if (f.premium && !gate) { toast(`${f.icon} ${f.name} FINNS I IPHONE-APPEN IMPERIUM — MED EGNA 3D-SOLDATER`, 'amber', 6000); return; }
+      if (f.premium && gate?.locked?.(fid)) { gate.open?.(fid, () => openFactionPick()); return; }
       const s = state.solo;
       s.faction = fid;
       s.factionMods = { ...f.mods };

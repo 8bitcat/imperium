@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Poprawki: opcjonalny film z nagrodą po wydarzeniach działa teraz tak, jak powinien.
+Trzy nowe frakcje z własnymi, szczegółowymi żołnierzami 3D:
+
+- KORPUS CIENIA – siły specjalne z noktowizorami i bronią z tłumikiem
+- LEGION SŁOŃCA – pretorianie w złoto-ceramicznych zbrojach
+- WILCZA HORDA – szturmowcy w wilczych skórach
+
+Kup jedną albo wszystkie trzy taniej. Są zrównoważone z czterema darmowymi frakcjami.
 ```

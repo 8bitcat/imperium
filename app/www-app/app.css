@@ -52,10 +52,14 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #appbutik .card { max-width: min(780px, 94vw); }
   #ablist { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
   #appbutik #ablist .btn { margin: 4px 0; }
-  #ablist .btn:first-child { grid-column: 1 / -1; }   /* INGEN REKLAM över hela bredden */
+  #ablist .btn:first-child, #ablist .btn.fxalla { grid-column: 1 / -1; }   /* INGEN REKLAM och ALLA TRE FAKTIONERNA över hela bredden */
 }
 /* belöningen efter en händelse (app.js BELÖNINGEN) */
 #appbelon { z-index: 9000; }
+/* köpfaktionerna: köprutan över faktionsvalet */
+#appfx { z-index: 9200; }
+#appfx .card { max-width: 460px; }
+#appfx .btn { display: block; width: 100%; text-align: left; line-height: 1.7; margin: 6px 0; }
 #appbelon .card { max-width: 460px; }
 #appbelon .ab-rader { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 10px 0 6px; font-size: 9px; line-height: 1.8; text-align: left; color: #e8f6ff; }
 #appmsg {

@@ -23,7 +23,10 @@ const M = 'vendor/modeller/';
 const FARG = ['#ff4f4f', '#4fa8ff'];   // samma sidfärger som webbspelet (du röd, fienden blå)
 const SKALA = { INF: 1.9, TANK: 0.74, FLYG: 0.36 };   // större än verkligheten, som i ett strategispel: de ska synas på en telefon
 const HOJD = { INF: 0, TANK: 0, FLYG: 7.5 };
-const SOLDAT = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn' };
+export const SOLDAT = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn',
+  // köpfaktionerna (Carl 12-08): deras soldater byts inte mot forskningens modeller – utrustningen är det man köpt
+  skuggkaren: 'soldat_skugg', sollegionen: 'soldat_sol', vargharen: 'soldat_varg' };
+const EGEN_SOLDAT = new Set(['skuggkaren', 'sollegionen', 'vargharen']);
 const NATUR = {
   GRAS: { trad: ['trad_gras_1', 'trad_gras_3', 'trad_gran_1'], buske: ['buske_gras_1', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_gras_3'], hus: ['hus_gras_1', 'hus_gras_3'], gras: 'gras_gras' },
   SNO: { trad: ['trad_sno_1', 'trad_sno_3', 'trad_gran_1'], buske: ['buske_sno_1'], sten: ['sten_sno_1', 'sten_sno_2'], hus: ['hus_sno_1', 'hus_sno_2'], gras: 'gras_sno' },
@@ -397,6 +400,7 @@ class Vy {
 
   // vilken modell enheten får: din forskning för dina, grundmodellen för fienden
   modell(typ, sida) {
+    if (typ === 'INF' && sida === 0 && EGEN_SOLDAT.has(window.IMPERIUM?.solo?.faction)) return this.soldat[0];
     const steg = sida === 0 ? forskat(typ) : 0;
     const n = GEN[typ].find(([min]) => steg >= min)?.[1];
     return n || (typ === 'INF' ? this.soldat[sida] : typ === 'TANK' ? this.vagn : 'jaktplan');
@@ -709,9 +713,10 @@ P._frame = function (t) {
 // förladda enheterna en stund efter starten, så att första striden inte väntar
 setTimeout(() => {
   for (const n of ['soldat', 'soldat_vinter', 'soldat_ask', 'soldat_stjarn']) soldatMall(n).catch(() => {});
+  const egen = SOLDAT[window.IMPERIUM?.solo?.faction]; if (egen) soldatMall(egen).catch(() => {});
   vagnMall('stridsvagn').catch(() => {}); luftMall('jaktplan').catch(() => {}); luftMall('helikopter').catch(() => {});
   for (const typ of ['INF', 'TANK', 'FLYG']) { const n = GEN[typ].find(([min]) => forskat(typ) >= min)?.[1]; if (n) (typ === 'INF' ? soldatMall : typ === 'TANK' ? vagnMall : luftMall)(n).catch(() => {}); }
 }, 8000);
-window.__strid3d = { Vy, BattleB };
+window.__strid3d = { Vy, BattleB, SOLDAT };
 // TAKTIK-striden (taktik3d.js) bygger på samma vy och samma modeller
 export { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall };

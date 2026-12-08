@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Korrekturen: Das optionale Belohnungsvideo nach Ereignissen funktioniert jetzt wie vorgesehen.
+Drei neue Fraktionen mit eigenen, detaillierten 3D-Soldaten:
+
+- SCHATTENKORPS – Spezialkräfte mit Nachtsichtgeräten und schallgedämpften Waffen
+- SONNENLEGION – Prätorianer in Gold- und Keramikrüstung
+- WOLFSHORDE – Sturmtruppen im Wolfspelz
+
+Kaufe eine einzeln oder alle drei günstiger. Sie sind gegen die vier kostenlosen Fraktionen ausbalanciert.
 ```

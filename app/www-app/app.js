@@ -30,6 +30,17 @@
   const SKU = (CFG.bundle || 'io.eightbitcat.imperium') + '.';
   const PRODUKTER = [
     { id: 'ingenreklam', sku: SKU + 'ingenreklam', typ: 'ingenreklam', namn: 'INGEN REKLAM', text: 'INGA ANNONSER EFTER HÄNDELSERNA – FÖR ALLTID' },
+    // FAKTIONERNA (Carl 12-08): tre nya faktioner med egna 3D-soldater, en för 0,99 $ eller alla tre för 2,99 $.
+    // Engångsköp som Ingen reklam: gäller för alltid och återställs. Faktionerna ligger i webbspelets factions.js
+    // (premium: true); här låses de via window.__imperiumFactionGate.
+    { id: 'fx-alla', sku: SKU + 'faktion.alla', typ: 'faktion', fids: ['skuggkaren', 'sollegionen', 'vargharen'], namn: 'ALLA TRE FAKTIONERNA',
+      text: 'SKUGGKÅREN, SOLLEGIONEN OCH VARGHÄREN – BILLIGARE TILLSAMMANS' },
+    { id: 'fx-skugg', sku: SKU + 'faktion.skugg', typ: 'faktion', fids: ['skuggkaren'], namn: '\u{1F311} SKUGGKÅREN',
+      text: 'NY FAKTION: SPECIALFÖRBANDET MED MÖRKERKIKARE – EGNA 3D-SOLDATER' },
+    { id: 'fx-sol', sku: SKU + 'faktion.sol', typ: 'faktion', fids: ['sollegionen'], namn: '\u{2600}\u{FE0F} SOLLEGIONEN',
+      text: 'NY FAKTION: PRETORIANER I GULD OCH KERAMIK – EGNA 3D-SOLDATER' },
+    { id: 'fx-varg', sku: SKU + 'faktion.varg', typ: 'faktion', fids: ['vargharen'], namn: '\u{1F43A} VARGHÄREN',
+      text: 'NY FAKTION: STORMTRUPPEN I VARGPÄLS – EGNA 3D-SOLDATER' },
     { id: 'kassa-liten', sku: SKU + 'kassa.liten', typ: 'pengar', dagar: 60, namn: 'STATSKASSAN', text: 'ETT HALVÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-stor', sku: SKU + 'kassa.stor', typ: 'pengar', dagar: 360, namn: 'STORA STATSKASSAN', text: 'TRE ÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-riks', sku: SKU + 'kassa.riks', typ: 'pengar', dagar: 1200, namn: 'RIKSBANKEN', text: 'TIO ÅRS INKOMST RAKT I KASSAN' },
@@ -41,7 +52,7 @@
       text: 'PENGAR, FORSKNING, POLITISK MAKT OCH REKRYTER – ETT HALVÅR AV ALLT',
       innehall: [{ typ: 'pengar', dagar: 60 }, { typ: 'rp', dagar: 60 }, { typ: 'pp', dagar: 60 }, { typ: 'man', dagar: 60 }] },
   ];
-  const forbruk = (p) => p.typ !== 'ingenreklam';
+  const forbruk = (p) => p.typ !== 'ingenreklam' && p.typ !== 'faktion';
   const $ = (s) => document.querySelector(s);
   const native = () => { try { return !!window.Capacitor?.isNativePlatform?.(); } catch { return false; } };
   const plug = (n) => (native() ? window.Capacitor?.Plugins?.[n] || null : null);
@@ -59,11 +70,19 @@
     L = {
       tx: Array.isArray(p?.tx) ? p.tx.slice(-300) : [],
       ingenreklam: !!p?.ingenreklam,
+      faktioner: Array.isArray(p?.faktioner) ? p.faktioner.filter((x) => typeof x === 'string').slice(0, 20) : [],
       vantar: Array.isArray(p?.vantar) ? p.vantar.filter((id) => PRODUKTER.some((x) => x.id === id && forbruk(x))).slice(0, 20) : [],
     };
     return L;
   };
   const spara = () => { try { localStorage.setItem(KEY, JSON.stringify(las())); } catch { /* fullt */ } };
+  const agerFaktion = (fid) => las().faktioner.includes(fid);
+  // ett engångsköp som redan är ditt (Ingen reklam, en faktion, alla faktioner)
+  const agd = (p) => p.typ === 'ingenreklam' ? las().ingenreklam : p.typ === 'faktion' ? p.fids.every(agerFaktion) : false;
+  function gefaktion(p) {
+    const st = las();
+    for (const fid of p.fids) if (!st.faktioner.includes(fid)) st.faktioner.push(fid);
+  }
 
   // ---------- en liten ruta i spelets stil ----------
   function meddela(text, ms = 4500) {
@@ -116,11 +135,16 @@
     const p = PRODUKTER.find((x) => x.sku === tx?.productIdentifier);
     if (!p) return null;
     const st = las(), id = String(tx.transactionId || '');
-    if (tx.revocationDate) { if (p.typ === 'ingenreklam') { st.ingenreklam = false; spara(); } return null; }
+    if (tx.revocationDate) {
+      if (p.typ === 'ingenreklam') { st.ingenreklam = false; spara(); }
+      if (p.typ === 'faktion') { st.faktioner = st.faktioner.filter((x) => !p.fids.includes(x)); spara(); }
+      return null;
+    }
     if (id && st.tx.includes(id)) return null;
     if (id) st.tx.push(id);
     let v = [];
     if (p.typ === 'ingenreklam') st.ingenreklam = true;
+    else if (p.typ === 'faktion') gefaktion(p);
     else if (solo()) v = ge(p);
     else st.vantar.push(p.id);
     spara();
@@ -137,6 +161,7 @@
         : `${REAL?.people ? REAL.people(v) : tal(v)} \u{1FA96}`;
   const belopp = (delar) => delar.map(del).join(' + ');
   const tack = ({ p, v }) => p.typ === 'ingenreklam' ? 'TACK! INGA FLER ANNONSER.'
+    : p.typ === 'faktion' ? 'TACK! FAKTIONEN ÄR DIN – VÄLJ DEN NÄR DU GÖR ETT LAND TILL DITT HEMLAND.'
     : v.length ? `TACK! +${belopp(v)}`
       : 'TACK! KÖPET KOMMER IN NÄR DU SPELAR ETT SOLOSPEL.';
 
@@ -155,7 +180,7 @@
   async function kopa(p) {
     const P = plug('NativePurchases');
     if (!P) return 'BUTIKEN FINNS I IPHONE-APPEN.';
-    if (p.typ === 'ingenreklam' && las().ingenreklam) return 'DEN ÄR REDAN DIN.';
+    if (agd(p)) return 'DEN ÄR REDAN DIN.';
     try {
       const tx = await P.purchaseProduct({ productIdentifier: p.sku, productType: 'inapp', quantity: 1, isConsumable: forbruk(p) });
       const r = bokfor(tx);
@@ -175,9 +200,15 @@
       if (!tyst) await P.restorePurchases();
       const r = await P.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true });
       let n = 0;
-      for (const tx of r?.purchases || []) if (tx?.productIdentifier === SKU + 'ingenreklam' && !tx.revocationDate && !las().ingenreklam) { las().ingenreklam = true; n++; }
-      if (n) { spara(); avbrytAnnonser(); }
-      return n ? 'INGEN REKLAM ÄR ÅTERSTÄLLD.' : 'ALLT DU KÖPT FINNS REDAN HÄR.';
+      const fore = las().ingenreklam;
+      for (const tx of r?.purchases || []) {
+        const p = PRODUKTER.find((x) => x.sku === tx?.productIdentifier);
+        if (!p || forbruk(p) || tx.revocationDate || agd(p)) continue;
+        if (p.typ === 'ingenreklam') las().ingenreklam = true; else gefaktion(p);
+        n++;
+      }
+      if (n) { spara(); if (!fore && las().ingenreklam) avbrytAnnonser(); }
+      return n ? 'DINA KÖP ÄR ÅTERSTÄLLDA.' : 'ALLT DU KÖPT FINNS REDAN HÄR.';
     } catch { return tyst ? '' : 'DET GICK INTE ATT ÅTERSTÄLLA JUST NU.'; }
   }
 
@@ -205,20 +236,20 @@
     const lista = $('#ablist');
     const s = solo();
     $('#abinfo').textContent = !native() ? 'BUTIKEN FINNS I IPHONE-APPEN'
-      : s ? 'ALLT UTOM INGEN REKLAM GÅR TILL RIKET DU SPELAR NU – BELOPPEN VÄXER MED RIKET'
-        : 'ALLT UTOM INGEN REKLAM KOMMER IN NÄSTA GÅNG DU SPELAR ETT SOLOSPEL (INTE I RUMMEN)';
+      : s ? 'PENGAR, FORSKNING, MAKT OCH REKRYTER GÅR TILL RIKET DU SPELAR NU – BELOPPEN VÄXER MED RIKET'
+        : 'PENGAR, FORSKNING, MAKT OCH REKRYTER KOMMER IN NÄSTA GÅNG DU SPELAR ETT SOLOSPEL (INTE I RUMMEN)';
     $('#abpriv').style.display = integritetsval ? '' : 'none';   // .btn sätter display, så inte [hidden]
     const pr = (await hamtaPriser()) || {};
     lista.innerHTML = '';
     for (const p of PRODUKTER) {
       const b = document.createElement('button');
-      b.className = 'btn' + (p.typ === 'ingenreklam' ? ' amber' : '');
-      const agd = p.typ === 'ingenreklam' && las().ingenreklam;
+      b.className = 'btn' + (p.typ === 'ingenreklam' || p.id === 'fx-alla' ? ' amber' : '') + (p.id === 'fx-alla' ? ' fxalla' : '');
+      const har = agd(p);
       const v = vardeFor(p);
       const mer = v.length ? ` (+${belopp(v)})` : '';
-      b.innerHTML = `${p.namn}${agd ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
-        + `<span style="float:right">${agd ? 'KÖPT' : pr[p.sku] || ''}</span>`;
-      b.disabled = agd || !native();
+      b.innerHTML = `${p.namn}${har ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
+        + `<span style="float:right">${har ? 'KÖPT' : pr[p.sku] || ''}</span>`;
+      b.disabled = har || !native();
       b.addEventListener('click', async () => {
         b.disabled = true;
         $('#abmsg').textContent = '…';
@@ -228,6 +259,42 @@
       lista.appendChild(b);
     }
   }
+  // ---------- köpfaktionerna i faktionsvalet (main.js openFactionPick) ----------
+  function faktionsKop(fid, klar) {
+    let ov = $('#appfx');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appfx';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    const en = PRODUKTER.find((p) => p.typ === 'faktion' && p.fids.length === 1 && p.fids[0] === fid);
+    const alla = PRODUKTER.find((p) => p.id === 'fx-alla');
+    if (!en) return;
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">${en.namn}</div>
+      <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${en.text}</div>
+      <button class="btn" id="afxen">${en.namn}<span style="float:right" id="afxenp"></span></button>
+      <button class="btn amber" id="afxalla">${alla.namn}<br><span style="font-size:7px;opacity:.8">${alla.text}</span><span style="float:right" id="afxallap"></span></button>
+      <div class="err" id="afxmsg"></div>
+      <button class="btn" id="afxstang">STÄNG</button>
+    </div>`;
+    ov.classList.add('show');
+    const stang = () => ov.classList.remove('show');
+    $('#afxstang').addEventListener('click', stang);
+    if (agd(alla)) $('#afxalla').style.display = 'none';
+    hamtaPriser().then((pr) => { if (pr) { $('#afxenp').textContent = pr[en.sku] || ''; $('#afxallap').textContent = pr[alla.sku] || ''; } });
+    for (const [knapp, p] of [['#afxen', en], ['#afxalla', alla]]) {
+      $(knapp).addEventListener('click', async () => {
+        $('#afxmsg').textContent = '…';
+        const svar = await kopa(p);
+        $('#afxmsg').textContent = svar;
+        if (agerFaktion(fid)) { setTimeout(() => { stang(); klar?.(); }, 1200); meddela(svar); }
+      });
+    }
+  }
+  window.__imperiumFactionGate = { locked: (fid) => !agerFaktion(fid), open: faktionsKop };
+
   function oppnaButik() { $('#appbutik').classList.add('show'); $('#abmsg').textContent = ''; ritaButik(); }
 
   // ---------- reklamen ----------

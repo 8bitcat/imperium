@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Sửa lỗi: video phần thưởng tùy chọn sau các sự kiện giờ đã hoạt động đúng như mong đợi.
+Ba phe mới với lính 3D chi tiết của riêng mình:
+
+- QUÂN ĐOÀN BÓNG TỐI – đặc nhiệm với kính nhìn đêm và vũ khí giảm thanh
+- QUÂN ĐOÀN MẶT TRỜI – quân cận vệ giáp vàng và gốm
+- BẦY SÓI – quân xung kích khoác da sói
+
+Mua một phe, hoặc cả ba với giá rẻ hơn. Các phe được cân bằng với bốn phe miễn phí.
 ```

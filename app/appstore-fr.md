@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Corrections : la vidéo de récompense facultative après les événements fonctionne désormais comme prévu.
+Trois nouvelles factions avec leurs propres soldats 3D détaillés :
+
+- CORPS DES OMBRES – forces spéciales avec vision nocturne et armes silencieuses
+- LÉGION DU SOLEIL – prétoriens en armure d’or et de céramique
+- HORDE DU LOUP – troupes de choc en peaux de loup
+
+Achetez-en une, ou les trois pour moins cher. Elles sont équilibrées face aux quatre factions gratuites.
 ```

@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Verbeteringen: de optionele beloningsvideo na gebeurtenissen werkt nu zoals bedoeld.
+Drie nieuwe facties met eigen, gedetailleerde 3D-soldaten:
+
+- SCHADUWKORPS – speciale eenheden met nachtkijkers en gedempte wapens
+- ZONNELEGIOEN – pretorianen in goud en keramiek
+- WOLVENHORDE – stoottroepen in wolfsvacht
+
+Koop er één, of alle drie voordeliger. Ze zijn in balans met de vier gratis facties.
 ```

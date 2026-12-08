@@ -66,7 +66,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Rättningar: den frivilliga belöningsvideon efter händelser fungerar nu som den ska.
+Tre nya faktioner med egna, detaljrika 3D-soldater:
+
+- SKUGGKÅREN – specialförbandet med mörkerkikare och ljuddämpade vapen
+- SOLLEGIONEN – pretorianer i guld och keramik
+- VARGHÄREN – stormtruppen i vargpäls
+
+Köp en för sig eller alla tre billigare tillsammans. De är balanserade mot de fyra fria faktionerna.
 ```

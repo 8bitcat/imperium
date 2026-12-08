@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Düzeltmeler: olaylardan sonraki isteğe bağlı ödüllü video artık olması gerektiği gibi çalışıyor.
+Kendi ayrıntılı 3D askerleriyle üç yeni fraksiyon:
+
+- GÖLGE KOLORDUSU – gece görüş gözlüklü ve susturuculu silahlı özel kuvvetler
+- GÜNEŞ LEJYONU – altın ve seramik zırhlı pretoryenler
+- KURT SÜRÜSÜ – kurt postlu akıncılar
+
+Birini ya da üçünü birden daha ucuza al. Dört ücretsiz fraksiyonla dengelidirler.
 ```

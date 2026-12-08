@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Correções: o vídeo de recompensa opcional após os eventos agora funciona como deveria.
+Três novas facções com seus próprios soldados 3D detalhados:
+
+- CORPO SOMBRA – forças especiais com visão noturna e armas silenciadas
+- LEGIÃO DO SOL – pretorianos em armadura de ouro e cerâmica
+- HORDA DO LOBO – tropas de choque em peles de lobo
+
+Compre uma, ou as três por menos. Elas são equilibradas com as quatro facções gratuitas.
 ```

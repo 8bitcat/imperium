@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Rettelser: den valgfrie belønningsvideo efter begivenheder virker nu, som den skal.
+Tre nye fraktioner med egne, detaljerede 3D-soldater:
+
+- SKYGGEKORPSET – specialstyrker med natkikkerter og lyddæmpede våben
+- SOLLEGIONEN – prætorianere i guld og keramik
+- ULVEHÆREN – stormtropper i ulveskind
+
+Køb én, eller alle tre billigere. De er afbalanceret mod de fire gratis fraktioner.
 ```

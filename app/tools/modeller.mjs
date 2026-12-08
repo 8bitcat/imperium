@@ -20,7 +20,7 @@ const UT = path.join(APP, 'vendor', 'modeller');
 
 // enheterna: som de är
 // (generationerna efter forskningen: soldat_skynet, skynet_vagn, svavartank, landkryssare, helikopter, gunship, skynet_dronare)
-const ENHETER = ['soldat', 'soldat_ask', 'soldat_vinter', 'soldat_stjarn', 'soldat_skynet', 'stridsvagn', 'stridsvagn_vinter', 'skynet_vagn',
+const ENHETER = ['soldat', 'soldat_ask', 'soldat_vinter', 'soldat_stjarn', 'soldat_skynet', 'soldat_skugg', 'soldat_sol', 'soldat_varg', 'stridsvagn', 'stridsvagn_vinter', 'skynet_vagn',
   'svavartank', 'landkryssare', 'jaktplan', 'helikopter', 'gunship', 'skynet_dronare'];
 // naturen per biom, med högsta antal trianglar
 const NATUR = {

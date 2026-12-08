@@ -64,7 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Perbaikan: video hadiah opsional setelah peristiwa kini berfungsi sebagaimana mestinya.
+Tiga faksi baru dengan prajurit 3D detail milik sendiri:
+
+- KORPS BAYANGAN – pasukan khusus dengan kacamata malam dan senjata peredam
+- LEGIUN MATAHARI – praetorian berbaju zirah emas dan keramik
+- GEROMBOLAN SERIGALA – pasukan serbu berbulu serigala
+
+Beli satu, atau ketiganya lebih murah. Semuanya seimbang dengan empat faksi gratis.
 ```

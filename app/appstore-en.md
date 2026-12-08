@@ -67,9 +67,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.2.1)
+**What's New** (1.3)
 ```
-Fixes: the optional reward video after events now works as intended.
+Three new factions with their own detailed 3D soldiers:
+
+- SHADOW CORPS – special forces with night-vision goggles and suppressed weapons
+- SUN LEGION – praetorians in gold and ceramic armor
+- WOLF HORDE – shock troops in wolf pelts
+
+Buy one, or all three for less. They are balanced against the four free factions.
 ```
 
 **Notes** (App Review, English)
@@ -84,7 +90,7 @@ Ads: Google AdMob interstitials, only in single-player, at most once every three
 
 Multiplayer: SPELA MED KOMPISAR (Play with friends) → SKAPA RUM (Create room) gives a four-character code; a second device joins with GÅ MED I RUMMET. Connections are peer-to-peer (WebRTC via the PeerJS signalling server). Only the name the player types is shared, and only with the players in the room.
 
-Content: a political simulation. Historical ideologies – from democracies to dictatorships – are abstract choices with game effects; the game contains no extremist symbols and does not glorify any ideology. Leaders are historical figures shown with positive bonuses. New in 1.2: a budget screen (taxes and spending) and a sentencing screen under BROTT (Crime) where the player sets the legal penalty for 19 crimes; harsh penalties such as the death penalty are text-only policy options, only available under the matching laws, and carry clear in-game costs (falling approval, international condemnation). Nothing is depicted graphically. Map data from Natural Earth (public domain), flags are public-domain national flags, tiles from Kenney (CC0), font Press Start 2P (OFL).
+Content: a political simulation. Historical ideologies – from democracies to dictatorships – are abstract choices with game effects; the game contains no extremist symbols and does not glorify any ideology. Leaders are historical figures shown with positive bonuses. New in 1.2: a budget screen (taxes and spending) and a sentencing screen under BROTT (Crime) where the player sets the legal penalty for 19 crimes; harsh penalties such as the death penalty are text-only policy options, only available under the matching laws, and carry clear in-game costs (falling approval, international condemnation). Nothing is depicted graphically. New in 1.3: three optional factions (Shadow Corps, Sun Legion, Wolf Horde) sold as non-consumable in-app purchases ($0.99 each or $2.99 for all three); they appear locked in the faction list after MAKE HOME COUNTRY, are balanced against the four free factions, and only change soldier models and faction stats. Map data from Natural Earth (public domain), flags are public-domain national flags, tiles from Kenney (CC0), font Press Start 2P (OFL).
 
 Contact: hello@8bitcat.io
 ```
