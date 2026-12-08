@@ -23,7 +23,8 @@ import { BUDGET_V, initBudget, cleanBudget, budgetEffects, budgetMods, budgetGli
   carryOf, projectTick, projectCheck, projectPp, PROJECTS as BUDGET_PROJECTS } from './budget.js';   // BUDGETEN (+ bärkraften och byggprojekten)
 import { SENT_V, CRIMES as SENT_CRIMES, CRIME_IDS as SENT_IDS, TYPES as SENT_TYPES, initSentencing, cleanSentencing, legalize as sentLegalize,
   sentEffects, sentMods, sentGlide, sentApplyInd, sentGriev, sentCost, sentChanged, sentCtx, stepSentence, pickCrime, fmtSent,
-  cloneSent, frameOf as sentFrameOf, renderSentTab, sentDraft, setSentDraft } from './sentencing.js';   // STRAFFEN
+  cloneSent, frameOf as sentFrameOf, renderSentTab, sentDraft, setSentDraft,
+  METHODS as SENT_METHODS, stepMethod, fearLevel, FEAR_NAME } from './sentencing.js';   // STRAFFEN (+ V5.28 avrättningsmetoderna och rädslan)
 import { CRIME_IDX_KEYS } from './statistics.js';
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
   tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
@@ -68,8 +69,9 @@ import { researchIndFx, researchIndIds, RESEARCH_IND_SPEED, researchCalm, calmSp
 import { setResearchFx } from './statistics.js';
 import { debtFlow, debtFlowText, balPctOf } from './bank.js';
 import { FAITHS, FAITH_KEYS, faithKind, convertRate, sharesOf, compositionOf, majorityFaith, mismatch, chaosOf, chaosLabel, chaosMods } from './faith.js';
-import { POSTS, MINISTER_COST, makeCandidate, clashOf, cabinetMods, loyaltyLevel,
-  levelOf, levelMult, xpToNext, LEVEL_TITLES, MAX_LEVEL } from './ministers.js';
+import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates, clashOf, cabinetMods, cabinetRelBonus, loyaltyLevel,
+  levelOf, levelMult, xpToNext, xpFor, levelTitle, FIELDS, EDU, TRAITS, competence, integrity, xpRate, cleanMinister, appointCost,
+  appointReaction, ministerDay, ministerMonth, rumorOf, ministerCtx, ministerPick, clashEff } from './ministers.js';   // V5.28 KABINETTET
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
   IDEO_FLAGS, EMPIRE_FLAGS, flagHtml, nationColors, ideologyFlagFor, FLAG_COLORS } from './blocs.js';
 import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf, hasIdentityData, worldMedianOf, animalEmoji, flagScore, gradeOf, REAL_FLAG_SCORE,
@@ -106,9 +108,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.27.0';
+export const VERSION = '5.28.0';
 export const VERSION_DATE = '2026-12-08';
-export const VERSION_NAME = 'FAKTIONERNA';
+export const VERSION_NAME = 'KABINETTET';
 
 const globe = new Globe($('#globe'));
 
@@ -1855,22 +1857,43 @@ function tickBlocApplications() {
   toast(`\u{1F91D} ${cname(who.id)} VILL GÅ MED I ${b.name}`, 'amber', 8000);
 }
 
-// V5.4: ministrarna växer in i ämbetet. Ett dygn i tjänst = ett erfarenhets-
-// poäng; var 45:e ger en ny nivå och effekten trappas upp mot åtta gånger
-// grundvärdet. Byter du ut folk hela tiden får du aldrig den utväxlingen.
+// V5.4: ministrarna växer in i ämbetet. V5.28: utan tak, i sin egen takt (utbildning, ålder, yrke),
+// och en gång i månaden lockar makten — korruption och uppköp (ministerMonth) som ingen ser förrän det avslöjas.
+const MIN_BUYERS = [
+  { by: 'MEGAKONCERNEN OMNIKORP', kind: 'bolag' }, { by: 'BYGGJÄTTEN STÅLBERG & SÖNER', kind: 'bolag' }, { by: 'OLJEBOLAGET PETRONORD', kind: 'bolag' },
+  { by: 'OLIGARKEN VIKTOR KRASNOV', kind: 'oligark' }, { by: 'MILJARDÄREN ISABELLA VANCE', kind: 'oligark' },
+  { by: 'NÄTVERKET KOBRAN', kind: 'gang' }, { by: 'VAPENHANDLAREN MARCUS VELL', kind: 'gang' },
+];
+function minBuyers() {
+  const s = state.solo;
+  const foes = Object.entries(s.rel || {}).filter(([c]) => c !== s.home && !s.claims?.[c] && globe.getCountry(c))
+    .sort((a, b) => a[1] - b[1]).slice(0, 4).map(([cid]) => ({ by: cname(cid), kind: 'land', cid }));
+  return [...foes, ...MIN_BUYERS];
+}
+const demoNow = () => myIndicators()?.demo ?? 5;
 function tickMinisters() {
-  const cab = state.solo?.nation?.cabinet;
-  if (!cab) return;
-  for (const [post, m] of Object.entries(cab)) {
+  const s = state.solo, n = s?.nation;
+  if (!n?.cabinet) return;
+  for (const [p, m] of Object.entries(n.cabinet)) {
     if (!m) continue;
-    const before = levelOf(m);
-    m.xp = (m.xp || 0) + 1;
-    const after = levelOf(m);
-    if (after > before) {
-      recomputeNation();
-      toast(`\u{1F396}\u{FE0F} ${m.n.toUpperCase()} HAR BLIVIT ${LEVEL_TITLES[after - 1]} (NIVÅ ${after})`, 'amber', 7000);
-      logEvent(`\u{1F396}\u{FE0F} ${m.n.toUpperCase()} (${POSTS[post]?.name || post}) NÅDDE NIVÅ ${after}`, { mine: true });
+    if (!POSTS[p]) { delete n.cabinet[p]; continue; }
+    if (m.v !== 2) cleanMinister(m, p);
+  }
+  const ups = ministerDay(n, YEAR_DAYS);
+  if (ups.length) {
+    recomputeNation();
+    for (const u of ups) {
+      toast(`\u{1F396}\u{FE0F} ${u.m.n.toUpperCase()} HAR BLIVIT ${levelTitle(u.to)} (NIVÅ ${u.to})`, 'amber', 7000);
+      logEvent(`\u{1F396}\u{FE0F} ${u.m.n.toUpperCase()} (${POSTS[u.post]?.name || u.post}) NÅDDE NIVÅ ${u.to}`, { mine: true });
+      if (u.to % 5 === 0) newsFor('minister_level', { minister: u.m.n, post: POSTS[u.post].sv });
     }
+  }
+  if (s.clock.day % 30 === 15) {
+    const hap = ministerMonth(n, { demo: demoNow(), press: pressLevelNow(), corruption: s.stats?.corruption?.total || 0,
+      coldWar: coldWarsOf(s.coldWars, s.home).length > 0, buyers: minBuyers(), day: s.clock.day });
+    // fri press anar något — men vet inget säkert
+    for (const h of hap) if (pressLevelNow() >= 3 && Math.random() < 0.35) toast(`\u{1F4F0} RYKTEN I PRESSEN OM ${h.m.n.toUpperCase()} \u{2014} NÅGOT ÄR INTE SOM DET SKA`, '', 6000);
+    if (hap.length || Object.values(n.cabinet).some((m) => m?.corrupt > 0.05)) recomputeNation();
   }
 }
 
@@ -2481,8 +2504,11 @@ function naturalRelTo(cid) {
   // HISTORIENS ÄRR: en ideologi som landet aldrig förlåtit (eller som du själv avskyr hos dem)
   const g = mutualGrudge(s.nation, s.home, ideoOf(cid), cid);
   if (g.v) base = Math.max(-95, base - relPenaltyOf(g.v));
+  // V5.28: utrikesministern drar upp alla relationer — en uppköpt sådan gynnar bara sin köpare
+  const fm = s.nation?.cabinet?.foreign;
+  base += cabinetRelBonus(s.nation) + (fm?.bought?.cid === cid ? 15 : 0);
   const sh = brutalShame() + idnShame() + sentShame();   // V5.22: symbolpolitiken · STRAFFEN: avrättningar, spöstraff, familjestraff
-  return sh ? Math.max(-95, Math.round(base - sh * shameWeight(axesOf(ideoOf(cid)).auth))) : base;
+  return sh ? Math.max(-95, Math.round(base - sh * shameWeight(axesOf(ideoOf(cid)).auth))) : Math.max(-95, Math.min(95, Math.round(base)));
 }
 // utopin spricker: varna en gång när det börjar märkas, och fyll på missnöjet
 function tickExtremes() {
@@ -4276,6 +4302,7 @@ function eventCtx() {
     myn: agencyCtx(),   // V5.21
     idn: idnCtx(),      // V5.22
     sent: sentEventCtx(),   // STRAFFEN
+    min: ministerCtx(s.nation, s.clock?.day || 0),   // V5.28 KABINETTET
     poll: state.solo.poll?.gov ?? 50,   // V5.22: regeringens stöd i opinionen
   };
 }
@@ -4434,6 +4461,7 @@ function eventInstance(ev, vars = null) {
   if (!v.kanalId && !v.ps) Object.assign(v, mediaEventVars());
   // V5.21: {myndighet} = myndigheten av händelsens slag (ev.myn), {slag} = vad den sysslar med
   if (ev.myn && !v.mynId) Object.assign(v, agencyEventVars(ev.myn));
+  if (ev.min && !v.minId) Object.assign(v, minEventVars(ev.min));   // V5.28: {minister} {fornamn} {post} {kopare}
   if (!v.flagga) Object.assign(v, idnEventVars());   // V5.22: {flagga} {monument} {orden} {ambassadland} {sang} {valuta}
   const f = Math.max(1, Math.sqrt(moneyPerDay() / 80)) * (0.8 + Math.random() * 0.45);
   const jit = () => 0.8 + Math.random() * 0.45;
@@ -4493,6 +4521,7 @@ function effectHtml(ch) {
   bits.push(...mediaEffectBits(ch));   // V5.20
   bits.push(...agencyEffectBits(ch));  // V5.21
   bits.push(...sentEffectBits(ch));    // STRAFFEN
+  bits.push(...minEffectBits(ch));     // V5.28 KABINETTET
   // V5.15: chansval (egen rad) och följder
   if (ch.next) bits.push('<span class="enext">\u{23F3} DET HÄR KAN FÅ FÖLJDER…</span>');
   let risk = '';
@@ -4516,6 +4545,11 @@ function openEventDialog(ev) {
   const box = $('#evchoices');
   box.innerHTML = '';
   const c = eventCtx();
+  // V5.28: val med demo: [lo, hi] syns bara när demokratiindexet ligger inom spannet
+  if (ev.choices.some((ch) => ch.demo)) {
+    ev = { ...ev, choices: ev.choices.filter((ch) => !ch.demo || (c.demo >= ch.demo[0] && c.demo <= ch.demo[1])) };
+    state.pendingEvent = ev;
+  }
   // V5.22: går inget val att välja (tom kassa, ingen kredit) får staten ändå svara — med folkets missnöje som pris
   if (ev.choices.every((ch) => affordable(ch, c))) {
     ev = { ...ev, choices: [...ev.choices, { text: 'VI HAR INTE RÅD — STATEN GÖR INGENTING', tip: 'Kassan är tom. Folket märker det.', temp: { approval: -6, unrest: 6, stability: -3 }, griev: 5, kind: 'underskott' }] };
@@ -4536,7 +4570,8 @@ function openEventDialog(ev) {
         overlay('#eventovl', false);
       };
       logEvent(`${ev.icon} ${ev.title} \u{2192} ${ch.text}`, { mine: true });
-      if (Math.random() < 0.55) newsFor(/katastrof|kat_/.test(ev.id) ? 'disaster' : 'event', { titel: ev.title });   // V5.20
+      if (/^min_(gaffe|bra)_/.test(ev.id) && ch.vars?.minister) newsFor(ev.id.startsWith('min_gaffe') ? 'minister_gaffe' : 'minister_praise', { minister: ch.vars.minister, post: ch.vars.post });   // V5.28
+      else if (Math.random() < 0.55) newsFor(/katastrof|kat_/.test(ev.id) ? 'disaster' : 'event', { titel: ev.title });   // V5.20
       if (!out) {
         close();
         toast(`${ev.icon} ${ev.title}: ${ch.text}`, 'amber', 7000);
@@ -4609,7 +4644,8 @@ function applyChoice(ch) {
   applyMediaChoice(ch);   // V5.20: kanal / nykanal / fortroende
   applyAgencyChoice(ch);  // V5.21: mynBudget / mynChef / mynSkill / mynStang
   applyIdnChoice(ch);     // V5.22: stoltheten, flaggan, monumenten, passen
-  applySentChoice(ch);    // STRAFFEN: straff: [brott, 'skarp' | 'mildra']
+  applySentChoice(ch);    // STRAFFEN: straff: [brott, 'skarp' | 'mildra'] · V5.28: metod, radsla
+  applyMinChoice(ch);     // V5.28 KABINETTET: minXp, minAvgang, minRen, minMuta, minHeder, minAvslojad
   // V5.15: följdhändelse om 10–45 dagar (kanske — next kan innehålla null)
   const nx = rollNext(ch.next);
   if (nx) (s.eventQueue ||= []).push({ id: nx, day: s.clock.day + 10 + Math.floor(Math.random() * 36), vars: ch.vars || null });
@@ -6923,6 +6959,7 @@ $('#dzReal').addEventListener('click', () => {
 // Allt nås från fliken LANDET, som fått underflikar.
 let landSub = 'oversikt';
 import('./identity-news.js').then((m) => import('./media-news.js').then((mn) => Object.assign(mn.HEADLINES, m.IDN_HEADLINES))).catch(() => {});
+import('./minister-news.js').then((m) => import('./media-news.js').then((mn) => Object.assign(mn.HEADLINES, m.MINISTER_HEADLINES))).catch(() => {});   // V5.28
 import('./identity-data.js').then((m) => { setIdentityData(m.IDENTITY); }).catch((e) => console.warn('identitetsdatan saknas', e));
 
 const usdToMoney = (usd) => usd / 1e8;   // real.js: 1 💰 = 100 miljoner dollar
@@ -8444,7 +8481,7 @@ function applyBudget(next) {
     return false;
   }
   if (!mediaPay(budgetCost(b.cur, next))) return false;
-  for (const [k, x] of budgetGriev(b, b.cur, next)) addGriev(k, x);
+  for (const [k, x] of budgetGriev(b, b.cur, next, s.nation.laws, ctx)) addGriev(k, x);
   b.cur = budgetClone(next);
   (b.log ||= []).unshift({ day: s.clock.day, n: ch.length });
   b.log.length = Math.min(b.log.length, 12);
@@ -8539,6 +8576,7 @@ function tickSentencing() {
   const e = sentFx(true);
   if (e.moneyDay) s.res.money += e.moneyDay;   // inte avrundat, som budgeten
   if (sentGlide(st, e, s.nation.laws)) recomputeNation();
+  tickFear(st);   // V5.28
 }
 // omvärldens fördömande av avrättningar, spöstraff, straffarbete, förvisning och familjestraff (naturalRelTo)
 function sentShame() {
@@ -8622,7 +8660,9 @@ function sentChoiceTarget(ch) {
   return cid ? { cid, dir: ch.straff[1] === 'skarp' ? 1 : -1 } : null;
 }
 function applySentChoice(ch) {
-  const s = state.solo, tg = sentChoiceTarget(ch);
+  const s = state.solo;
+  applyFearChoice(ch);   // V5.28
+  const tg = sentChoiceTarget(ch);
   if (!tg) return;
   const st = s.sentencing, ctx = sentCtxNow();
   let nx = stepSentence(st.cur[tg.cid], tg.cid, tg.dir, s.nation.laws, ctx);
@@ -8640,9 +8680,53 @@ function applySentChoice(ch) {
   recomputeNation();
 }
 function sentEffectBits(ch) {
+  const out = [];
+  const st = state.solo?.sentencing;
+  if (ch?.metod && st?.start) {
+    const m = stepMethod(st, state.solo.nation.laws, sentCtxNow(), ch.metod);
+    if (m) out.push(`<span class="${ch.metod === 'human' ? 'ep' : 'en'}">${SENT_METHODS[m.to].icon} ${SENT_CRIMES[m.cid].name}: ${SENT_METHODS[m.to].short}</span>`);
+  }
+  if (ch?.radsla) out.push(`<span class="${ch.radsla > 0 ? 'en' : 'ep'}">\u{1F628} RÄDSLAN ${ch.radsla > 0 ? '+' : ''}${ch.radsla}</span>`);
   const tg = sentChoiceTarget(ch);
-  if (!tg) return [];
-  return [`<span class="ec">\u{2696}\u{FE0F} STRAFFET FÖR ${SENT_CRIMES[tg.cid].name} ${tg.dir > 0 ? 'SKÄRPS' : 'MILDRAS'}</span>`];
+  if (tg) out.push(`<span class="ec">\u{2696}\u{FE0F} STRAFFET FÖR ${SENT_CRIMES[tg.cid].name} ${tg.dir > 0 ? 'SKÄRPS' : 'MILDRAS'}</span>`);
+  return out;
+}
+// V5.28 RÄDSLAN: metod: 'human' | 'grym' flyttar en avrättningsmetod ett steg, radsla: ±N chockar rädslan
+function applyFearChoice(ch) {
+  const s = state.solo, st = s?.sentencing;
+  if (!st?.start || (!ch?.metod && !ch?.radsla)) return;
+  if (ch.radsla) st.fearX = Math.max(-60, Math.min(60, (st.fearX || 0) + ch.radsla));
+  if (ch.metod) {
+    const m = stepMethod(st, s.nation.laws, sentCtxNow(), ch.metod);
+    if (m) {
+      st.cur[m.cid] = { t: 'death', m: m.to };
+      st.last = s.clock.day;
+      (st.log ||= []).unshift({ day: s.clock.day, t: `${SENT_CRIMES[m.cid].name}: ${SENT_METHODS[m.from]?.short || ''} \u{2192} ${SENT_METHODS[m.to].short} (HÄNDELSE)` });
+      st.log.length = Math.min(st.log.length, 12);
+    }
+  }
+  sentVer++;
+  recomputeNation();
+}
+// V5.28: rädslan i nyhetsbandet — «många vågar inte längre gå ut …»
+let FEAR_NEWS = null;
+import('./radsla-news.js').then((m) => { FEAR_NEWS = m; }).catch(() => {});
+function tickFear(st) {
+  const s = state.solo;
+  if (!FEAR_NEWS || !st || !Number.isFinite(st.fear) || s.clock.day % 3 !== 0) return;
+  const e = sentFx();
+  const d = st.fear - (e?.fear0 ?? 0);
+  const lv = fearLevel(d);
+  st.fearPeak = Math.max((st.fearPeak || 0) * 0.995, d);
+  let list = lv ? FEAR_NEWS.FEAR_NEWS?.[lv] : null;
+  // tövädret: rädslan har varit hög och sjunker
+  if ((st.fearPeak || 0) > 25 && d < st.fearPeak - 12 && e && e.fear < st.fear - 3) list = FEAR_NEWS.THAW_NEWS;
+  if (!list?.length || Math.random() > 0.22 + (lv === 'extreme' ? 0.2 : lv === 'high' ? 0.1 : 0)) return;
+  const t = fillText(list[Math.floor(Math.random() * list.length)], eventVars());
+  const chs = activeChannels(s.media || { channels: [] });
+  const c = chs.length ? chs[Math.floor(Math.random() * chs.length)] : null;
+  pushNews({ d: s.clock.day, ch: c?.name || s.media?.ps?.name || 'RYKTEN', hue: c?.hue ?? 0, tone: 'neutral', t, topic: 'fear' });
+  if (lv === 'extreme' || lv === 'high') logEvent(`\u{1F628} ${t.toUpperCase()}`, { mine: true });
 }
 // BROTT-fliken har två underflikar: översikten och straffen
 let crimeSub = 'oversikt';
@@ -10212,50 +10296,194 @@ function renderBlocTab(body) {
   renderRivalBlocs(body);
 }
 
-// V5: KABINETTET — ministrar med egna ideologier
+// V5: KABINETTET — ministrar med egna ideologier.
+// V5.28 (Carl 12-08): välj bland kandidater ur alla ideologier och yrken, ålder och utbildning spelar roll,
+// nivåerna har inget tak, och makten frestar — korrupta och uppköpta ministrar avslöjas i händelserna.
+let cabPick = null;   // { post, list } — kandidaterna som visas för en post
+const pct = (x) => `${Math.round(x * 100)} %`;
+function minCard(m, post, opts = {}) {
+  const s = state.solo;
+  const lv = levelOf(m), clash = clashOf(s.nation, m);
+  const eff = clashEff(clash);
+  const col = clash === 0 ? '#4ae37a' : clash === 1 ? 'var(--amber)' : 'var(--red)';
+  const I = IDEOLOGIES[m.ideo];
+  const comp = competence(m, post);
+  const press = pressLevelNow();
+  const hon = integrity(m);
+  // hedern syns bara ungefär, och bara med en fri press (eller när den redan är avslöjad)
+  const honTxt = press >= 3 || m.exposed ? (hon >= 70 ? 'HÖG' : hon >= 40 ? 'MEDEL' : 'LÅG') : '?';
+  const mult = levelMult(lv) * comp * (m.bought ? -0.25 : 1 - 0.35 * (m.corrupt || 0)) * eff;
+  const mods = {};
+  for (const [k, v] of Object.entries(POSTS[post].mods)) { const x = Math.round(v * mult); if (x) mods[k] = x; }
+  const traits = (m.traits || []).map((t) => TRAITS[t]).filter(Boolean)
+    .map((T) => `<span class="mintr" title="${escHtml(T.desc)}">${T.icon} ${T.name}</span>`).join(' ');
+  const r = rumorOf(m, press);
+  const rum = r === 'bought' ? `<br><span style="color:var(--red)">\u{1F575}\u{FE0F} AVSLÖJAD: UPPKÖPT AV ${escHtml(m.bought.by)} \u{2014} SABOTERAR</span>`
+    : r === 'corrupt' ? `<br><span style="color:var(--red)">\u{1F4B0} AVSLÖJAD: KORRUPT \u{2014} GÖR ETT SÄMRE JOBB</span>`
+    : r === 'rumor' ? `<br><span style="color:var(--amber)">\u{2753} RYKTEN I PRESSEN OM MUTOR</span>` : '';
+  const next = xpToNext(m), rate = xpRate(m, post);
+  return `${m.n.toUpperCase()} \u{2022} ${Math.floor(m.age ?? 50)} ÅR \u{2022} ${FIELDS[m.field]?.icon || ''} ${FIELDS[m.field]?.name || ''}${POSTS[post].fields.includes(m.field) ? ' \u{2714}' : ''} \u{2022} \u{1F393} ${EDU[m.edu ?? 2]?.name || ''}`
+    + `<br>${I?.icon || ''} ${(I?.name || '?').toUpperCase()} <span style="color:${col}">\u{2022} LOJALITET ${pct(eff)}${clash >= 2 ? ' \u{2022} SKAPAR ORO' : ''}</span>`
+    + `<br><span style="color:var(--amber)">\u{1F396}\u{FE0F} NIVÅ ${lv} ${levelTitle(lv)} \u{2022} \u{00D7}${levelMult(lv).toFixed(1)}</span>`
+    + (opts.cand ? '' : ` <span style="color:var(--holo-dim)">(NÄSTA OM ${Math.ceil(next / rate)} DAGAR)</span>`)
+    + `<br>KOMPETENS ${pct(comp)} \u{2022} HEDER ${honTxt} \u{2022} KARISMA ${m.cha ?? 50}${traits ? '<br>' + traits : ''}`
+    + `<br><span style="color:var(--holo-dim)">${modSummary(mods, 4) || 'INGEN EFFEKT'}</span>${opts.cand ? '' : rum}`;
+}
+function appointMinister(pid, m) {
+  const s = state.solo;
+  const cost = appointCost(m);
+  if (s.res.pp < cost) { warn(`KRÄVER ${cost} \u{2696}\u{FE0F}`); return; }
+  s.res.pp -= cost;
+  const old = s.nation.cabinet[pid];
+  m.since = s.clock.day;
+  s.nation.cabinet[pid] = m;
+  const re = appointReaction(s.nation, m, { demo: demoNow() });
+  if (re.unrest) s.extra.unrest = (s.extra.unrest || 0) + Math.round(re.unrest);
+  if (re.approval) s.extra.approval = (s.extra.approval || 0) + Math.round(re.approval);
+  if (re.stability) s.extra.stability = (s.extra.stability || 0) + Math.round(re.stability);
+  for (const [k, x] of re.griev) addGriev(k, x);
+  cabPick = null;
+  recomputeNation(); renderResbar(); renderNationTab();
+  const post = POSTS[pid];
+  toast(`${post.icon} ${m.n.toUpperCase()} TILLTRÄDER SOM ${post.name}${re.text ? ' \u{2014} ' + re.text : ''}`, re.unrest > 2 || re.approval < -2 ? 'red' : 'amber', 7000);
+  logEvent(`${post.icon} ${m.n.toUpperCase()} NY ${post.name}${old ? ` (EFTER ${old.n.toUpperCase()})` : ''}${re.text ? ' \u{2014} ' + re.text : ''}`, { mine: true });
+  newsFor('minister_new', { minister: m.n, post: post.sv });
+}
+function fireMinister(pid) {
+  const s = state.solo, m = s.nation.cabinet[pid];
+  if (!m) return;
+  if (s.res.pp < FIRE_COST) { warn(`KRÄVER ${FIRE_COST} \u{2696}\u{FE0F}`); return; }
+  s.res.pp -= FIRE_COST;
+  const crook = m.exposed && (m.bought || m.corrupt > 0.1);
+  const loved = !crook && ((m.cha ?? 50) >= 75 || m.traits?.includes('folkkar'));
+  if (crook) s.extra.approval = (s.extra.approval || 0) + 3;
+  if (loved) { s.extra.approval = (s.extra.approval || 0) - 3; s.extra.unrest = (s.extra.unrest || 0) + 2; }
+  if (m.bought?.cid) relChange(m.bought.cid, -15);
+  s.nation.cabinet[pid] = null;
+  recomputeNation(); renderResbar(); renderNationTab();
+  toast(`\u{1F6AA} ${m.n.toUpperCase()} ÄR AVSKEDAD${crook ? ' \u{2014} FOLKET APPLÅDERAR' : loved ? ' \u{2014} FOLKET SÖRJER SIN FAVORIT' : ''}`, crook ? 'amber' : '', 6000);
+  logEvent(`\u{1F6AA} ${m.n.toUpperCase()} (${POSTS[pid].name}) AVSKEDAD`, { mine: true });
+  newsFor('minister_fired', { minister: m.n, post: POSTS[pid].sv });
+}
 function renderCabinetTab(body) {
   const s = state.solo;
   s.nation.cabinet ||= {};
-  const loyalty = loyaltyLevel(s.nation);
-  const loyTxt = loyalty >= 4 ? 'HELT LINJETROGET — MINISTRARNA DELAR DIN IDEOLOGI'
+  const loyalty = loyaltyLevel(s.nation), demo = demoNow();
+  const loyTxt = loyalty >= 4 ? 'HELT LINJETROGET — KANDIDATERNA DELAR DIN IDEOLOGI'
     : loyalty >= 2 ? 'DELVIS LINJETROGET — DE FLESTA FÖLJER PARTILINJEN'
-    : 'FRITT — KANDIDATERNA HAR EGNA ÅSIKTER';
+    : 'FRITT — KANDIDATERNA KOMMER UR HELA DET POLITISKA SPANNET';
+  const demoTxt = demo >= 6 ? `DEMOKRATIINDEX ${demo.toFixed(1).replace('.', ',')} \u{2014} ETT KONTROVERSIELLT VAL GER DEBATT, PROTESTER OCH SÄMRE OPINION. FRI PRESS AVSLÖJAR MUTOR.`
+    : demo >= 4 ? `DEMOKRATIINDEX ${demo.toFixed(1).replace('.', ',')} \u{2014} GRÄL I PARTIET OCH PÅ GATORNA VID KONTROVERSIELLA VAL.`
+    : `DEMOKRATIINDEX ${demo.toFixed(1).replace('.', ',')} \u{2014} INGEN DEBATT. MEN GENERALERNA MUTTRAR, OCH MAKTEN KORRUMPERAR FORTARE NÄR INGEN GRANSKAR.`;
+  const filled = POST_IDS.filter((p) => s.nation.cabinet[p]);
+  const avg = filled.length ? filled.reduce((a, p) => a + levelOf(s.nation.cabinet[p]), 0) / filled.length : 0;
   body.innerHTML = `<div style="font-size:7px;color:var(--holo-dim);margin-bottom:10px;line-height:2">`
-    + `TILLSÄTT MINISTRAR FÖR ${MINISTER_COST} \u{2696}\u{FE0F} STYCKET. EN MINISTER SOM STÅR LÅNGT FRÅN DIN `
-    + `IDEOLOGI GER SVAGARE EFFEKT OCH SKAPAR ORO.<br><span style="color:var(--amber)">${loyTxt}</span></div>`;
+    + `${filled.length}/${POST_IDS.length} POSTER BESATTA${filled.length ? ` \u{2022} SNITTNIVÅ ${avg.toFixed(1).replace('.', ',')}` : ''}. `
+    + `VÄLJ MINISTER BLAND KANDIDATER (${MINISTER_COST} \u{2696}\u{FE0F} + 6 PER NIVÅ DE REDAN HAR). UTBILDNING, YRKE OCH ÅLDER AVGÖR HUR BRA OCH HUR FORT DE LÄR SIG. `
+    + `NIVÅERNA HAR INGET TAK \u{2014} MEN MAKT KORRUMPERAR, OCH ANDRA LÄNDER, BOLAG OCH GÄNG FÖRSÖKER KÖPA DINA MINISTRAR.`
+    + `<br><span style="color:var(--amber)">${loyTxt}</span><br><span style="color:var(--holo-dim)">${demoTxt}</span></div>`;
   for (const [pid, post] of Object.entries(POSTS)) {
     const m = s.nation.cabinet[pid];
-    const clash = m ? clashOf(s.nation, m) : 0;
-    const eff = clash === 0 ? '100%' : clash === 1 ? '75%' : clash === 2 ? '40%' : '0%';
-    const col = clash === 0 ? '#4ae37a' : clash === 1 ? 'var(--amber)' : 'var(--red)';
     const row = document.createElement('div');
     row.className = 'cabrow';
-    row.innerHTML = `<div class="cabname">${post.icon} ${post.name}</div>`
-      + (m
-        ? `<div class="cabinfo">${m.n.toUpperCase()} \u{2022} ${IDEOLOGIES[m.ideo]?.icon || ''} ${(IDEOLOGIES[m.ideo]?.name || '?').toUpperCase()}`
-          + `<br><span style="color:var(--amber)">\u{1F396}\u{FE0F} NIVÅ ${levelOf(m)}/${MAX_LEVEL} ${LEVEL_TITLES[levelOf(m) - 1]}`
-          + ` \u{2022} ×${levelMult(levelOf(m)).toFixed(1)} EFFEKT</span>`
-          + (xpToNext(m) != null
-            ? ` <span style="color:var(--holo-dim)">(NÄSTA NIVÅ OM ${xpToNext(m)} DAGAR)</span>` : '')
-          + `<br><span style="color:${col}">LOJALITET ${eff}${clash >= 2 ? ' \u{2022} SKAPAR ORO' : ''}</span> `
-          + `<span style="color:var(--holo-dim)">${modSummary(post.mods, 3)}</span></div>`
+    row.dataset.post = pid;
+    row.innerHTML = `<div class="cabname">${post.icon} ${post.name}<small style="display:block;color:var(--holo-dim)">${post.fields.map((f) => FIELDS[f].icon).join(' ')}</small></div>`
+      + (m ? `<div class="cabinfo">${minCard(m, pid)}</div>`
         : `<div class="cabinfo" style="color:var(--holo-dim)">POSTEN ÄR VAKANT \u{2022} ${modSummary(post.mods, 3)}</div>`);
-    const btn = document.createElement('button');
-    btn.className = 'armybtn';
-    btn.innerHTML = `${m ? 'BYT UT' : 'TILLSÄTT'}<br>${MINISTER_COST} \u{2696}\u{FE0F}`;
-    btn.addEventListener('click', () => {
-      if (s.res.pp < MINISTER_COST) { warn(`KRÄVER ${MINISTER_COST} \u{2696}\u{FE0F}`); return; }
-      s.res.pp -= MINISTER_COST;
-      const cand = makeCandidate(s.nation);
-      s.nation.cabinet[pid] = cand;
-      recomputeNation(); renderResbar(); renderNationTab();
-      const c2 = clashOf(s.nation, cand);
-      toast(`${post.icon} ${cand.n.toUpperCase()} TILLTRÄDER SOM ${post.name}`
-        + (c2 >= 2 ? ' — MEN STÅR LÅNGT FRÅN DIN LINJE!' : ''), c2 >= 2 ? 'red' : 'amber', 6000);
+    const btns = document.createElement('div');
+    btns.className = 'cabbtns';
+    const pickB = document.createElement('button');
+    pickB.className = 'armybtn';
+    pickB.innerHTML = cabPick?.post === pid ? 'STÄNG' : m ? 'BYT UT' : 'VÄLJ<br>MINISTER';
+    pickB.addEventListener('click', () => {
+      cabPick = cabPick?.post === pid ? null : { post: pid, list: makeCandidates(s.nation, pid, 5, { demo, day: s.clock.day }) };
+      renderNationTab();
     });
-    row.appendChild(btn);
+    btns.appendChild(pickB);
+    if (m) {
+      const fb = document.createElement('button');
+      fb.className = 'armybtn';
+      fb.innerHTML = `AVSKEDA<br>${FIRE_COST} \u{2696}\u{FE0F}`;
+      fb.addEventListener('click', () => fireMinister(pid));
+      btns.appendChild(fb);
+    }
+    row.appendChild(btns);
     body.appendChild(row);
+    if (cabPick?.post === pid) {
+      const box = document.createElement('div');
+      box.className = 'cabcands';
+      box.innerHTML = `<div class="gtitle">▸ KANDIDATER TILL ${post.name}</div>`;
+      cabPick.list.forEach((c, i) => {
+        const cr = document.createElement('div');
+        cr.className = 'cabrow cand';
+        const re = appointReaction(s.nation, c, { demo });
+        cr.innerHTML = `<div class="cabinfo">${minCard(c, pid, { cand: true })}`
+          + (re.text ? `<br><span style="color:${re.unrest > 2 || re.approval < -2 ? 'var(--red)' : 'var(--amber)'}">\u{1F4E2} ${re.text}</span>` : '') + '</div>';
+        const b = document.createElement('button');
+        b.className = 'armybtn';
+        b.dataset.cand = String(i);
+        b.innerHTML = `TILLSÄTT<br>${appointCost(c)} \u{2696}\u{FE0F}`;
+        b.disabled = s.res.pp < appointCost(c);
+        b.addEventListener('click', () => appointMinister(pid, c));
+        cr.appendChild(b);
+        box.appendChild(cr);
+      });
+      const rr = document.createElement('button');
+      rr.className = 'lawopt';
+      rr.innerHTML = `\u{1F504} NYA KANDIDATER \u{2014} ${REROLL_COST} \u{2696}\u{FE0F}`;
+      rr.addEventListener('click', () => {
+        if (s.res.pp < REROLL_COST) { warn(`KRÄVER ${REROLL_COST} \u{2696}\u{FE0F}`); return; }
+        s.res.pp -= REROLL_COST;
+        cabPick.list = makeCandidates(s.nation, pid, 5, { demo, day: s.clock.day });
+        renderResbar(); renderNationTab();
+      });
+      box.appendChild(rr);
+      body.appendChild(box);
+    }
   }
+}
+// ----- händelserna: c.min, {minister}/{fornamn}/{post}/{kopare} och min…-valen -----
+function minEventVars(filter) {
+  const s = state.solo;
+  const p = ministerPick(s.nation, filter, s.clock?.day || 0) || ministerPick(s.nation, 'any', s.clock?.day || 0);
+  if (!p) return { minister: 'ministern', fornamn: 'ministern', post: 'ministern', kopare: 'en okänd köpare' };
+  return { minId: p.m.id, minPost: p.post, minister: p.m.n, fornamn: p.m.first || p.m.n.split(' ')[0], post: POSTS[p.post].sv, kopare: p.m.bought?.by?.toLowerCase?.() || 'en okänd köpare' };
+}
+function minOf(ch) {
+  const v = ch?.vars, m = v?.minPost && state.solo?.nation?.cabinet?.[v.minPost];
+  return m && m.id === v.minId ? m : null;
+}
+function applyMinChoice(ch) {
+  if (!ch || !(ch.minXp || ch.minAvgang || ch.minRen || ch.minMuta || ch.minHeder || ch.minAvslojad)) return;
+  const s = state.solo, m = minOf(ch);
+  if (!m) return;
+  const pid = ch.vars.minPost;
+  if (ch.minXp) m.xp = Math.max(0, (m.xp || 0) + ch.minXp);
+  if (ch.minHeder) m.int = Math.max(0, Math.min(100, (m.int ?? 50) + ch.minHeder));
+  if (ch.minMuta) m.corrupt = Math.min(1, (m.corrupt || 0) + 0.3);
+  if (ch.minAvslojad) { m.exposed = true; m.scandals = (m.scandals || 0) + 1; newsFor('minister_scandal', { minister: m.n, post: POSTS[pid].sv }); }
+  if (ch.minRen) {
+    if (m.bought?.cid) relChange(m.bought.cid, -20);
+    m.corrupt = 0; m.bought = null; m.exposed = false;
+  }
+  if (ch.minAvgang) {
+    if (m.bought?.cid) relChange(m.bought.cid, -15);
+    s.nation.cabinet[pid] = null;
+    logEvent(`\u{1F6AA} ${m.n.toUpperCase()} (${POSTS[pid].name}) LÄMNAR REGERINGEN`, { mine: true });
+  }
+  recomputeNation();
+}
+function minEffectBits(ch) {
+  if (!ch || !(ch.minXp || ch.minAvgang || ch.minRen || ch.minMuta || ch.minHeder || ch.minAvslojad)) return [];
+  const who = (ch.vars?.fornamn || 'MINISTERN').toUpperCase();
+  const out = [];
+  if (ch.minXp) out.push(`<span class="${ch.minXp > 0 ? 'ep' : 'en'}">\u{1F396}\u{FE0F} ${who} ${ch.minXp > 0 ? '+' : ''}${ch.minXp} DAGARS ERFARENHET</span>`);
+  if (ch.minHeder) out.push(`<span class="${ch.minHeder > 0 ? 'ep' : 'en'}">\u{1F607} HEDER ${ch.minHeder > 0 ? '+' : ''}${ch.minHeder}</span>`);
+  if (ch.minMuta) out.push(`<span class="en">\u{1F4B0} ${who} BLIR KORRUPT</span>`);
+  if (ch.minAvslojad) out.push(`<span class="ec">\u{1F4F0} ALLA FÅR VETA</span>`);
+  if (ch.minRen) out.push(`<span class="ep">\u{1F9FC} ${who} BÖRJAR OM MED RENT MJÖL</span>`);
+  if (ch.minAvgang) out.push(`<span class="ec">\u{1F6AA} ${who} LÄMNAR POSTEN</span>`);
+  return out;
 }
 
 // ---------- V5.15: FORSKNINGEN UTAN TAK ----------

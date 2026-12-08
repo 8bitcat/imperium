@@ -46,13 +46,29 @@
 // det bestående effekter och kostar en liten drift. Står pengarna still (krediten slut) står bygget still.
 // Tillståndet ligger i state.solo.budget.proj, så det sparas med budgeten.
 //
+// BUDGETEN V3 (Carl 12-08: «utveckla … budgeten enormt mycket»), data i budget-data.js:
+//   · tretton nya områden (domstolar, gränsskydd, psykiatri, tandvård, förskola, vuxenutbildning, hemlöshet,
+//     pandemiberedskap, sjöfart, turism, ungdomar, statlig information, diaspora) — 34 områden i sju sektorer
+//   · tretton nya reglage (arbetsgivaravgift, koldioxidskatt per ton, sjukpenning, karensdagar, garantipension,
+//     vinstdelning, ROT/RUT, skolpeng, trängselskatt, lyxskatt, digital tjänsteskatt, flygskatt, bolåneskydd)
+//   · fjorton nya byggprojekt (28 totalt)
+//   · BUDGETPROPOSITIONEN: utgifterna per sektor mot starten, de största satsningarna och nedskärningarna
+//   · BUDGETREGELN: lagen Debt brake (skuldbroms, överskottsmål, balanskrav, stabilitetspakten, gyllene regeln …)
+//     sätter ett mål för budgetsaldot. Saldot = landets verkliga saldo vid start (ctx0.bal) + budgeten mot start.
+//     Trovärdigheten räknas som skillnaden mot startsaldot under SAMMA regel, så en orörd budget ändrar
+//     fortfarande ingenting och ett lagbyte ensamt flyttar inget i budgeten (lagen har sina egna effekter).
+//     Varje ändring som för saldot under målet kostar stabilitet, kreditbetyg och förtroende (och missnöje när
+//     budgeten läggs fram), varje steg mot målet ger tillbaka och lite marginal över målet ger en liten bonus.
+//
 // Ren logik, data och fliken — main.js håller tillståndet (state.solo.budget) och kopplar in det.
 import { IND, fmtInd } from './statistics.js';
 import { money } from './real.js';
 import { STATS } from './stats.js';
 import { GRIEV_KINDS, YEAR_DAYS } from './realism.js';
+import { AREAS_V3, INV_AREAS, SECTORS, REGS_V3, REG_SECS, LAW_RANGE_V3, PROJECTS_V3, RES_SV_V3, LAW_SV, FISCAL_RULES, RULE_FX, startV3 } from './budget-data.js';
+export { SECTORS, REG_SECS, FISCAL_RULES } from './budget-data.js';
 
-export const BUDGET_V = 2;   // 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten
+export const BUDGET_V = 3;   // 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
 
 // ---------- skatterna ----------
 // mods: nationsvärden per procentenhet mot start (avtar: |d|^0,85) · now: statistik direkt per procentenhet ·
@@ -168,6 +184,9 @@ export const AREAS = {
     add: { happiness: 0.03 }, mul: { overweight: -0.04, diabetes: -0.03, youthcrime: -0.03, mentalill: -0.03, ncd: -0.02 },
     desc: 'Idrottsföreningar, simhallar och elitidrott. Friskare folk, färre unga i brott — och medaljer att vara stolt över.' },
 };
+// V3: tretton nya områden (budget-data.js) och investeringarna (den gyllene regeln)
+Object.assign(AREAS, AREAS_V3);
+for (const k of INV_AREAS) if (AREAS[k]) AREAS[k].inv = true;
 
 // ---------- regleringarna ----------
 // per = ett steg (i reglagets enhet). Nationsvärdena avtar (|steg|^0,85), statistiken är linjär.
@@ -247,6 +266,7 @@ export const REGS = {
     add: { tertiary: 2, bachelor: 1, tertfem: 1 }, mul: { neet: -0.03 },
     desc: 'Bidrag och lån till den som studerar. Fler läser vidare och forskningen får fler händer.' },
 };
+Object.assign(REGS, REGS_V3);   // V3: tretton nya reglage (budget-data.js)
 // ---------- statliga byggprojekt ----------
 // cost = hela kostnaden i % av BNP (dras jämnt under `days` dagar) · upkeep = driften i % av BNP per år när det
 // står klart · needs = forskning {gren: nivå} · notLaw = {lag: [val som stoppar bygget]} · pp = ⚖️ för att
@@ -295,10 +315,11 @@ export const PROJECTS = {
     mods: { research: 8, gdp: 2 }, add: { tertiary: 3, hitech: 1 }, mul: { researchers: 0.12, patents: 0.1, articles: 0.1 },
     desc: 'Ett nytt universitet med forskningsparker runt omkring. Uppfinningarna börjar här.' },
 };
+Object.assign(PROJECTS, PROJECTS_V3);   // V3: fjorton nya byggprojekt (budget-data.js)
 export const PROJECT_IDS = Object.keys(PROJECTS);
 // forskningsgrenarnas namn på svenska (kraven)
 const RES_SV = { infrastructure: 'INFRASTRUKTUR', energy: 'ENERGI', engineering: 'INGENJÖRSKONST', medicine: 'MEDICIN', space: 'RYMDEN',
-  computing: 'DATORER', logistics: 'LOGISTIK', education: 'UTBILDNING' };
+  computing: 'DATORER', logistics: 'LOGISTIK', education: 'UTBILDNING', ...RES_SV_V3 };
 // ⚖️ för att starta ett projekt
 export const projectPp = (P) => Math.round(6 + P.cost * 4);
 // kostnaden per spelår (% av BNP) medan bygget pågår
@@ -312,7 +333,7 @@ export function projectCheck(b, id, research = {}, laws = {}) {
     if ((research?.[br] || 0) < t) return { ok: false, why: `KRÄVER FORSKNING: ${RES_SV[br] || br.toUpperCase()} NIVÅ ${t}` };
   }
   for (const [cat, bad] of Object.entries(P.notLaw || {})) {
-    if (bad.includes(laws?.[cat])) return { ok: false, why: 'LAGEN STOPPAR BYGGET (ENERGILAGEN)' };
+    if (bad.includes(laws?.[cat])) return { ok: false, why: `LAGEN STOPPAR BYGGET (${LAW_SV[cat] || cat.toUpperCase()})` };
   }
   return { ok: true, why: '' };
 }
@@ -347,6 +368,7 @@ export const LAW_RANGE = {
     standard: [0, 80], employer: [0, 30], unpaid: [0, 12], none: [0, 0], pregnancytest: [0, 0] }],
   rentctl: ['housing', { norent: [60, 60], allocated: [40, 60], public: [20, 60], rentcontrol: [20, 50], coop: [0, 40], landtax: [0, 30], mixed: [0, 40],
     righttobuy: [0, 30], upzoning: [0, 20], market: [0, 10], deregulated: [0, 0], clearances: [0, 0] }],
+  ...LAW_RANGE_V3,   // V3: koldioxidskatten per ton, garantipensionen, skolpengen och trängselskatten
 };
 // boost = bärkraftens höjda tak för områdena (carryOf().boost, 1 = som förut)
 export function rangeOf(kind, id, laws, boost = 1) {
@@ -438,6 +460,8 @@ export function initBudget(home, plain = {}) {
     disaster: DISASTER[id] ?? (rich ? 0.15 : mid ? 0.1 : 0.05),
     sport: SPORT[id] ?? (rich ? 0.12 : mid ? 0.08 : 0),
   };
+  const v3 = startV3(id, p, EU.includes(id));   // V3: de nya områdena och reglagen (budget-data.js)
+  Object.assign(area, v3.area);
   // de små områdena (rymden, idrotten, underrättelsetjänsten …) får två decimaler och reglaget hundradelar
   for (const k of AREA_IDS) { const f = Math.round(1 / areaStep(AREAS[k])); area[k] = clamp(Math.round(area[k] * f) / f, 0, AREAS[k].max); }
   const wage = p.wage, mw = p.minwage;
@@ -461,6 +485,7 @@ export function initBudget(home, plain = {}) {
     rentctl: snap(RENTCTL[id] ?? (rich || mid ? 5 : 0), REGS.rentctl),
     student: snap(STUDENT[id] ?? (rich ? 15 : mid ? 5 : 0), REGS.student),
   };
+  for (const [k, v] of Object.entries(v3.reg)) reg[k] = snap(v, REGS[k]);
   const start = { tax, area, reg };
   return {
     v: BUDGET_V, home: String(home),
@@ -472,8 +497,10 @@ export function initBudget(home, plain = {}) {
     proj: {}, e0: null,
   };
 }
+// V3: bal = det verkliga budgetsaldot vid start (budgetregeln), sick = sjukfrånvaron (sjukpenningen), old = andelen över 65 (garantipensionen)
 const ctx0Of = (p) => ({ unemp: fin(p.unemp) ? p.unemp : 7, kids: fin(p.kids) ? p.kids : 17, imports: fin(p.imports) ? p.imports : 35,
-  birth: fin(p.birth) ? p.birth : 11, tertiary: fin(p.tertiary) ? p.tertiary : 40 });
+  birth: fin(p.birth) ? p.birth : 11, tertiary: fin(p.tertiary) ? p.tertiary : 40,
+  bal: fin(p.budgetbal) ? clamp(p.budgetbal, -15, 15) : -2, sick: fin(p.sickleave) ? p.sickleave : 4, old: fin(p.old) ? p.old : 12 });
 export function clone(c) {
   return { tax: { ...c.tax }, area: { ...c.area }, reg: { ...c.reg } };
 }
@@ -592,7 +619,14 @@ export function itemEffect(b, kind, id, laws, ctx, v = null) {
     if (D.spend) o.spend += D.spend * n;
     const c0 = b.ctx0 || {};
     if (D.base) o.rev = o.tax = D.base * (laffer(eff, D.peak) - laffer(ref, D.peak)) * 100;
+    if (D.revf) o.rev = o.tax = D.revf(eff) - D.revf(ref);   // V3: $ per ton, per passage, per resa
     switch (id) {
+      case 'sickpay':   // sjukpenningen: tio procentenheter ≈ 0,12 % av BNP när sjukfrånvaron är 4 %
+        o.spend = n * 0.12 * clamp((c0.sick || 4) / 4, 0.3, 3);
+        break;
+      case 'pensguar':   // garantipensionen: tio procentenheter av medellönen ≈ 0,15 % av BNP när var femte är över 65
+        o.spend = n * 0.15 * clamp((c0.old || 12) / 20, 0.15, 2);
+        break;
       case 'tariff':   // tullen tas på importen (som krymper när tullen stiger)
         o.rev = o.tax = 0.6 * (c0.imports || 35) / 100 * (laffer(eff, D.peak) - laffer(ref, D.peak)) * 100;
         break;
@@ -642,8 +676,18 @@ export function projectEffect(p, id) {
   return o;
 }
 
+// ---------- BUDGETREGELN (V3) ----------
+// lagen Debt brake → regeln (null = ingen fast regel)
+export const ruleOf = (laws) => FISCAL_RULES[laws?.debt_brake] || null;
+// trovärdigheten vid ett saldo: under målet räknas varje procentenhet fullt, över målet ger den första
+// procentenheten marginal lite (35 %) och sedan inget mer
+const ruleScore = (gap) => (gap < 0 ? gap : Math.min(gap, 1) * 0.35);
+// senaste lagarna och ctx som budgeten räknades med (budgetGriev anropas utan dem från main.js)
+const last = { laws: null, ctx: null };
+
 // Hela budgeten jämfört med startläget. ctx = { Y, debt, carry (carryOf) }
 export function budgetEffects(b, laws, ctx, cur = null) {
+  if (laws) { last.laws = laws; last.ctx = ctx; }
   const use = cur ? { ...b, cur } : b;
   const tot = { rev: 0, spend: 0, tax: 0, nat: {}, now: {}, add: {}, mul: {}, ratio: {}, minwagePct: null, items: {}, proj: 0 };
   let up = 0;   // utgifter över startläget (det bärkraften bär)
@@ -664,10 +708,6 @@ export function budgetEffects(b, laws, ctx, cur = null) {
     tot.spend += e.spend; tot.proj += e.spend; up += e.spend;
     for (const m of ['nat', 'add', 'mul']) for (const [k, x] of Object.entries(e[m])) tot[m][k] = (tot[m][k] || 0) + x;
   }
-  // skyddsräcken: ett nationsvärde flyttas högst ±45 av budgeten, en faktor hålls inom 0,25–3
-  for (const k of Object.keys(tot.nat)) tot.nat[k] = clamp(tot.nat[k], -45, 45);
-  for (const k of Object.keys(tot.mul)) tot.mul[k] = clamp(1 + tot.mul[k], 0.25, 3);
-  for (const k of Object.keys(tot.ratio)) tot.ratio[k] = clamp(tot.ratio[k], 0.05, 20);
   // bärkraften: en starkare ekonomi bär utgifterna över start (aldrig mer än de är), en svagare gör dem dyrare
   const C = ctx?.carry || carryOf(null, null);
   const used = Math.min(C.room, up);
@@ -675,6 +715,26 @@ export function budgetEffects(b, laws, ctx, cur = null) {
   tot.carry = { ...C, up, used, pen, over: Math.max(0, up - C.room) };
   tot.net = tot.rev - tot.spend + used - pen;   // % av BNP per år (+ = överskott mot startläget)
   tot.moneyDay = tot.net / 100 * (ctx?.Y || 0) / YEAR_DAYS;
+  // V3 BUDGETREGELN: saldot = verkligt startsaldo + budgeten mot start (gyllene regeln: utan investeringar över start).
+  // Trovärdigheten är skillnaden mot startsaldot under samma regel — orörd budget = 0.
+  const R = ruleOf(laws);
+  if (R) {
+    const c0 = use.ctx0 || {};
+    const bal0 = fin(c0.bal) ? c0.bal : -2;
+    let inv = 0;
+    if (R.golden) { for (const k of INV_AREAS) inv += Math.max(0, tot.items['area:' + k]?.spend || 0); inv += tot.proj; }
+    const bal = bal0 + tot.net + inv;
+    const d = clamp(ruleScore(bal - R.target) - ruleScore(bal0 - R.target), -8, 0.35) * R.w;
+    const fx = { nat: {}, add: {} };
+    if (Math.abs(d) > 1e-9) {
+      for (const m of ['nat', 'add']) for (const [k, x] of Object.entries(RULE_FX[m])) { fx[m][k] = x * d; tot[m][k] = (tot[m][k] || 0) + x * d; }
+    }
+    tot.rule = { id: laws.debt_brake, ...R, bal0, bal, inv, gap: bal - R.target, ok: bal >= R.target - 1e-9, d, fx };
+  } else tot.rule = null;
+  // skyddsräcken: ett nationsvärde flyttas högst ±45 av budgeten, en faktor hålls inom 0,25–3
+  for (const k of Object.keys(tot.nat)) tot.nat[k] = clamp(tot.nat[k], -45, 45);
+  for (const k of Object.keys(tot.mul)) tot.mul[k] = clamp(1 + tot.mul[k], 0.25, 3);
+  for (const k of Object.keys(tot.ratio)) tot.ratio[k] = clamp(tot.ratio[k], 0.05, 20);
   return tot;
 }
 
@@ -755,9 +815,22 @@ export function budgetApplyInd(out, b, laws, ctx) {
 }
 
 // missnöjet när budgeten läggs fram: [[slag, mängd], …]
-export function budgetGriev(b, from, to) {
+// V3: laws/ctx (valfria — annars de senaste budgetEffects räknades med) behövs för budgetregeln
+export function budgetGriev(b, from, to, laws = null, ctx = null) {
   const out = {};
   const put = (k, x) => { if (GRIEV_KINDS[k] && x) out[k] = (out[k] || 0) + x; };
+  // budgetregeln: ett förslag som för saldot längre under målet gör marknaden och väljarna oroliga för ekonomin,
+  // ett som tar det tillbaka mot målet lugnar lite
+  const L = laws || last.laws;
+  if (ruleOf(L) && b?.start) {
+    const C = ctx || last.ctx;
+    const r0 = budgetEffects(b, L, C, from).rule, r1 = budgetEffects(b, L, C, to).rule;
+    if (r0 && r1) {
+      const g0 = Math.min(0, r0.gap), g1 = Math.min(0, r1.gap);
+      if (g1 < g0 - 1e-6) put('ekonomi', 1.5 * r1.w * (g0 - g1));
+      else if (g1 > g0 + 1e-6) put('ekonomi', -0.5 * r1.w * (g1 - g0));
+    }
+  }
   for (const kind of ['tax', 'reg']) {
     for (const [id, D] of Object.entries(DEF[kind])) {
       if (!D.griev) continue;
@@ -806,6 +879,9 @@ export function fmtVal(kind, id, v) {
   if (D.unit === 'H') return `${nf(v, 0)} H`;
   if (D.unit === 'MÅN') return `${nf(v, 0)} MÅN`;
   if (D.unit === 'V') return `${nf(v, 0)} VECKOR`;
+  if (D.unit === 'D') return `${nf(v, 0)} ${v === 1 ? 'DAG' : 'DAGAR'}`;
+  if (D.unit === '$') return `${nf(v, d)} $`;
+  if (D.unit === '$/T') return `${nf(v, 0)} $/TON`;
   return `${nf(v, d)} %`;
 }
 const moneyDay = (m) => `${m > 0 ? '+' : m < 0 ? '-' : '\u{00B1}'}${money(Math.abs(m))} / DAG`;
@@ -858,6 +934,63 @@ function drawCarry(g, ec, ed, ctx, pending) {
     <br>EN STARKARE EKONOMI ÄN VID START (FORSKNING, VÄXANDE NÄRINGSLIV OCH INKOMSTER, FLER LÄNDER, BÄTTRE BETYG) BÄR STÖRRE UTGIFTER UTAN UNDERSKOTT \u{2014} SKATTEBASERNA VÄXER. BÄRKRAFTEN BÄR BARA UTGIFTER OCH BYGGEN ÖVER STARTLÄGET, INTE SKATTESÄNKNINGAR.</div>`;
 }
 
+// ▸ BUDGETPROPOSITIONEN (V3): utgifterna per sektor mot starten, satsningarna och nedskärningarna (ec = nu, ed = förslaget)
+const areaSum = (c, ids) => ids.reduce((a, k) => a + Math.max(0, c.area[k] || 0), 0);
+function drawProposition(g, b, cur, ec, ed, pending) {
+  const st = b.start;
+  const totS = areaSum(st, AREA_IDS), totC = areaSum(cur, AREA_IDS);
+  const box = (icon, name, s, c, share, extra = '') => `<div>${icon} ${name}<b>${nf(c, 1)} % AV BNP</b><small>START ${nf(s, 1)} %`
+    + `${Math.abs(c - s) > 0.005 ? ` \u{00B7} <span class="${c > s ? 'dp' : 'dn'}">${sgn(c - s, 2)}</span>` : ''} \u{00B7} ${nf(share, 0)} % AV UTGIFTERNA${extra}</small>`
+    + `<span style="display:block;height:4px;margin-top:3px;background:rgba(127,127,127,.25)"><span style="display:block;height:100%;width:${clamp(share, 0, 100)}%;background:currentColor;opacity:.7"></span></span></div>`;
+  const secs = Object.values(SECTORS).map((S) => {
+    const s = areaSum(st, S.ids), c = areaSum(cur, S.ids);
+    return box(S.icon, S.name, s, c, totC > 0 ? 100 * c / totC : 0);
+  }).join('');
+  const invS = areaSum(st, INV_AREAS), invC = areaSum(cur, INV_AREAS);
+  // de största satsningarna och nedskärningarna mot starten (områdena)
+  const moves = AREA_IDS.map((k) => [k, (cur.area[k] || 0) - (st.area[k] || 0)]).filter(([, x]) => Math.abs(x) > 0.004);
+  const up = moves.filter(([, x]) => x > 0).sort((a, z) => z[1] - a[1]).slice(0, 4);
+  const dn = moves.filter(([, x]) => x < 0).sort((a, z) => a[1] - z[1]).slice(0, 4);
+  const line = (arr, cls) => arr.map(([k, x]) => `<span class="${cls}">${AREAS[k].icon} ${AREAS[k].name} ${sgn(x, 2)}</span>`).join(' \u{00B7} ');
+  const e = pending ? ed : ec;
+  const regSpend = REG_IDS.reduce((a, k) => a + (e.items['reg:' + k]?.spend || 0), 0);
+  const regRev = REG_IDS.reduce((a, k) => a + (e.items['reg:' + k]?.rev || 0), 0);
+  const taxRev = TAX_IDS.reduce((a, k) => a + (e.items['tax:' + k]?.rev || 0), 0);
+  const nBuild = Object.values(b.proj || {}).filter((p) => !p.done).length;
+  g.innerHTML = `<div class="gtitle">▸ BUDGETPROPOSITIONEN \u{2014} ${pending ? 'DITT FÖRSLAG' : 'DEN ANTAGNA BUDGETEN'}</div>
+    <div class="mgrid bgsum">${secs}${box('\u{1F4CA}', 'ALLA OMRÅDEN', totS, totC, 100, ` \u{00B7} ${AREA_IDS.length} OMRÅDEN`)}${box('\u{1F3D7}\u{FE0F}', 'VARAV INVESTERINGAR', invS, invC, totC > 0 ? 100 * invC / totC : 0)}</div>
+    <div class="ftext">${up.length ? `STÖRSTA SATSNINGARNA MOT STARTEN: ${line(up, 'dp')}` : 'INGA SATSNINGAR ÖVER STARTLÄGET.'}
+    <br>${dn.length ? `STÖRSTA NEDSKÄRNINGARNA: ${line(dn, 'dn')}` : 'INGA NEDSKÄRNINGAR UNDER STARTLÄGET.'}
+    <br>MOT STARTEN, % AV BNP PER ÅR: SKATTERNA ${sgn(taxRev, 2)} \u{00B7} REGLAGENS INTÄKTER ${sgn(regRev, 2)} OCH KOSTNADER ${sgn(-regSpend, 2)} \u{00B7} BYGGPROJEKTEN ${sgn(-e.proj, 2)} (${nBuild} BYGGS)
+    <br>${AREA_IDS.length} OMRÅDEN I ${Object.keys(SECTORS).length} SEKTORER \u{00B7} ${TAX_IDS.length + REG_IDS.length} SKATTER OCH REGLAGE \u{00B7} ${PROJECT_IDS.length} BYGGPROJEKT.</div>`;
+}
+
+// ▸ BUDGETREGELN (V3): vad lagen Debt brake kräver och om budgeten håller det
+function drawRule(g, ec, ed, pending) {
+  const r = (pending ? ed : ec).rule, r0 = ec.rule;
+  if (!r) {
+    g.innerHTML = `<div class="gtitle">▸ BUDGETREGELN \u{2014} INGEN FAST REGEL</div>
+      <div class="ftext">SKULDBROMSLAGEN (DEBT BRAKE) SÄTTER INGEN REGEL FÖR BUDGETEN NU. MED BALANSKRAV, ÖVERSKOTTSMÅL, SKULDBROMS, STABILITETSPAKTEN, GYLLENE REGELN ELLER KONJUNKTURREGELN MÄTS VARJE BUDGET MOT REGELN: FÖR DU SALDOT UNDER MÅLET SJUNKER STABILITETEN, KREDITBETYGET OCH FÖRTROENDET \u{2014} VARJE STEG MOT MÅLET GER TILLBAKA. BYT REGEL UNDER LAGAR.</div>`;
+    return;
+  }
+  const fxTxt = (fx) => {
+    const bits = Object.entries(fx.nat).map(([k, x]) => [k, Math.round(x * 10) / 10]).filter(([, x]) => x)
+      .map(([k, x]) => { const good = STATS[k]?.inverted ? x < 0 : x > 0; return `<span class="${good ? 'dp' : 'dn'}">${STATS[k].name.toUpperCase()} ${sgn(x, 1)}</span>`; });
+    if (fx.add.rating) bits.push(`<span class="${fx.add.rating < 0 ? 'dp' : 'dn'}">KREDITBETYGET ${fx.add.rating < 0 ? 'BÄTTRE' : 'SÄMRE'} (${sgn(-fx.add.rating, 2)} STEG)</span>`);
+    return bits.length ? bits.join(' \u{00B7} ') : '<span class="dc">SOM VID START</span>';
+  };
+  const st = (x) => (x.ok ? `<span class="dp">\u{2714} HÅLLS (${sgn(x.gap, 2)})</span>` : `<span class="dn">\u{2716} BRYTS (${sgn(x.gap, 2)})</span>`);
+  g.innerHTML = `<div class="gtitle">▸ BUDGETREGELN \u{2014} ${r.name}</div>
+    <div class="mgrid bgsum">
+      <div>REGELN<b>${r.name}</b><small>${r.desc}</small></div>
+      <div>MÅLET<b>${r.target >= 0 ? 'MINST' : 'HÖGST'} ${nf(Math.abs(r.target), 2)} % ${r.target >= 0 ? 'ÖVERSKOTT' : 'UNDERSKOTT'}</b><small>AV BNP PER ÅR</small></div>
+      <div>${pending ? 'FÖRSLAGETS SALDO' : 'BUDGETENS SALDO'}<b style="color:${r.ok ? '#4ae37a' : 'var(--red)'}">${sgn(r.bal, 2)} %</b><small>VERKLIGT VID START ${sgn(r.bal0, 1)} %${r.inv > 0.005 ? ` \u{00B7} INVESTERINGAR ${sgn(r.inv, 2)} RÄKNAS BORT` : ''}</small></div>
+      <div>STATUS<b>${st(r)}</b><small>${pending && r0 ? `NU: ${r0.ok ? 'HÅLLS' : 'BRYTS'} (${sgn(r0.gap, 2)})` : 'MARGINAL MOT MÅLET'}</small></div>
+    </div>
+    <div class="ftext">TROVÄRDIGHETEN MOT STARTEN: ${fxTxt(r.fx)}
+    <br>LAGEN BESTÄMMER REGELN, BUDGETEN AVGÖR OM DEN HÅLLS. ALLT RÄKNAS MOT STARTLÄGET: EN ORÖRD BUDGET ÄNDRAR INGENTING, MEN VARJE ÄNDRING SOM FÖR SALDOT UNDER MÅLET KOSTAR STABILITET, KREDITBETYG OCH FÖRTROENDE \u{2014} OCH GER MISSNÖJE NÄR BUDGETEN LÄGGS FRAM. ETT STEG MOT MÅLET GER TILLBAKA, OCH LITE MARGINAL ÖVER MÅLET GER EN LITEN BONUS.${r.golden ? ' DEN GYLLENE REGELN RÄKNAR INTE IN INVESTERINGAR (INFRASTRUKTUR, FORSKNING, DIGITALISERING, KOLLEKTIVTRAFIK, RYMDEN, SJÖFARTEN OCH BYGGPROJEKTEN).' : ''}</div>`;
+}
+
 export function renderBudgetTab(body, api) {
   const { b, laws, ctx } = api;
   body.innerHTML = '';
@@ -881,9 +1014,18 @@ export function renderBudgetTab(body, api) {
   const gC = document.createElement('div');   // ▸ EKONOMINS BÄRKRAFT (ritas om med förslaget)
   gC.className = 'natgroup';
   gC.id = 'bgCarry';
+  const gR = document.createElement('div');   // ▸ BUDGETREGELN (V3)
+  gR.className = 'natgroup';
+  gR.id = 'bgRule';
+  const gS = document.createElement('div');   // ▸ BUDGETPROPOSITIONEN (V3)
+  gS.className = 'natgroup';
+  gS.id = 'bgProp';
   const drawSummary = () => {
     const ec = eCur(), ed = eDraft();
-    drawCarry(gC, ec, ed, ctx, changedItems(b.cur, draft).length > 0);
+    const pend = changedItems(b.cur, draft).length > 0;
+    drawCarry(gC, ec, ed, ctx, pend);
+    drawRule(gR, ec, ed, pend);
+    drawProposition(gS, b, pend ? draft : b.cur, ec, ed, pend);
     const ind = api.ind || {};
     const Y = Math.max(1, ctx.Y);
     const debtNow = 100 * ((api.debt || 0) + Math.max(0, -(api.treasury || 0))) / Y;
@@ -904,9 +1046,12 @@ export function renderBudgetTab(body, api) {
     if (!ch.length) { prop.innerHTML = '<span class="lctxt">DRA I REGLAGEN NEDAN FÖR ATT SKRIVA ETT BUDGETFÖRSLAG. INGET ÄNDRAS FÖRRÄN DU LÄGGER FRAM DET.</span>'; return; }
     const dm = ed.moneyDay - ec.moneyDay;
     const cost = budgetCost(b.cur, draft);
-    const gr = budgetGriev(b, b.cur, draft).filter(([, x]) => x > 0);
+    const gr = budgetGriev(b, b.cur, draft, laws, ctx).filter(([, x]) => x > 0);
+    const rr = ed.rule;
+    const ruleWarn = rr && !rr.ok && (!ec.rule || rr.gap < ec.rule.gap - 1e-6)
+      ? `<br><span style="color:var(--red)">\u{26A0}\u{FE0F} FÖRSLAGET BRYTER BUDGETREGELN (${rr.name}): SALDO ${sgn(rr.bal, 2)} % MOT MÅLET ${sgn(rr.target, 2)} %</span>` : '';
     prop.innerHTML = `<span class="lctxt">\u{1F4DD} DITT FÖRSLAG: ${ch.length} ${ch.length > 1 ? 'ÄNDRINGAR' : 'ÄNDRING'} \u{00B7} STATSKASSAN <b style="color:${col(dm)}">${moneyDay(dm)}</b> MOT NU`
-      + ` \u{00B7} SALDO MOT START ${sgn(ed.net)} % AV BNP \u{00B7} SKULDEN OM ETT ÅR \u{2248} ${nf(yearOf(ed.net))} %`
+      + ` \u{00B7} SALDO MOT START ${sgn(ed.net)} % AV BNP \u{00B7} SKULDEN OM ETT ÅR \u{2248} ${nf(yearOf(ed.net))} %` + ruleWarn
       + (gr.length ? `<br><span style="color:var(--red)">MISSNÖJE: ${gr.map(([k, x]) => `${GRIEV_KINDS[k].icon} ${GRIEV_KINDS[k].name} +${nf(x, 0)}`).join(' \u{00B7} ')}</span>` : '') + '</span>';
     const ok = document.createElement('button');
     ok.className = 'lcbtn ok';
@@ -923,81 +1068,100 @@ export function renderBudgetTab(body, api) {
   };
   wrap.appendChild(prop);
   wrap.appendChild(gC);
+  wrap.appendChild(gR);
+  wrap.appendChild(gS);
   drawSummary();
 
-  // reglagen
+  // reglagen — groups = [[underrubrik | null, [id …]], …] (V3: områdena per sektor, reglagen per grupp)
   const rows = [];
-  const section = (title, kind, ids, note) => {
+  const section = (title, kind, groups, note) => {
     const g = document.createElement('div');
     g.className = 'natgroup';
     g.innerHTML = `<div class="gtitle">${title}</div>${note ? `<div class="ftext">${note}</div>` : ''}`;
-    const list = document.createElement('div');
-    list.className = 'bglist';
-    for (const id of ids) {
-      const D = DEF[kind][id];
-      const row = document.createElement('div');
-      row.className = 'bgrow';
-      row.dataset.k = kind + ':' + id;
-      const { lo, hi, ref } = refEff(b, kind, id, laws, null, ctx);
-      const step = kind === 'area' ? areaStep(D) : D.step;
-      const locked = hi - lo < 1e-9;
-      const L = LAW_RANGE[id];
-      const lawNote = (L && (lo > (kind === 'area' ? 0 : D.min) || hi < D.max) ? ` \u{00B7} LAGEN TILLÅTER ${fmtVal(kind, id, lo)}\u{2013}${fmtVal(kind, id, hi)}` : '')
-        + (kind === 'area' && hi > D.max + 1e-9 ? ` \u{00B7} BÄRKRAFTEN HÖJER TAKET TILL ${fmtVal(kind, id, hi)}` : '');
-      row.innerHTML = `<div class="bglab">${D.icon} ${D.name}<small>${D.sub || 'AV BNP'}${lawNote}</small></div>
-        <input type="range" class="bgrange" min="${lo}" max="${hi}" step="${step}" value="${clamp(draft[kind][id], lo, hi)}"${locked ? ' disabled' : ''} aria-label="${D.name}">
-        <div class="bgval"><b></b><small>START ${fmtVal(kind, id, b.start[kind][id])}${Math.abs(ref - b.start[kind][id]) > 1e-9 ? ` (LAGEN: ${fmtVal(kind, id, ref)})` : ''}</small></div>
-        <div class="bgfx"></div>`;
-      const inp = row.querySelector('input');
-      const val = row.querySelector('.bgval b');
-      const fx = row.querySelector('.bgfx');
-      const refresh = () => {
-        const v = draft[kind][id];
-        const eff = clamp(v, lo, hi);
-        val.textContent = fmtVal(kind, id, eff);
-        val.className = Math.abs(eff - clamp(b.cur[kind][id], lo, hi)) > 1e-9 ? 'pend' : '';   // lagens ram är inte en ändring
-        // mot starten: vad posten gör i budgeten just nu (förslaget)
-        const e = itemEffect(b, kind, id, laws, ctx, v);
-        const m = (e.rev - e.spend) / 100 * ctx.Y / YEAR_DAYS;
-        const bits = [];
-        if (Math.abs(e.rev - e.spend) > 0.005) bits.push(`<span class="${m > 0 ? 'dp' : 'dn'}">${e.rev ? 'INTÄKT' : 'KOSTNAD'} ${sgn(e.rev - e.spend, 2)} % AV BNP = ${moneyDay(m)}</span>`);
-        if (D.peak && eff > D.peak) bits.push('<span class="dn">ÖVER TOPPEN \u{2014} HÖGRE SKATT GER MINDRE PENGAR</span>');
-        const nat = Object.entries(e.nat).map(([k, x]) => [k, Math.round(x)]).filter(([, x]) => x).sort((a2, z) => Math.abs(z[1]) - Math.abs(a2[1])).slice(0, 4);
-        for (const [k, x] of nat) {
-          const good = STATS[k].inverted ? x < 0 : x > 0;
-          bits.push(`<span class="${good ? 'dp' : 'dn'}">${STATS[k].name.toUpperCase()} ${x > 0 ? '+' : ''}${x}</span>`);
-        }
-        fx.innerHTML = bits.length ? bits.join(' \u{00B7} ') : '<span class="dc">SOM VID START</span>';
-      };
-      const preview = () => {
-        const e0 = itemEffect(b, kind, id, laws, ctx);
-        const e1 = itemEffect(b, kind, id, laws, ctx, draft[kind][id]);
-        const dm = ((e1.rev - e1.spend) - (e0.rev - e0.spend)) / 100 * ctx.Y / YEAR_DAYS;
-        const dn = {};
-        for (const k of new Set([...Object.keys(e0.nat), ...Object.keys(e1.nat)])) { const x = Math.round((e1.nat[k] || 0) - (e0.nat[k] || 0)); if (x) dn[k] = x; }
-        const was = clamp(b.cur[kind][id], lo, hi), now = clamp(draft[kind][id], lo, hi);
-        const head = `<span class="dc">${D.icon} ${D.name} ${fmtVal(kind, id, was)} \u{2192} ${fmtVal(kind, id, now)}</span>`;
-        if (Math.abs(was - now) < 1e-9) { api.setPreview(`${head} &nbsp; SOM IDAG<span class="lawdesc">${D.desc}</span>`); return; }
-        const pengar = Math.abs(dm) > 1e-3 ? `<span class="${dm > 0 ? 'dp' : 'dn'}">STATSKASSAN ${moneyDay(dm)}</span>` : '';
-        api.setPreview(`${head} &nbsp; ${pengar} &nbsp; ${Object.keys(dn).length ? api.deltaHtml(dn) : ''} &nbsp; ${statLines(e0, e1, api.ind)}<span class="lawdesc">${D.desc}</span>`);
-      };
-      inp.addEventListener('input', () => {
-        draft[kind][id] = Number(inp.value);
-        refresh(); preview(); drawSummary();
-      });
-      inp.addEventListener('mouseenter', preview);
-      inp.addEventListener('focus', preview);
-      row.querySelector('.bglab').addEventListener('mouseenter', preview);
-      refresh();
-      rows.push(refresh);
-      list.appendChild(row);
+    for (const [sub, ids] of groups) {
+      if (sub) {
+        const h = document.createElement('div');
+        h.className = 'bgsec';
+        h.style.cssText = 'margin:10px 0 4px;font-weight:bold;opacity:.9;border-bottom:1px solid rgba(127,127,127,.35);padding-bottom:2px';
+        h.textContent = sub;
+        g.appendChild(h);
+      }
+      const list = document.createElement('div');
+      list.className = 'bglist';
+      for (const id of ids) {
+        const D = DEF[kind][id];
+        const row = document.createElement('div');
+        row.className = 'bgrow';
+        row.dataset.k = kind + ':' + id;
+        const { lo, hi, ref } = refEff(b, kind, id, laws, null, ctx);
+        const step = kind === 'area' ? areaStep(D) : D.step;
+        const locked = hi - lo < 1e-9;
+        const L = LAW_RANGE[id];
+        const lawNote = (L && (lo > (kind === 'area' ? 0 : D.min) || hi < D.max) ? ` \u{00B7} LAGEN TILLÅTER ${fmtVal(kind, id, lo)}\u{2013}${fmtVal(kind, id, hi)}` : '')
+          + (kind === 'area' && hi > D.max + 1e-9 ? ` \u{00B7} BÄRKRAFTEN HÖJER TAKET TILL ${fmtVal(kind, id, hi)}` : '');
+        row.innerHTML = `<div class="bglab">${D.icon} ${D.name}<small>${D.sub || 'AV BNP'}${lawNote}</small></div>
+          <input type="range" class="bgrange" min="${lo}" max="${hi}" step="${step}" value="${clamp(draft[kind][id], lo, hi)}"${locked ? ' disabled' : ''} aria-label="${D.name}">
+          <div class="bgval"><b></b><small>START ${fmtVal(kind, id, b.start[kind][id])}${Math.abs(ref - b.start[kind][id]) > 1e-9 ? ` (LAGEN: ${fmtVal(kind, id, ref)})` : ''}</small></div>
+          <div class="bgfx"></div>`;
+        const inp = row.querySelector('input');
+        const val = row.querySelector('.bgval b');
+        const fx = row.querySelector('.bgfx');
+        const refresh = () => {
+          const v = draft[kind][id];
+          const eff = clamp(v, lo, hi);
+          val.textContent = fmtVal(kind, id, eff);
+          val.className = Math.abs(eff - clamp(b.cur[kind][id], lo, hi)) > 1e-9 ? 'pend' : '';   // lagens ram är inte en ändring
+          // mot starten: vad posten gör i budgeten just nu (förslaget)
+          const e = itemEffect(b, kind, id, laws, ctx, v);
+          const m = (e.rev - e.spend) / 100 * ctx.Y / YEAR_DAYS;
+          const bits = [];
+          if (Math.abs(e.rev - e.spend) > 0.005) bits.push(`<span class="${m > 0 ? 'dp' : 'dn'}">${e.rev ? 'INTÄKT' : 'KOSTNAD'} ${sgn(e.rev - e.spend, 2)} % AV BNP = ${moneyDay(m)}</span>`);
+          if (D.peak && eff > D.peak) bits.push('<span class="dn">ÖVER TOPPEN \u{2014} HÖGRE SKATT GER MINDRE PENGAR</span>');
+          const nat = Object.entries(e.nat).map(([k, x]) => [k, Math.round(x)]).filter(([, x]) => x).sort((a2, z) => Math.abs(z[1]) - Math.abs(a2[1])).slice(0, 4);
+          for (const [k, x] of nat) {
+            const good = STATS[k].inverted ? x < 0 : x > 0;
+            bits.push(`<span class="${good ? 'dp' : 'dn'}">${STATS[k].name.toUpperCase()} ${x > 0 ? '+' : ''}${x}</span>`);
+          }
+          fx.innerHTML = bits.length ? bits.join(' \u{00B7} ') : '<span class="dc">SOM VID START</span>';
+        };
+        const preview = () => {
+          const e0 = itemEffect(b, kind, id, laws, ctx);
+          const e1 = itemEffect(b, kind, id, laws, ctx, draft[kind][id]);
+          const dm = ((e1.rev - e1.spend) - (e0.rev - e0.spend)) / 100 * ctx.Y / YEAR_DAYS;
+          const dn = {};
+          for (const k of new Set([...Object.keys(e0.nat), ...Object.keys(e1.nat)])) { const x = Math.round((e1.nat[k] || 0) - (e0.nat[k] || 0)); if (x) dn[k] = x; }
+          const was = clamp(b.cur[kind][id], lo, hi), now = clamp(draft[kind][id], lo, hi);
+          const head = `<span class="dc">${D.icon} ${D.name} ${fmtVal(kind, id, was)} \u{2192} ${fmtVal(kind, id, now)}</span>`;
+          if (Math.abs(was - now) < 1e-9) { api.setPreview(`${head} &nbsp; SOM IDAG<span class="lawdesc">${D.desc}</span>`); return; }
+          const pengar = Math.abs(dm) > 1e-3 ? `<span class="${dm > 0 ? 'dp' : 'dn'}">STATSKASSAN ${moneyDay(dm)}</span>` : '';
+          api.setPreview(`${head} &nbsp; ${pengar} &nbsp; ${Object.keys(dn).length ? api.deltaHtml(dn) : ''} &nbsp; ${statLines(e0, e1, api.ind)}<span class="lawdesc">${D.desc}</span>`);
+        };
+        inp.addEventListener('input', () => {
+          draft[kind][id] = Number(inp.value);
+          refresh(); preview(); drawSummary();
+        });
+        inp.addEventListener('mouseenter', preview);
+        inp.addEventListener('focus', preview);
+        row.querySelector('.bglab').addEventListener('mouseenter', preview);
+        refresh();
+        rows.push(refresh);
+        list.appendChild(row);
+      }
+      g.appendChild(list);
     }
-    g.appendChild(list);
     wrap.appendChild(g);
   };
-  section('▸ SKATTER', 'tax', TAX_IDS, 'MER SKATT GER MER PENGAR UPP TILL EN TOPP (LAFFERKURVAN) \u{2014} SEDAN MINDRE. HÖGRE SKATTER BROMSAR TILLVÄXT, INVESTERINGAR OCH STÖDET, LÄGRE TVÄRTOM. SKATTELAGEN BESTÄMMER INOM VILKET SPANN INKOMSTSKATTEN FÅR LIGGA.');
-  section('▸ UTGIFTER PER OMRÅDE \u{2014} % AV BNP', 'area', AREA_IDS, 'MER PENGAR GER MER \u{2014} MEN VARJE NY KRONA GÖR LITE MINDRE ÄN DEN FÖRRA. NEDSKÄRNINGAR SPARAR PENGAR OCH GÖR FOLK ARGA. EFFEKTEN KOMMER GRADVIS.');
-  section('▸ REGLERINGAR', 'reg', REG_IDS, 'LAGARNA SÄTTER RAMEN (PENSIONSÅLDERN, ARBETSTIDEN, MINIMILÖNEN, VÄRNPLIKTEN, KOLDIOXIDSKATTEN, INVANDRINGEN, ARVSSKATTEN, FÖRÄLDRALEDIGHETEN, BOSTÄDERNA) \u{2014} REGLAGET FINJUSTERAR INOM DEN.');
+  // grupper med det som inte står i någon grupp sist (säkerhetsnät om en ny post saknar sektor)
+  const grouped = (secs, all) => {
+    const seen = new Set(secs.flatMap(([, ids]) => ids));
+    const rest = all.filter((k) => !seen.has(k));
+    return [...secs.map(([n, ids]) => [n, ids.filter((k) => all.includes(k))]), ...(rest.length ? [['\u{2795} ÖVRIGT', rest]] : [])];
+  };
+  section('▸ SKATTER', 'tax', [[null, TAX_IDS]], 'MER SKATT GER MER PENGAR UPP TILL EN TOPP (LAFFERKURVAN) \u{2014} SEDAN MINDRE. HÖGRE SKATTER BROMSAR TILLVÄXT, INVESTERINGAR OCH STÖDET, LÄGRE TVÄRTOM. SKATTELAGEN BESTÄMMER INOM VILKET SPANN INKOMSTSKATTEN FÅR LIGGA.');
+  section(`▸ UTGIFTER PER OMRÅDE \u{2014} % AV BNP \u{2014} ${AREA_IDS.length} OMRÅDEN`, 'area', grouped(Object.values(SECTORS).map((S) => [`${S.icon} ${S.name}`, S.ids]), AREA_IDS),
+    'MER PENGAR GER MER \u{2014} MEN VARJE NY KRONA GÖR LITE MINDRE ÄN DEN FÖRRA. NEDSKÄRNINGAR SPARAR PENGAR OCH GÖR FOLK ARGA. EFFEKTEN KOMMER GRADVIS.');
+  section(`▸ REGLERINGAR \u{2014} ${REG_IDS.length} REGLAGE`, 'reg', grouped(REG_SECS, REG_IDS),
+    'LAGARNA SÄTTER RAMEN (PENSIONSÅLDERN, ARBETSTIDEN, MINIMILÖNEN, VÄRNPLIKTEN, KOLDIOXIDSKATTEN, INVANDRINGEN, ARVSSKATTEN, FÖRÄLDRALEDIGHETEN, BOSTÄDERNA, PENSIONERNA, SKOLVALET, TRANSPORTERNA) \u{2014} REGLAGET FINJUSTERAR INOM DEN.');
 
   // ▸ STATLIGA BYGGPROJEKT
   const gP = document.createElement('div');

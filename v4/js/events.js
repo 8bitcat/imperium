@@ -105,6 +105,18 @@ import { money, people } from './real.js';
 //   c.sent.harsher/milder/milderGrave                   brott straffade strängare/mildare än vid start
 //   c.sent.prisonRise, sinceReform, shame              fångarna mot start · dagar sedan reformen (9999) · fördömandet
 //   Valet straff: [brott | 'mildast' | 'hardast' | straff-id ('death', 'corporal' …), 'skarp' | 'mildra'] — ett steg, utan ⚖️.
+//   V5.28 RÄDSLAN: c.sent.fear (0–100, folkets rädsla för staten), fear0 (vid start), fearD (fear − fear0),
+//   c.sent.hellno/humane/public/secret = antal brott vars dödsstraff verkställs grymt («hell no») / humant /
+//   offentligt / i hemlighet. Valen metod: 'human' | 'grym' (avrättningsmetoden ett steg) och radsla: ±N.
+//
+// V5.28 KABINETTET (ministers.js, events/ministrar.js):
+//   c.min.count, vacant, avgLevel, maxLevel, exposed, scandals och antal per filter (MIN_FILTERS):
+//   low, high, corrupt, bought, clash, old, young, fresh, smart, uneducated, honest, celeb.
+//   Fältet min: '<filter>' | 'any' väljer ministern (when måste fråga c.min.<filter> >= 1 / c.min.count).
+//   Platshållare {minister} {fornamn} {post} och {kopare} (bara min: 'bought'). Valen kan ha minXp: ±N
+//   (dagars erfarenhet), minAvgang, minRen (inte längre korrupt/uppköpt), minMuta (blir korrupt),
+//   minHeder: ±N, minAvslojad (alla ser det).
+//   Alla val kan ha demo: [lo, hi] — valet syns bara när demokratiindexet c.demo ligger inom spannet.
 
 import { EVENTS as EKONOMI } from './events/ekonomi.js';
 import { EVENTS as HALSA } from './events/halsa.js';
@@ -145,6 +157,8 @@ import { EVENTS as MYNDIGHETER } from './events/myndigheter.js';   // V5.21 MYND
 import { EVENTS as IDENTITET } from './events/identitet.js';   // V5.22 STOLTHETEN
 import { EVENTS as SAMHALLSLIV } from './events/samhallsliv.js';
 import { EVENTS as KONSEKVENSER } from './events/konsekvenser.js';
+import { EVENTS as MINISTRAR } from './events/ministrar.js';   // V5.28 KABINETTET
+import { EVENTS as RADSLA } from './events/radsla.js';   // V5.28 RÄDSLAN
 
 export const BASE_EVENTS = [
 
@@ -1192,6 +1206,7 @@ export const EVENTS = [
   ...YTTERLIGHETER, ...BROTT, ...MEDIER, ...MYNDIGHETER, ...IDENTITET,
   ...BROTT2,   // V5.24
   ...STRAFF,   // STRAFFEN
+  ...MINISTRAR, ...RADSLA,   // V5.28
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

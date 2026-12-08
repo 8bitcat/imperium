@@ -1,0 +1,1151 @@
+// IMPERIUM V5.28 KABINETTET — HÄNDELSER OM MINISTRARNA (prefix min_).
+// Carl 12-08: «Du ska nu också kunna välja minister … från alla ideologier och område, kan skapa debatt eller
+// unrest! … Ministrar kan bli korrupta, eller bli uppköpta. Så många nya händelser för sådan, deras ålder och
+// utbildning kan också påverka deras jobb och stats. Men också bra grejer. Sedan roliga grejer som också kan
+// sabba lite för dig … om dina ministrar inte har så hög nivå … Ditt demokratiska index kan påverka vilka val
+// du har när det kommer till ministerfel eller när de gör bra saker.»
+//
+// Fältet min: '<filter>' väljer ministern (ministers.js MIN_FILTERS → ministerPick), och when frågar då
+// c.min.<filter> >= 1 ('any': c.min.count). Platshållare {minister} (hela namnet), {fornamn}, {post}
+// (gemener, "finansminister" — "{post}n" = bestämd form) och {kopare} (bara min: 'bought': vem som köpt
+// ministern, t.ex. ett land, en koncern, ett gäng eller en oligark). Versalerna {MINISTER} {POST} i titlar.
+// Valen: minXp ±N (dagars erfarenhet), minAvgang (ministern lämnar regeringen), minRen (inte längre korrupt
+// eller uppköpt), minMuta (blir korrupt — "titta bort"), minHeder ±N (hederns poäng), minAvslojad (alla vet).
+// demo: [lo, hi] = valet syns bara när demokratiindexet ligger i spannet. Ungefär: [6, 10] demokrati
+// (utredning, avgång, presskonferens), [3.5, 7] hybridregim (tyst ommöblering), [0, 4] auktoritär stat
+// (tysta pressen, skådeprocess, statshemlighet, "ministern har gått på en lång semester"). Varje händelse
+// har minst två val utan demo, varav ett gratis, så något syns alltid.
+// Avsnitten:
+//   klantigheterna (min: 'low', mest rare)   prutten på stadion, sömnen i kammaren, fel nationalsång …
+//   korruptionen (min: 'corrupt')            kuverten, villan, visselblåsaren, klockorna … → rättegången
+//   de uppköpta (min: 'bought', {kopare})    läckan, rösterna, underrättelserapporten → förhöret
+//   det goda (high/smart/honest/any)         reformen, priset, krisen, genombrottet, den ärliga
+//   krocken (min: 'clash')                   kritiken i tv, partirevolten, koalitionen, protesterna
+//   ålder och utbildning                     pensionen, memoarerna, tiktok, statistiken, kändisen, 100 dagar
+// Familjespel: ingen skadas, ingen blir fängslad i bild, "en lång semester" är gränsen.
+export const EVENTS = [
+
+  // ===== KLANTIGHETERNA =====
+  {
+    id: 'min_gaffe_stadion', icon: '\u{1F4A8}', rare: true, cooldown: 900, min: 'low',
+    title: 'PRUTTEN PÅ STADION',
+    text: 'Din {post} {minister} stod bredvid dig på läktaren under landskampen i {huvudstad}. Precis när det blev tyst inför nationalsången pruttade {fornamn}, högt och rakt in i tv-kamerans mikrofon. Fyrtiotusen på läktarna hörde det, och tidningarna skriver om det som aldrig förr. Klippet kallas redan "Smällen på stadion".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.channels >= 1 && c.day > 30,
+    choices: [
+      { text: 'SKRATTA MED OCH SKÄMTA OM DET', temp: { approval: 2 }, ind: { happiness: 0.2 }, minXp: 10, tip: '"Det var åskan", säger du. Landet skrattar med er i stället för åt er.' },
+      { text: 'LÅT {FORNAMN} BE OM URSÄKT I TV', temp: { approval: -1 }, minXp: 20, tip: 'En rodnande minister och en lång ursäkt. Klippet sprids ännu mer.' },
+      { text: 'FÖRBJUD KLIPPET I ALLA KANALER', demo: [0, 4.5], cost: { pp: 4 }, kanal: 'censur', temp: { freedom: -1, statepower: 1 }, tip: 'Klippet försvinner ur tv. Folk visar det för varandra på telefonen i stället.' },
+      { text: 'GÄSTA SATIRPROGRAMMET TILLSAMMANS', demo: [6, 10], cost: { pp: 3 }, temp: { approval: 3 }, minXp: 15, ind: { trustgov: 1 }, tip: 'Ni kommer in till ljudet av en trumpet. Tittarsiffrorna slår rekord.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_somnade', icon: '\u{1F634}', rare: true, cooldown: 900, min: 'low',
+    title: '{MINISTER} SOMNADE I KAMMAREN',
+    text: 'Mitt under budgetdebatten, i direktsänd tv, somnade {post}n {minister} i sin bänk. Efter tio minuter började {fornamn} snarka, och mikrofonen tog upp varje andetag. Talmannen fick knacka med klubban tre gånger. Oppositionen säger att regeringen "sover sig igenom krisen".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.demo >= 3 && c.st.approval < 30 && c.day > 40,
+    choices: [
+      { text: 'SÄG ATT {FORNAMN} ARBETAT HELA NATTEN', temp: { approval: 1 }, minXp: 10, tip: 'Halva landet tror dig. Den andra halvan har sett ministerns semesterbilder.' },
+      { text: 'SKICKA {FORNAMN} PÅ EN VECKAS VILA', temp: { approval: -1, stability: 1 }, minXp: -10, tip: 'Utvilad kommer hen tillbaka. Snarkklippet stannar kvar på nätet.' },
+      { text: 'BYT UT {FORNAMN} INNAN NÄSTA DEBATT', demo: [5, 10], cost: { pp: 4 }, minAvgang: true, temp: { approval: 2 }, tip: 'En ny minister som dricker mycket kaffe.' },
+      { text: 'KLIPP BORT DET UR SÄNDNINGEN', demo: [0, 5], temp: { statepower: 1, freedom: -1 }, ind: { pressfree: -2 }, tip: 'Statens tv visar en tom bänk i stället. Det ser nästan värre ut.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_nationalsang', icon: '\u{1F3B5}', rare: true, cooldown: 1000, min: 'low',
+    title: 'FEL NATIONALSÅNG',
+    text: 'När presidenten från {land} landade i {huvudstad} hade {post}n {minister} ansvar för ceremonin. Militärorkestern spelade, med stor känsla, nationalsången från {granne}. Gästen stod stilla i tre minuter med en mycket stel min. {fornamn} säger att noterna låg i fel pärm.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.stability < 35 && c.allies <= 1 && c.day > 50,
+    choices: [
+      { text: 'RING OCH BE OM URSÄKT PERSONLIGEN', cost: { pp: 3 }, rel: 1, minXp: 10, tip: 'Presidenten skrattar till slut. Hen har varit med om värre, säger hen.' },
+      { text: 'SKYLL PÅ ORKESTERN', rel: -1, temp: { milpower: -1 }, tip: 'Orkestern är sur. Det är också {land}.' },
+      { text: 'SKÄNK {LAND} EN NY ORKESTERUNIFORM', demo: [0, 10], cost: { money: 30 }, rel: 2, temp: { approval: -1 }, tip: 'Röda uniformer med guldknappar. Det blir en bra bild till slut.' },
+      { text: 'LÅT {FORNAMN} SJUNGA DEN RÄTTA SJÄLV', risk: { chance: 0.5,
+        win: { text: 'Ministern sjunger rent och vackert. Gästen får tårar i ögonen.', rel: 3, temp: { approval: 2 } },
+        lose: { text: 'Ministern kan inte texten och nynnar resten. Det blir inte bättre.', rel: -2, temp: { approval: -1 } } }, tip: 'Ett chansval. Kan {fornamn} texten?' },
+    ],
+  },
+  {
+    id: 'min_gaffe_svaraalla', icon: '\u{1F4E7}', rare: true, cooldown: 900, min: 'low',
+    title: 'SVARA ALLA',
+    text: 'Din {post} {minister} skulle skicka sin lunchbeställning till sin assistent men tryckte på "svara alla". Mejlet gick till fyrtiotusen statsanställda: "En stor pizza med extra ost, och säg till regeringschefen att mötet i dag är det tråkigaste i världshistorien." Svaren har börjat strömma in, alla med "svara alla".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.myn.count >= 8 && c.day > 20,
+    choices: [
+      { text: 'SKRATTA OCH BJUD HELA STATEN PÅ PIZZA', cost: { money: 40 }, temp: { approval: 2, stability: 1 }, ind: { happiness: 0.2 }, tip: 'Fyrtiotusen pizzor. Mötet i dag blir faktiskt roligt.' },
+      { text: 'STÄNG AV {FORNAMN}S MEJL EN VECKA', temp: { research: -1 }, minXp: 10, tip: 'Hen får skicka brev med posten. Det går fortare än man tror.' },
+      { text: 'KRÄV EN OFFENTLIG URSÄKT', demo: [5, 10], temp: { approval: 1 }, minHeder: 5, tip: 'Ursäkten skickas, av misstag, med "svara alla".' },
+      { text: 'LÅT IT-AVDELNINGEN RADERA ALLT', demo: [0, 6], temp: { statepower: 1 }, ind: { trustgov: -1 }, tip: 'Mejlen försvinner. Skärmdumparna gör det inte.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_tweet', icon: '\u{1F4F1}', rare: true, cooldown: 900, min: 'low',
+    title: 'INLÄGGET SOM INTE SKULLE UT',
+    text: 'I natt publicerade {post}n {minister} ett inlägg som var tänkt som en anteckning till sig själv: "Ingen läser ändå budgeten, skriv något om glass." En halvtimme senare kom ett nytt: "Hur raderar man?" Båda har delats en miljon gånger, och glasstillverkarna i {rike} tackar för reklamen.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.pressLevel >= 1 && c.st.approval < 40 && c.day > 30,
+    choices: [
+      { text: 'GÖR GLASS TILL REGERINGENS NYA MÄRKESFRÅGA', cost: { money: 20 }, temp: { approval: 2, income: -1 }, tip: 'Sänkt moms på glass. Ingen pratar om budgeten längre, precis som {fornamn} sa.' },
+      { text: 'TA TELEFONEN FRÅN {FORNAMN}', minXp: 15, temp: { approval: -1 }, tip: 'Pressekreteraren skriver nu alla inlägg. De är mycket tråkigare.' },
+      { text: 'SÄG ATT KONTOT BLEV HACKAT', demo: [0, 6], temp: { approval: 1 }, ind: { trustgov: -1 }, minHeder: -5, tip: 'Ingen tror på det, men det låter bättre i nyheterna.' },
+      { text: 'LÅT {FORNAMN} FÖRKLARA BUDGETEN LIVE', demo: [6, 10], cost: { pp: 3 }, minXp: 25, ind: { trustgov: 1 }, tip: 'En timme om budgeten, med glass. Rekordmånga tittar.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_hissen', icon: '\u{1F6D7}', rare: true, cooldown: 1000, min: 'low',
+    title: 'FAST I HISSEN MED OPPOSITIONEN',
+    text: 'Hissen i riksdagshuset stannade mellan två våningar i sex timmar. Därinne satt {post}n {minister} och oppositionsledaren, med en påse lakrits och en halv flaska vatten. När brandkåren till slut bände upp dörren kom de ut och pratade fortfarande. Ingen vet om det.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.demo >= 4 && c.poll < 50 && c.day > 40,
+    choices: [
+      { text: 'FRÅGA {FORNAMN} VAD DE PRATADE OM', minXp: 15, next: ['min_gaffe_hissen_bok', null], tip: 'Sex timmar är lång tid. Kanske hittade de något gemensamt.' },
+      { text: 'SÄG ATT {FORNAMN} VANN DISKUSSIONEN', temp: { approval: 1 }, tip: 'Oppositionsledaren säger precis samma sak om sig själv.' },
+      { text: 'BJUD IN OPPOSITIONEN TILL SAMTAL', demo: [5, 10], cost: { pp: 5 }, temp: { stability: 2, unrest: -1 }, minXp: 20, next: 'min_gaffe_hissen_bok', tip: 'Om de klarade sex timmar i en hiss klarar ni ett möte.' },
+      { text: 'LÅT UTREDA HISSEN SOM SABOTAGE', demo: [0, 4], cost: { pp: 3 }, temp: { statepower: 1, freedom: -1 }, tip: 'Hissmontören förhörs i tre dagar. Hissen fungerar fortfarande inte.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_hissen_bok', icon: '\u{1F4D6}', chain: true, min: 'low',
+    title: 'BOKEN OM HISSEN',
+    text: '{minister} och oppositionsledaren har skrivit en bok tillsammans: "Sex timmar mellan våningarna". Den handlar om lakrits, barndomsminnen och hur lite som skiljer de två sidorna åt. Boken toppar försäljningslistorna, och halva landet vill att de ska samarbeta på riktigt.',
+    choices: [
+      { text: 'GÖR EN BLOCKÖVERSKRIDANDE UPPGÖRELSE', cost: { pp: 8 }, perm: { stability: 1 }, temp: { approval: 2, unrest: -2 }, minXp: 30, tip: 'Ett ovanligt samarbete. Det håller längre än någon trodde.' },
+      { text: 'LÅT DET STANNA VID EN BOK', temp: { approval: 1 }, minXp: 10, tip: 'En trevlig bok. Politiken är som den var.' },
+      { text: 'KRÄV ATT {FORNAMN} SKÄNKER PENGARNA', res: { money: 15 }, minHeder: 5, temp: { approval: 1 }, tip: 'Pengarna går till nya hissar i riksdagshuset. Alla jublar.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_forvaxlade', icon: '\u{1F5FA}\u{FE0F}', rare: true, cooldown: 900, min: 'low',
+    title: 'TACKADE FEL LAND',
+    text: 'På presskonferensen efter toppmötet tackade {post}n {minister} varmt "våra goda vänner i {granne}" för det nya avtalet. Avtalet var med {land}. Delegationen från {land} reste sig och gick, och diplomaterna i {granne} undrar vad de har lovat.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.allies >= 1 && c.day > 50,
+    choices: [
+      { text: 'SKICKA EN URSÄKT OCH EN TÅRTA TILL {LAND}', cost: { money: 10 }, rel: 1, minXp: 10, tip: 'Tårtan har {land}s flagga i marsipan. Det hjälper.' },
+      { text: 'LÅT DET VARA, DET BLÅSER ÖVER', rel: -2, tip: 'Det blåser över. Om något år.' },
+      { text: 'SÄG ATT DET VAR ETT SKÄMT', demo: [0, 10], temp: { approval: -1 }, rel: -1, minHeder: -3, tip: 'Ingen förstår skämtet, minst av allt {land}.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_hunden', icon: '\u{1F415}', rare: true, cooldown: 1000, min: 'low',
+    title: 'HUNDEN ÅT DOKUMENTET',
+    text: 'Det hemliga förslaget till nästa års budget fanns i ett enda exemplar, och {post}n {minister} tog med det hem. I morse hade {fornamn}s hund, en tax som heter Bulle, ätit upp sidorna sju till fyrtio. Tjänstemännen har jobbat i tre månader. Bulle mår bra.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.res('computing') <= 3 && c.day > 60,
+    choices: [
+      { text: 'LÅT TJÄNSTEMÄNNEN SKRIVA OM DET', cost: { money: 30 }, temp: { stability: -1 }, minXp: 10, tip: 'Tre månader på en vecka. Den nya budgeten är faktiskt kortare och bättre.' },
+      { text: 'GÖR BULLE TILL DEPARTEMENTETS MASKOT', temp: { approval: 2 }, ind: { happiness: 0.2 }, tip: 'Bulle får en egen pressbild och en liten slips. Landet älskar honom.' },
+      { text: 'DIGITALISERA ALLA HEMLIGA DOKUMENT', cost: { money: 60, pp: 4 }, temp: { research: 1, statepower: 1 }, tip: 'Inga papper att äta. Hundar i hela regeringen är besvikna.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_karaoke', icon: '\u{1F3A4}', rare: true, cooldown: 900, min: 'low',
+    title: 'KARAOKEVIDEON',
+    text: 'En film från en karaokebar i {stad} sprids överallt: {post}n {minister} står på ett bord med en hårborste som mikrofon och sjunger en gammal schlager falskt men med enorm inlevelse. {fornamn} kan hela texten, inklusive den andra versen som ingen kan. Låten ligger nu etta på topplistan igen.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.pressLevel >= 2 && c.st.unrest < 30 && c.day > 30,
+    choices: [
+      { text: 'BOKA {FORNAMN} TILL NATIONALDAGSFIRANDET', temp: { approval: 3 }, ind: { happiness: 0.3 }, minXp: 10, tip: 'Folk köar i timmar. Hårborsten säljs på auktion.' },
+      { text: 'BE {FORNAMN} HÅLLA SIG BORTA FRÅN SCENEN', temp: { approval: -1 }, minHeder: 3, tip: 'Hen lovar. Hen sjunger i duschen i stället, med öppet fönster.' },
+      { text: 'LÅT STATENS KANAL VISA DEN SOM PROPAGANDA', demo: [0, 4], temp: { ideopower: 2, approval: 1 }, tip: '"Folkets minister sjunger folkets sång." Klippet spelas varje timme.' },
+      { text: 'LÅT {FORNAMN} SJUNGA IN PENGAR TILL VÄLGÖRENHET', demo: [5, 10], temp: { approval: 2, welfare: 1 }, minHeder: 5, tip: 'En miljon i insamlingen. Grannarna i {stad} har köpt öronproppar.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_mikrofon', icon: '\u{1F399}\u{FE0F}', rare: true, cooldown: 900, min: 'low',
+    title: 'MIKROFONEN VAR PÅ',
+    text: 'Efter ett besök i {stad} trodde {post}n {minister} att mikrofonen var avstängd och sa: "Borgmästaren här är den surast människa jag mött, och kaffet smakade disktrasa." Mikrofonen var på. Borgmästaren svarade direkt i lokalradion, och {stad} har nu en egen kaffefestival i protest.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.channels >= 2 && c.st.stability < 40 && c.day > 30,
+    choices: [
+      { text: 'ÅK TILL {STAD} OCH DRICK KAFFET', cost: { pp: 3 }, temp: { approval: 2, unrest: -1 }, minXp: 15, tip: 'Du dricker tre koppar och säger att det är landets bästa. Borgmästaren ler.' },
+      { text: 'LÅT {FORNAMN} BE OM URSÄKT', temp: { approval: -1 }, minXp: 10, tip: 'Ursäkten är lång. Kaffet nämns inte.' },
+      { text: 'STÄNG LOKALRADION', demo: [0, 4], cost: { pp: 4 }, kanal: 'stang', temp: { freedom: -2, statepower: 1 }, tip: 'Tyst i {stad}. Tystare än någonsin. Folk kommer ihåg det.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_bandklipp', icon: '\u{2702}\u{FE0F}', rare: true, cooldown: 1000, min: 'low',
+    title: 'INVIGDE FEL BYGGE',
+    text: 'Med sax, blommor och tv-kameror invigde {post}n {minister} den nya bron utanför {stad}. Problemet: det var inte bron, utan en parkeringsplats bredvid. Bron är inte klar förrän om två år. {fornamn} höll ändå ett långt tal om "förbindelser som håller i hundra år".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.factory > -20 && c.day > 50,
+    choices: [
+      { text: 'SKRATTA OCH LOVA EN RIKTIG INVIGNING', temp: { approval: 1 }, minXp: 10, tip: 'Om två år klipper ni bandet på riktigt. Kanske.' },
+      { text: 'BYGG KLART BRON FORTARE', cost: { money: 120 }, perm: { gdp: 1 }, temp: { approval: 2 }, tip: 'Dubbla skift. Bron öppnar om sex månader. {fornamn} får klippa igen.' },
+      { text: 'DÖP PARKERINGEN EFTER {FORNAMN}', temp: { approval: 1 }, minHeder: -2, ind: { happiness: 0.1 }, tip: 'Platsen blir ett turistmål. Folk tar selfies med skylten.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_cykel', icon: '\u{1F6B2}', rare: true, cooldown: 900, min: 'low',
+    title: 'MINISTERN SOM CYKLADE',
+    text: 'Varje morgon lägger {post}n {minister} ut en bild på sin cykel med texten "för klimatet". En fotograf har nu filmat hur {fornamn} kör i tjänstebil fram till hörnet, lyfter ner cykeln från taket och trampar de sista femtio meterna. Bilden kallas "Den kortaste cykelturen".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.critical >= 5 && c.day > 30,
+    choices: [
+      { text: 'LÅT {FORNAMN} CYKLA HELA VÄGEN ETT ÅR', minXp: 20, temp: { approval: 1, qol: 1 }, minHeder: 5, tip: 'Hen blir brunbränd och mycket vältränad. Bilderna blir bättre.' },
+      { text: 'SÄG ATT CYKLEN VAR TRASIG', temp: { approval: -1 }, minHeder: -3, tip: 'Cykelverkstaden i {huvudstad} säger att den var helt hel.' },
+      { text: 'GE ALLA MINISTRAR CYKEL', demo: [5, 10], cost: { money: 15 }, temp: { approval: 2 }, ind: { happiness: 0.1 }, tip: 'Hela regeringen cyklar till jobbet. Minst en ramlar, men på ett fint sätt.' },
+      { text: 'BESLAGTA FOTOGRAFENS KAMERA', demo: [0, 4.5], temp: { statepower: 1, freedom: -1 }, ind: { pressfree: -2 }, tip: 'Bilden finns redan på nätet. Nu finns också en bild på beslaget.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_fontanen', icon: '\u{26F2}', rare: true, cooldown: 900, min: 'low',
+    title: 'PLASK I FONTÄNEN',
+    text: 'Vid invigningen av det nya torget i {huvudstad} backade {post}n {minister} för att få med alla på bilden och föll baklänges ner i fontänen. {fornamn} reste sig, drypande, och avslutade talet med en anka på axeln. Ankan har fått ett eget konto på nätet.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.qol > -30 && c.min.count >= 4 && c.day > 30,
+    choices: [
+      { text: 'SKÄMTA OM DET I NÄSTA TAL', temp: { approval: 2 }, ind: { happiness: 0.2 }, tip: '"Vi går på djupet i den här regeringen." Ett av årets bästa skämt.' },
+      { text: 'SKICKA {FORNAMN} PÅ BALANSKURS', cost: { money: 5 }, minXp: 10, tip: 'Hen går på lina i tre veckor. Det kommer att behövas.' },
+      { text: 'GÖR ANKAN TILL HEDERSMEDBORGARE', demo: [5, 10], temp: { approval: 2 }, ind: { tourists: 5 }, tip: 'Turister kommer för att se ankan. Ankan vet ingenting om det.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_talet', icon: '\u{1F4DD}', rare: true, cooldown: 900, min: 'low',
+    title: '"PAUS FÖR APPLÅDER"',
+    text: 'I ett viktigt tal till nationen läste {post}n {minister} upp allt som stod på papperet, också regianvisningarna: "Här blir du lite rörd. Paus för applåder. Titta allvarligt in i kameran." Publiken applåderade på rätt ställen, vilket gjorde det hela värre.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.ideopower < 30 && c.day > 30,
+    choices: [
+      { text: 'LÅTSAS ATT DET VAR MENAT SOM HUMOR', temp: { approval: 1 }, minHeder: -2, tip: 'En del köper det. Talskrivaren köper en ny penna.' },
+      { text: 'SPARKA TALSKRIVAREN', temp: { approval: -1, stability: -1 }, tip: 'Talskrivaren skriver en bok om det i stället. Den säljer bra.' },
+      { text: 'LÅT {FORNAMN} TRÄNA TAL VARJE DAG', cost: { pp: 2 }, minXp: 25, tip: 'Hen blir faktiskt en bra talare. Om ett år.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_felstad', icon: '\u{2708}\u{FE0F}', rare: true, cooldown: 1000, min: 'low',
+    title: 'FLÖG TILL FEL STAD',
+    text: 'På väg till ett toppmöte i {land} landade {post}n {minister} i en liten stad med samma namn på andra sidan jorden. {fornamn} hann hålla tal för borgmästaren, som blev mycket glad men inte förstod någonting. Toppmötet gick vidare utan {rike}.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.allies + c.claims >= 3 && c.st.polpower < 20 && c.day > 60,
+    choices: [
+      { text: 'SKICKA EN ANNAN MINISTER DIREKT', cost: { money: 20 }, rel: 1, tip: 'Hen kommer fram till kaffet. Det viktigaste beslutet tas just då.' },
+      { text: 'GÖR DEN LILLA STADEN TILL VÄNORT', temp: { approval: 2 }, ind: { tourists: 4 }, minXp: 10, tip: 'Borgmästaren kommer på besök. Hen blir landets favorit.' },
+      { text: 'SÄG ATT DET VAR EN HEMLIG MISSION', demo: [0, 5], temp: { statepower: 1 }, minHeder: -3, tip: 'Ingen frågar mer. Alla undrar.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_kon', icon: '\u{1F404}', rare: true, cooldown: 900, min: 'low',
+    title: 'KON SOM SA NEJ',
+    text: 'På lantbruksmässan utanför {stad} skulle {post}n {minister} visa att regeringen "förstår landsbygden" genom att mjölka en ko inför kamerorna. Kon, som heter Rosa, sparkade omkull hinken och sedan {fornamn}. Bonden skrattade så att han fick sätta sig.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.approval < 35 && c.st.factory < 30 && c.day > 30,
+    choices: [
+      { text: 'ÅK DIT OCH FÖRSÖK IGEN', cost: { pp: 2 }, minXp: 15, risk: { chance: 0.5,
+        win: { text: 'Andra gången går det bra. Rosa råmar nöjt. Landsbygden applåderar.', temp: { approval: 3, stability: 1 } },
+        lose: { text: 'Rosa minns {fornamn}. Hinken flyger igen.', temp: { approval: -1 } } }, tip: 'Rosa har gott minne.' },
+      { text: 'GE BÖNDERNA ETT STÖD I STÄLLET', cost: { money: 50 }, temp: { approval: 2, factory: 1 }, tip: 'Bönderna förstår vinken. Rosa får en ny hink.' },
+      { text: 'SKRATTA MED BONDEN', temp: { approval: 1 }, ind: { happiness: 0.1 }, tip: 'Det blir en fin bild ändå: två som skrattar i halmen.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_kattfilter', icon: '\u{1F431}', rare: true, cooldown: 900, min: 'low',
+    title: 'MINISTERN SOM VAR EN KATT',
+    text: 'Vid ett digitalt möte med utländska kollegor kunde {post}n {minister} inte stänga av ett kattfilter. Under fyrtio minuter presenterade {fornamn} landets nya politik som en grå katt med stora ögon. Katten blinkade när hen var allvarlig. Klippet har setts av halva jorden.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.res('computing') >= 2 && c.day > 30,
+    choices: [
+      { text: 'SKRATTA OCH GE {FORNAMN} EN IT-KURS', cost: { money: 5 }, minXp: 15, temp: { approval: 1 }, tip: 'Kursen heter "Knappar och vad de gör". Hen är bäst i klassen.' },
+      { text: 'GÖR KATTEN TILL TURISTREKLAM', cost: { money: 20 }, ind: { tourists: 8 }, temp: { approval: 1 }, rel: 1, tip: '"Kom till {rike} — här är även ministrarna söta."' },
+      { text: 'FÖRBJUD FILTER I STATENS DATORER', demo: [0, 10], temp: { statepower: 1 }, tip: 'Ett nytt regelverk på fyra sidor. Det läses av ingen.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_losenord', icon: '\u{1F511}', rare: true, cooldown: 900, min: 'low',
+    title: 'LÖSENORDET I TV',
+    text: 'I en intervju i sitt arbetsrum satt {post}n {minister} framför en dator med en gul lapp på skärmen: "Lösenord: hemligt123". Lappen syntes i bild i tolv minuter. Säkerhetstjänsten har redan bytt lösenordet. Det nya är, enligt rykten, "hemligt124".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.res('computing') <= 4 && c.media.channels >= 1 && c.day > 30,
+    choices: [
+      { text: 'BYT ALLA LÖSENORD I REGERINGEN', cost: { money: 15 }, temp: { statepower: 1 }, tip: 'Alla ministrar får nya lösenord. De flesta skriver upp dem på gula lappar.' },
+      { text: 'SKÄMTA OM DET', temp: { approval: 1 }, minHeder: -2, ind: { hacking: 5 }, tip: '"Det var en fälla." Hackarna i grannländerna skrattar.' },
+      { text: 'SKICKA {FORNAMN} PÅ SÄKERHETSUTBILDNING', minXp: 20, temp: { research: -1 }, tip: 'Tre dagar om lösenord. {fornamn} har nu ett på 40 tecken.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_bankett', icon: '\u{1F37D}\u{FE0F}', rare: true, cooldown: 1000, min: 'low',
+    title: 'MISSÖDE PÅ BANKETTEN',
+    text: 'På galamiddagen för drottningen från {land} trodde {post}n {minister} att skålen med citronvatten för fingrarna var soppa och drack upp den. Drottningen, som är mycket artig, drack då upp sin också. Nu gör hela salen likadant, och kockarna förstår ingenting.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.polpower > -20 && c.allies <= 2 && c.day > 50,
+    choices: [
+      { text: 'TACKA DROTTNINGEN FÖR HENNES VÄNLIGHET', rel: 2, minXp: 10, tip: 'Det blir en berättelse som båda länderna älskar.' },
+      { text: 'LÅTSAS ATT DET ÄR EN GAMMAL SED HÄR', temp: { approval: 1 }, ind: { tourists: 3 }, tip: 'Restaurangerna i {huvudstad} börjar servera "citronsoppa".' },
+      { text: 'SKICKA {FORNAMN} PÅ ETIKETTKURS', cost: { money: 5 }, minXp: 15, tip: 'Hen lär sig vilken gaffel som är vilken. Det finns sju.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_fotboll', icon: '\u{26BD}', rare: true, cooldown: 900, min: 'low',
+    title: 'JUBLADE FÖR FEL LAG',
+    text: 'I kvartsfinalen mellan {rike} och {granne} satt {post}n {minister} i hederslogen. När {granne} gjorde mål hoppade {fornamn} upp och jublade, eftersom hen hade tittat på fel lag hela matchen. Bilden är på alla förstasidor i båda länderna, med helt olika rubriker.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.stability < 40 && c.idn.pride > 20 && c.day > 30,
+    choices: [
+      { text: 'SÄG ATT DET VAR FAIR PLAY', rel: 2, temp: { approval: -1 }, tip: '{granne} tycker att det var fint. Supportrarna hemma gör det inte.' },
+      { text: 'LÅT {FORNAMN} BÄRA LANDSLAGSTRÖJAN I EN VECKA', minXp: 10, temp: { approval: 1 }, idn: { pride: 1 }, tip: 'Hen bär den till alla möten. Också till ett statsbesök.' },
+      { text: 'KRÄV ATT {FORNAMN} AVGÅR', demo: [0, 10], cost: { pp: 4 }, minAvgang: true, temp: { approval: 1 }, idn: { pride: 1 }, tip: 'Hårt men folkligt. Ingen jublar för fel lag igen.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_kaffet', icon: '\u{2615}', rare: true, cooldown: 1000, min: 'low',
+    title: 'KAFFE PÅ AVTALET',
+    text: 'Fem minuter innan avtalet med {land} skulle skrivas under välte {post}n {minister} en kopp kaffe över det enda exemplaret. Sidorna klistrade ihop sig, och delegationen från {land} tittade på varandra. {fornamn} försöker torka det med en hårtork från damernas toalett.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.allies >= 1 && c.st.polpower < 40 && c.day > 50,
+    choices: [
+      { text: 'SKRIV UT ETT NYTT OCH SKÄMTA BORT DET', rel: 1, minXp: 10, tip: 'Avtalet skrivs under. Den kaffefläckiga kopian hamnar på museum.' },
+      { text: 'SKRIV UNDER DET KAFFEFLÄCKIGA', temp: { approval: 1 }, rel: 2, ind: { happiness: 0.1 }, tip: 'Det kallas "Kaffeavtalet" i alla historieböcker.' },
+      { text: 'SKJUT UPP CEREMONIN EN MÅNAD', rel: -2, temp: { stability: -1 }, tip: 'På en månad hinner mycket ändras. Också {land}s åsikter.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_mjolken', icon: '\u{1F95B}', rare: true, cooldown: 900, min: 'low',
+    title: 'VAD KOSTAR MJÖLKEN?',
+    text: 'I morgonsoffan fick {post}n {minister} frågan vad en liter mjölk kostar. {fornamn} gissade på en summa som är tio gånger för hög och sa sedan: "Jag köper den inte själv, den bara finns i kylskåpet." Mjölkbönderna har startat en kampanj: "Kom till kon, {fornamn}."',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && (c.ind.infl ?? 3) > 3 && c.st.approval < 40 && c.day > 30,
+    choices: [
+      { text: 'LÅT {FORNAMN} HANDLA SJÄLV I EN MÅNAD', minXp: 20, temp: { approval: 1 }, minHeder: 3, tip: 'Hen lär sig priserna. Hen lär sig också hur långa köerna är.' },
+      { text: 'SÄNK MATMOMSEN FÖR ATT BYTA ÄMNE', cost: { money: 60 }, temp: { approval: 3, income: -1 }, tip: 'Mjölken blir billigare. Ingen minns gissningen. Nästan ingen.' },
+      { text: 'LÅT DET VARA', temp: { approval: -2 }, tip: 'Det blir en fråga i varje intervju resten av mandatperioden.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_parkering', icon: '\u{1F697}', rare: true, cooldown: 900, min: 'low',
+    title: '48 PARKERINGSBÖTER',
+    text: 'En lokaltidning i {huvudstad} har räknat: tjänstebilen till {post}n {minister} har fått 48 parkeringsböter på ett år, de flesta i bussfilen utanför departementet. Ingen av dem är betald. {fornamn} säger att hen trodde att böterna "var reklamlappar".',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.pressLevel >= 2 && c.st.corruption < 30 && c.day > 60,
+    choices: [
+      { text: 'BETALA ALLT OCH BE OM URSÄKT', temp: { approval: 1 }, minHeder: 5, ind: { trustgov: 1 }, tip: 'Alla 48 böterna, med ränta. {fornamn} åker buss en vecka.' },
+      { text: 'STATEN BETALAR BÖTERNA', cost: { money: 3 }, temp: { approval: -2 }, minHeder: -5, tip: 'Folket betalar ministerns böter. Det märks i mätningarna.' },
+      { text: 'GE MINISTRARNA EGNA PLATSER I BUSSFILEN', demo: [0, 4], temp: { statepower: 1, approval: -2 }, perm: { corruption: 1 }, tip: 'Bussarna får köra runt. Ministrarna kommer fram fort.' },
+      { text: 'LÅT {FORNAMN} ÅKA KOLLEKTIVT ETT ÅR', demo: [5, 10], minXp: 15, temp: { approval: 2 }, tip: 'Hen lär känna busschaufförerna. Några blir rådgivare.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_wikipedia', icon: '\u{1F4DA}', rare: true, cooldown: 900, min: 'low',
+    title: 'DEN ÄLSKADE MINISTERN',
+    text: 'Någon har ändrat {post}n {minister}s sida i nätuppslagsverket: "Landets mest älskade minister, mycket bra på tennis och har räddat tre kattungar." Ändringen gjordes från en dator inne i departementet. {fornamn} har aldrig spelat tennis. Kattungarna har ingen hittat.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.media.critical >= 3 && c.res('computing') >= 1 && c.day > 30,
+    choices: [
+      { text: 'LÅT {FORNAMN} ERKÄNNA OCH SKRATTA', minHeder: 3, temp: { approval: 1 }, tip: 'Ärligheten uppskattas. Tennisen gör det inte.' },
+      { text: 'SKYLL PÅ EN PRAKTIKANT', minHeder: -5, ind: { trustgov: -1 }, tip: 'Praktikanten säger att hen inte ens var på jobbet den dagen.' },
+      { text: 'LÅT {FORNAMN} RÄDDA EN KATTUNGE PÅ RIKTIGT', cost: { pp: 2 }, temp: { approval: 2 }, minXp: 10, tip: 'Kattungen heter numera Fakta. Den bor på departementet.' },
+    ],
+  },
+  {
+    id: 'min_gaffe_byxorna', icon: '\u{1F456}', rare: true, cooldown: 900, min: 'low',
+    title: 'BYXORNA SOM SPRACK',
+    text: 'När {post}n {minister} böjde sig fram för att ta emot ett pris på en gala i {stad} sprack byxorna i bakkanten, med ett ljud som hördes ända upp på balkongen. Under syntes kalsonger med små ankor på. Galan var direktsänd. Kalsongerna har slutsålts i hela {rike}.',
+    when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.st.qol > -20 && c.media.channels >= 1 && c.min.vacant < 14 && c.day > 30,
+    choices: [
+      { text: 'SKÄMTA OM ANKORNA', temp: { approval: 2 }, ind: { happiness: 0.3 }, tip: '"Regeringen har inget att dölja." Landets bästa rubrik i år.' },
+      { text: 'LÅT {FORNAMN} HÅLLA SIG UNDAN EN VECKA', minXp: -5, temp: { approval: -1 }, tip: 'Hen arbetar hemifrån. I andra byxor.' },
+      { text: 'SÄLJ ANKKALSONGER TILL VÄLGÖRENHET', demo: [0, 10], cost: { money: 5 }, temp: { approval: 2, welfare: 1 }, tip: 'Pengarna går till barnsjukhuset i {stad}. Folk köper tre par var.' },
+    ],
+  },
+
+  // ===== KORRUPTIONEN =====
+  {
+    id: 'min_korr_kuvert', icon: '\u{2709}\u{FE0F}', weight: 2, cooldown: 900, min: 'corrupt', kind: 'frihet',
+    title: 'KUVERTEN I SKRIVBORDET',
+    text: 'En städare på departementet hittade en låda full av kuvert med kontanter i skrivbordet hos {post}n {minister}. Hon tog en bild innan lådan låstes. Bilden ligger nu hos en journalist som ringer ditt kansli varje timme. {fornamn} säger att pengarna är "insamlade till en fotbollsklubb".',
+    when: (c) => c.min.corrupt >= 1 && c.st.corruption > -15 && c.day > 60,
+    choices: [
+      { text: 'TITTA BORT — DET ÄR EN FOTBOLLSKLUBB', minMuta: true, perm: { corruption: 1 }, ind: { trustgov: -1 }, tip: 'Fotbollsklubben finns inte. Kuverten blir fler.' },
+      { text: 'TVINGA {FORNAMN} ATT AVGÅ', minAvgang: true, minAvslojad: true, temp: { approval: 1, stability: -1 }, perm: { corruption: -1 }, tip: 'En snabb avgång. Kuverten går till rätta.' },
+      { text: 'TILLSÄTT EN OBEROENDE UTREDNING', demo: [6, 10], cost: { pp: 6 }, minAvslojad: true, perm: { corruption: -2 }, ind: { trustgov: 2 }, next: 'min_korr_rattegang', tip: 'Åklagarna får fria händer. Det tar tid, men det håller.' },
+      { text: 'FLYTTA {FORNAMN} TILL ETT LUGNARE ARBETE', demo: [3.5, 7], cost: { pp: 4 }, minRen: true, minXp: -90, temp: { approval: -1 }, tip: 'Ny titel, mindre budget, inga skrivbordslådor.' },
+      { text: 'GE STÄDAREN ETT NYTT JOBB LÅNGT BORT', demo: [0, 4], cost: { money: 20 }, temp: { statepower: 1 }, perm: { corruption: 1 }, ind: { pressfree: -2 }, tip: 'Hon städar nu ett fyrtorn. Journalisten slutar ringa. Bilden finns kvar.' },
+    ],
+  },
+  {
+    id: 'min_korr_villan', icon: '\u{1F3E1}', weight: 2, cooldown: 1000, min: 'corrupt',
+    title: 'VILLAN VID SJÖN',
+    text: 'Din {post} {minister} har flyttat in i en ny villa vid sjön utanför {stad}, med pool, brygga och ett garage för fyra bilar. Det visar sig att den betalats av ett byggbolag som de senaste två åren fått alla statens vägbyggen i regionen. {fornamn} säger att villan är "ett lån av en god vän".',
+    when: (c) => c.min.corrupt >= 1 && c.st.factory > -10 && c.media.pressLevel >= 1 && c.day > 90,
+    choices: [
+      { text: 'LÅT DET VARA — VÄGARNA BYGGS JU', minMuta: true, perm: { corruption: 2 }, temp: { factory: 1 }, tip: 'Vägarna blir dyrare. Villan får ett gästhus.' },
+      { text: 'KRÄV ATT {FORNAMN} FLYTTAR UT OCH BETALAR', cost: { pp: 4 }, minRen: true, minHeder: 5, minXp: -30, temp: { approval: 1 }, tip: 'Hen flyttar till en tvåa. Byggbolaget får räkna om sina offerter.' },
+      { text: 'LÅT POLISEN UTREDA BYGGBOLAGET', demo: [6, 10], cost: { pp: 6 }, minAvgang: true, minAvslojad: true, perm: { corruption: -2 }, ind: { trustgov: 2 }, next: 'min_korr_rattegang', tip: 'Polisen kommer med lastbilar efter pärmarna. Ministern avgår.' },
+      { text: 'GÖR VILLAN TILL STATLIG REPRESENTATIONSBOSTAD', demo: [0, 6], temp: { statepower: 1, approval: -2 }, perm: { corruption: 1 }, tip: 'Formellt äger staten den nu. {fornamn} bor kvar. "Det är praktiskt."' },
+    ],
+  },
+  {
+    id: 'min_korr_rattegang', icon: '\u{2696}\u{FE0F}', chain: true, min: 'corrupt', kind: 'frihet',
+    title: 'RÄTTEGÅNGEN MOT {MINISTER}',
+    text: 'Rättegången mot {minister} har pågått i tre veckor. Åklagaren har visat kontoutdrag, mejl och ett kvitto på en båtmotor. Försvaret säger att allt var gåvor mellan vänner. Domen kommer på fredag, och hela landet följer det i direktsändning.',
+    choices: [
+      { text: 'LÅT RÄTTVISAN HA SIN GÅNG', risk: { chance: 0.7,
+        win: { text: 'Fälld. Pengarna betalas tillbaka och förtroendet för rättsstaten stiger.', perm: { corruption: -2 }, ind: { trustgov: 2 }, res: { money: 30 } },
+        lose: { text: 'Frikänd på en formalitet. Folket muttrar om att makten skyddar sina egna.', temp: { approval: -2 }, griev: 4 } }, tip: 'Domstolen bestämmer. Inte du.' },
+      { text: 'SKRIV EN SKÄRPT LAG MOT MUTOR', cost: { pp: 10 }, perm: { corruption: -2, stability: 1 }, ind: { trustgov: 2 }, tip: 'Oavsett domen blir det svårare för nästa minister.' },
+      { text: 'BENÅDA I FÖRVÄG — SAKEN ÄR UR VÄRLDEN', demo: [0, 6], temp: { statepower: 2, approval: -3 }, perm: { corruption: 2 }, ind: { trustgov: -3 }, tip: 'Rättegången avbryts. Alla i rättssalen förstår vad det betyder.' },
+    ],
+  },
+  {
+    id: 'min_korr_visselblasare', icon: '\u{1F4E2}', weight: 2, cooldown: 900, min: 'corrupt', kind: 'frihet',
+    title: 'VISSELBLÅSAREN',
+    text: 'En tjänsteman på departementet har lämnat en pärm till tidningarna: {post}n {minister} har i två år låtit en kusins företag skriva "utredningar" för staten, till dubbla priset. En av utredningarna är fyra sidor lång och handlar om hur man viker servetter. Tjänstemannen är rädd för sitt jobb.',
+    when: (c) => c.min.corrupt >= 1 && c.demo >= 3 && c.st.freedom > -20 && c.day > 60,
+    choices: [
+      { text: 'SKYDDA VISSELBLÅSAREN, SPARKA {FORNAMN}', minAvgang: true, minAvslojad: true, perm: { corruption: -2 }, temp: { approval: 2 }, griev: -3, tip: 'Tjänstemannen blir folkets hjälte. Servettvikningen läggs ut på nätet.' },
+      { text: 'SÄG ATT UTREDNINGARNA BEHÖVDES', minMuta: true, temp: { approval: -2 }, perm: { corruption: 1 }, griev: 3, tip: 'Servetterna är mycket fint vikta, säger du. Ingen skrattar.' },
+      { text: 'HÅLL EN ÖPPEN PRESSKONFERENS', demo: [6, 10], cost: { pp: 5 }, minAvgang: true, minAvslojad: true, perm: { corruption: -2 }, ind: { trustgov: 3 }, tip: 'Du svarar på varje fråga i två timmar. Respekten växer.' },
+      { text: 'ÅTALA VISSELBLÅSAREN FÖR LÄCKAN', demo: [0, 4], temp: { statepower: 2, freedom: -2 }, perm: { corruption: 1 }, griev: 6, ind: { pressfree: -3 }, tip: 'Pärmen var hemlig, säger du. Nästa tjänsteman tiger.' },
+    ],
+  },
+  {
+    id: 'min_korr_journalister', icon: '\u{1F4F0}', weight: 2, cooldown: 900, min: 'corrupt', kind: 'frihet',
+    title: 'GRANSKNINGEN',
+    text: 'Efter ett halvårs granskning publicerar {kanal} en serie i fem delar om {post}n {minister}: mutor från ett energibolag, en hemlig konsultfirma och en semesterö som ingen vet vem som äger. Första delen sändes i går, och tittarsiffrorna slog rekord. Del två kommer i kväll.',
+    when: (c) => c.min.corrupt >= 1 && c.media.channels >= 1 && c.media.critical >= 10 && c.day > 60,
+    choices: [
+      { text: 'VÄNTA OCH SE VAD DEL TVÅ INNEHÅLLER', minAvslojad: true, temp: { approval: -2 }, tip: 'Del två är värre. Del tre handlar om ön.' },
+      { text: 'LÅT {FORNAMN} AVGÅ FÖRE KVÄLLENS SÄNDNING', minAvgang: true, minAvslojad: true, temp: { approval: 1, stability: -1 }, perm: { corruption: -1 }, tip: 'Del två handlar nu mest om att ministern redan gått.' },
+      { text: 'GE KANALEN EN INTERVJU OCH BE OM URSÄKT', demo: [6, 10], cost: { pp: 4 }, minAvgang: true, minAvslojad: true, ind: { trustgov: 2 }, fortroende: 3, tip: 'Du ber om ursäkt för att du inte såg det. Det väger tungt.' },
+      { text: 'STÄNG {KANAL}', demo: [0, 4], cost: { pp: 8 }, kanal: 'stang', temp: { statepower: 2, freedom: -3 }, rel: -3, ind: { pressfree: -5 }, tip: 'Del två sänds aldrig. Del ett finns på varje telefon.' },
+    ],
+  },
+  {
+    id: 'min_korr_sakerhetstjanst', icon: '\u{1F575}\u{FE0F}', weight: 2, cooldown: 1000, min: 'corrupt',
+    title: 'RAPPORTEN FRÅN SÄKERHETSTJÄNSTEN',
+    text: 'Säkerhetstjänstens chef lämnar en tunn röd mapp på ditt skrivbord. Den visar att {post}n {minister} har tagit emot pengar för att flytta fram vissa ansökningar i kön. Ingen utanför byggnaden vet. Chefen frågar vad du vill att hen ska göra med mappen.',
+    when: (c) => c.min.corrupt >= 1 && c.st.statepower > 0 && c.day > 60,
+    choices: [
+      { text: 'LÄGG MAPPEN I EN LÅDA — FÖR SÄKERHETS SKULL', minMuta: true, temp: { statepower: 1 }, tip: 'Den kan bli användbar senare. Ministern blir väldigt lojal.' },
+      { text: 'LÅT {FORNAMN} TYST LÄMNA REGERINGEN', cost: { pp: 4 }, minAvgang: true, perm: { corruption: -1 }, tip: '"Av personliga skäl." Ingen frågar mer.' },
+      { text: 'LÄMNA ÖVER MAPPEN TILL ÅKLAGAREN', demo: [5.5, 10], minAvslojad: true, minAvgang: true, perm: { corruption: -2 }, ind: { trustgov: 2 }, next: 'min_korr_rattegang', tip: 'Säkerhetstjänsten och åklagaren gör sina jobb. Ingen ringer någon.' },
+      { text: '{FORNAMN} GÅR PÅ EN LÅNG SEMESTER', demo: [0, 4], minAvgang: true, temp: { statepower: 2, stability: -1 }, ind: { pressfree: -1 }, tip: 'Ingen vet var. Ingen frågar. Vykorten kommer aldrig.' },
+    ],
+  },
+  {
+    id: 'min_korr_upphandling', icon: '\u{1F4D1}', weight: 2, cooldown: 900, min: 'corrupt',
+    title: 'SVÅGERNS FÖRETAG',
+    text: 'Revisorerna har hittat ett mönster: i varje upphandling hos {post}n {minister} vinner samma lilla företag, och det ägs av {fornamn}s svåger. Företaget har levererat datorer som inte startar, stolar som inte går att sitta på och en hemsida som bara visar en bild på en häst.',
+    when: (c) => c.min.corrupt >= 1 && c.st.corruption > 0 && c.day > 60,
+    choices: [
+      { text: 'GÖR OM ALLA UPPHANDLINGAR', cost: { money: 60 }, minRen: true, minXp: -40, perm: { corruption: -1 }, tip: 'Nya datorer som startar. Svågern får söka jobb.' },
+      { text: 'SVÅGERN GÖR ETT BRA JOBB', minMuta: true, perm: { corruption: 2 }, temp: { qol: -1 }, tip: 'Hästen på hemsidan får sällskap av en till häst.' },
+      { text: 'LÅT RIKSREVISIONEN GRANSKA ALLT', demo: [6, 10], cost: { pp: 5 }, minAvslojad: true, minAvgang: true, perm: { corruption: -2 }, ind: { trustgov: 2 }, tip: 'Rapporten kommer om ett år. Ministern hinner inte vänta.' },
+      { text: 'FLYTTA AFFÄRERNA TILL ETT ANNAT DEPARTEMENT', demo: [3.5, 7], cost: { pp: 3 }, minRen: true, temp: { stability: -1 }, tip: 'Ett tyst byte i organisationen. Svågern förstår vinken.' },
+    ],
+  },
+  {
+    id: 'min_korr_semester', icon: '\u{1F3DD}\u{FE0F}', weight: 2, cooldown: 900, min: 'corrupt',
+    title: 'SEMESTERN PÅ YACHTEN',
+    text: 'Bilder från en lyxyacht i Medelhavet visar {post}n {minister} i solstol, med drink och flytväst. Yachten ägs av en rederimagnat som just fått ett stort statligt fraktkontrakt. {fornamn} säger att resan var "ett studiebesök om sjöfart" och att hen betalade sin egen glass.',
+    when: (c) => c.min.corrupt >= 1 && c.media.pressLevel >= 1 && c.st.approval < 45 && c.day > 60,
+    choices: [
+      { text: 'KRÄV ATT {FORNAMN} BETALAR TILLBAKA RESAN', minRen: true, minHeder: 5, temp: { approval: 1 }, tip: 'Hen betalar. Glassen var visst inte så dyr.' },
+      { text: 'DET VAR ETT STUDIEBESÖK', minMuta: true, temp: { approval: -2 }, perm: { corruption: 1 }, tip: 'Alla ministrar vill plötsligt studera sjöfart.' },
+      { text: 'RIV UPP FRAKTKONTRAKTET', demo: [5, 10], cost: { money: 40 }, minAvslojad: true, minRen: true, perm: { corruption: -2 }, temp: { approval: 2 }, tip: 'Rederiet stämmer staten. Staten vinner. Yachten säljs.' },
+      { text: 'FÖRBJUD BILDERNA SOM UTLÄNDSK PROPAGANDA', demo: [0, 4], temp: { statepower: 1, freedom: -1 }, ind: { pressfree: -2 }, tip: '"Bilderna är manipulerade." Flytvästen ser ganska äkta ut.' },
+    ],
+  },
+  {
+    id: 'min_korr_klockorna', icon: '\u{231A}', weight: 2, cooldown: 900, min: 'corrupt',
+    title: 'KLOCKORNA',
+    text: 'Nätdetektiver har gått igenom alla bilder på {post}n {minister} de senaste två åren och hittat fjorton olika armbandsur. Tillsammans är de värda tio års ministerlön. På en bild bär {fornamn} två på samma arm. Hen säger att klockorna är "kopior från en marknad".',
+    when: (c) => c.min.corrupt >= 1 && c.res('computing') >= 2 && c.media.pressLevel >= 1 && c.day > 60,
+    choices: [
+      { text: 'LÅT EN URMAKARE GRANSKA DEM', risk: { chance: 0.3,
+        win: { text: 'Urmakaren säger kopior. Nätdetektiverna går vidare till nästa minister.', temp: { approval: 1 } },
+        lose: { text: 'Äkta, allihop. Ministern får avgå.', minAvgang: true, minAvslojad: true, perm: { corruption: -1 } } }, tip: 'Sanningen kommer fram. Det är frågan om vilken.' },
+      { text: 'SÄLJ KLOCKORNA TILL STATSKASSAN', res: { money: 25 }, minRen: true, minAvslojad: true, temp: { approval: 1 }, tip: 'En auktion i {huvudstad}. Pengarna går till skolböcker.' },
+      { text: 'SÄG INGENTING', minMuta: true, temp: { approval: -1 }, tip: 'Det kommer fler bilder. Det kommer fler klockor.' },
+      { text: 'INFÖR EN LAG OM MINISTRARS GÅVOR', demo: [5, 10], cost: { pp: 8 }, minRen: true, perm: { corruption: -2 }, ind: { trustgov: 2 }, tip: 'Alla gåvor över ett visst värde ska anmälas. Även klockor.' },
+    ],
+  },
+  {
+    id: 'min_korr_konton', icon: '\u{1F3E6}', weight: 2, cooldown: 1000, min: 'corrupt',
+    title: 'KONTONA PÅ ÖN',
+    text: 'En läcka från en bank på en liten ö i havet visar tusentals hemliga konton. Ett av dem tillhör {post}n {minister}, under namnet "Herr och fru Pingvin". Saldot är större än hela departementets budget för kaffe på tio år. Utländska tidningar har redan skrivit om det.',
+    when: (c) => c.min.corrupt >= 1 && (c.ind.gdppc ?? 10000) > 3000 && c.day > 90,
+    choices: [
+      { text: 'FRYS KONTOT OCH TA PENGARNA', res: { money: 50 }, minAvgang: true, minAvslojad: true, perm: { corruption: -1 }, rel: 1, tip: 'Pingvinkontot töms. Pengarna går till statskassan.' },
+      { text: 'PINGVINER HAR RÄTT TILL HEMLIGHETER', minMuta: true, rel: -2, perm: { corruption: 1 }, tip: 'Omvärlden ser hur {rike} behandlar sina pingviner.' },
+      { text: 'SAMARBETA MED UTLÄNDSKA ÅKLAGARE', demo: [6, 10], cost: { pp: 5 }, minAvslojad: true, minAvgang: true, rel: 3, perm: { corruption: -2 }, next: 'min_korr_rattegang', tip: 'Ett internationellt fall. {rike} får beröm för öppenheten.' },
+      { text: 'GÖR LÄCKAN TILL STATSHEMLIGHET', demo: [0, 4], cost: { pp: 4 }, temp: { statepower: 2 }, rel: -3, ind: { pressfree: -3 }, tip: 'Ingen i landet får skriva om den. Hela världen gör det ändå.' },
+    ],
+  },
+  {
+    id: 'min_korr_stiftelsen', icon: '\u{1F381}', weight: 2, cooldown: 900, min: 'corrupt', kind: 'frihet',
+    title: 'MINISTERNS STIFTELSE',
+    text: 'Stiftelsen "Glada barn i {stad}" har fått statliga bidrag i fem år. Nu visar det sig att den drivs av {post}n {minister}s make, att den inte har några barn och att dess enda utgift är en sommarstuga. {fornamn} säger att stugan "är till för barnen i framtiden".',
+    when: (c) => c.min.corrupt >= 1 && c.st.welfare > -20 && c.st.corruption > -20 && c.day > 60,
+    choices: [
+      { text: 'GE PENGARNA TILL RIKTIGA BARN', cost: { pp: 3 }, minRen: true, minAvslojad: true, temp: { welfare: 1, approval: 1 }, tip: 'Stugan blir ett sommarläger. Barnen i {stad} älskar den.' },
+      { text: 'LÅT STIFTELSEN VARA', minMuta: true, perm: { corruption: 1 }, temp: { welfare: -1 }, tip: 'Stugan får en ny altan. För barnen i framtiden.' },
+      { text: 'SPARKA {FORNAMN} OFFENTLIGT', demo: [4, 10], minAvgang: true, minAvslojad: true, temp: { approval: 2, stability: -1 }, perm: { corruption: -1 }, tip: 'Det blir en kort och ovanligt tydlig presskonferens.' },
+      { text: 'STÄNG ALLA STIFTELSER SOM KRITISERAT DIG', demo: [0, 4], temp: { statepower: 2, freedom: -2 }, griev: 4, tip: 'Den korrupta stiftelsen klarar sig. Det gör inte de andra.' },
+    ],
+  },
+  {
+    id: 'min_korr_licenser', icon: '\u{1F4DC}', weight: 2, cooldown: 900, min: 'corrupt',
+    title: 'TILLSTÅNDEN TILL SALU',
+    text: 'Den som vill ha ett tillstånd snabbt hos {post}n {minister} vet vad som gäller: ett kuvert till "kaffekassan". Alla vet det, ingen säger det. Nu har en utländsk investerare berättat öppet att hen fick betala tre gånger för samma stämpel, och hotar att flytta sin fabrik från {rike}.',
+    when: (c) => c.min.corrupt >= 1 && c.st.corruption > 10 && c.day > 60,
+    choices: [
+      { text: 'LOVA INVESTERAREN ETT GRATIS TILLSTÅND', temp: { factory: 1 }, perm: { corruption: 1 }, minMuta: true, tip: 'Fabriken stannar. Kaffekassan fortsätter.' },
+      { text: 'GÖR ALLA TILLSTÅND DIGITALA', cost: { money: 80 }, minRen: true, perm: { corruption: -2, gdp: 1 }, tip: 'En dator tar inga kuvert. Kaffekassan töms för sista gången.' },
+      { text: 'SPARKA {FORNAMN} OCH HELA LEDNINGEN', demo: [5, 10], cost: { pp: 6 }, minAvgang: true, minAvslojad: true, perm: { corruption: -2 }, temp: { stability: -1 }, ind: { trustgov: 2 }, tip: 'En storstädning. Investeraren stannar och berättar för sina vänner.' },
+      { text: 'TA DIN DEL AV KAFFEKASSAN', demo: [0, 4.5], res: { money: 30 }, perm: { corruption: 2 }, minMuta: true, rel: -1, tip: 'Statskassan blir lite tjockare. Investerarna blir färre.' },
+    ],
+  },
+
+  // ===== DE UPPKÖPTA =====
+  {
+    id: 'min_kop_lacka', icon: '\u{1F4C2}', weight: 2, cooldown: 1000, min: 'bought',
+    title: 'HEMLIGA PAPPER HOS {KOPARE}',
+    text: 'Säkerhetstjänsten har spårat en läcka. Regeringens hemliga planer har hamnat hos {kopare}, och alla spår leder till {post}n {minister}. Det har pågått i månader: varje beslut ni fattat har varit känt i förväg. {fornamn} vet ännu inte att ni vet.',
+    when: (c) => c.min.bought >= 1 && c.st.statepower > -20 && c.day > 90,
+    choices: [
+      { text: 'AVSKEDA {FORNAMN} I TYSTHET', minAvgang: true, temp: { stability: -1 }, perm: { statepower: 1 }, tip: 'Läckan täpps till. Där förlorar {kopare} sin bästa källa.' },
+      { text: 'MATA {FORNAMN} MED FALSKA PAPPER', cost: { pp: 6 }, risk: { chance: 0.6,
+        win: { text: 'De falska planerna når {kopare}, som går rakt i fällan.', temp: { statepower: 2, milpower: 1 }, rel: 1 },
+        lose: { text: '{fornamn} anar oråd och sprider ännu mer.', temp: { stability: -2 } } }, tip: 'Ett farligt spel. Men om det lyckas …' },
+      { text: 'ÅTALA FÖR SPIONERI — ÖPPET', demo: [6, 10], minAvgang: true, minAvslojad: true, ind: { trustgov: 1 }, temp: { approval: 1 }, rel: -2, next: 'min_kop_forhor', tip: 'Domstolen tar det. Hela världen ser hur {kopare} arbetar.' },
+      { text: 'EN SKÅDEPROCESS INFÖR TV-KAMEROR', demo: [0, 4], minAvgang: true, minAvslojad: true, temp: { statepower: 2, ideopower: 2, freedom: -1 }, rel: -3, tip: 'Ministern läser upp en bekännelse. Den låter mycket inövad.' },
+    ],
+  },
+  {
+    id: 'min_kop_forhor', icon: '\u{1F4CB}', chain: true, min: 'bought',
+    title: 'FÖRHÖRET',
+    text: '{minister} har förhörts i tre dagar. Bit för bit kommer det fram hur {kopare} arbetade: middagar, små tjänster och till sist pengar. {fornamn} säger att hen aldrig ville något illa. Nu vill hen berätta allt, om hen slipper ett hårt straff.',
+    choices: [
+      { text: 'TA ERBJUDANDET — VI VILL VETA ALLT', minRen: true, perm: { statepower: 1 }, temp: { stability: 1 }, rel: -1, tip: 'Hen ger er tio namn. Två av dem sitter i regeringen.' },
+      { text: 'INGEN UPPGÖRELSE', temp: { approval: 1 }, ind: { trustgov: 1 }, tip: 'Rättvisa före allt. {kopare} andas ut.' },
+      { text: 'BYT {FORNAMN} MOT EN EGEN AGENT', cost: { pp: 6 }, rel: 1, temp: { statepower: 1 }, tip: 'Ett byte på en bro i dimman. Som på film.' },
+    ],
+  },
+  {
+    id: 'min_kop_rosterna', icon: '\u{1F5F3}\u{FE0F}', weight: 2, cooldown: 900, min: 'bought',
+    title: 'LAGEN SOM GYNNAR {KOPARE}',
+    text: 'Din {post} {minister} driver plötsligt hårt på ett lagförslag som ingen bett om: det ger {kopare} rätt till stora delar av landets hamnar på 99 år. {fornamn} har aldrig brytt sig om hamnar förut. Tjänstemännen undrar varför förslaget redan finns översatt till ett annat språk.',
+    when: (c) => c.min.bought >= 1 && c.st.polpower > -30 && c.day > 60,
+    choices: [
+      { text: 'STOPPA FÖRSLAGET', cost: { pp: 4 }, temp: { stability: 1 }, minHeder: 5, tip: 'Hamnarna stannar i {rike}. {fornamn} ser mycket besviken ut.' },
+      { text: 'KLUBBA DET — DET GER PENGAR', res: { money: 120 }, perm: { corruption: 2, statepower: -1 }, temp: { factory: 1 }, tip: 'Pengar i kassan i dag. Hamnarna är borta i 99 år.' },
+      { text: 'GRANSKA {FORNAMN}S KONTAKTER', demo: [0, 10], cost: { pp: 5 }, minAvslojad: true, minAvgang: true, temp: { approval: 1 }, tip: 'Det tar en vecka att hitta kopplingen. Ministern packar sin låda.' },
+    ],
+  },
+  {
+    id: 'min_kop_underrattelse', icon: '\u{1F6F0}\u{FE0F}', weight: 2, cooldown: 1000, min: 'bought',
+    title: 'SAMTALEN SOM AVLYSSNADES',
+    text: 'Underrättelsetjänsten har avlyssnat en serie samtal. En röst som låter exakt som {post}n {minister} pratar med {kopare} om "nästa leverans" och "vad chefen inte behöver veta". Chefen är du. Bevisen räcker inte i en domstol, men de räcker för att du ska sova dåligt.',
+    when: (c) => c.min.bought >= 1 && (c.coldWar || c.atWar || c.st.statepower > 10) && c.day > 60,
+    choices: [
+      { text: 'KALLA IN {FORNAMN} TILL ETT SAMTAL', minRen: true, minHeder: 5, temp: { stability: -1 }, tip: 'Du spelar upp bandet. Ministern blir alldeles vit och lovar bot.' },
+      { text: 'LÅT TJÄNSTEN FORTSÄTTA LYSSNA', cost: { pp: 3 }, next: 'min_kop_forhor', minAvgang: true, temp: { statepower: 1 }, tip: 'Mer bevis, sedan slår ni till. Ministern förs till förhör.' },
+      { text: 'GÖR INGENTING', temp: { stability: -1 }, perm: { statepower: -1 }, tip: 'Bandet läggs i ett arkiv. Samtalen fortsätter.' },
+      { text: 'LÄMNA ÖVER ALLT TILL RIKSDAGENS UTSKOTT', demo: [6, 10], minAvslojad: true, minAvgang: true, ind: { trustgov: 1 }, rel: -1, tip: 'Utskottet håller förhör i slutna rum. Sedan läcker allt ändå.' },
+    ],
+  },
+  {
+    id: 'min_kop_middagarna', icon: '\u{1F377}', weight: 2, cooldown: 900, min: 'bought',
+    title: 'DE HEMLIGA MIDDAGARNA',
+    text: 'En fotograf har tagit bilder genom ett restaurangfönster i {huvudstad}: {post}n {minister} äter middag med företrädare för {kopare}. Det har hänt varje torsdag i ett halvår, alltid i ett bakre rum. På den senaste bilden räcker någon över ett kuvert.',
+    when: (c) => c.min.bought >= 1 && c.media.channels >= 1 && c.media.pressLevel >= 2 && c.day > 60,
+    choices: [
+      { text: 'LÅT {FORNAMN} FÖRKLARA SIG', risk: { chance: 0.35,
+        win: { text: 'Kuvertet innehöll ett bröllopskort. Ministern behåller jobbet.', temp: { approval: 1 } },
+        lose: { text: 'Förklaringen håller inte. Ministern avgår.', minAvgang: true, minAvslojad: true, temp: { approval: -1 } } }, tip: 'Det finns förklaringar. Frågan är om någon tror på dem.' },
+      { text: 'AVSKEDA {FORNAMN} DIREKT', minAvgang: true, minAvslojad: true, temp: { approval: 2, stability: -1 }, tip: 'Torsdagsmiddagarna är slut. Restaurangen får en ledig torsdag.' },
+      { text: 'KÖP UPP TIDNINGEN SOM HAR BILDERNA', demo: [0, 5], cost: { money: 60 }, kanal: 'kop', temp: { statepower: 1 }, ind: { pressfree: -2 }, tip: 'Bilderna publiceras aldrig. Fotografen får ett nytt jobb inom sport.' },
+    ],
+  },
+  {
+    id: 'min_kop_sabotage', icon: '\u{2699}\u{FE0F}', weight: 2, cooldown: 900, min: 'bought',
+    title: 'ALLT GÅR FEL HOS {POST}N',
+    text: 'Projekt efter projekt kör fast hos {post}n {minister}. Avtal skrivs under med fel siffror, viktiga möten krockar och de bästa tjänstemännen flyttas till ett kontor utan fönster. En analytiker har ritat en graf: allt som går fel gynnar {kopare}. {fornamn} säger att det är otur.',
+    when: (c) => c.min.bought >= 1 && c.st.stability < 30 && c.day > 90,
+    choices: [
+      { text: 'TA BORT {FORNAMN} FRÅN PROJEKTEN', cost: { pp: 4 }, minXp: -60, minRen: true, temp: { stability: 1 }, tip: 'Projekten börjar rulla igen. Ministern sitter mest i möten om möten.' },
+      { text: 'DET ÄR NOG OTUR', temp: { stability: -2, gdp: -1 }, tip: 'Nästa månad går det fel igen. På samma sätt.' },
+      { text: 'LÅT ANALYTIKERN GRÄVA VIDARE', cost: { pp: 3 }, minAvslojad: true, minAvgang: true, next: ['min_kop_forhor', null], tip: 'Grafen blir en rapport. Rapporten blir ett fall.' },
+    ],
+  },
+  {
+    id: 'min_kop_dubbelagent', icon: '\u{1F3AD}', weight: 1, cooldown: 1200, min: 'bought',
+    title: 'ERBJUDANDET',
+    text: 'Din {post} {minister} ber om ett möte på tu man hand. Med darrande röst berättar {fornamn} att {kopare} köpte hen för ett år sedan, att hen ångrar sig och att hen kan bli er dubbelagent. "Jag kan ge dem vad ni vill att de ska tro."',
+    when: (c) => c.min.bought >= 1 && c.min.honest + c.min.high >= 1 && c.day > 120,
+    choices: [
+      { text: 'TA EMOT ERBJUDANDET', cost: { pp: 5 }, next: 'min_kop_dubbelspel', minHeder: 10, tip: 'Ett farligt spel. Men ni får ett fönster in hos {kopare}.' },
+      { text: 'TACKA OCH BE {FORNAMN} AVGÅ', minAvgang: true, temp: { stability: 1 }, tip: 'Ärligt, men slutet. Snart märker {kopare} att något hänt.' },
+      { text: 'FÖRLÅT OCH BÖRJA OM', minRen: true, minHeder: 15, temp: { stability: -1 }, tip: 'Hen slutar svara {kopare}. Det kommer att märkas där.' },
+      { text: 'GRIP {FORNAMN} PÅ STÄLLET', demo: [0, 4], minAvgang: true, minAvslojad: true, temp: { statepower: 2, freedom: -1 }, tip: 'Snabbt och hårt. Nästa som vill ångra sig håller tyst.' },
+    ],
+  },
+  {
+    id: 'min_kop_dubbelspel', icon: '\u{265F}\u{FE0F}', chain: true, min: 'bought',
+    title: 'DUBBELSPELET',
+    text: 'I tre månader har {minister} gett {kopare} noga utvalda halvsanningar. Nu vill {kopare} träffa hen personligen, utomlands. Säkerhetstjänsten tror att det är ett test. Om {fornamn} åker kan ni få veta allt, eller förlora er bästa källa.',
+    choices: [
+      { text: 'LÅT {FORNAMN} ÅKA', risk: { chance: 0.55,
+        win: { text: 'Mötet ger en guldgruva av uppgifter. Ministern kommer hem som hjälte.', minRen: true, temp: { statepower: 3, milpower: 2 }, minHeder: 10 },
+        lose: { text: 'Det var ett test. Ministern kommer hem, men spelet är slut.', minAvslojad: true, temp: { stability: -2 } } }, tip: 'Allt eller inget.' },
+      { text: 'AVSLUTA SPELET NU', minRen: true, temp: { statepower: 1 }, tip: 'Ni har fått mycket. Det får räcka.' },
+      { text: 'SKICKA EN ANNAN I {FORNAMN}S STÄLLE', cost: { pp: 4 }, temp: { statepower: 1 }, rel: -1, tip: 'Hos {kopare} förstår man direkt. Men ni behåller ministern.' },
+    ],
+  },
+  {
+    id: 'min_kop_flykten', icon: '\u{1F9F3}', weight: 1, cooldown: 1200, min: 'bought',
+    title: '{MINISTER} ÄR BORTA',
+    text: 'I morse kom {post}n {minister} inte till jobbet. Kontoret är tömt, kassaskåpet står öppet och på skrivbordet ligger en lapp: "Tack för allt." Säkerhetstjänsten tror att {fornamn} redan har lämnat landet med hjälp av {kopare}, med en väska full av papper.',
+    when: (c) => c.min.bought >= 1 && (c.min.exposed >= 1 || c.min.scandals >= 3) && c.day > 90,
+    choices: [
+      { text: 'BYT ALLA KODER OCH PLANER', cost: { money: 80 }, minAvgang: true, temp: { statepower: -1, stability: -1 }, tip: 'Dyrt, men det som stals blir värdelöst.' },
+      { text: 'KRÄV ATT {FORNAMN} LÄMNAS UT', minAvgang: true, minAvslojad: true, rel: -3, temp: { approval: 1 }, tip: 'Ett hårt diplomatiskt brev. Svaret dröjer.' },
+      { text: 'SÄG ATT {FORNAMN} ÄR PÅ SEMESTER', demo: [0, 5], minAvgang: true, temp: { stability: -1 }, ind: { pressfree: -1 }, tip: 'En mycket lång semester. Vykort från ett okänt land.' },
+      { text: 'BERÄTTA ALLT FÖR FOLKET', demo: [5, 10], minAvgang: true, minAvslojad: true, ind: { trustgov: 2 }, temp: { approval: -1 }, rel: -1, tip: 'Det är pinsamt. Men folket uppskattar att få veta.' },
+    ],
+  },
+  {
+    id: 'min_kop_utpressning', icon: '\u{1F4E9}', weight: 1, cooldown: 1200, min: 'bought', kind: 'kris',
+    title: 'BREVET FRÅN {KOPARE}',
+    text: 'Ett brev utan frimärke ligger på ditt skrivbord. Det kommer från {kopare}, som skriver att de vet allt om regeringens hemligheter, eftersom {post}n {minister} har berättat dem. Brevet slutar: "Vi vill bara vara vänner. Vänner gör varandra tjänster."',
+    when: (c) => c.min.bought >= 1 && c.st.polpower < 30 && c.min.avgLevel >= 3 && c.day > 120,
+    choices: [
+      { text: 'GÖR DEM EN LITEN TJÄNST', perm: { corruption: 1, statepower: -1 }, minMuta: true, tip: 'En liten tjänst. Sedan en till. Sedan en till.' },
+      { text: 'AVSKEDA {FORNAMN} OCH SVARA INTE', cost: { pp: 5 }, minAvgang: true, temp: { stability: -2 }, griev: 3, tip: 'Hoten blir tystare när källan är borta.' },
+      { text: 'BERÄTTA SJÄLV INNAN DE GÖR DET', demo: [5, 10], cost: { pp: 6 }, minAvgang: true, minAvslojad: true, temp: { approval: -2 }, ind: { trustgov: 2 }, griev: -2, tip: 'Den som berättar först kan inte pressas.' },
+      { text: 'SVARA MED EGNA HOT', demo: [0, 5], temp: { statepower: 2, stability: -1 }, rel: -4, tip: 'Två som vet för mycket om varandra. Det blir tyst. Ett tag.' },
+    ],
+  },
+  {
+    id: 'min_kop_rykte', icon: '\u{1F442}', weight: 2, cooldown: 900, min: 'bought',
+    title: 'RYKTET I KORRIDORERNA',
+    text: 'I korridorerna viskar man att {post}n {minister} "har fått en ny vän". {fornamn} har bytt bil, bil igen och sedan hus. Ingen har bevis, men tre tjänstemän har bett att få byta avdelning, och sekreteraren lyssnar alltid vid dörren när {fornamn} ringer.',
+    when: (c) => c.min.bought >= 1 && c.media.pressLevel >= 2 && c.min.exposed === 0 && c.day > 45,
+    choices: [
+      { text: 'ANLITA EN DISKRET UTREDARE', cost: { money: 15 }, risk: { chance: 0.6,
+        win: { text: 'Utredaren hittar kopplingen. Ministern lämnar i tysthet.', minAvgang: true, perm: { statepower: 1 } },
+        lose: { text: 'Utredaren blir upptäckt. Ministern blir försiktigare.', temp: { stability: -1 } } }, tip: 'Tyst och snabbt. Om det lyckas.' },
+      { text: 'RYKTEN ÄR BARA RYKTEN', temp: { stability: -1 }, tip: 'Det är de, ända tills de inte är det.' },
+      { text: 'FLYTTA {FORNAMN} TILL EN POST UTAN HEMLIGHETER', cost: { pp: 4 }, minXp: -60, temp: { stability: 1 }, tip: 'Hen får ansvar för frimärken och flaggdagar. {kopare} blir uttråkad.' },
+    ],
+  },
+  {
+    id: 'min_kop_avtalet', icon: '\u{1F91D}', weight: 2, cooldown: 900, min: 'bought',
+    title: 'ETT FÖR BRA AVTAL',
+    text: 'Din {post} {minister} kommer hem från förhandlingar med ett avtal som {fornamn} kallar "historiskt". Experterna har läst det: {kopare} får nästan allt, och {rike} får en vänskapsmedalj och en årlig korg med frukt. {fornamn} vill att det skrivs under i dag.',
+    when: (c) => c.min.bought >= 1 && c.allies + c.puppets <= 3 && c.day > 60,
+    choices: [
+      { text: 'RIV AVTALET', temp: { stability: 1 }, rel: -1, minHeder: 5, tip: 'Frukten skickas tillbaka. Medaljen också.' },
+      { text: 'SKRIV UNDER — FRUKT ÄR NYTTIGT', perm: { gdp: -1 }, temp: { approval: -2 }, rel: 2, tip: 'Det är god frukt. Det hjälper inte budgeten.' },
+      { text: 'LÅT EN ANNAN MINISTER FÖRHANDLA OM', cost: { pp: 4 }, minXp: -40, temp: { gdp: 1 }, tip: 'Det nya avtalet är rimligt. {fornamn} ser sur ut på bilden.' },
+      { text: 'GRANSKA HUR AVTALET KOM TILL', demo: [5.5, 10], cost: { pp: 5 }, minAvslojad: true, minAvgang: true, ind: { trustgov: 1 }, tip: 'Mejlen visar vem som skrev det. Det var inte {rike}.' },
+    ],
+  },
+
+  // ===== DET GODA =====
+  {
+    id: 'min_bra_reform', icon: '\u{1F4A1}', weight: 2, cooldown: 900, min: 'high',
+    title: 'DEN LYSANDE REFORMEN',
+    text: 'Efter år i ämbetet lägger {post}n {minister} fram en reform som får även oppositionen att nicka: enklare, billigare och bättre, på en gång. Ekonomer från tre länder kallar den "elegant". {fornamn} vill presentera den i morgon, och frågan är vem som står längst fram på bilden.',
+    when: (c) => c.min.high >= 1 && c.st.stability > -20 && c.min.avgLevel >= 4 && c.day > 120,
+    choices: [
+      { text: 'LÅT {FORNAMN} PRESENTERA DEN', minXp: 40, perm: { gdp: 1, qol: 1 }, temp: { approval: 1 }, minHeder: 5, next: ['min_bra_reform_resultat', null], tip: 'Ministern får äran. Reformen blir stark, och ministern ännu starkare.' },
+      { text: 'DELA ÄRAN MED HELA REGERINGEN', demo: [5, 10], perm: { gdp: 1, qol: 1 }, temp: { approval: 2, stability: 1 }, minXp: 20, next: ['min_bra_reform_resultat', null], tip: 'En regering som samarbetar. Väljarna gillar det.' },
+      { text: 'TA ÄRAN SJÄLV', demo: [0, 5], perm: { gdp: 1, qol: 1 }, temp: { approval: 3, ideopower: 2 }, minHeder: -10, tip: 'Ledarens geniala reform. {fornamn} applåderar på andra raden.' },
+      { text: 'VÄNTA ETT ÅR MED REFORMEN', temp: { stability: 1 }, minHeder: -5, tip: 'Säkert. Ministern blir besviken, och reformen lite sämre.' },
+    ],
+  },
+  {
+    id: 'min_bra_reform_resultat', icon: '\u{1F4C8}', chain: true, min: 'high',
+    title: 'REFORMEN VERKAR',
+    text: 'Ett halvår efter reformen kommer de första siffrorna: köerna är kortare, kostnaderna lägre och folk är nöjdare. Andra länder skickar delegationer för att lära sig. {minister} har fått en inbjudan att tala inför en internationell konferens om reformen.',
+    choices: [
+      { text: 'SKICKA {FORNAMN} TILL KONFERENSEN', minXp: 30, rel: 2, temp: { approval: 1 }, tip: '{rike} på världskartan. Ministern kommer hem med ny glöd.' },
+      { text: 'BYGG VIDARE PÅ REFORMEN', cost: { money: 80 }, perm: { qol: 1, hdi: 1 }, minXp: 20, tip: 'Nästa steg. Det som fungerar ska bli större.' },
+      { text: 'NÖJ ER MED DET', temp: { approval: 1 }, tip: 'En bra reform. Det räcker en stund.' },
+    ],
+  },
+  {
+    id: 'min_bra_pris', icon: '\u{1F3C6}', weight: 2, cooldown: 1000, min: 'high',
+    title: 'ÅRETS MINISTER I VÄRLDEN',
+    text: 'En stor internationell tidskrift har utsett {post}n {minister} till "Årets minister i världen". Motiveringen: "Ett sällsynt exempel på kunnig, ärlig och modig styrning." Priset delas ut i {land} nästa vecka, och det är första gången någon från {rike} får det.',
+    when: (c) => c.min.high >= 1 && c.st.corruption < 20 && c.st.approval > -20 && c.day > 150,
+    choices: [
+      { text: 'GRATULERA {FORNAMN} OFFENTLIGT', temp: { approval: 2 }, rel: 2, minXp: 20, idn: { prestige: 5 }, tip: 'En fin dag för {rike}. Ministern skiner.' },
+      { text: 'ÅK MED OCH TA EMOT PRISET TILLSAMMANS', demo: [0, 10], cost: { money: 10 }, temp: { approval: 2, ideopower: 1 }, rel: 2, minHeder: -3, tip: 'Du står bredvid på alla bilder. {fornamn} ler, lite stelt.' },
+      { text: 'GE {FORNAMN} EN STATLIG ORDEN', demo: [0, 10], cost: { pp: 3 }, minHeder: 10, minXp: 20, temp: { approval: 1 }, tip: 'Rikets högsta utmärkelse. Lojaliteten växer.' },
+    ],
+  },
+  {
+    id: 'min_bra_kris', icon: '\u{1F6DF}', weight: 2, cooldown: 900, min: 'high',
+    title: '{MINISTER} RÄDDAR LÄGET',
+    text: 'När stormen slog ut elen i halva landet var {post}n {minister} först på plats i krisrummet. {fornamn} hade en plan klar inom en timme, generatorerna rullade efter tre och ingen frös. Morgontidningarna kallar hen "den lugna handen". Oppositionen är tyst för en gångs skull.',
+    when: (c) => c.min.high >= 1 && (c.st.unrest > 10 || c.st.stability < 0) && c.day > 60,
+    choices: [
+      { text: 'TACKA {FORNAMN} INFÖR NATIONEN', temp: { approval: 2, stability: 2 }, minXp: 30, minHeder: 5, tip: 'Folket ser en regering som klarar en kris.' },
+      { text: 'GE {FORNAMN} ANSVAR FÖR KRISBEREDSKAPEN', cost: { money: 40 }, perm: { stability: 1, readiness: 1 }, minXp: 40, tip: 'En ny roll. Nästa storm blir lättare.' },
+      { text: 'LÅT PROPAGANDAN SÄGA ATT DET VAR DU', demo: [0, 4], temp: { ideopower: 2, approval: 1 }, minHeder: -10, tip: 'Ledaren räddade landet. {fornamn} nämns i en bisats.' },
+      { text: 'LÅT EN OBEROENDE KOMMISSION UTVÄRDERA', demo: [6, 10], cost: { pp: 3 }, perm: { readiness: 1 }, ind: { trustgov: 2 }, tip: 'Det som gick bra ska bli regel. Det som gick dåligt ska rättas.' },
+    ],
+  },
+  {
+    id: 'min_bra_forskning', icon: '\u{1F52C}', weight: 2, cooldown: 1000, min: 'smart',
+    title: 'MINISTERN SOM FORSKAR',
+    text: 'Din {post} {minister} har en doktorsexamen och har aldrig riktigt slutat forska. På sina kvällar har {fornamn} skrivit en artikel om hur statens data kan användas för att förutse vårdköer, och den har publicerats i en av världens främsta tidskrifter. Universiteten i {huvudstad} vill samarbeta.',
+    when: (c) => c.min.smart >= 1 && c.res('computing') >= 2 && c.st.research > -10 && c.day > 90,
+    choices: [
+      { text: 'GE {FORNAMN} ETT FORSKARLAG', cost: { money: 60 }, perm: { research: 1, qol: 1 }, minXp: 30, tip: 'Statens data blir till kortare köer. Världen tittar.' },
+      { text: 'BE {FORNAMN} FOKUSERA PÅ JOBBET', minXp: 20, temp: { stability: 1 }, tip: 'Kvällarna går till pärmar igen. Artikeln citeras ändå.' },
+      { text: 'GÖR UPPTÄCKTEN TILL STATSHEMLIGHET', demo: [0, 4], perm: { statepower: 1 }, temp: { research: 1 }, rel: -1, minHeder: -5, tip: 'Bara staten får använda metoden. Forskarna i världen blir sura.' },
+      { text: 'DELA METODEN FRITT MED VÄRLDEN', demo: [5, 10], rel: 3, temp: { research: 2, approval: 1 }, idn: { prestige: 3 }, tip: 'Andra länder använder den. Alla vet var den kom ifrån.' },
+    ],
+  },
+  {
+    id: 'min_bra_bok', icon: '\u{1F4D8}', weight: 2, cooldown: 1000, min: 'smart',
+    title: 'BOKEN SOM ALLA LÄSER',
+    text: 'Din {post} {minister} har skrivit en bok om {rike}s framtid. Den är klok, rolig och full av tabeller som faktiskt går att förstå. Den säljer mer än årets deckare, och den läses i skolorna. Oppositionen har köpt den i hemlighet. {fornamn} skänker pengarna till skolbibliotek.',
+    when: (c) => c.min.smart >= 1 && c.st.hdi > -10 && c.media.pressLevel >= 1 && c.min.avgLevel >= 3 && c.day > 90,
+    choices: [
+      { text: 'REKOMMENDERA BOKEN OFFENTLIGT', temp: { approval: 1, ideopower: 1 }, minXp: 15, tip: 'Försäljningen dubblas. Ministern blir en folkbildare.' },
+      { text: 'GÖR BOKEN TILL REGERINGENS PROGRAM', demo: [3.5, 10], cost: { pp: 6 }, perm: { research: 1 }, temp: { stability: 1 }, minXp: 30, tip: 'Kapitel tre blir lag. Kapitel sju blir en budget.' },
+      { text: 'LÅT DEN VARA EN BOK', temp: { approval: 1 }, tip: 'En bra bok räcker långt ändå.' },
+      { text: 'KRÄV ATT LEDAREN NÄMNS I VARJE KAPITEL', demo: [0, 4], temp: { ideopower: 2 }, minHeder: -8, tip: 'Andra upplagan har ett nytt förord. Det är mycket långt.' },
+    ],
+  },
+  {
+    id: 'min_bra_arlig', icon: '\u{1F607}', weight: 2, cooldown: 900, min: 'honest',
+    title: '{MINISTER} SA NEJ',
+    text: 'En affärsman erbjöd {post}n {minister} ett kuvert med pengar för att hjälpa hans bolag med ett tillstånd. {fornamn} tackade nej, ringde polisen och lämnade kuvertet orört på skrivbordet tills de kom. Historien har läckt ut, och folk på gatan stannar {fornamn} för att skaka hand.',
+    when: (c) => c.min.honest >= 1 && c.st.corruption > 0 && c.day > 60,
+    choices: [
+      { text: 'HYLLA {FORNAMN} SOM ETT FÖREDÖME', temp: { approval: 2 }, perm: { corruption: -1 }, minHeder: 10, ind: { trustgov: 1 }, tip: 'Ett ärligt ansikte för regeringen. Fler säger nej nästa gång.' },
+      { text: 'GÖR {FORNAMN} ANSVARIG FÖR ANTIKORRUPTION', cost: { pp: 6 }, perm: { corruption: -2 }, minXp: 30, tip: 'Den ärligaste ministern får jaga de oärliga.' },
+      { text: 'TYSTA NED DET — AFFÄRSMANNEN ÄR EN VÄN', demo: [0, 4.5], perm: { corruption: 1 }, minHeder: -15, temp: { statepower: 1 }, tip: 'Affärsmannen tackar. {fornamn} kommer ihåg det här.' },
+    ],
+  },
+  {
+    id: 'min_bra_lonen', icon: '\u{1FA99}', weight: 2, cooldown: 1000, min: 'honest',
+    title: 'NEJ TILL LÖNEHÖJNINGEN',
+    text: 'Regeringen skulle få en lönehöjning i år, men {post}n {minister} har skrivit ett öppet brev: "Så länge vanliga familjer har det tufft ska inte vi få mer." Brevet har delats en miljon gånger. Nu frågar alla om resten av regeringen tänker göra likadant.',
+    when: (c) => c.min.honest >= 1 && ((c.ind.infl ?? 3) > 4 || c.deficit || c.st.welfare < 0) && c.st.approval < 30 && c.day > 60,
+    choices: [
+      { text: 'HELA REGERINGEN AVSTÅR', res: { money: 10 }, temp: { approval: 3 }, ind: { trustgov: 2 }, minHeder: 5, tip: 'En symbol, men en stark. Ministrarna muttrar.' },
+      { text: 'LÅT VAR OCH EN BESTÄMMA SJÄLV', temp: { approval: 1 }, minXp: 10, tip: 'Några avstår. Tidningarna räknar vilka.' },
+      { text: 'SÄG ATT {FORNAMN} GÖR REKLAM FÖR SIG SJÄLV', temp: { approval: -2 }, minHeder: -5, tip: 'Det låter småaktigt. För att det är det.' },
+    ],
+  },
+  {
+    id: 'min_bra_fred', icon: '\u{1F54A}\u{FE0F}', weight: 2, cooldown: 1000, min: 'high',
+    title: 'GENOMBROTT MED {GRANNE}',
+    text: 'Efter månader av tysta resor har {post}n {minister} förhandlat fram ett avtal med {granne}: gränsövergångarna öppnas, tullarna sänks och en gammal tvist om en ö med fyra får och en fyr är löst. Fåren får dubbelt medborgarskap. {fornamn} har inte sovit på tre dagar.',
+    when: (c) => c.min.high >= 1 && !c.atWar && c.st.stability > -30 && c.day > 90,
+    choices: [
+      { text: 'SKRIV UNDER OCH FIRA', rel: 4, temp: { approval: 2, gdp: 1 }, minXp: 30, tip: 'Grannar som handlar med varandra bråkar mindre.' },
+      { text: 'KRÄV LITE MER AV {GRANNE}', cost: { pp: 4 }, risk: { chance: 0.5,
+        win: { text: '{granne} ger med sig. Ett ännu bättre avtal.', rel: 3, temp: { gdp: 2 } },
+        lose: { text: '{granne} blir sur och avtalet skjuts upp ett år.', rel: -2 } }, tip: 'Ett chansval. {fornamn} skakar på huvudet.' },
+      { text: 'LÅT PARLAMENTET RÖSTA OM DET', demo: [6, 10], cost: { pp: 2 }, rel: 3, temp: { stability: 1 }, ind: { trustgov: 1 }, minXp: 20, tip: 'Brett stöd ger ett avtal som håller.' },
+    ],
+  },
+  {
+    id: 'min_bra_sparpaket', icon: '\u{1F9EE}', weight: 2, cooldown: 900, min: 'high',
+    title: 'MILJARDERNA SOM HITTADES',
+    text: 'Din {post} {minister} har gått igenom varje post i sitt departement med lupp och hittat hundratals miljoner i slöseri: dubbla hyror, glömda abonnemang och en konsult som fått lön i sex år för en rapport som aldrig skrevs. Ingen har fått sparken, men pengarna kan flyttas.',
+    when: (c) => c.min.high >= 1 && (c.deficit || c.debt > 60) && c.st.corruption > -20 && c.day > 60,
+    choices: [
+      { text: 'LÅT PENGARNA MINSKA UNDERSKOTTET', res: { money: 120 }, minXp: 20, tip: 'Statskassan andas ut. Konsulten skriver plötsligt sin rapport.' },
+      { text: 'GE PENGARNA TILL SKOLORNA', temp: { hdi: 1, approval: 2 }, minXp: 20, tip: 'Nya böcker och fler lärare. Föräldrarna märker skillnaden.' },
+      { text: 'LÅT ALLA DEPARTEMENT GÖRA SAMMA SAK', cost: { pp: 6 }, res: { money: 200 }, perm: { corruption: -1 }, temp: { stability: -1 }, minXp: 30, tip: 'Hela staten granskas. Det blir mycket gnäll och mycket pengar.' },
+    ],
+  },
+  {
+    id: 'min_bra_mentor', icon: '\u{1F9D1}\u{200D}\u{1F3EB}', weight: 2, cooldown: 1000, min: 'high',
+    title: 'MENTORN I REGERINGEN',
+    text: 'Din {post} {minister} har börjat bjuda de nya ministrarna på frukost varje måndag. Där lär {fornamn} ut allt hen kan: hur man läser en budget, hur man svarar på en svår fråga och vilken hiss man aldrig ska ta. De nya ministrarna har redan gjort färre misstag.',
+    when: (c) => c.min.high >= 1 && (c.min.fresh >= 1 || c.min.low >= 2) && c.st.stability > -10 && c.day > 120,
+    choices: [
+      { text: 'GÖR FRUKOSTARNA OFFICIELLA', cost: { money: 5 }, temp: { stability: 2 }, minXp: 20, tip: 'Fler ministrar lär sig fortare. Bullarna är mycket goda.' },
+      { text: 'LÅT {FORNAMN} SKRIVA EN HANDBOK', minXp: 30, temp: { research: 1 }, tip: '"Hur man blir minister utan att ramla i fontänen". Läses av alla.' },
+      { text: 'LÅT DET VARA SOM DET ÄR', temp: { stability: 1 }, tip: 'Frukostarna fortsätter. Det är det fina med dem.' },
+    ],
+  },
+  {
+    id: 'min_bra_folkfest', icon: '\u{1F389}', weight: 2, cooldown: 900, min: 'any',
+    title: 'FOLKFESTEN I {STAD}',
+    text: 'Din {post} {minister} föreslog att regeringen skulle flytta till {stad} en vecka och ha öppet hus. Det blev en folkfest: ministrarna serverade soppa, svarade på frågor och spelade fotboll mot ett lag från ett äldreboende. Äldreboendet vann med 4–1.',
+    when: (c) => c.min.count >= 6 && c.st.unrest < 20 && c.st.approval < 40 && c.day > 60,
+    choices: [
+      { text: 'GÖR DET TILL EN ÅRLIG TRADITION', cost: { money: 20 }, temp: { approval: 2, unrest: -2 }, ind: { happiness: 0.2 }, minXp: 15, tip: 'Varje år en ny stad. Äldreboendet tränar redan.' },
+      { text: 'TACKA {FORNAMN} FÖR IDÉN', temp: { approval: 1 }, minXp: 10, tip: 'En bra vecka. Regeringen åker hem till {huvudstad}.' },
+      { text: 'KRÄV EN REVANSCH MOT ÄLDREBOENDET', temp: { approval: 2 }, risk: { chance: 0.3,
+        win: { text: 'Regeringen vinner med 2–1. Det blir ett nationellt jubel.', temp: { approval: 2 } },
+        lose: { text: 'Äldreboendet vinner med 6–0. Landet skrattar.', ind: { happiness: 0.2 } } }, tip: 'De har en mycket snabb ytter på 82.' },
+    ],
+  },
+  {
+    id: 'min_bra_hjalte', icon: '\u{1F9CA}', weight: 1, cooldown: 1200, min: 'any',
+    title: '{MINISTER} RÄDDADE HUNDEN',
+    text: 'På väg till jobbet såg {post}n {minister} en hund som gått igenom isen på kanalen i {stad}. {fornamn} lade sig på isen, kröp ut och drog upp hunden, inför ett tiotal förvånade pendlare. Hunden mår bra, {fornamn} är blöt och förkyld, och bilden är på varje förstasida.',
+    when: (c) => c.min.count >= 3 && c.st.approval < 30 && c.day > 30 && c.day % 120 < 40,
+    choices: [
+      { text: 'GE {FORNAMN} EN HJÄLTEMEDALJ', cost: { pp: 2 }, temp: { approval: 2 }, minHeder: 5, tip: 'Hunden är med på ceremonin. Den skäller på rätt ställen.' },
+      { text: 'LÅT {FORNAMN} VILA UPP SIG', temp: { approval: 1 }, minXp: -5, tip: 'En vecka med te och filt. Hunden kommer på besök.' },
+      { text: 'ANVÄND BILDEN I VALKAMPANJEN', demo: [3, 10], temp: { approval: 2 }, minHeder: -5, tip: '"En regering som drar upp landet." Lite för mycket, tycker {fornamn}.' },
+    ],
+  },
+  {
+    id: 'min_bra_debatt', icon: '\u{1F4FA}', weight: 2, cooldown: 900, min: 'high',
+    title: 'SEGERN I TV-DEBATTEN',
+    text: 'I kvällens stora tv-debatt mötte {post}n {minister} oppositionens skarpaste talare. Efter fyrtio minuter hade {fornamn} svar på varje fråga, siffror på varje påstående och ett skämt som fick publiken att applådera. Mätningarna efteråt är tydliga: regeringen vann.',
+    when: (c) => c.min.high >= 1 && c.demo >= 5 && c.poll < 55 && c.day > 60,
+    choices: [
+      { text: 'LÅT {FORNAMN} TA FLER DEBATTER', minXp: 30, temp: { approval: 2 }, tip: 'Ministern blir regeringens röst. Det blir en stark röst.' },
+      { text: 'BYGG KAMPANJEN KRING {FORNAMN}', cost: { pp: 4 }, temp: { approval: 3, polpower: 1 }, minHeder: -3, tip: 'Affischer i hela landet. Ledaren syns lite mindre.' },
+      { text: 'TACKA OCH GÅ VIDARE', temp: { approval: 1 }, tip: 'En bra kväll. Det kommer fler.' },
+    ],
+  },
+  {
+    id: 'min_bra_lakaren', icon: '\u{1FA7A}', weight: 1, cooldown: 1200, min: 'smart',
+    title: 'FINNS DET EN LÄKARE OMBORD?',
+    text: 'På ett flyg hem från {land} blev en passagerare sjuk, och kaptenen frågade om det fanns en läkare ombord. Din {post} {minister}, som har en medicinsk examen, reste sig och tog hand om hen hela vägen hem. Passageraren mår bra, och resten av planet applåderade vid landningen.',
+    when: (c) => c.min.smart >= 2 && c.st.qol > -20 && c.day > 30 && c.day % 90 < 45,
+    choices: [
+      { text: 'LÅT HISTORIEN SPRIDA SIG', temp: { approval: 2 }, minXp: 10, tip: 'En minister som kan något på riktigt. Det är ovanligt.' },
+      { text: 'GE {FORNAMN} ANSVAR FÖR EN VÅRDREFORM', cost: { pp: 5 }, perm: { qol: 1 }, minXp: 30, tip: 'Hen vet hur vården ser ut från insidan. Det märks.' },
+      { text: 'BE {FORNAMN} INTE GÖRA EN STOR SAK AV DET', minHeder: 5, tip: 'Hen gör ändå ingen stor sak av det. Det gör det bara större.' },
+    ],
+  },
+  {
+    id: 'min_bra_nattmotet', icon: '\u{1F319}', weight: 2, cooldown: 900, min: 'high',
+    title: 'NATTEN SOM RÄDDADE BUDGETEN',
+    text: 'Budgetförhandlingarna höll på att spricka i natt. Klockan tre gick {post}n {minister} ut i korridoren med en termos kaffe och en ny idé, och klockan fem hade alla partier skrivit under. {fornamn} sover nu på en soffa i riksdagshuset, med skorna på.',
+    when: (c) => c.min.high >= 1 && c.demo >= 4 && (c.deficit || c.st.polpower < 10) && c.day > 60,
+    choices: [
+      { text: 'LÅT {FORNAMN} SOVA OCH TACKA SEN', temp: { stability: 2, polpower: 1 }, minXp: 25, tip: 'En budget som håller. En minister som behöver nya skor.' },
+      { text: 'TA DIG SJÄLV ÄRAN I TALET I MORGON', temp: { approval: 2 }, minHeder: -8, tip: '"Jag var vaken hela natten", säger du. Det var du inte.' },
+      { text: 'DELA UT EXTRA LEDIGHET TILL ALLA', cost: { money: 5 }, temp: { stability: 1, approval: 1 }, minXp: 10, tip: 'En långhelg för hela regeringen. Ingen klagar.' },
+    ],
+  },
+  {
+    id: 'min_bra_utlandsbud', icon: '\u{1F310}', weight: 1, cooldown: 1200, min: 'high',
+    title: 'VÄRLDEN VILL HA {MINISTER}',
+    text: 'En stor internationell organisation vill göra {post}n {minister} till sin nya generalsekreterare. Det är en stor ära för {rike}, och {fornamn} skulle få en röst i alla världens frågor. Men hen skulle lämna regeringen. {fornamn} säger att hen gör som du vill.',
+    when: (c) => c.min.high >= 1 && c.st.corruption < 15 && c.min.maxLevel >= 10 && c.day > 200,
+    choices: [
+      { text: 'LÅT {FORNAMN} ÅKA MED VÅR VÄLSIGNELSE', minAvgang: true, rel: 6, idn: { prestige: 8 }, temp: { approval: 1 }, tip: 'Ni förlorar en minister och får en vän i varje huvudstad.' },
+      { text: 'BE {FORNAMN} STANNA', minHeder: 5, minXp: 20, temp: { stability: 1 }, tip: 'Hen stannar. Hen undrar ibland vad som hade hänt.' },
+      { text: 'FÖRBJUD {FORNAMN} ATT LÄMNA LANDET', demo: [0, 4], temp: { statepower: 1 }, rel: -3, minHeder: -10, tip: 'Hen stannar, men inte av egen vilja. Det märks på jobbet.' },
+    ],
+  },
+  {
+    id: 'min_bra_visselblasare', icon: '\u{1F50E}', weight: 2, cooldown: 1000, min: 'honest',
+    title: 'DEN ÄRLIGA SÄGER IFRÅN',
+    text: 'Din {post} {minister} har upptäckt att en kollega i regeringen tar emot pengar under bordet. {fornamn} har samlat kvitton, mejl och datum i en mapp och lagt den på ditt bord. "Jag vill inte förstöra regeringen. Men jag tänker inte tiga."',
+    when: (c) => c.min.honest >= 1 && c.min.corrupt + c.min.bought >= 1 && c.day > 90,
+    choices: [
+      { text: 'TACKA OCH STÄDA UPP', cost: { pp: 4 }, perm: { corruption: -2 }, minHeder: 10, temp: { stability: -1 }, tip: 'Kollegan lämnar regeringen. {fornamn} blir din mest pålitliga minister.' },
+      { text: 'BE {FORNAMN} LÄMNA MAPPEN HOS DIG', minHeder: -10, perm: { corruption: 1 }, tip: 'Mappen blir liggande. {fornamn} märker det.' },
+      { text: 'GÖR DET OFFENTLIGT TILLSAMMANS', demo: [5.5, 10], cost: { pp: 6 }, perm: { corruption: -2 }, ind: { trustgov: 3 }, temp: { approval: 1 }, minXp: 30, tip: 'En regering som städar själv. Väljarna minns det.' },
+      { text: 'ANKLAGA {FORNAMN} FÖR ILLOJALITET', demo: [0, 4], minAvgang: true, temp: { statepower: 1 }, perm: { corruption: 2 }, tip: 'Den ärliga får gå. Alla andra förstår lektionen.' },
+    ],
+  },
+  {
+    id: 'min_bra_sprak', icon: '\u{1F5E3}\u{FE0F}', weight: 2, cooldown: 900, min: 'smart',
+    title: 'SJU SPRÅK PÅ TOPPMÖTET',
+    text: 'På toppmötet i {land} talade {post}n {minister} med varje delegation på deras eget språk, sju språk på en eftermiddag. Ett avtal som stått still i två år blev klart före middagen. En diplomat från {land} säger: "Vi visste inte att {rike} hade sådana ministrar."',
+    when: (c) => c.min.smart >= 1 && c.allies + c.claims >= 2 && c.st.polpower > -20 && c.min.avgLevel >= 3 && c.day > 60,
+    choices: [
+      { text: 'SKICKA {FORNAMN} PÅ FLER TOPPMÖTEN', rel: 3, minXp: 30, tip: 'Hen flyger mycket. Relationerna blir bättre överallt.' },
+      { text: 'STARTA EN SPRÅKSKOLA FÖR DIPLOMATER', cost: { money: 40 }, perm: { polpower: 1 }, rel: 2, tip: '{fornamn} undervisar på fredagar. Kön är lång.' },
+      { text: 'TACKA OCH GÅ VIDARE', rel: 1, tip: 'Ett bra möte. Ett avtal i hamn.' },
+    ],
+  },
+  {
+    id: 'min_bra_fakta', icon: '\u{1F4CA}', weight: 2, cooldown: 900, min: 'smart',
+    title: 'POLITIK SOM FUNGERAR',
+    text: 'Din {post} {minister} har gjort något ovanligt: prövat tre olika sätt att minska brotten i tre städer och mätt vad som fungerade. Det bästa var billigast, belysning och fritidsgårdar. {fornamn} vill nu göra likadant i hela landet, men hens egna parti vill hellre ha "hårdare tag".',
+    when: (c) => c.min.smart >= 1 && c.crimeRise > 1 && c.day > 90,
+    choices: [
+      { text: 'GÖR SOM {FORNAMN} SÄGER', cost: { money: 80 }, perm: { safety: 1 }, ind: { crimeidx: -6 }, minXp: 30, tip: 'Det låter mjukt, men siffrorna sjunker.' },
+      { text: 'GÖR SOM PARTIET VILL', temp: { approval: 2, safety: 1 }, minHeder: -5, tip: 'Hårdare tag på affischerna. {fornamn} suckar.' },
+      { text: 'GÖR BÅDA', cost: { money: 120, pp: 4 }, perm: { safety: 1 }, temp: { approval: 1 }, ind: { crimeidx: -5 }, tip: 'Dyrt men alla nöjda. För en gångs skull.' },
+    ],
+  },
+
+  // ===== KROCKEN =====
+  {
+    id: 'min_clash_kritik', icon: '\u{1F4E3}', weight: 2, cooldown: 800, min: 'clash', kind: 'frihet',
+    title: '{MINISTER} KRITISERAR DIG I TV',
+    text: 'I kvällens nyheter sa {post}n {minister} rakt ut att regeringens linje är "fel, farlig och omodern". {fornamn} har aldrig delat din ideologi, och nu säger hen det högt. Hälften av tittarna håller med hen. Den andra hälften undrar varför hen fortfarande sitter i regeringen.',
+    when: (c) => c.min.clash >= 1 && c.harmony < 0.7 && c.day > 30,
+    choices: [
+      { text: 'SPARKA {FORNAMN}', cost: { pp: 4 }, minAvgang: true, temp: { stability: 1, approval: -1 }, griev: 2, tip: 'Ordningen återställs. Hens anhängare blir arga.' },
+      { text: 'LÅT {FORNAMN} TYCKA', temp: { approval: -1 }, minHeder: 5, tip: 'En öppen regering. Eller en splittrad. Det beror på vem man frågar.' },
+      { text: 'BJUD IN TILL EN ÖPPEN DEBATT', demo: [6, 10], cost: { pp: 3 }, temp: { approval: 1, unrest: -2 }, ind: { trustgov: 1 }, minXp: 20, tip: 'Ni debatterar i tv. Båda vinner lite respekt.' },
+      { text: 'MÖBLERA OM REGERINGEN I TYSTHET', demo: [3.5, 7], cost: { pp: 5 }, minXp: -60, temp: { stability: 1 }, tip: 'Hen får ansvar för något mindre. Tonen blir mjukare.' },
+      { text: 'TVINGA FRAM EN BEKLAGAN I STATENS TV', demo: [0, 4], temp: { statepower: 2, freedom: -2 }, minHeder: -10, griev: 4, tip: 'Hen läser upp en text. Alla ser att det inte är hens ord.' },
+    ],
+  },
+  {
+    id: 'min_clash_partirevolt', icon: '\u{270A}', weight: 2, cooldown: 1000, min: 'clash', kind: 'frihet',
+    title: 'REVOLT I PARTIET',
+    text: 'Ett hundratal partimedlemmar har samlats bakom {post}n {minister} och kräver att partiet byter kurs. De har egna affischer, ett eget upprop och en egen hemsida. {fornamn} säger att hen bara "lyssnar på medlemmarna". Partikongressen är om två månader.',
+    when: (c) => c.min.clash >= 1 && c.st.polpower < 30 && c.st.unrest > -20 && c.day > 90,
+    choices: [
+      { text: 'MÖT DEM HALVVÄGS', cost: { pp: 6 }, temp: { stability: 1, ideopower: -1 }, minHeder: 5, tip: 'Några av deras krav blir partiets. Revolten lägger sig.' },
+      { text: 'VÄNTA TILL KONGRESSEN', next: 'min_clash_kongress', temp: { stability: -1 }, tip: 'Två månader av gräl i tidningarna. Sedan avgörs det.' },
+      { text: 'UTESLUT {FORNAMN} UR PARTIET', demo: [0, 6], cost: { pp: 8 }, minAvgang: true, temp: { stability: 1, unrest: 2 }, griev: 3, tip: 'Partiet blir enigt. Och mindre.' },
+    ],
+  },
+  {
+    id: 'min_clash_kongress', icon: '\u{1F3DB}\u{FE0F}', chain: true, min: 'clash',
+    title: 'PARTIKONGRESSEN',
+    text: 'Kongresshallen är full. På scenen står du, och på andra raden sitter {minister} med sina anhängare. Ombuden ska rösta om partiets linje. Det kan gå åt båda hållen, och tv sänder direkt.',
+    choices: [
+      { text: 'HÅLL DITT LIVS TAL', cost: { pp: 4 }, risk: { chance: 0.6,
+        win: { text: 'Salen reser sig. Din linje vinner med bred marginal.', temp: { stability: 2, ideopower: 2 } },
+        lose: { text: 'Ombuden röstar för ministerns linje. Du får kompromissa.', temp: { stability: -2, ideopower: -2 } } }, tip: 'Allt hänger på talet.' },
+      { text: 'ERBJUD {FORNAMN} EN TOPPOST I PARTIET', minHeder: 5, temp: { stability: 1 }, minXp: 30, tip: 'En försoning på scenen. Kongressen jublar.' },
+      { text: 'SKJUT UPP OMRÖSTNINGEN', temp: { stability: -1, approval: -1 }, tip: 'Ingen vinner. Grälet fortsätter i ett år till.' },
+    ],
+  },
+  {
+    id: 'min_clash_koalition', icon: '\u{1F9E9}', weight: 2, cooldown: 1000, min: 'clash', kind: 'kris',
+    title: 'KOALITIONEN KNAKAR',
+    text: 'Din {post} {minister} kommer från ett annat parti i koalitionen och har nu ställt ett ultimatum: antingen ändras regeringens politik på en viktig punkt, eller så lämnar hens parti regeringen. Utan dem har ni ingen majoritet. {fornamn} vill ha svar på fredag.',
+    when: (c) => c.min.clash >= 1 && c.demo >= 5 && c.poll < 55 && c.day > 60,
+    choices: [
+      { text: 'GE EFTER PÅ DEN PUNKTEN', cost: { pp: 5 }, temp: { stability: 2, ideopower: -2 }, minHeder: 5, tip: 'Koalitionen håller. Dina egna väljare är lite sura.' },
+      { text: 'SÄG NEJ — LÅT DEM GÅ', minAvgang: true, temp: { stability: -3, polpower: -2 }, griev: 2, tip: 'En minoritetsregering. Varje omröstning blir ett äventyr.' },
+      { text: 'UTLYS NYVAL', demo: [6, 10], cost: { pp: 10 }, temp: { stability: -1 }, ind: { turnout: 3 }, risk: { chance: 0.5,
+        win: { text: 'Folket ger dig ett starkare mandat.', temp: { approval: 3, polpower: 3 } },
+        lose: { text: 'Valet ger ett ännu rörigare parlament.', temp: { approval: -2, stability: -2 } } }, tip: 'Låt väljarna avgöra.' },
+    ],
+  },
+  {
+    id: 'min_clash_protester', icon: '\u{1FAA7}', weight: 2, cooldown: 900, min: 'clash', kind: 'frihet',
+    title: 'PROTESTER MOT {MINISTER}',
+    text: 'Tusentals människor har samlats utanför departementet i {huvudstad} med plakat mot {post}n {minister}. De säger att hens åsikter inte hör hemma i regeringen. På andra sidan gatan står en mindre grupp som stöder {fornamn}. Polisen står emellan, och stämningen är spänd.',
+    when: (c) => c.min.clash >= 1 && c.st.unrest > 0 && c.demo >= 3 && c.day > 30,
+    choices: [
+      { text: 'BE {FORNAMN} AVGÅ', minAvgang: true, temp: { unrest: -3 }, griev: -3, tip: 'Plakaten sänks. Hens anhängare känner sig svikna.' },
+      { text: 'STÅ KVAR VID {FORNAMN}', temp: { unrest: 2, stability: -1 }, griev: 3, minHeder: 5, tip: 'Du väljer din minister. Gatan väljer att stanna.' },
+      { text: 'LÅT {FORNAMN} MÖTA DEMONSTRANTERNA', demo: [5.5, 10], cost: { pp: 3 }, risk: { chance: 0.5,
+        win: { text: 'Ett samtal på trappan lugnar stämningen. Folk går hem.', temp: { unrest: -3, approval: 2 } },
+        lose: { text: 'Samtalet blir ett gräl i direktsändning.', temp: { unrest: 2, approval: -1 } } }, tip: 'Modigt. Kanske för modigt.' },
+      { text: 'SKINGRA DEMONSTRATIONEN', demo: [0, 4], temp: { unrest: -2, freedom: -2, statepower: 1 }, griev: 6, ind: { protests: 20 }, tip: 'Gatan är tom i kväll. I morgon är den fullare.' },
+    ],
+  },
+  {
+    id: 'min_clash_vagrar', icon: '\u{270B}', weight: 2, cooldown: 900, min: 'clash',
+    title: '{MINISTER} VÄGRAR SKRIVA UNDER',
+    text: 'Regeringen har beslutat om en ny lag, men {post}n {minister} vägrar skriva under på sin del. "Det går emot allt jag tror på", säger {fornamn}. Utan hens underskrift kan lagen inte träda i kraft i tid. Tjänstemännen väntar med pennan i handen.',
+    when: (c) => c.min.clash >= 1 && c.st.statepower < 40 && c.st.polpower < 40 && c.day > 60,
+    choices: [
+      { text: 'SKRIV UNDER SJÄLV OCH FLYTTA FRÅGAN', cost: { pp: 4 }, minXp: -30, temp: { stability: -1 }, tip: 'Lagen går igenom. {fornamn} får mindre att säga till om.' },
+      { text: 'ÄNDRA LAGEN SÅ ATT HEN KAN LEVA MED DEN', cost: { pp: 3 }, minHeder: 5, temp: { stability: 1 }, tip: 'En kompromiss. Lagen blir lite svagare, regeringen lite starkare.' },
+      { text: 'LÅT {FORNAMN} AVGÅ PÅ STÅENDE FOT', minAvgang: true, temp: { stability: -1, approval: -1 }, tip: 'Ett principfast avsked. Tidningarna älskar det.' },
+      { text: 'ERSÄTT UNDERSKRIFTEN MED ETT DEKRET', demo: [0, 4.5], temp: { statepower: 2, freedom: -1 }, minHeder: -8, tip: 'Ledarens ord är lag. Bokstavligen.' },
+    ],
+  },
+  {
+    id: 'min_clash_lackor', icon: '\u{1F4E4}', weight: 2, cooldown: 900, min: 'clash',
+    title: 'LÄCKOR TILL OPPOSITIONEN',
+    text: 'Oppositionsledaren citerar ordagrant vad som sades på regeringens senaste möte, inklusive ditt skämt om kaffet. Det finns bara en i regeringen som håller med oppositionen om nästan allt: {post}n {minister}. {fornamn} förnekar allt, men har slutat titta dig i ögonen.',
+    when: (c) => c.min.clash >= 1 && c.demo >= 3.5 && c.st.stability < 35 && c.day > 60,
+    choices: [
+      { text: 'KONFRONTERA {FORNAMN} PÅ NÄSTA MÖTE', minHeder: 3, temp: { stability: -1 }, tip: 'Ett pinsamt möte. Läckorna slutar. För tillfället.' },
+      { text: 'MATA MÖTET MED EN FALSK UPPGIFT', cost: { pp: 3 }, risk: { chance: 0.6,
+        win: { text: 'Oppositionen citerar den falska uppgiften. Nu vet du.', minAvgang: true, temp: { stability: 1 } },
+        lose: { text: 'Ingenting läcker. Kanske var det någon annan.', temp: { stability: -1 } } }, tip: 'Ett gammalt knep. Det fungerar ofta.' },
+      { text: 'ÖVERVAKA {FORNAMN}S TELEFON', demo: [0, 4.5], temp: { statepower: 1, freedom: -1 }, minHeder: -5, tip: 'Det blir mycket att lyssna på. Det mesta om middagar.' },
+      { text: 'GÖR MÖTENA ÖPPNA FÖR ALLA', demo: [6.5, 10], cost: { pp: 4 }, ind: { trustgov: 2 }, temp: { stability: -1 }, tip: 'Inga hemligheter, inga läckor. Kaffeskämten får vänta.' },
+    ],
+  },
+  {
+    id: 'min_clash_generalerna', icon: '\u{1F396}\u{FE0F}', weight: 1, cooldown: 1200, min: 'clash', kind: 'kris',
+    title: 'GENERALERNA OCH {MINISTER}',
+    text: 'Säkerhetstjänsten rapporterar att {post}n {minister} har träffat tre generaler i hemlighet, i en jaktstuga utanför {stad}. De pratade om "landets framtid" och om att "något måste göras". {fornamn} har aldrig delat din linje, och generalerna har aldrig gillat dig.',
+    when: (c) => c.min.clash >= 1 && c.demo < 5 && c.st.stability < 20 && c.day > 90,
+    choices: [
+      { text: 'PENSIONERA GENERALERNA', cost: { pp: 8 }, temp: { milpower: -2, stability: 1 }, minHeder: -5, tip: 'Tre generaler får guldklocka och fiskespö. Hotet försvinner.' },
+      { text: 'BJUD IN {FORNAMN} TILL ETT SAMTAL', minHeder: 5, risk: { chance: 0.5,
+        win: { text: 'Det var ett missförstånd, säger {fornamn}. Det låter som sanning.', temp: { stability: 1 } },
+        lose: { text: 'Samtalet blir kort. Stämningen i regeringen fryser.', temp: { stability: -2 } } }, tip: 'Kanske var det bara jakt.' },
+      { text: '{FORNAMN} SKICKAS SOM AMBASSADÖR LÅNGT BORT', demo: [0, 5], cost: { pp: 4 }, minAvgang: true, temp: { stability: 1 }, tip: 'En ambassad på en ö där det aldrig händer något. Det passar bra.' },
+      { text: 'LÅT DET VARA', temp: { stability: -2 }, tip: 'Jaktstugan har fler möten. Du är inte inbjuden.' },
+    ],
+  },
+  {
+    id: 'min_clash_boken', icon: '\u{1F4D5}', weight: 2, cooldown: 1000, min: 'clash',
+    title: '{MINISTER} SKRIVER EN BOK',
+    text: 'Din {post} {minister} har skrivit en bok om sin syn på samhället. Den är inte elak, men varje kapitel säger att din linje är fel. Boken säljer bra, och oppositionen läser högt ur den i debatterna. {fornamn} säger att hen bara "bidrar till samtalet".',
+    when: (c) => c.min.clash >= 1 && c.media.pressLevel >= 2 && c.st.ideopower < 40 && c.day > 90,
+    choices: [
+      { text: 'LÄS BOKEN OCH SVARA I SAK', cost: { pp: 3 }, temp: { ideopower: 1 }, minXp: 10, tip: 'Ett långt svar i en tidning. Debatten blir faktiskt bra.' },
+      { text: 'LÅT DET VARA', temp: { ideopower: -1 }, tip: 'Boken säljer vidare. Den får en uppföljare.' },
+      { text: 'SPARKA {FORNAMN}', cost: { pp: 4 }, minAvgang: true, temp: { stability: 1, approval: -1 }, tip: 'Boken säljer ännu mer. Nu med en ny baksidestext.' },
+      { text: 'DRA IN BOKEN FRÅN BOKHANDLARNA', demo: [0, 4], temp: { statepower: 1, freedom: -2 }, rel: -1, ind: { pressfree: -2 }, tip: 'Den finns inte längre. Alla har läst den.' },
+    ],
+  },
+  {
+    id: 'min_clash_debatt', icon: '\u{1F399}\u{FE0F}', weight: 2, cooldown: 900, min: 'clash', kind: 'frihet',
+    title: 'DUELLEN I PARLAMENTET',
+    text: 'I parlamentets frågestund reste sig {post}n {minister} och ställde en fråga till dig, sin egen regeringschef: "Varför gör vi tvärtom mot vad vi lovade?" Kammaren blev knäpptyst. Oppositionen jublade. Nu väntar alla på ditt svar.',
+    when: (c) => c.min.clash >= 1 && c.demo >= 5 && c.st.polpower < 50 && c.day > 30,
+    choices: [
+      { text: 'SVARA LUGNT OCH UTFÖRLIGT', cost: { pp: 3 }, temp: { approval: 1, stability: 1 }, minXp: 10, tip: 'Ett bra svar. Kammaren applåderar, båda sidor.' },
+      { text: 'SKÄMTA BORT DET', temp: { approval: -1 }, tip: 'Ingen skrattar. {fornamn} ser nöjd ut.' },
+      { text: 'KRÄV ATT {FORNAMN} LÄMNAR REGERINGEN', cost: { pp: 4 }, minAvgang: true, temp: { stability: -1 }, griev: 2, tip: 'Hen går. Men frågan blir kvar.' },
+    ],
+  },
+
+  // ===== ÅLDER OCH UTBILDNING =====
+  {
+    id: 'min_old_pension', icon: '\u{1F474}', weight: 2, cooldown: 900, min: 'old',
+    title: '{MINISTER} VILL GÅ I PENSION',
+    text: 'Din {post} {minister} har tjänat landet i många år och vill nu dra sig tillbaka. "Mina barnbarn vill träffa mig, och jag vill lära mig spela dragspel." {fornamn} är uppskattad i hela regeringen, och erfarenheten blir svår att ersätta.',
+    when: (c) => c.min.old >= 1 && c.st.stability > -30 && c.day > 60,
+    choices: [
+      { text: 'TACKA OCH LÅT {FORNAMN} GÅ', minAvgang: true, temp: { approval: 1 }, tip: 'En fin avskedsfest. Dragspelet är en present från regeringen.' },
+      { text: 'BE {FORNAMN} STANNA ETT ÅR TILL', cost: { pp: 3 }, minXp: 20, minHeder: -3, tip: 'Hen stannar. Barnbarnen får vänta. Dragspelet också.' },
+      { text: 'GÖR {FORNAMN} TILL RÅDGIVARE', minAvgang: true, temp: { stability: 1, research: 1 }, tip: 'Hen kommer in på torsdagar med kakor och goda råd.' },
+    ],
+  },
+  {
+    id: 'min_old_alder', icon: '\u{1F382}', weight: 2, cooldown: 900, min: 'old',
+    title: '"FÖR GAMMAL FÖR JOBBET?"',
+    text: 'Din {post} {minister} har fyllt år, och oppositionen har frågat om hen "orkar". {fornamn} svarade med att springa uppför riksdagens trappor inför kamerorna och sedan läsa upp hela budgeten utantill. Debatten om ålder är i gång i alla kanaler.',
+    when: (c) => c.min.old >= 1 && c.demo >= 4 && c.media.channels >= 2 && c.day > 60,
+    choices: [
+      { text: 'FÖRSVARA ERFARENHETEN', temp: { approval: 1 }, minXp: 10, tip: 'De äldre väljarna jublar. De yngre är inte övertygade.' },
+      { text: 'GE {FORNAMN} EN YNGRE STATSSEKRETERARE', cost: { pp: 3 }, minXp: 20, temp: { stability: 1 }, tip: 'Ung och gammal tillsammans. Det fungerar ofta bra.' },
+      { text: 'BE {FORNAMN} TA DET LUGNARE', minXp: -20, temp: { approval: -1 }, minHeder: -3, tip: 'Hen blir sårad. Och springer trappan igen, i protest.' },
+    ],
+  },
+  {
+    id: 'min_old_memoarer', icon: '\u{1F4DC}', weight: 2, cooldown: 1000, min: 'old',
+    title: 'MEMOARERNA',
+    text: 'Din {post} {minister} har skrivit sina memoarer, och förlaget vill ge ut dem till jul. Utkastet är 900 sidor, mycket underhållande och fullt av namn. Kapitel 14 handlar om dig, och det är inte bara smickrande. {fornamn} frågar artigt om du vill läsa först.',
+    when: (c) => c.min.old >= 1 && c.min.avgLevel >= 3 && c.day > 120,
+    choices: [
+      { text: 'LÅT DEM KOMMA UT SOM DE ÄR', temp: { approval: 1 }, minHeder: 5, ind: { trustgov: 1 }, tip: 'Kapitel 14 citeras överallt. Du skrattar med.' },
+      { text: 'BE OM ATT KAPITEL 14 STRYKS', cost: { pp: 3 }, minHeder: -5, tip: 'Det stryks. Det blir det mest omtalade kapitlet som inte finns.' },
+      { text: 'STOPPA BOKEN HELT', demo: [0, 4], temp: { statepower: 1, freedom: -1 }, minHeder: -10, tip: 'Den kommer ut ändå, i grannlandet. Med ett nytt förord om dig.' },
+    ],
+  },
+  {
+    id: 'min_young_tiktok', icon: '\u{1F4F2}', weight: 2, cooldown: 900, min: 'young',
+    title: '{MINISTER} BLEV VIRAL',
+    text: 'Din {post} {minister} har börjat förklara politik i korta filmer på nätet: budgeten som en matlåda, utrikespolitiken med legogubbar. En film har setts tjugo miljoner gånger, och unga som aldrig brytt sig om politik har plötsligt åsikter. De äldre i partiet förstår ingenting.',
+    when: (c) => c.min.young >= 1 && c.res('computing') >= 1 && c.st.approval < 45 && c.day > 30,
+    choices: [
+      { text: 'LÅT {FORNAMN} FORTSÄTTA', temp: { approval: 2, ideopower: 1 }, minXp: 20, ind: { turnout: 2 }, tip: 'Unga väljare upptäcker regeringen. De har frågor.' },
+      { text: 'GE {FORNAMN} ANSVAR FÖR ALL KOMMUNIKATION', cost: { pp: 4 }, temp: { approval: 3 }, minXp: 30, minHeder: -3, tip: 'Hela regeringen gör filmer. Några borde inte göra det.' },
+      { text: 'BE {FORNAMN} VARA MER SERIÖS', temp: { approval: -1 }, minXp: 10, tip: 'Filmerna blir längre och tråkigare. Tittarna försvinner.' },
+    ],
+  },
+  {
+    id: 'min_young_dansen', icon: '\u{1F57A}', rare: true, cooldown: 900, min: 'young',
+    title: 'DANSEN SOM GICK FEL',
+    text: 'Din {post} {minister} skulle göra en populär dans i en film, mitt i parlamentets plenisal. {fornamn} snubblade på en mattkant, dansade rakt in i talarstolen och välte talmannens vattenglas. Filmen spreds på en timme. Talmannen har inte kommenterat, men har köpt ett nytt glas.',
+    when: (c) => c.min.young >= 1 && (c.min.low >= 1 || c.min.celeb >= 1) && c.media.channels >= 1 && c.day > 30,
+    choices: [
+      { text: 'SKRATTA MED', temp: { approval: 1 }, ind: { happiness: 0.2 }, tip: 'Det är faktiskt roligt. Det tycker även talmannen till slut.' },
+      { text: 'BE {FORNAMN} BE TALMANNEN OM URSÄKT', minXp: 10, minHeder: 3, tip: 'Med ett nytt vattenglas. Och en bukett blommor.' },
+      { text: 'FÖRBJUD FILMNING I PLENISALEN', demo: [0, 10], cost: { pp: 2 }, temp: { statepower: 1 }, tip: 'Nu filmas allt i korridoren i stället.' },
+    ],
+  },
+  {
+    id: 'min_young_rebell', icon: '\u{1F3B8}', weight: 2, cooldown: 900, min: 'young',
+    title: 'DEN UNGA STÖRTAR GAMLA REGLER',
+    text: 'Din {post} {minister} har kört igenom flera snabba förändringar på sitt departement: inga slipsar, kortare möten och alla blanketter digitala. Personalen är kluven. De yngre trivs, de äldre har skrivit ett protestbrev. Och arbetet går faktiskt fortare.',
+    when: (c) => c.min.young >= 1 && c.st.statepower > -30 && c.st.research > -20 && c.day > 60,
+    choices: [
+      { text: 'LÅT {FORNAMN} FORTSÄTTA', temp: { research: 1, stability: -1 }, minXp: 30, tip: 'Departementet blir snabbare. Några går i pension tidigare.' },
+      { text: 'BE {FORNAMN} LYSSNA PÅ DE ÄLDRE', minXp: 20, temp: { stability: 1 }, tip: 'Hen lyssnar. Slipsarna kommer tillbaka på fredagar.' },
+      { text: 'INFÖR SAMMA SAK I HELA STATEN', cost: { pp: 5 }, perm: { gdp: 1 }, temp: { stability: -2 }, tip: 'En stor förändring. Det knakar, men det håller.' },
+    ],
+  },
+  {
+    id: 'min_uneducated_statistik', icon: '\u{1F4C9}', rare: true, cooldown: 900, min: 'uneducated',
+    title: '"FEMTIO PROCENT ÄR NÄSTAN ALLA"',
+    text: 'I en intervju sa {post}n {minister} att "femtio procent av alla är nästan alla" och att arbetslösheten "har sjunkit med en ökning". Reportern bad om ett förtydligande. {fornamn} ritade ett diagram på en servett som visade en glad gubbe. Matematiklärarna i {rike} har skickat ett öppet brev.',
+    when: (c) => c.min.uneducated >= 1 && c.media.channels >= 1 && c.min.avgLevel < 8 && c.day > 30,
+    choices: [
+      { text: 'SKICKA {FORNAMN} PÅ KVÄLLSKURS', cost: { money: 3 }, minXp: 30, temp: { approval: -1 }, tip: 'Matte A på kvällstid. Hen är mycket nöjd med sitt betyg.' },
+      { text: 'GE {FORNAMN} EN STATISTIKER SOM RÅDGIVARE', cost: { money: 10 }, minXp: 20, temp: { stability: 1 }, tip: 'Statistikern följer med på varje intervju, med en mycket stor mapp.' },
+      { text: 'SKÄMTA OM DET', temp: { approval: 1 }, ind: { trustgov: -1 }, tip: '"Det är inte siffrorna som räknas." Matematiklärarna suckar.' },
+    ],
+  },
+  {
+    id: 'min_uneducated_utredning', icon: '\u{1F4D1}', weight: 2, cooldown: 900, min: 'uneducated',
+    title: 'RAPPORTEN SOM INGEN LÄSTE',
+    text: 'Tjänstemännen har lagt fram en tjock rapport om varför projektet på {post}ns område går dåligt. {minister} har läst sammanfattningen, tittat på bilderna och bestämt motsatsen till vad rapporten föreslår. "Jag har magkänsla", säger {fornamn}.',
+    when: (c) => c.min.uneducated >= 1 && c.st.gdp < 30 && c.min.avgLevel < 9 && c.day > 60,
+    choices: [
+      { text: 'LITA PÅ MAGKÄNSLAN', risk: { chance: 0.25,
+        win: { text: 'Magkänslan hade rätt. Rapporten hade fel. Alla är förvånade.', temp: { gdp: 2 }, minXp: 30 },
+        lose: { text: 'Magkänslan hade fel. Projektet blir dyrare.', temp: { gdp: -2 } } }, tip: 'Magen har ibland rätt. Inte ofta.' },
+      { text: 'KÖR PÅ RAPPORTENS FÖRSLAG', cost: { pp: 3 }, minXp: 20, temp: { gdp: 1 }, minHeder: -2, tip: 'Tjänstemännen andas ut. {fornamn} är sur en vecka.' },
+      { text: 'LÅT EXPERTER FÖRKLARA FÖR {FORNAMN}', minXp: 40, temp: { stability: -1 }, tip: 'Det tar en hel dag med whiteboard. Det var värt det.' },
+    ],
+  },
+  {
+    id: 'min_uneducated_folklig', icon: '\u{1F9F1}', weight: 2, cooldown: 900, min: 'uneducated',
+    title: 'MINISTERN SOM FOLK FÖRSTÅR',
+    text: 'Din {post} {minister} har ingen examen men har jobbat som snickare, busschaufför och i en fabrik. När {fornamn} pratar förstår alla, och i mätningarna är hen regeringens mest omtyckta. Experterna klagar på att hen förenklar för mycket. Folket tycker att experterna krånglar till det.',
+    when: (c) => c.min.uneducated >= 1 && c.st.approval < 35 && c.st.unrest > -30 && c.day > 60,
+    choices: [
+      { text: 'LÅT {FORNAMN} VARA REGERINGENS RÖST', temp: { approval: 3, unrest: -1 }, minXp: 15, tip: 'Klart och enkelt. Det var länge sedan.' },
+      { text: 'PARA IHOP {FORNAMN} MED EN EXPERT', cost: { pp: 2 }, temp: { approval: 1, stability: 1 }, minXp: 25, tip: 'Enkelt och rätt på samma gång. En sällsynt kombination.' },
+      { text: 'LÅT EXPERTERNA TA ÖVER', temp: { approval: -2, research: 1 }, minHeder: -3, tip: 'Mer korrekt. Mycket tråkigare.' },
+    ],
+  },
+  {
+    id: 'min_celeb_fans', icon: '\u{1F31F}', weight: 2, cooldown: 900, min: 'celeb',
+    title: 'FANSEN UTANFÖR DEPARTEMENTET',
+    text: 'Sedan den kända {minister} blev {post} står det varje morgon hundratals fans utanför departementet, med skyltar och autografböcker. Tjänstemännen kommer inte in. {fornamn} skriver autografer i en timme varje dag, och arbetet ligger efter. Men mätningarna har aldrig varit bättre.',
+    when: (c) => c.min.celeb >= 1 && c.st.approval < 40 && c.day > 20,
+    choices: [
+      { text: 'LÅT {FORNAMN} SKRIVA AUTOGRAFER', temp: { approval: 2, stability: -1 }, minXp: -10, tip: 'Populärt. Pärmarna på skrivbordet blir högre.' },
+      { text: 'BYGG EN EGEN INGÅNG FÖR PERSONALEN', cost: { money: 10 }, temp: { approval: 1 }, minXp: 10, tip: 'Fansen får sin stjärna, personalen kommer in. Alla nöjda.' },
+      { text: 'BE {FORNAMN} FOKUSERA PÅ JOBBET', minXp: 25, temp: { approval: -1 }, minHeder: 3, tip: 'Hen läser pärmar i stället. Fansen blir färre, och lite sura.' },
+    ],
+  },
+  {
+    id: 'min_celeb_film', icon: '\u{1F3AC}', weight: 2, cooldown: 1000, min: 'celeb',
+    title: '{MINISTER} VILL GÖRA FILM',
+    text: 'En stor filmstudio har erbjudit {post}n {minister} en roll i en äventyrsfilm. Inspelningen tar sex veckor, och {fornamn} lovar att "sköta departementet på distans från djungeln". Hälften av landet tycker att det är fantastisk reklam för {rike}. Den andra hälften tycker att hen borde jobba.',
+    when: (c) => c.min.celeb >= 1 && c.st.stability > -20 && c.media.pressLevel >= 1 && c.day > 60,
+    choices: [
+      { text: 'LÅT {FORNAMN} SPELA IN FILMEN', minXp: -40, temp: { approval: 1 }, ind: { tourists: 8 }, idn: { recog: 2 }, tip: 'Filmen blir en succé. Departementet blir en röra.' },
+      { text: 'SÄG NEJ — JOBBET FÖRST', minXp: 20, temp: { approval: -1 }, minHeder: 3, tip: '{fornamn} stannar. Filmen får en annan stjärna.' },
+      { text: 'LÅT DEM FILMA I {RIKE}', cost: { pp: 3 }, ind: { tourists: 12 }, temp: { gdp: 1, approval: 1 }, minXp: -15, tip: 'Djungeln byts mot fjällen. Turisterna strömmar till.' },
+    ],
+  },
+  {
+    id: 'min_celeb_gala', icon: '\u{1F48E}', rare: true, cooldown: 900, min: 'celeb',
+    title: 'GALAN SOM KOSTADE',
+    text: 'Den kända {post}n {minister} har ordnat en gala för att "visa upp {rike} för världen". Det blev en fantastisk kväll, med stjärnor, fyrverkerier och en levande elefant. Räkningen har nu kommit till departementet. Den är lång. Elefanten var hyrd per timme.',
+    when: (c) => c.min.celeb >= 1 && c.money > 0 && c.st.corruption < 40 && c.day > 60,
+    choices: [
+      { text: 'BETALA OCH NJUT AV REKLAMEN', cost: { money: 80 }, ind: { tourists: 10 }, temp: { approval: 1 }, tip: 'Hela världen såg galan. Elefanten fick en egen fanklubb.' },
+      { text: 'LÅT {FORNAMN} BETALA EN DEL SJÄLV', minHeder: 5, temp: { approval: 1 }, res: { money: 10 }, tip: 'Hen betalar elefanten. Det var ändå hens idé.' },
+      { text: 'INFÖR ETT TAK FÖR GALOR', cost: { pp: 3 }, perm: { corruption: -1 }, tip: 'Inga fler elefanter. Det är kanske lika bra.' },
+    ],
+  },
+  {
+    id: 'min_fresh_100', icon: '\u{1F4C5}', weight: 2, cooldown: 800, min: 'fresh',
+    title: 'DE FÖRSTA HUNDRA DAGARNA',
+    text: 'Den nya {post}n {minister} har snart suttit i hundra dagar. Tidningarna gör sina sammanfattningar: {fornamn} har lärt sig namnen på alla i departementet, gått vilse i riksdagshuset två gånger och lagt fram ett första förslag. Nu väntar alla på vad som kommer härnäst.',
+    when: (c) => c.min.fresh >= 1 && c.day > 30 && c.st.stability > -40,
+    choices: [
+      { text: 'GE {FORNAMN} ARBETSRO', minXp: 30, temp: { stability: 1 }, tip: 'Inga stora krav än. Hen lär sig snabbt.' },
+      { text: 'KRÄV ETT STORT UTSPEL', cost: { pp: 2 }, risk: { chance: 0.5,
+        win: { text: 'Ett starkt förslag som tas emot väl. En lovande start.', temp: { approval: 2 }, minXp: 40 },
+        lose: { text: 'Utspelet var för tidigt och får hård kritik.', temp: { approval: -1 }, minXp: 10 } }, tip: 'Nu ska hen visa vad hen går för.' },
+      { text: 'LÅT EN ERFAREN MINISTER HJÄLPA TILL', minXp: 40, temp: { stability: 1 }, tip: 'Två huvuden tänker bättre än ett.' },
+    ],
+  },
+  {
+    id: 'min_fresh_misstaget', icon: '\u{1F635}', weight: 2, cooldown: 900, min: 'fresh',
+    title: 'DET FÖRSTA MISSTAGET',
+    text: 'Den nya {post}n {minister} skickade av misstag ut ett pressmeddelande om en reform som ännu inte är beslutad. Nu står journalister och väntar med frågor om något som inte finns. {fornamn} har ringt dig tre gånger och ber om ursäkt varje gång.',
+    when: (c) => c.min.fresh >= 1 && c.media.pressLevel >= 1 && c.min.avgLevel < 10 && c.day > 30,
+    choices: [
+      { text: 'GENOMFÖR REFORMEN ÄNDÅ', cost: { pp: 5 }, temp: { approval: 1 }, minXp: 20, tip: 'Den var ändå ganska bra. Nu blir den av.' },
+      { text: 'DEMENTERA OCH GÅ VIDARE', temp: { approval: -1 }, minXp: 15, tip: 'Pinsamt men övergående. {fornamn} lär sig.' },
+      { text: 'LÅT {FORNAMN} TA HELA SMÄLLEN SJÄLV', minHeder: -5, minXp: 25, temp: { stability: 1 }, tip: 'En hård läxa. Hen glömmer den aldrig.' },
+    ],
+  },
+  {
+    id: 'min_fresh_skeptiker', icon: '\u{1F928}', weight: 2, cooldown: 900, min: 'fresh',
+    title: 'TJÄNSTEMÄNNEN TESTAR {MINISTER}',
+    text: 'På departementet har tjänstemännen sett många ministrar komma och gå. Nu testar de den nya {post}n {minister}: de fyller hens kalender med möten om ingenting och lägger de viktiga pärmarna längst ner i högen. {fornamn} har märkt det, och undrar hur hen ska göra.',
+    when: (c) => c.min.fresh >= 1 && c.myn.count >= 6 && c.st.statepower < 40 && c.day > 30,
+    choices: [
+      { text: 'BE {FORNAMN} SLÅ NÄVEN I BORDET', minXp: 30, temp: { stability: -1, statepower: 1 }, tip: 'Pärmarna hamnar högst upp. Kaffet i fikarummet blir sämre.' },
+      { text: 'BE {FORNAMN} BJUDA PÅ FIKA', cost: { money: 2 }, minXp: 25, temp: { stability: 1 }, tip: 'Kanelbullar löser mycket. Tjänstemännen blir vänligare.' },
+      { text: 'LÅT DET ORDNA SIG', minXp: 10, tip: 'Det ordnar sig. Det tar bara längre tid.' },
+    ],
+  },
+];

@@ -156,6 +156,9 @@ export const DEMO_SUBS = ['demo_el', 'demo_gov', 'demo_part', 'demo_cult', 'demo
 // ---------- TIDEN: hur fort varje mått rör sig ----------
 // [halveringstid i spelår, största ändring per spelår (eller null), true = taket är en andel av värdet]
 const SPEED = {
+  // V5.28: asyl och gräns följer lagarna på veckor och månader, inte år
+  asygrant: [0.5], asywait: [0.75], quota: [0.5], deported: [0.25], absconded: [0.5], assistreturn: [0.5],
+  undoc: [1], labshare: [1], famshare: [1],
   // V5.23 TILLVÄXTEN: BNP per capita följer forskningen och byggena fortare — förut högst 7 % per
   // spelår, så tio nivåer forskning såg ut att stå still. Nu högst 20 % per år (Kinas och Sydkoreas
   // bästa år låg på 10–15 %), halveringstid 1,5 år.

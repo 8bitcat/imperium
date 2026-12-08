@@ -30,6 +30,8 @@ import { RATINGS } from './bank.js';
 import { applyFxTuning } from './tuning.js';   // V5.19: buffarna och debuffarna
 import { realOf, embassiesGuess, START_YEAR } from './identity.js';   // V5.22: rikets symboler i verkligheten
 import { BR2_INDICATORS, BR2_T, BR2_SUM, BR2_KEYS, BR2_LAW_EFFECTS, br2Model, br2Follow } from './crime2.js';   // V5.24: brott 2
+import { NO_LAG } from './realism.js';   // V5.28: migrationens härledda mått glider inte själva
+import { MIG_GROUP, MIG_INDICATORS, MIG_DERIVED, MIG_LAW_EFFECTS, migModel, migFollow, migDerived } from './statistics-mig.js';   // V5.28
 
 export const IND_GROUPS = [
   { id: 'eko', name: 'EKONOMI', icon: '\u{1F4B0}' },
@@ -40,6 +42,7 @@ export const IND_GROUPS = [
   { id: 'jor', name: 'JORDBRUK & MAT', icon: '\u{1F33E}' },
   { id: 'bef', name: 'BEFOLKNING', icon: '\u{1F465}' },
   { id: 'mig', name: 'MIGRATION & INTEGRATION', icon: '\u{1F6C2}' },    // V5.16
+  MIG_GROUP,                                                             // V5.28: ASYL & GRÄNS
   { id: 'dem', name: 'DEMOGRAFI & FAMILJ', icon: '\u{1F46A}' },
   { id: 'rel', name: 'TRO & RELIGION', icon: '\u{1F64F}' },   // V5.12
   { id: 'kun', name: 'KUNSKAP & TEKNIK', icon: '\u{1F4DA}' },
@@ -828,7 +831,7 @@ export const INDICATORS = [
   { id: 'immig', name: 'Invandrare per år', group: 'mig', fmt: 'count', better: null, agg: 'sum', desc: 'Människor som flyttar till landet på ett år (~)' },
   { id: 'emig', name: 'Utvandrare per år', group: 'mig', fmt: 'count', better: null, mode: 'mul', agg: 'sum',
     fx: { qol: -0.3, freedom: -0.2, unrest: 0.3, gdp: -0.2 }, desc: 'Människor som flyttar från landet på ett år (~)' },
-  { id: 'asylum', name: 'Asylsökande per år', group: 'mig', fmt: 'count', better: null, mode: 'mul', agg: 'sum',
+  { id: 'asylum', name: 'Asylsökande per år', group: 'asy', fmt: 'count', better: null, mode: 'mul', agg: 'sum',
     fx: { immigration: 0.8, freedom: 0.2 }, desc: 'Människor som söker skydd i landet på ett år (~)' },
   { id: 'newcitizens', name: 'Nya medborgare per år', group: 'mig', fmt: 'count', better: null, mode: 'mul', agg: 'sum',
     fx: { integration: 0.4, immigration: 0.2 }, desc: 'Invandrare som blir medborgare på ett år (~)' },
@@ -1963,6 +1966,20 @@ for (const [cat, opts] of Object.entries(LAW_EFFECTS_524)) {
   }
 }
 
+// V5.28 MIGRATIONEN I SIFFROR (statistics-mig.js): 28 nya mått om varför folk kommer, asylprövningen,
+// gränsen, medborgarskapet, integrationen, opinionen och utvandringen. De härledda (antal = flöde ×
+// andel) räknas om efter trögheten (migDerived i refreshDerived) och glider inte själva (NO_LAG).
+// Lagarnas effekter läggs sist, efter 524 — massdeportation stänger inflödet och sätter utvisningarna.
+INDICATORS.push(...MIG_INDICATORS);
+for (const d of MIG_INDICATORS) IND[d.id] = d;
+for (const id of MIG_DERIVED) NO_LAG.add(id);
+for (const [cat, opts] of Object.entries(MIG_LAW_EFFECTS)) {
+  if (!LAWS[cat]) continue;
+  for (const [opt, fx] of Object.entries(opts)) {
+    if (LAWS[cat].options.some((o) => o.id === opt)) addLawFx(cat, opt, fx);
+  }
+}
+
 // V5.19: buffade val syns starkare i statistiken, debuffade svagare (tuning.js)
 applyFxTuning(LAW_EFFECTS, LAWS, IND);
 
@@ -2480,6 +2497,20 @@ export function setIndicatorData(raw, facts) {
       b[k] = v;
       if (k !== 'foodprice' && tab(k) == null) (EST[cid] ||= new Set()).add(k);
     }
+    // V5.28 MIGRATIONEN I SIFFROR (statistics-mig.js): verkliga tal ur T528 skriver över de gamla
+    // modellerna för asylsökande, nya medborgare och (Tyskland) nettoinvandringen
+    {
+      const { vals, real } = migModel(b, cid);
+      for (const [k, x] of Object.entries(vals)) {
+        if (!Number.isFinite(x)) continue;
+        const old = k === 'netmig' || k === 'asylum' || k === 'newcitizens';
+        if (!old && Number.isFinite(b[k])) continue;
+        b[k] = x;
+        if (real.has(k)) EST[cid]?.delete(k);
+        else if (!old) (EST[cid] ||= new Set()).add(k);
+      }
+      for (const k of MIG_DERIVED) (EST[cid] ||= new Set()).add(k);
+    }
     b.minshare = NO_MINWAGE.has(cid) ? 0 : 0.45;
     for (const k of ['exclusion', 'medinc', 'wage', 'minwage', 'housingshort', 'immig']) (EST[cid] ||= new Set()).add(k);
     // räknas fram ur andra mått — uppskattat om källan är det
@@ -2732,6 +2763,7 @@ function followers(v, b, pop) {
   set('integ', v.integ - 0.3 * Math.max(0, dMig));
   set('secondgen', v.secondgen + 0.15 * dMig);
   set('migemp', v.migemp + 0.5 * d0('emprate'));
+  migFollow({ v, b0, d0, ratio, set, pop, pop0: b.pop });   // V5.28: migrationens mått följer sina orsaker
   set('houseprice', v.houseprice * popR ** 1.2 * gdpR ** 0.4);
   set('rentshare', v.rentshare + 1.6 * d0('houseprice'));
   set('homeless', v.homeless * ratio('houseprice') ** 1.3 * Math.max(0.3, 1 + 0.04 * d0('unemp')) * popR);
@@ -2910,6 +2942,7 @@ export function countryIndicators(cid, T, T0 = null, laws = null) {
   }
   if (Number.isFinite(v.migrants)) v.migstock = v.migrants / 100 * pop;
   if (Number.isFinite(v.emig)) v.immig = Math.max(0, (v.netmig || 0) + v.emig);
+  migDerived(v);   // V5.28
   if (v.households > 0 && Number.isFinite(v.houseprice)) {
     v.housingshort = Math.max(0, v.households * (0.01 + 0.004 * (v.houseprice - 5)) * (1 + Math.max(0, v.popchange / pop * 100) * 0.8));
   }
@@ -3118,6 +3151,7 @@ export function refreshDerived(out) {
   // trögheten), så att en utvisningslag syns lika fort i antalen som i andelen
   if (Number.isFinite(out.migrants) && pop) out.migstock = out.migrants / 100 * pop;
   if (Number.isFinite(out.emig) && Number.isFinite(out.netmig)) out.immig = Math.max(0, out.netmig + out.emig);
+  migDerived(out);   // V5.28: arbets-/anhörig-/flyktinginvandrare, avslag, kön, återvandring …
   if (Number.isFinite(out.gdppc) && pop) out.gdp = out.gdppc * pop;
   const gdp = out.gdp || 0;
   if (Number.isFinite(out.gdppcppp) && pop) out.gdpppp = out.gdppcppp * pop;

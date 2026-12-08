@@ -33,7 +33,7 @@ import { STATS } from './stats.js';
 import { LAWS } from './laws.js';
 import { GRIEV_KINDS, YEAR_DAYS, LAW_SV } from './realism.js';
 
-export const SENT_V = 1;
+export const SENT_V = 2;   // 2: avrättningsmetoderna, rädslan, fem nya straff och åtta nya brott (V5.28)
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const fin = (v) => Number.isFinite(v);
 const ln1 = (y) => Math.log(1 + Math.max(0, y));
@@ -59,6 +59,15 @@ export const TYPES = {
     desc: 'Prygel inför vittnen, som i Singapore. Kostar nästan ingenting — utom anseendet.' },
   exile: { name: 'FÖRVISNING', icon: '\u{1F3D4}\u{FE0F}', sev: () => 6.5, yrs: () => 0, cost: 1, harsh: true, shame: 2,
     desc: 'Den dömde förvisas till en avlägsen ort eller ut ur landet och får aldrig återvända.' },
+  house: { name: 'HUSARREST', icon: '\u{1F3E0}', sev: () => 2.3, yrs: () => 0.03, cost: 1, desc: 'Den dömde får inte lämna hemmet på månader. Billigt, men grannarna vet.' },
+  pillory: { name: 'SKAMSTRAFF PÅ TORGET', icon: '\u{1F4F8}', sev: () => 2.8, yrs: () => 0.01, cost: 1, harsh: true, shame: 1.2,
+    desc: 'Namn, bild och brott sätts upp på torget och i tidningen. Hela staden ser — och glömmer aldrig.' },
+  psych: { name: 'RÄTTSPSYKIATRISK VÅRD', icon: '\u{1F9E0}', sev: () => 4, yrs: () => 3, cost: 3, rec: -3,
+    desc: 'Sluten vård tills läkarna säger att faran är över. Dyrt — men den som är sjuk blir frisk i stället för farligare.' },
+  confisc: { name: 'KONFISKERING AV ALLT', icon: '\u{1F4B8}', sev: () => 4.5, yrs: () => 0, cost: 1, harsh: true, shame: 0.8,
+    desc: 'Hus, bil, konton och företag tas av staten. Gängen hatar det mer än fängelse — och statskassan växer.' },
+  reedu: { name: 'OMSKOLNINGSLÄGER', icon: '\u{1F3DA}\u{FE0F}', len: true, sev: (y) => prisonSev(y) + 1.6, yrs: (y) => y * 0.9, cost: 0.6, harsh: true, shame: 5,
+    desc: 'Läger där fångarna lär sig ledarens tankar utantill. Få kommer ut som samma människor.' },
   life: { name: 'LIVSTID', icon: '\u{1F512}', sev: () => 11, yrs: () => 16, cost: 1.1, desc: 'Livstids fängelse. I praktiken 16–25 år innan en domstol kan tidsbestämma straffet.' },
   kin: { name: 'STRAFF MOT HELA FAMILJEN', icon: '\u{1F46A}', len: true, sev: (y) => prisonSev(y) + 2.5, yrs: (y) => y * 0.67 * 2.2, cost: 1, harsh: true, shame: 6,
     desc: 'Föräldrar, syskon och barn straffas med den dömde. Skräcken avskräcker — och hela familjer går förlorade.' },
@@ -67,6 +76,55 @@ export const TYPES = {
 };
 export const TYPE_IDS = Object.keys(TYPES);
 const LEN = (t) => !!TYPES[t]?.len;
+
+// ---------- V5.28: hur dödsstraffet verkställs (Carl 12-08: «om det är humant är det bättre men är det
+// grovt och helt enkelt "hell no" ska det kunna ge många händelser») ----------
+// hum = hur humant (4 humant … 0 «hell no») · sev = extra stränghet · shame = omvärldens fördömande × ·
+// cost = kostnaden × · fear = hur rädd folket blir · tier = dödsstraffslagens steg som krävs · pub = offentligt ·
+// secret = ingen vet · hell = «hell no»
+export const METHODS = {
+  injection: { name: 'DÖDLIG INJEKTION', short: 'INJEKTION', icon: '\u{1F489}', hum: 4, sev: 0, shame: 0.7, cost: 1.3, fear: 0.5, tier: 0,
+    desc: 'Den mest humana vägen — i den mån en avrättning kan vara det. Dyr, och läkemedelsbolagen vägrar ofta sälja.' },
+  gas: { name: 'KVÄVGAS UNDER NARKOS', short: 'KVÄVGAS', icon: '\u{1F4A4}', hum: 3, sev: 0.1, shame: 0.85, cost: 1.1, fear: 0.8, tier: 0,
+    desc: 'Den dömde sövs först. Kritiker säger att metoden inte är prövad — förespråkare att den är fridfull.' },
+  firing: { name: 'ARKEBUSERING', short: 'ARKEBUSERING', icon: '\u{1F3AF}', hum: 2, sev: 0.3, shame: 1, cost: 0.9, fear: 1.5, tier: 0,
+    desc: 'Snabbt och gammalt. Militärt — och det märks i hur folket pratar om staten.' },
+  hanging: { name: 'HÄNGNING', short: 'HÄNGNING', icon: '\u{1FAA2}', hum: 2, sev: 0.5, shame: 1.2, cost: 0.8, fear: 2, tier: 0,
+    desc: 'Den vanligaste metoden i världen. Billig, och omvärlden tycker illa om den.' },
+  chair: { name: 'ELEKTRISKA STOLEN', short: 'ELSTOLEN', icon: '\u{26A1}', hum: 1, sev: 0.6, shame: 1.4, cost: 1.2, fear: 2.5, tier: 0,
+    desc: 'En gammal amerikansk uppfinning som nästan alla övergett. Den har gått fel förut.' },
+  behead: { name: 'HALSHUGGNING', short: 'HALSHUGGNING', icon: '\u{2694}\u{FE0F}', hum: 1, sev: 1.2, shame: 1.8, cost: 0.8, fear: 4, tier: 3,
+    desc: 'Som för flera hundra år sedan. Ett budskap till alla som tänker bryta mot lagen.' },
+  public: { name: 'OFFENTLIG AVRÄTTNING PÅ TORGET', short: 'PÅ TORGET', icon: '\u{1F3DB}\u{FE0F}', hum: 0, sev: 2, shame: 2.5, cost: 0.8, fear: 8, tier: 3, pub: true, hell: true,
+    desc: 'Mitt på stora torget, inför alla. Skolorna stängs den dagen. Ingen i landet slipper se.' },
+  stoning: { name: 'STENING', short: 'STENING', icon: '\u{1FAA8}', hum: 0, sev: 2.2, shame: 3, cost: 0.6, fear: 8.5, tier: 4, pub: true, hell: true,
+    desc: 'Folket själva tvingas delta. Omvärlden ser det som något ur medeltiden.' },
+  arena: { name: 'PÅ ARENAN — DIREKTSÄNT I TV', short: 'ARENAN I TV', icon: '\u{1F4FA}', hum: 0, sev: 2.5, shame: 3.2, cost: 1.5, fear: 10, tier: 4, pub: true, hell: true,
+    desc: 'Arenan är full och tv sänder i alla kanaler. En show för att visa vem som bestämmer.' },
+  vanish: { name: 'DE DÖMDA FÖRSVINNER', short: 'FÖRSVINNER', icon: '\u{1F311}', hum: 0, sev: 1.8, shame: 2.2, cost: 0.5, fear: 12, tier: 5, secret: true, hell: true,
+    desc: 'Ingen dom offentliggörs, ingen kropp lämnas tillbaka. Alla vet att det händer. Ingen vet vem som står på tur.' },
+};
+export const METHOD_IDS = Object.keys(METHODS);
+// hur landet avrättar när partiet börjar (de som har dödsstraff)
+const START_METHOD = { 840: 'injection', 156: 'injection', 704: 'injection', 682: 'behead', 364: 'hanging', 392: 'hanging', 702: 'hanging',
+  408: 'firing', 784: 'firing', 360: 'firing', 887: 'firing', 158: 'hanging', 818: 'hanging', 50: 'hanging', 586: 'hanging', 356: 'hanging',
+  760: 'hanging', 368: 'hanging', 434: 'firing', 729: 'hanging', 414: 'hanging', 400: 'hanging', 634: 'firing', 48: 'firing', 512: 'firing' };
+export const startMethod = (home) => START_METHOD[Number(home)] || 'hanging';
+// en metod är tillåten om dödsstraffslagen når dess steg (de dömda som försvinner: också hemlig polis)
+export function methodOk(m, laws) {
+  const M = METHODS[m];
+  if (!M) return false;
+  const D = DP[laws?.death_penalty] || DP.notinuse;
+  return D.tier >= M.tier || (m === 'vanish' && laws?.policing === 'secretpolice');
+}
+const methodWhy = (m) => `KRÄVER DÖDSSTRAFFET: ${METHODS[m].tier >= 5 ? 'MAJORITY / SUMMARY' : METHODS[m].tier >= 4 ? 'HIGHLY IN USE ELLER HÅRDARE' : 'IN USE ELLER HÅRDARE'}${m === 'vanish' ? ' \u{2014} ELLER HEMLIG POLIS' : ''}`;
+// närmaste tillåtna metod i humanitet (mildare först)
+function fitMethod(m, laws) {
+  if (methodOk(m, laws)) return m;
+  const h = METHODS[m]?.hum ?? 4;
+  const ok = METHOD_IDS.filter((x) => methodOk(x, laws));
+  return ok.sort((a, b) => (Math.abs(METHODS[a].hum - h) - Math.abs(METHODS[b].hum - h)) || (METHODS[b].hum - METHODS[a].hum))[0] || 'injection';
+}
 
 // ---------- brotten ----------
 // cls: 0 lindrigt, 1 medelsvårt, 2 grovt (strafflagens ramar) · dp: vilket steg i dödsstraffslagen som krävs
@@ -109,6 +167,22 @@ export const CRIMES = {
     desc: 'Att ta betalt för att föra människor över gränsen, eller sälja dem vidare.' },
   treason: { name: 'LANDSFÖRRÄDERI & POLITISKA BROTT', icon: '\u{1F3DB}\u{FE0F}', cls: 2, dp: 1, ind: { riot: 0.4 }, el: 0.04, vol: 0.01, vis: 0.8, se: ['prison', 10], political: true,
     desc: 'Spioneri, uppror och — i ofria länder — att kritisera makten. Ju hårdare straff, desto fler politiska fångar.' },
+  cyber: { name: 'DATABROTT & HACKNING', icon: '\u{1F4BB}', cls: 1, dp: 5, ind: { hacking: 1, ransomware: 1, cybercrime: 0.3 }, el: 0.12, vol: 3, vis: 0.4, se: ['prison', 1],
+    desc: 'Intrång, utpressningsvirus och stulna databaser. Gärningsmannen sitter ofta i ett annat land.' },
+  stalking: { name: 'OFREDANDE & STALKING', icon: '\u{1F441}\u{FE0F}', cls: 0, dp: 5, ind: { stalking: 1, harass: 0.6 }, el: 0.1, vol: 3, vis: 0.5, se: ['cond'],
+    desc: 'Att förfölja, hota och trakassera någon — i trappuppgången eller på nätet.' },
+  childabuse: { name: 'BROTT MOT BARN', icon: '\u{1F9F8}', cls: 2, dp: 3, ind: { childabuse: 1 }, el: 0.05, vol: 0.6, vis: 1.2, se: ['prison', 3],
+    desc: 'De brott som väcker mest ilska av alla. Folket kräver alltid hårdare straff.' },
+  animal: { name: 'DJURPLÅGERI', icon: '\u{1F43E}', cls: 0, dp: 5, ind: { animalcruelty: 1 }, el: 0.1, vol: 0.4, vis: 0.6, se: ['fine'],
+    desc: 'Att svälta, plåga eller överge djur. Djurvännerna följer varje dom.' },
+  envcrime: { name: 'MILJÖBROTT & TJUVJAKT', icon: '\u{1F332}', cls: 1, dp: 5, ind: { envcrime: 1, poaching: 0.6 }, el: 0.13, vol: 0.5, vis: 0.4, se: ['fine'],
+    desc: 'Gift i älven, olagligt avfall och tjuvjakt på skyddade djur.' },
+  smuggle: { name: 'SMUGGLING AV SPRIT, TOBAK & VAROR', icon: '\u{1F6AC}', cls: 1, dp: 4, ind: { smuggling: 0.7 }, el: 0.1, vol: 1, vis: 0.4, se: ['prison', 0.5],
+    desc: 'Lastbilar med cigaretter, sprit och förfalskade märkesvaror förbi tullen.' },
+  riot: { name: 'UPPLOPP & VÅLD MOT BLÅLJUS', icon: '\u{1F525}', cls: 1, dp: 4, ind: { riot: 1, bluelight: 0.7, arson: 0.3 }, el: 0.08, vol: 0.8, vis: 0.9, se: ['prison', 1],
+    desc: 'Brinnande bilar, stenar mot polisen och ambulanser som inte kommer fram.' },
+  lese: { name: 'MAJESTÄTSBROTT — ATT HÅNA LEDAREN', icon: '\u{1F451}', cls: 1, dp: 3, ind: { protests: 0.6 }, el: 0.05, vol: 0.05, vis: 0.9, se: ['fine'], political: true,
+    desc: 'En karikatyr, ett skämt på nätet, en buande publik. I fria länder knappt ett brott — i ofria det farligaste av alla.' },
   vandalism: { name: 'KLOTTER & SKADEGÖRELSE', icon: '\u{1F3A8}', cls: 0, dp: 5, ind: { vandalism: 1, graffiti: 1, arson: 0.4 }, el: 0.1, vol: 8, vis: 0.4, se: ['fine'],
     desc: 'Klotter, krossade rutor och bränder i papperskorgar och bilar.' },
 };
@@ -150,6 +224,9 @@ export const GATES = {
     ['drugs', ['detoxcamps'], ['drugposs', 'drugtraffic']], ['price_controls', ['speculatorcamps'], ['taxcrime', 'corruption', 'fraud']]],
   corporal: [['punishments', ['veryharsh', 'kinpunish']], ['civil_rights', ['verylimited', 'norights', 'familyguilt', 'outlawry']], ['victims', ['bloodmoney']]],
   exile: [['trials', ['adminexile']], ['civil_rights', ['passports', 'outlawry']], ['citizenship', ['loyalty', 'denaturalize', 'massrevocation']], ['punishments', ['kinpunish']]],
+  pillory: [['civil_rights', ['verylimited', 'norights', 'familyguilt', 'outlawry']], ['trials', ['showtrials', 'tribunals']], ['punishments', ['veryharsh', 'kinpunish']]],
+  confisc: [['criminal_assets', ['uwo', 'civilforfeit', 'luxuryseize', 'robinhood']], ['punishments', ['harsh', 'veryharsh', 'kinpunish']]],
+  reedu: [['rehabilitation', ['reeducation']], ['speech', ['reeducation']], ['labor_duty', ['labourcamps']]],
   kin: [['punishments', ['kinpunish']], ['policing', ['kinpunish']], ['civil_rights', ['familyguilt']], ['criminal_assets', ['kinseize']],
     ['protest', ['collectivepunish'], ['treason']], ['emigration', ['kinpunish'], ['treason']]],
 };
@@ -212,6 +289,9 @@ export function frameOf(cid, laws, ctx) {
     }
     out.types[t] = { ok, why, lo, hi };
   }
+  // V5.28: avrättningsmetoderna
+  out.methods = {};
+  for (const m of METHOD_IDS) out.methods[m] = methodOk(m, L) ? { ok: true, why: '' } : { ok: false, why: methodWhy(m) };
   return out;
 }
 // det tillåtna spannet i ord: "BÖTER – FÄNGELSE 10 ÅR · LIVSTID"
@@ -219,7 +299,7 @@ export function frameText(fr) {
   const ok = TYPE_IDS.filter((t) => fr.types[t].ok);
   if (!ok.length) return 'INGET';
   const parts = [];
-  const soft = ok.filter((t) => !LEN(t) && TYPES[t].sev() < 3);
+  const soft = ok.filter((t) => !LEN(t) && TYPES[t].sev() < 3 && !TYPES[t].harsh);
   if (soft.length) parts.push(soft.length > 1 ? `${TYPES[soft[0]].name.split(' ')[0]} \u{2013} ${TYPES[soft[soft.length - 1]].name.split(' ')[0]}` : TYPES[soft[0]].name);
   if (fr.types.prison.ok) parts.push(`FÄNGELSE ${fmtY(fr.types.prison.lo)}\u{2013}${fmtY(fr.types.prison.hi)}`);
   for (const t of ['life', 'death']) if (fr.types[t].ok) parts.push(t === 'death' && fr.commuted ? 'DÖDSSTRAFF (VERKSTÄLLS INTE)' : TYPES[t].name);
@@ -232,19 +312,23 @@ export function frameText(fr) {
 export const fmtY = (y) => (y < 1 ? `${Math.round(y * 12)} MÅN` : `${String(y).replace('.', ',')} ÅR`);
 export function fmtSent(s) {
   if (!s || !TYPES[s.t]) return '–';
+  if (s.t === 'death' && METHODS[s.m]) return `${TYPES.death.name} \u{2014} ${METHODS[s.m].short}`;
   return LEN(s.t) ? `${TYPES[s.t].name} ${fmtY(s.y)}` : TYPES[s.t].name;
 }
 export const sevOf = (s, ctx, fr) => {
   if (s.t === 'death' && fr?.commuted) return TYPES.life.sev() + 0.5;
+  if (s.t === 'death') return TYPES.death.sev() + (METHODS[s.m]?.sev || 0);
   return TYPES[s.t].sev(s.y, ctx);
 };
 const yrsOf = (s, fr) => (s.t === 'death' && fr?.commuted ? TYPES.life.yrs() : TYPES[s.t].yrs(s.y || 0));
-const same = (a, b) => a && b && a.t === b.t && (!LEN(a.t) || Math.abs((a.y || 0) - (b.y || 0)) < 1e-9);
+const same = (a, b) => a && b && a.t === b.t && (!LEN(a.t) || Math.abs((a.y || 0) - (b.y || 0)) < 1e-9) && (a.t !== 'death' || (a.m || 'injection') === (b.m || 'injection'));
+const deathOf = (m, laws) => ({ t: 'death', m: fitMethod(m || 'injection', laws) });
 
 // Kläm ett straff in i lagens ram: samma straff med längden klämd, annars det tillåtna straff som ligger
 // närmast i stränghet (fängelse före de hårda straffen om de är lika nära).
 export function clampSent(s, cid, laws, ctx, fr = frameOf(cid, laws, ctx)) {
   const T = fr.types[s.t];
+  if (T?.ok && s.t === 'death') return deathOf(s.m, laws);
   if (T?.ok) return LEN(s.t) ? { t: s.t, y: clamp(snapY(s.y || 1), T.lo, T.hi) } : { t: s.t };
   const target = TYPES[s.t] ? sevOf(s, ctx, null) : 5;
   let best = null, bd = Infinity;
@@ -256,7 +340,7 @@ export function clampSent(s, cid, laws, ctx, fr = frameOf(cid, laws, ctx)) {
       let by = F.lo, bdy = Infinity;
       for (const y of YEARS) if (y >= F.lo - 1e-9 && y <= F.hi + 1e-9) { const d = Math.abs(TYPES[t].sev(y, ctx) - target); if (d < bdy) { bdy = d; by = y; } }
       cand = { t, y: by };
-    } else cand = { t };
+    } else cand = t === 'death' ? deathOf(s.m, laws) : { t };
     const d = Math.abs(TYPES[t].sev(cand.y || 0, ctx) - target) + (TYPES[t].harsh ? 0.6 : 0) + (t === 'prison' ? -0.05 : 0);
     if (d < bd) { bd = d; best = cand; }
   }
@@ -291,13 +375,14 @@ export function initSentencing(home, plain = {}, laws = null) {
   const start = {};
   for (const cid of CRIME_IDS) {
     let s = startSentence(cid, home, plain);
-    if (laws) s = clampSent(s, cid, laws, { migrants: plain.migrants });
+    if (laws) s = clampSent(s.t === 'death' ? { ...s, m: startMethod(home) } : s, cid, laws, { migrants: plain.migrants });
+    if (s.t === 'death') s.m ||= startMethod(home);
     start[cid] = s;
   }
   return {
     v: SENT_V, home: String(home), start, cur: cloneSent(start),
     ctx0: { prisoners: fin(plain.prisoners) ? plain.prisoners : 70, migrants: fin(plain.migrants) ? plain.migrants : 8 },
-    nat: {}, mul: {}, fx: {}, log: [], last: null,
+    nat: {}, mul: {}, fx: {}, log: [], last: null, fear: null, fearX: 0,
   };
 }
 export function cloneSent(c) {
@@ -310,8 +395,11 @@ export function cleanSentencing(st, fresh) {
   for (const cid of CRIME_IDS) {
     if (!TYPES[st.start[cid]?.t]) st.start[cid] = { ...fresh.start[cid] };
     if (!TYPES[st.cur[cid]?.t]) st.cur[cid] = { ...st.start[cid] };
+    // V5.28: ett dödsstraff utan metod verkställs som landet gjorde vid start
+    for (const x of [st.start[cid], st.cur[cid]]) if (x.t === 'death' && !METHODS[x.m]) x.m = startMethod(st.home);
   }
   st.ctx0 ||= fresh.ctx0;
+  if (!Number.isFinite(st.fearX)) st.fearX = 0;
   st.nat ||= {}; st.mul ||= {}; st.fx ||= {}; st.log ||= [];
   st.v = SENT_V;
   return st;
@@ -346,10 +434,20 @@ function natOf(s, fr, lib) {
     case 'corporal': put('statepower', 1.2); put('safety', 0.5); put('freedom', -2); put('qol', -0.4); put('approval', 0.4 * (1 - lib) - 1.6 * lib); break;
     case 'exile': put('statepower', 1.2); put('freedom', -2); put('unrest', -0.3); put('approval', -0.8 * lib); break;
     case 'kin': prisonish(s.y); put('statepower', 2.5); put('freedom', -3); put('approval', -1.5 - 1.5 * lib); put('unrest', 1.5); put('stability', -0.6); put('safety', 0.6); break;
-    case 'death':
-      if (fr?.commuted) { prisonish(25); put('statepower', 0.5); put('freedom', -0.5); }
-      else { put('statepower', 2); put('safety', 1); put('freedom', -2); put('stability', 0.3); put('approval', 1 * (1 - lib) - 2 * lib); }
+    case 'house': put('freedom', 0.2); put('qol', 0.1); break;
+    case 'pillory': put('statepower', 0.6); put('freedom', -1.2); put('qol', -0.3); put('approval', 0.5 * (1 - lib) - 1 * lib); break;
+    case 'psych': prisonish(3); put('hdi', 0.2); put('welfare', 0.2); break;
+    case 'confisc': put('statepower', 1); put('income', 0.6); put('freedom', -1); put('corruption', 0.4); put('approval', 0.6 * (1 - lib) - 0.6 * lib); break;
+    case 'reedu': prisonish(s.y); put('statepower', 1.5); put('ideopower', 1.5); put('freedom', -2.5); put('research', -0.6); put('approval', -1.2 * lib); break;
+    case 'death': {
+      if (fr?.commuted) { prisonish(25); put('statepower', 0.5); put('freedom', -0.5); break; }
+      // V5.28: hur det sker — humant kostar mindre stöd, «hell no» skrämmer och skakar
+      const M = METHODS[s.m] || METHODS.injection, cruel = (4 - M.hum) / 4;
+      put('statepower', 2 + cruel * 1.5); put('safety', 1); put('freedom', -2 - cruel * 2); put('stability', 0.3);
+      put('approval', (1 + cruel * 0.5) * (1 - lib) - (2 * (0.6 + cruel)) * lib);
+      if (M.hell) { put('qol', -0.8); put('unrest', M.secret ? -0.6 : 0.4); put('hdi', -0.3); }
       break;
+    }
     default:
   }
   return o;
@@ -372,10 +470,10 @@ export function sentEffects(st, laws, ctx = {}, cur = null) {
     const it = { ref, eff, m: 1, fr };
     tot.items[cid] = it;
     if (!fr.commuted || eff.t !== 'death') tot.count[eff.t] = (tot.count[eff.t] || 0) + 1;
-    PY0 += y0; CY0 += y0 * TYPES[ref.t].cost;
+    PY0 += y0; CY0 += y0 * costOf(ref, fr);
     if (yrsOf(ref, fr) >= 0.3) N0 += C.vol;
     if (same(ref, eff)) {
-      PY1 += y0; CY1 += y0 * TYPES[ref.t].cost;
+      PY1 += y0; CY1 += y0 * costOf(ref, fr);
       if (yrsOf(ref, fr) >= 0.3) N1 += C.vol;
       continue;
     }
@@ -384,10 +482,10 @@ export function sentEffects(st, laws, ctx = {}, cur = null) {
     it.m = m;
     for (const [k, w] of Object.entries(C.ind)) tot.mul[k] = (tot.mul[k] ?? 1) * Math.pow(m, w);
     const y1 = yrsOf(eff, fr) * C.vol * m;
-    PY1 += y1; CY1 += y1 * TYPES[eff.t].cost;
+    PY1 += y1; CY1 += y1 * costOf(eff, fr);
     if (yrsOf(eff, fr) >= 0.3) N1 += C.vol * m;
     // återfallen: längre tid inne med dålig kriminalvård lär ut brott, med bra kriminalvård botar den
-    it.rec = (ln1(yrsOf(eff, fr)) - ln1(yrsOf(ref, fr))) * R.rec + (['death', 'deport', 'exile'].includes(eff.t) && !(eff.t === 'death' && fr.commuted) ? -1.5 : 0) - (['death', 'deport', 'exile'].includes(ref.t) ? -1.5 : 0);
+    it.rec = (TYPES[eff.t].rec || 0) - (TYPES[ref.t].rec || 0) + (ln1(yrsOf(eff, fr)) - ln1(yrsOf(ref, fr))) * R.rec + (['death', 'deport', 'exile'].includes(eff.t) && !(eff.t === 'death' && fr.commuted) ? -1.5 : 0) - (['death', 'deport', 'exile'].includes(ref.t) ? -1.5 : 0);
     const a = natOf(eff, fr, lib), b = natOf(ref, fr, lib);
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       const x = C.vis * ((a[k] || 0) - (b[k] || 0));
@@ -419,14 +517,52 @@ export function sentEffects(st, laws, ctx = {}, cur = null) {
   tot.moneyDay = -tot.pct / 100 * (ctx.Y || 0) / YEAR_DAYS;
   // omvärlden
   tot.shame = sentShameOf(tot.count, tot.items);
+  // V5.28 RÄDSLAN: hur rädda folket är för staten (0–100), mot hur det var vid start
+  tot.fear0 = fearOf(tot.items, 'ref');
+  tot.fear = clamp(fearOf(tot.items, 'eff') + (st.fearX || 0), 0, 100);
+  tot.methods = {};
+  for (const it of Object.values(tot.items)) if (it.eff.t === 'death' && !it.fr.commuted) tot.methods[it.eff.m] = (tot.methods[it.eff.m] || 0) + 1;
+  fearFx(tot, (tot.fear - tot.fear0) / 100, lib);
   for (const k of Object.keys(tot.nat)) tot.nat[k] = clamp(tot.nat[k], -30, 30);
   for (const k of Object.keys(tot.mul)) tot.mul[k] = clamp(tot.mul[k], 0.15, 8);
   return tot;
 }
+// vad ett fångår kostar: dödsstraffet efter metoden
+const costOf = (x, fr) => TYPES[x.t].cost * (x.t === 'death' && !fr?.commuted ? (METHODS[x.m]?.cost ?? 1) : 1);
+// rädslan ur straffen: avrättningarnas metod, familjestraff, prygel, läger … vägt efter hur vanligt brottet är
+const FEAR_TYPE = { kin: 6, reedu: 3.5, corporal: 2.2, exile: 1.6, labor: 1.6, pillory: 1.2, confisc: 0.8, deport: 0.3 };
+export function fearOf(items, which = 'eff') {
+  let F = 0;
+  for (const [cid, it] of Object.entries(items)) {
+    const x = it[which], C = CRIMES[cid];
+    const w = (0.6 + 0.4 * Math.min(1, C.vol / 3)) * (C.political ? 1.5 : 1) * (0.7 + 0.3 * C.vis);
+    if (x.t === 'death' && !it.fr.commuted) F += (METHODS[x.m]?.fear ?? 1) * w;
+    else F += (FEAR_TYPE[x.t] || 0) * w;
+  }
+  return 100 * (1 - Math.exp(-F / 30));
+}
+// rädslans följder (d = rädslan mot start, -1…1): tyst och lydigt — och fattigare, ensammare, på flykt
+const CRIME_ALL = () => [...new Set(CRIME_IDS.flatMap((c) => Object.keys(CRIMES[c].ind)))];
+function fearFx(tot, d, lib) {
+  if (Math.abs(d) < 0.005) return;
+  const add = (k, v) => { if (v) tot.nat[k] = (tot.nat[k] || 0) + v; };
+  const brittle = Math.max(0, d - 0.45);
+  add('freedom', -14 * d); add('qol', -8 * d); add('unrest', -6 * d + 10 * brittle); add('statepower', 6 * d);
+  add('approval', (2 * (1 - lib) - 6 * lib) * d); add('research', -5 * d); add('gdp', -4 * d); add('stability', 3 * d - 8 * brittle);
+  const mul = (k, f) => { tot.mul[k] = (tot.mul[k] ?? 1) * f; };
+  mul('tourists', Math.exp(-0.9 * d)); mul('emig', Math.exp(0.8 * d)); mul('protests', Math.exp(-1.5 * d));
+  mul('happiness', Math.exp(-0.25 * d)); mul('consumption', Math.exp(-0.12 * d));
+  for (const k of CRIME_ALL()) mul(k, Math.exp(-0.2 * d));
+  tot.add.feelsafe = (tot.add.feelsafe || 0) - 20 * d;
+  tot.add.trustgov = (tot.add.trustgov || 0) - 12 * d * lib;
+}
 function sentShameOf(count, items) {
   let sh = 0;
+  // V5.28: dödsstraffet fördöms efter den grymmaste metoden
+  const mShame = (which) => Math.max(0, ...Object.values(items).filter((it) => it[which].t === 'death' && !it.fr.commuted).map((it) => METHODS[it[which].m]?.shame ?? 1));
+  const shOf = (t, which) => TYPES[t].shame * (t === 'death' ? mShame(which) || 1 : 1);
   for (const [t, n] of Object.entries(count)) {
-    const s = TYPES[t]?.shame;
+    const s = TYPES[t]?.shame && shOf(t, 'eff');
     if (!s || !n) continue;
     // straff som redan fanns vid start räknas inte — men ett land som börjar med dem har ändå dödsstraffet i statistiken
     sh += s * (1 + 0.25 * (n - 1));
@@ -435,7 +571,7 @@ function sentShameOf(count, items) {
   let base = 0;
   const c0 = {};
   for (const it of Object.values(items)) if (!(it.ref.t === 'death' && it.fr.commuted)) c0[it.ref.t] = (c0[it.ref.t] || 0) + 1;
-  for (const [t, n] of Object.entries(c0)) if (TYPES[t]?.shame) base += TYPES[t].shame * (1 + 0.25 * (n - 1));
+  for (const [t, n] of Object.entries(c0)) if (TYPES[t]?.shame) base += shOf(t, 'ref') * (1 + 0.25 * (n - 1));
   return clamp(Math.round((sh - base) * 10) / 10, 0, 25);
 }
 
@@ -464,6 +600,11 @@ export function sentGlide(st, e, laws) {
   glide(st.nat, e.nat, 0.045 * Math.min(1.5, sp), 0);
   glide(st.mul, e.mul, 0.02 * sp, 1);
   glide(st.fx, e.add, 0.02 * sp, 0);
+  // V5.28: rädslan växer på en månad eller två och sjunker långsammare; en chock (fearX) klingar av
+  if (!Number.isFinite(st.fear)) st.fear = e.fear0 ?? 0;
+  const fr = e.fear > st.fear ? 0.04 * Math.min(1.5, sp) : 0.015;
+  st.fear = r4(st.fear + ((e.fear ?? 0) - st.fear) * fr);
+  st.fearX = Math.abs(st.fearX || 0) < 0.05 ? 0 : r4(st.fearX * 0.975);
   return JSON.stringify(sentMods(st)) !== before;
 }
 
@@ -504,6 +645,7 @@ export function sentGriev(st, from, to, laws, ctx = {}) {
     if (d > 0) {
       frihet += (0.25 + 0.5 * lib) * Math.min(d, 6);
       if (TYPES[b.t].harsh && !TYPES[a.t].harsh) frihet += (TYPES[b.t].shame || 1) * (0.5 + lib);
+      if (b.t === 'death' && METHODS[b.m]?.hell && !(a.t === 'death' && METHODS[a.m]?.hell)) frihet += 3 * (0.5 + lib);
     } else trygghet += -d * [0.4, 0.8, 1.4][CRIMES[cid].cls] * CRIMES[cid].vis;
   }
   const out = [];
@@ -518,7 +660,7 @@ export function sentChanged(a, z) {
 export function sentCost(a, z) {
   const ch = sentChanged(a, z);
   if (!ch.length) return 0;
-  const hard = ch.filter((cid) => TYPES[z[cid].t].harsh && !TYPES[a[cid].t].harsh).length;
+  const hard = ch.filter((cid) => (TYPES[z[cid].t].harsh && !TYPES[a[cid].t].harsh) || (z[cid].t === 'death' && METHODS[z[cid].m]?.hell && !METHODS[a[cid].m]?.hell)).length;
   return Math.min(40, Math.min(25, 3 + 2 * ch.length) + 3 * hard);
 }
 
@@ -541,7 +683,7 @@ export function stepSentence(s, cid, dir, laws, ctx) {
     const F = fr.types[t];
     if (!F.ok || t === cur.t || (TYPES[t].harsh && (dir < 0 || !TYPES[cur.t].harsh))) continue;
     const y = LEN(t) ? (dir > 0 ? F.lo : F.hi) : undefined;
-    const c = LEN(t) ? { t, y } : { t };
+    const c = LEN(t) ? { t, y } : t === 'death' ? deathOf(s.m, laws) : { t };
     const sv = sevOf(c, ctx, fr);
     if (dir > 0 ? sv > s0 + 1e-9 : sv < s0 - 1e-9) cands.push([Math.abs(sv - s0), c]);
   }
@@ -551,13 +693,21 @@ export function stepSentence(s, cid, dir, laws, ctx) {
 
 // händelsernas villkor (c.sent)
 export function sentCtx(st, laws, ctx, day) {
-  const out = { death: 0, corporal: 0, kin: 0, labor: 0, exile: 0, deport: 0, life: 0, harsher: 0, milder: 0, milderGrave: 0, prisonRise: 1, sinceReform: 9999, shame: 0 };
+  const out = { death: 0, corporal: 0, kin: 0, labor: 0, exile: 0, deport: 0, life: 0, harsher: 0, milder: 0, milderGrave: 0, prisonRise: 1, sinceReform: 9999, shame: 0,
+    fear: 0, fear0: 0, fearD: 0, hellno: 0, humane: 0, public: 0, secret: 0 };
   if (!st) return out;
   const e = sentEffects(st, laws, ctx);
   for (const cid of CRIME_IDS) {
     const it = e.items[cid];
     const t = it.eff.t;
-    if (t === 'death' && !it.fr.commuted) out.death++;
+    if (t === 'death' && !it.fr.commuted) {
+      out.death++;
+      const M = METHODS[it.eff.m] || METHODS.injection;
+      if (M.hell) out.hellno++;
+      if (M.hum >= 3) out.humane++;
+      if (M.pub) out.public++;
+      if (M.secret) out.secret++;
+    }
     if (out[t] != null && t !== 'death') out[t]++;
     const d = sevOf(it.eff, ctx, it.fr) - sevOf(it.ref, ctx, it.fr);
     if (d > 0.3) out.harsher++;
@@ -566,8 +716,27 @@ export function sentCtx(st, laws, ctx, day) {
   out.prisonRise = st.mul?.prisoners ?? 1;
   out.sinceReform = st.last != null ? Math.max(0, day - st.last) : 9999;
   out.shame = e.shame;
+  out.fear0 = Math.round(e.fear0 * 10) / 10;
+  out.fear = Math.round((Number.isFinite(st.fear) ? st.fear : e.fear0) * 10) / 10;
+  out.fearD = Math.round((out.fear - out.fear0) * 10) / 10;
   return out;
 }
+// händelsernas val metod: 'human' | 'grym' — det brott vars avrättning är grymmast (human) eller mest
+// human (grym) får nästa metod åt det hållet → { cid, from, to } eller null
+export function stepMethod(st, laws, ctx, dir) {
+  const e = sentEffects(st, laws, ctx);
+  const ds = CRIME_IDS.filter((c) => e.items[c].eff.t === 'death' && !e.items[c].fr.commuted);
+  if (!ds.length) return null;
+  const hum = (c) => METHODS[e.items[c].eff.m]?.hum ?? 4;
+  ds.sort((a, b) => (dir === 'human' ? hum(a) - hum(b) : hum(b) - hum(a)) || CRIMES[b].vol - CRIMES[a].vol);
+  const cid = ds[0], from = e.items[cid].eff.m || 'injection', h0 = hum(cid);
+  const ok = METHOD_IDS.filter((m) => methodOk(m, laws) && (dir === 'human' ? METHODS[m].hum > h0 : METHODS[m].hum < h0));
+  if (!ok.length) return null;
+  ok.sort((a, b) => Math.abs(METHODS[a].hum - h0) - Math.abs(METHODS[b].hum - h0) || (dir === 'human' ? METHODS[a].fear - METHODS[b].fear : METHODS[b].fear - METHODS[a].fear));
+  return { cid, from, to: ok[0] };
+}
+export const fearLevel = (f) => (f >= 75 ? 'extreme' : f >= 55 ? 'high' : f >= 35 ? 'mid' : f >= 15 ? 'low' : null);
+export const FEAR_NAME = { extreme: 'SKRÄCKVÄLDE', high: 'FOLKET ÄR SKRÄCKSLAGET', mid: 'FOLK ÄR RÄDDA', low: 'ORO FÖR STATEN' };
 // händelsernas val straff: [mål, riktning] — målet är ett brott, 'mildast'/'hardast' (mot start), eller ett
 // straff ('death', 'corporal', 'kin', 'labor', 'exile', 'deport'; 'dod' = 'death') = första brottet som har det
 export const SENT_TARGETS = ['mildast', 'hardast', 'dod', 'death', 'corporal', 'kin', 'labor', 'exile', 'deport'];
@@ -628,6 +797,7 @@ export function renderSentTab(body, api) {
     const L = laws || {};
     const p = PUN[L.punishments] || PUN.balanced, D = DP[L.death_penalty] || DP.notinuse;
     const deaths = CRIME_IDS.filter((c) => ec.items[c].eff.t === 'death').length;
+    const fearNow = Number.isFinite(st.fear) ? st.fear : ec.fear0;
     g0.innerHTML = `<div class="gtitle">▸ STRAFFEN \u{2014} VAD VARJE BROTT GER</div>
       <div class="mgrid bgsum">
         <div>STRAFFLAGEN<b>${lawName('punishments', L.punishments || 'balanced')}</b><small>LÄNGST ${p.max.map((m, i) => `${CLS_NAME[i]} ${m ? fmtY(Math.min(m, D.cap ?? 99)) : 'INGET FÄNGELSE'}`).join(' \u{00B7} ')}${p.note ? ' \u{00B7} ' + p.note : ''}</small></div>
@@ -637,6 +807,7 @@ export function renderSentTab(body, api) {
         <div>FÅNGAR<b>${fmtInd('prisoners', ind.prisoners)}</b><small>MOT START ${sgnPct(st.mul?.prisoners ?? 1)} \u{00B7} MÅLET ${sgnPct(ec.prisMul)} \u{00B7} FULLT TILL ${fmtInd('prisonocc', ind.prisonocc)}</small></div>
         <div>FÄNGELSERNA KOSTAR<b style="color:${ec.moneyDay < -1e-3 ? 'var(--red)' : ec.moneyDay > 1e-3 ? '#4ae37a' : 'inherit'}">${moneyDay(ec.moneyDay)}</b><small>MOT START \u{00B7} ${nf(ec.pct, 2)} % AV BNP PER ÅR</small></div>
         <div>OMVÄRLDEN<b style="color:${ec.shame > 0 ? 'var(--red)' : 'inherit'}">${ec.shame > 0 ? `FÖRDÖMER (${nf(ec.shame, 0)})` : 'TIGER'}</b><small>${deaths ? `DÖDSSTRAFF FÖR ${deaths} BROTT` : 'INGET DÖDSSTRAFF'}</small></div>
+        <div id="stFear">\u{1F628} RÄDSLAN<b style="color:${fearNow - ec.fear0 > 15 ? 'var(--red)' : fearNow - ec.fear0 > 5 ? 'var(--amber)' : 'inherit'}">${nf(fearNow, 0)} / 100${fearLevel(fearNow - ec.fear0) ? ' \u{2014} ' + FEAR_NAME[fearLevel(fearNow - ec.fear0)] : ''}</b><small>VID START ${nf(ec.fear0, 0)} \u{00B7} MÅLET ${nf(ec.fear, 0)}${Math.abs(ed.fear - ec.fear) > 0.5 ? ` \u{00B7} MED REFORMEN ${nf(ed.fear, 0)}` : ''} \u{00B7} FOLKET SLUTAR PROTESTERA, MEN TURISTERNA, FRIHETEN OCH DE UNGA FÖRSVINNER</small></div>
       </div>
       <div class="ftext">VÄLJ STRAFF FÖR VARJE BROTT. ALLT RÄKNAS MOT LANDETS VERKLIGA STARTLÄGE \u{2014} ETT ORÖRT STRAFF ÄNDRAR INGENTING. STRÄNGARE STRAFF AVSKRÄCKER (MINDRE OCH MINDRE FÖR VARJE STEG) MEN FYLLER FÄNGELSERNA OCH KOSTAR. MILDARE STRAFF ÄR BILLIGA OCH FRIA \u{2014} OCH BROTTEN ÖKAR. LAGARNA (STRAFFEN, DÖDSSTRAFFET, KRIMINALVÅRDEN, RÄTTEGÅNGARNA M.FL.) SÄTTER RAMEN. VERKAN KOMMER GRADVIS UNDER ETT HALVÅR TILL ETT ÅR.</div>`;
     const ch = sentChanged(st.cur, draft);
@@ -647,6 +818,7 @@ export function renderSentTab(body, api) {
     const dm = ed.moneyDay - ec.moneyDay;
     prop.innerHTML = `<span class="lctxt">\u{1F4DD} DIN STRAFFREFORM: ${ch.length} BROTT \u{00B7} FÅNGAR ${sgnPct(ed.prisMul / ec.prisMul)} \u{00B7} STATSKASSAN <b style="color:${dm >= 0 ? '#4ae37a' : 'var(--red)'}">${moneyDay(dm)}</b>`
       + (ed.shame > ec.shame ? ` \u{00B7} <span style="color:var(--red)">OMVÄRLDEN FÖRDÖMER +${nf(ed.shame - ec.shame, 0)}</span>` : '')
+      + (ed.fear > ec.fear + 0.5 ? ` \u{00B7} <span style="color:var(--red)">\u{1F628} RÄDSLAN +${nf(ed.fear - ec.fear, 0)}</span>` : ed.fear < ec.fear - 0.5 ? ` \u{00B7} <span style="color:#4ae37a">\u{1F628} RÄDSLAN ${nf(ed.fear - ec.fear, 0)}</span>` : '')
       + (gr.length ? `<br><span style="color:var(--red)">MISSNÖJE: ${gr.map(([k, x]) => `${GRIEV_KINDS[k].icon} ${GRIEV_KINDS[k].name} +${nf(x, 0)}`).join(' \u{00B7} ')}</span>` : '') + '</span>';
     const ok = document.createElement('button');
     ok.className = 'lcbtn ok';
@@ -685,14 +857,19 @@ export function renderSentTab(body, api) {
       + `<div class="stctl"><select class="stsel" aria-label="STRAFF FÖR ${C.name}">${TYPE_IDS.map((x) => {
         const F = fr.types[x];
         return `<option value="${x}"${F.ok ? '' : ' disabled'} title="${escH(F.ok ? TYPES[x].desc : F.why)}">${F.ok ? '' : '\u{1F512} '}${TYPES[x].name}${F.ok ? '' : ' \u{2014} ' + escH(F.why)}</option>`;
+      }).join('')}</select><select class="stmeth" aria-label="AVRÄTTNINGSMETOD FÖR ${C.name}">${METHOD_IDS.map((m) => {
+        const F = fr.methods[m], M = METHODS[m];
+        return `<option value="${m}"${F.ok ? '' : ' disabled'} title="${escH(F.ok ? M.desc : F.why)}">${F.ok ? '' : '\u{1F512} '}${M.icon} ${M.name}${M.hell ? ' \u{2014} HELL NO' : M.hum >= 3 ? ' \u{2014} HUMAN' : ''}${F.ok ? '' : ' \u{2014} ' + escH(F.why)}</option>`;
       }).join('')}</select><input type="range" class="bgrange" min="0" max="0" step="1" aria-label="LÄNGD"></div>`
       + `<div class="bgval"><b></b><small>START ${fmtSent(st.start[cid])}${same(ref, st.start[cid]) ? '' : ` (LAGEN: ${fmtSent(ref)})`}</small></div>`
       + `<div class="bgfx"></div>`;
-    const sel = row.querySelector('select'), inp = row.querySelector('input'), val = row.querySelector('.bgval b'), fx = row.querySelector('.bgfx');
+    const sel = row.querySelector('select.stsel'), meth = row.querySelector('select.stmeth'), inp = row.querySelector('input'), val = row.querySelector('.bgval b'), fx = row.querySelector('.bgfx');
     const yearsFor = (tp) => { const F = fr.types[tp]; return YEARS.filter((y) => y >= F.lo - 1e-9 && y <= F.hi + 1e-9); };
     const sync = () => {
       const s = draft[cid];
       sel.value = s.t;
+      meth.style.display = s.t === 'death' && !fr.commuted ? '' : 'none';
+      if (s.t === 'death') meth.value = s.m || 'injection';
       if (LEN(s.t)) {
         const ys = yearsFor(s.t);
         inp.style.visibility = 'visible';
@@ -717,6 +894,10 @@ export function renderSentTab(body, api) {
         if (IND[k0]?.fmt === 'per100k' && pop) bits.push(`<span class="dn">\u{2248} ${Math.round(rate * pop / 1e5 * solved / 100 * 0.6)} AVRÄTTNINGAR PER ÅR</span>`);
       }
       if (s.t === 'death' && fr.commuted) bits.push('<span class="dc">DOMARNA OMVANDLAS TILL LIVSTID</span>');
+      if (s.t === 'death' && !fr.commuted && METHODS[s.m]) {
+        const M = METHODS[s.m];
+        bits.push(`<span class="${M.hell ? 'dn' : M.hum >= 3 ? 'dp' : 'dc'}">${M.icon} ${M.hell ? 'HELL NO \u{2014} RÄDSLAN SPRIDER SIG' : M.hum >= 3 ? 'HUMANT \u{2014} MINDRE FÖRDÖMANDE' : M.name}</span>`);
+      }
       fx.innerHTML = bits.length ? bits.join(' \u{00B7} ') : '<span class="dc">SOM VID START</span>';
     };
     const preview = () => {
@@ -733,7 +914,8 @@ export function renderSentTab(body, api) {
         `<span class="dc">FÅNGAR ${sgnPct(e1.prisMul / e0.prisMul)}</span>`];
       if (Math.abs(dm) > 1e-3) parts.push(`<span class="${dm > 0 ? 'dp' : 'dn'}">STATSKASSAN ${moneyDay(dm)}</span>`);
       if (e1.shame > e0.shame) parts.push(`<span class="dn">OMVÄRLDEN FÖRDÖMER +${nf(e1.shame - e0.shame, 0)}</span>`);
-      api.setPreview(`${head} &nbsp; ${parts.join(' &nbsp; ')} &nbsp; ${Object.keys(dn).length ? api.deltaHtml(dn) : ''}<span class="lawdesc">${TYPES[now.t].desc} VERKAN KOMMER GRADVIS.</span>${lockTxt}`);
+      if (Math.abs(e1.fear - e0.fear) > 0.5) parts.push(`<span class="${e1.fear > e0.fear ? 'dn' : 'dp'}">\u{1F628} RÄDSLAN ${e1.fear > e0.fear ? '+' : ''}${nf(e1.fear - e0.fear, 0)}</span>`);
+      api.setPreview(`${head} &nbsp; ${parts.join(' &nbsp; ')} &nbsp; ${Object.keys(dn).length ? api.deltaHtml(dn) : ''}<span class="lawdesc">${TYPES[now.t].desc}${now.t === 'death' && METHODS[now.m] ? ' ' + METHODS[now.m].desc : ''} VERKAN KOMMER GRADVIS.</span>${lockTxt}`);
     };
     sel.addEventListener('change', () => {
       const tp = sel.value;
@@ -742,7 +924,12 @@ export function renderSentTab(body, api) {
         const ys = yearsFor(tp);
         const y0 = LEN(draft[cid].t) ? draft[cid].y : ys[Math.floor(ys.length / 3)];
         draft[cid] = { t: tp, y: ys.reduce((b, x) => (Math.abs(x - y0) < Math.abs(b - y0) ? x : b), ys[0]) };
-      } else draft[cid] = { t: tp };
+      } else draft[cid] = tp === 'death' ? deathOf(draft[cid].m || (st.cur[cid].t === 'death' ? st.cur[cid].m : 'injection'), laws) : { t: tp };
+      sync(); refresh(); preview(); drawSummary();
+    });
+    meth.addEventListener('change', () => {
+      if (draft[cid].t !== 'death' || !fr.methods[meth.value]?.ok) { sync(); return; }
+      draft[cid] = { t: 'death', m: meth.value };
       sync(); refresh(); preview(); drawSummary();
     });
     inp.addEventListener('input', () => {
@@ -750,7 +937,7 @@ export function renderSentTab(body, api) {
       draft[cid] = { t: draft[cid].t, y: ys[Number(inp.value)] ?? ys[0] };
       refresh(); preview(); drawSummary();
     });
-    for (const el of [sel, inp, row.querySelector('.bglab')]) { el.addEventListener('mouseenter', preview); el.addEventListener('focus', preview); }
+    for (const el of [sel, meth, inp, row.querySelector('.bglab')]) { el.addEventListener('mouseenter', preview); el.addEventListener('focus', preview); }
     sync(); refresh();
     list.appendChild(row);
   }
