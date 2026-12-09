@@ -1,0 +1,52 @@
+{
+  "name": "rose_stepp_1",
+  "file": "rose_stepp_1.glb",
+  "glb": "rose_stepp_1.glb",
+  "mass": 0,
+  "size_model": [
+    7.108,
+    6.678,
+    2.341
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.618,
+      -3.53,
+      -0.146
+    ],
+    "max": [
+      3.491,
+      3.148,
+      2.195
+    ]
+  },
+  "size": [
+    6.678,
+    2.341,
+    7.108
+  ],
+  "sockets": {},
+  "tris": 8614,
+  "materials": [
+    "Rock_Sand",
+    "Rock_Dark",
+    "Rock",
+    "Leaf_Dry",
+    "Grass"
+  ],
+  "islands": 417,
+  "bounds": {
+    "min": [
+      -3.148,
+      -0.146,
+      -3.618
+    ],
+    "max": [
+      3.53,
+      2.195,
+      3.491
+    ]
+  },
+  "biom": "stepp"
+}

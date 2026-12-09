@@ -1,0 +1,55 @@
+{
+  "name": "ruin_gras",
+  "file": "ruin_gras.glb",
+  "glb": "ruin_gras.glb",
+  "mass": 0,
+  "size_model": [
+    8.973,
+    9.631,
+    9.575
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.017,
+      -4.375,
+      -0.225
+    ],
+    "max": [
+      4.956,
+      5.256,
+      9.35
+    ]
+  },
+  "size": [
+    9.631,
+    9.575,
+    8.973
+  ],
+  "sockets": {},
+  "tris": 18555,
+  "materials": [
+    "Brick",
+    "Wood_Dark",
+    "Concrete",
+    "Window",
+    "Wood",
+    "Roof_Tile",
+    "Roof_Metal",
+    "Glow_Warm",
+    "Plaster"
+  ],
+  "islands": 150,
+  "bounds": {
+    "min": [
+      -5.256,
+      -0.225,
+      -4.017
+    ],
+    "max": [
+      4.375,
+      9.35,
+      4.956
+    ]
+  }
+}

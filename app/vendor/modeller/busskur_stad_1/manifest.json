@@ -1,0 +1,53 @@
+{
+  "name": "busskur_stad_1",
+  "file": "busskur_stad_1.glb",
+  "glb": "busskur_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    4.8,
+    2.103,
+    2.825
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.54,
+      -1.002,
+      0.0
+    ],
+    "max": [
+      2.26,
+      1.102,
+      2.825
+    ]
+  },
+  "size": [
+    2.103,
+    2.825,
+    4.8
+  ],
+  "sockets": {},
+  "tris": 404,
+  "materials": [
+    "Steel",
+    "Glass",
+    "Roof_Metal",
+    "Wood",
+    "Decal_White",
+    "Paint_Yellow"
+  ],
+  "islands": 29,
+  "bounds": {
+    "min": [
+      -1.102,
+      0.0,
+      -2.54
+    ],
+    "max": [
+      1.002,
+      2.825,
+      2.26
+    ]
+  },
+  "biom": "stad"
+}

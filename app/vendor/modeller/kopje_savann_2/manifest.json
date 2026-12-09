@@ -1,0 +1,52 @@
+{
+  "name": "kopje_savann_2",
+  "file": "kopje_savann_2.glb",
+  "glb": "kopje_savann_2.glb",
+  "mass": 0,
+  "size_model": [
+    6.661,
+    5.118,
+    2.74
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.282,
+      -2.612,
+      -0.332
+    ],
+    "max": [
+      3.379,
+      2.506,
+      2.408
+    ]
+  },
+  "size": [
+    5.118,
+    2.74,
+    6.661
+  ],
+  "sockets": {},
+  "tris": 13006,
+  "materials": [
+    "Rock_Sand",
+    "Leaf_Light",
+    "Leaf_Dry",
+    "Bark",
+    "Leaf"
+  ],
+  "islands": 1224,
+  "bounds": {
+    "min": [
+      -2.506,
+      -0.332,
+      -3.282
+    ],
+    "max": [
+      2.612,
+      2.408,
+      3.379
+    ]
+  },
+  "biom": "savann"
+}

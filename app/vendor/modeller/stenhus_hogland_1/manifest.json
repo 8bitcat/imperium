@@ -1,0 +1,59 @@
+{
+  "name": "stenhus_hogland_1",
+  "file": "stenhus_hogland_1.glb",
+  "glb": "stenhus_hogland_1.glb",
+  "mass": 0,
+  "size_model": [
+    6.555,
+    8.35,
+    7.56
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.255,
+      -4.175,
+      -0.01
+    ],
+    "max": [
+      3.3,
+      4.175,
+      7.55
+    ]
+  },
+  "size": [
+    8.35,
+    7.56,
+    6.555
+  ],
+  "sockets": {},
+  "tris": 6000,
+  "materials": [
+    "Rock",
+    "Window",
+    "Decal_White",
+    "Concrete",
+    "Paint_Red",
+    "Roof_Slate",
+    "Rock_Dark",
+    "Brick"
+  ],
+  "islands": 457,
+  "bounds": {
+    "min": [
+      -4.175,
+      -0.01,
+      -3.255
+    ],
+    "max": [
+      4.175,
+      7.55,
+      3.3
+    ]
+  },
+  "biom": "hogland",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

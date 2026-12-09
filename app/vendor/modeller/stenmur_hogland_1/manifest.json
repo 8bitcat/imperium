@@ -1,0 +1,52 @@
+{
+  "name": "stenmur_hogland_1",
+  "file": "stenmur_hogland_1.glb",
+  "glb": "stenmur_hogland_1.glb",
+  "mass": 0,
+  "size_model": [
+    2.682,
+    9.304,
+    1.686
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -1.367,
+      -4.454,
+      -0.086
+    ],
+    "max": [
+      1.315,
+      4.85,
+      1.6
+    ]
+  },
+  "size": [
+    9.304,
+    1.686,
+    2.682
+  ],
+  "sockets": {},
+  "tris": 12042,
+  "materials": [
+    "Rock",
+    "Rock_Dark",
+    "Leaf_Dry",
+    "Grass",
+    "Leaf_Dark"
+  ],
+  "islands": 544,
+  "bounds": {
+    "min": [
+      -4.85,
+      -0.086,
+      -1.367
+    ],
+    "max": [
+      4.454,
+      1.6,
+      1.315
+    ]
+  },
+  "biom": "hogland"
+}

@@ -1,0 +1,59 @@
+{
+  "name": "lerhydda_savann_1",
+  "file": "lerhydda_savann_1.glb",
+  "glb": "lerhydda_savann_1.glb",
+  "mass": 0,
+  "size_model": [
+    7.85,
+    8.009,
+    5.2
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.7,
+      -3.859,
+      -0.1
+    ],
+    "max": [
+      4.15,
+      4.15,
+      5.1
+    ]
+  },
+  "size": [
+    8.009,
+    5.2,
+    7.85
+  ],
+  "sockets": {},
+  "tris": 3654,
+  "materials": [
+    "Plaster_Sand",
+    "Soil",
+    "Thatch",
+    "Rock_Sand",
+    "Wood_Dark",
+    "Wood",
+    "Window",
+    "Rock"
+  ],
+  "islands": 48,
+  "bounds": {
+    "min": [
+      -4.15,
+      -0.1,
+      -3.7
+    ],
+    "max": [
+      3.859,
+      5.1,
+      4.15
+    ]
+  },
+  "biom": "savann",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

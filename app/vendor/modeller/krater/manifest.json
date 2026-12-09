@@ -1,0 +1,47 @@
+{
+  "name": "krater",
+  "file": "krater.glb",
+  "glb": "krater.glb",
+  "mass": 0,
+  "size_model": [
+    6.59,
+    6.656,
+    1.328
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.175,
+      -3.248,
+      -0.939
+    ],
+    "max": [
+      3.415,
+      3.408,
+      0.39
+    ]
+  },
+  "size": [
+    6.656,
+    1.328,
+    6.59
+  ],
+  "sockets": {},
+  "tris": 1120,
+  "materials": [
+    "Scorch"
+  ],
+  "islands": 1,
+  "bounds": {
+    "min": [
+      -3.408,
+      -0.939,
+      -3.175
+    ],
+    "max": [
+      3.248,
+      0.39,
+      3.415
+    ]
+  }
+}

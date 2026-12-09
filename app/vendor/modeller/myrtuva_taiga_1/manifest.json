@@ -1,0 +1,52 @@
+{
+  "name": "myrtuva_taiga_1",
+  "file": "myrtuva_taiga_1.glb",
+  "glb": "myrtuva_taiga_1.glb",
+  "mass": 0,
+  "size_model": [
+    3.8,
+    4.533,
+    1.105
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -1.6,
+      -2.273,
+      -0.096
+    ],
+    "max": [
+      2.2,
+      2.259,
+      1.009
+    ]
+  },
+  "size": [
+    4.533,
+    1.105,
+    3.8
+  ],
+  "sockets": {},
+  "tris": 6437,
+  "materials": [
+    "Grass",
+    "Bark",
+    "Leaf_Dark",
+    "Leaf_Dry",
+    "Fur_White"
+  ],
+  "islands": 1021,
+  "bounds": {
+    "min": [
+      -2.259,
+      -0.096,
+      -1.6
+    ],
+    "max": [
+      2.273,
+      1.009,
+      2.2
+    ]
+  },
+  "biom": "taiga"
+}

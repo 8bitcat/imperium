@@ -1,0 +1,47 @@
+{
+  "name": "sandsackar",
+  "file": "sandsackar.glb",
+  "glb": "sandsackar.glb",
+  "mass": 0,
+  "size_model": [
+    5.55,
+    5.539,
+    0.828
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.88,
+      -2.77,
+      0.006
+    ],
+    "max": [
+      2.67,
+      2.77,
+      0.834
+    ]
+  },
+  "size": [
+    5.539,
+    0.828,
+    5.55
+  ],
+  "sockets": {},
+  "tris": 5376,
+  "materials": [
+    "Sandbag"
+  ],
+  "islands": 24,
+  "bounds": {
+    "min": [
+      -2.77,
+      0.006,
+      -2.88
+    ],
+    "max": [
+      2.77,
+      0.834,
+      2.67
+    ]
+  }
+}

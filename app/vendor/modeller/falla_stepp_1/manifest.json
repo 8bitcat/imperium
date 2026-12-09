@@ -1,0 +1,55 @@
+{
+  "name": "falla_stepp_1",
+  "file": "falla_stepp_1.glb",
+  "glb": "falla_stepp_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.607,
+    6.905,
+    1.802
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.769,
+      -3.565,
+      -0.205
+    ],
+    "max": [
+      4.838,
+      3.34,
+      1.597
+    ]
+  },
+  "size": [
+    6.905,
+    1.802,
+    8.607
+  ],
+  "sockets": {},
+  "tris": 2673,
+  "materials": [
+    "Thatch",
+    "Wood",
+    "Water",
+    "Leaf_Dry"
+  ],
+  "islands": 141,
+  "bounds": {
+    "min": [
+      -3.34,
+      -0.205,
+      -3.769
+    ],
+    "max": [
+      3.565,
+      1.597,
+      4.838
+    ]
+  },
+  "biom": "stepp",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

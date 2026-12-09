@@ -1,0 +1,63 @@
+{
+  "name": "kontor_stad_1",
+  "file": "kontor_stad_1.glb",
+  "glb": "kontor_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    18.12,
+    18.12,
+    56.66
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -9.06,
+      -9.06,
+      -0.1
+    ],
+    "max": [
+      9.06,
+      9.06,
+      56.56
+    ]
+  },
+  "size": [
+    18.12,
+    56.66,
+    18.12
+  ],
+  "sockets": {},
+  "tris": 11392,
+  "materials": [
+    "Optic",
+    "Concrete",
+    "Steel",
+    "Window",
+    "Aircraft_Grey",
+    "Glass",
+    "Planks",
+    "Leaf_Dark",
+    "Leaf",
+    "DarkMetal",
+    "Metal_Worn",
+    "Decal_White"
+  ],
+  "islands": 768,
+  "bounds": {
+    "min": [
+      -9.06,
+      -0.1,
+      -9.06
+    ],
+    "max": [
+      9.06,
+      56.56,
+      9.06
+    ]
+  },
+  "biom": "stad",
+  "fotavtryck_rutor": [
+    2,
+    2
+  ]
+}

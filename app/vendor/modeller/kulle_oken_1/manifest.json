@@ -1,0 +1,50 @@
+{
+  "name": "kulle_oken_1",
+  "file": "kulle_oken_1.glb",
+  "glb": "kulle_oken_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.719,
+    8.724,
+    2.156
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.311,
+      -4.352,
+      -0.08
+    ],
+    "max": [
+      4.408,
+      4.373,
+      2.076
+    ]
+  },
+  "size": [
+    8.724,
+    2.156,
+    8.719
+  ],
+  "sockets": {},
+  "tris": 4308,
+  "materials": [
+    "Sand",
+    "Rock_Sand",
+    "Leaf_Dry"
+  ],
+  "islands": 158,
+  "bounds": {
+    "min": [
+      -4.373,
+      -0.08,
+      -4.311
+    ],
+    "max": [
+      4.352,
+      2.076,
+      4.408
+    ]
+  },
+  "biom": "kullar"
+}

@@ -1,0 +1,50 @@
+{
+  "name": "klippa_hogland_1",
+  "file": "klippa_hogland_1.glb",
+  "glb": "klippa_hogland_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.229,
+    8.044,
+    2.524
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.071,
+      -4.024,
+      -0.93
+    ],
+    "max": [
+      4.158,
+      4.02,
+      1.595
+    ]
+  },
+  "size": [
+    8.044,
+    2.524,
+    8.229
+  ],
+  "sockets": {},
+  "tris": 10163,
+  "materials": [
+    "Rock",
+    "Grass",
+    "Leaf_Dry"
+  ],
+  "islands": 301,
+  "bounds": {
+    "min": [
+      -4.02,
+      -0.93,
+      -4.071
+    ],
+    "max": [
+      4.024,
+      1.595,
+      4.158
+    ]
+  },
+  "biom": "hogland"
+}

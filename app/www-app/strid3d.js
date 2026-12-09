@@ -29,17 +29,30 @@ const MARKFORDON = (typ) => typ === 'MEK' || typ === 'TANK';
 export const KORT = { jarngardet: 'jarn', vintergardet: 'vinter', askgardet: 'ask', stjarnsamvaldet: 'stjarn', skuggkaren: 'skugg', sollegionen: 'sol', vargharen: 'varg' };
 const KLASS = { MEK: 'mek', TANK: 'vagn', HELI: 'heli', JAKT: 'jakt' };
 // fienden (länder utan fraktion) får en fraktions fordon efter biomet, aldrig samma som dina
-const FIENDE = { GRAS: 'jarn', SNO: 'vinter', OKEN: 'sol', DJUNGEL: 'ask' };
+const FIENDE = { GRAS: 'jarn', SNO: 'vinter', OKEN: 'sol', DJUNGEL: 'ask', SAVANN: 'sol', TAIGA: 'vinter', HOGLAND: 'stjarn', STEPP: 'varg' };
 export const SOLDAT = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn',
   // köpfaktionerna (Carl 12-08): deras soldater byts inte mot forskningens modeller – utrustningen är det man köpt
   skuggkaren: 'soldat_skugg', sollegionen: 'soldat_sol', vargharen: 'soldat_varg' };
 const EGEN_SOLDAT = new Set(['skuggkaren', 'sollegionen', 'vargharen']);
 export const fiendeKort = (biom) => { const f = FIENDE[biom] || 'jarn', min = KORT[window.IMPERIUM?.solo?.faction]; return f === min ? (f === 'jarn' ? 'ask' : 'jarn') : f; };
 const NATUR = {
-  GRAS: { trad: ['trad_gras_1', 'trad_gras_3', 'trad_gran_1'], buske: ['buske_gras_1', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_gras_3'], hus: ['hus_gras_1', 'hus_gras_3'], gras: 'gras_gras' },
-  SNO: { trad: ['trad_sno_1', 'trad_sno_3', 'trad_gran_1'], buske: ['buske_sno_1'], sten: ['sten_sno_1', 'sten_sno_2'], hus: ['hus_sno_1', 'hus_sno_2'], gras: 'gras_sno' },
-  OKEN: { trad: ['trad_oken_1', 'trad_oken_3', 'trad_akacia_1', 'kaktus_1', 'kaktus_2'], buske: ['buske_oken_1'], sten: ['sten_oken_1', 'sten_oken_2'], hus: ['hus_oken_1', 'hus_oken_2'], gras: 'gras_oken' },
-  DJUNGEL: { trad: ['trad_djungel_1', 'trad_djungelpalm_1'], buske: ['buske_djungel_1', 'buske_djungel_2'], sten: ['sten_gras_1', 'sten_gras_2'], hus: ['hus_djungel_1'], gras: 'gras_djungel' },
+  GRAS: { trad: ['trad_gras_1', 'trad_gras_3', 'trad_gran_1'], buske: ['buske_gras_1', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_gras_3'], hus: ['hus_gras_1', 'hus_gras_3'], gras: 'gras_gras', rand: [['kulle_gras_1', 0.9]] },
+  SNO: { trad: ['trad_sno_1', 'trad_sno_3', 'trad_gran_1'], buske: ['buske_sno_1'], sten: ['sten_sno_1', 'sten_sno_2'], hus: ['hus_sno_1', 'hus_sno_2'], gras: 'gras_sno', rand: [['kulle_sno_1', 0.9]] },
+  OKEN: { trad: ['trad_oken_1', 'trad_oken_3', 'trad_akacia_1', 'kaktus_1', 'kaktus_2'], buske: ['buske_oken_1'], sten: ['sten_oken_1', 'sten_oken_2'], hus: ['hus_oken_1', 'hus_oken_2'], gras: 'gras_oken', rand: [['kulle_oken_1', 0.9]] },
+  DJUNGEL: { trad: ['trad_djungel_1', 'trad_djungelpalm_1'], buske: ['buske_djungel_1', 'buske_djungel_2'], sten: ['sten_gras_1', 'sten_gras_2'], hus: ['hus_djungel_1'], gras: 'gras_djungel', rand: [['kulle_djungel_1', 0.9]] },
+  // V5.30 (Carl 12-09: «nya biomer, modeller för allt»): de nya biomerna med sina egna modeller. Nya modeller läggs in
+  // här (och i app/tools/modeller.mjs NATUR) — taktik3d.js och realtidsstriden läser bara den här tabellen.
+  //   klippa (valfri): [modell, skala] — stora block som ersätter stenklungan på bergen och står på någon kulle
+  //   extra (valfri):  [modell, skala] — biomets småsaker som strös glest på slätten (stockar, rösen, myrtuvor)
+  //   rand (valfri):   [modell, skala] — det större som bara står runt fältet (kullar, stenmurar, fållor)
+  SAVANN: { trad: ['trad_akacia_1', 'trad_akacia_2', 'trad_akacia_1', 'baobab_savann_1'], buske: ['buske_oken_1', 'gras_savann_1'], sten: ['sten_oken_1', 'sten_oken_2'], hus: ['lerhydda_savann_1', 'lerhydda_savann_1', 'hus_oken_1'], gras: 'gras_oken',
+    klippa: [['kopje_savann_1', 0.55], ['kopje_savann_2', 0.62]], extra: [['termitstack_savann_1', 0.42], ['gras_savann_1', 0.7]], rand: [['kopje_savann_1', 0.7], ['baobab_savann_1', 0.5], ['kulle_stepp_1', 0.9]] },
+  TAIGA: { trad: ['tall_taiga_2', 'trad_gran_1', 'tall_taiga_2', 'trad_bjork_1'], buske: ['buske_gras_1', 'buske_sno_1'], sten: ['sten_gras_1', 'sten_sno_1', 'sten_gras_3'], hus: ['stuga_taiga_1', 'stuga_taiga_1', 'hus_sno_1'], gras: 'gras_gras',
+    klippa: [['bumling_taiga_1', 1.0], ['bumling_taiga_2', 0.9]], extra: [['stock_taiga_1', 0.38], ['myrtuva_taiga_1', 0.45], ['bumling_taiga_1', 0.45]], rand: [['bumling_taiga_2', 1.1], ['stock_taiga_1', 0.5], ['kulle_gras_1', 0.9]] },
+  HOGLAND: { trad: ['trad_gran_1', 'trad_sno_3', 'tall_taiga_2'], buske: ['buske_hogland_2', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_sno_2'], hus: ['stenhus_hogland_1', 'stenhus_hogland_1', 'hus_sno_2'], gras: 'gras_gras',
+    klippa: [['klippa_hogland_1', 0.55], ['klippa_hogland_2', 0.55], ['klippa_hogland_3', 0.5]], extra: [['buske_hogland_2', 0.7]], rand: [['stenmur_hogland_1', 0.5], ['klippa_hogland_2', 0.7], ['kulle_hogland_1', 0.9]] },
+  STEPP: { trad: ['trad_gras_1', 'trad_bjork_1'], buske: ['fjadergras_stepp_1', 'fjadergras_stepp_1', 'buske_gras_1'], sten: ['sten_gras_2', 'sten_gras_3'], hus: ['jurta_stepp_1', 'jurta_stepp_1', 'hus_gras_1'], gras: 'gras_oken',
+    extra: [['rose_stepp_1', 0.36], ['fjadergras_stepp_1', 1.0]], rand: [['falla_stepp_1', 0.55], ['rose_stepp_1', 0.5], ['kulle_stepp_1', 0.9]] },
 };
 
 const varld = (x, y, h = 0) => new THREE.Vector3((x - W / 2) * S, h, (y - H / 2) * S);
@@ -396,6 +409,7 @@ class Vy {
       let x, z;
       if (sida === 0) { x = (r() - 0.5) * 110; z = -H * S / 2 - 3 - r() * 22; }
       else { x = (sida === 1 ? -1 : 1) * (W * S / 2 + 3 + r() * 18); z = (r() - 0.5) * (H * S + 30); }
+      if (N.rand && r() < 0.15) { const [rn, rs] = val(N.rand); lagg(rn, mx(x, 0, z, r() * 6.3, rs)); continue; }
       lagg(r() < 0.75 ? val(N.trad) : val(N.buske), mx(x, 0, z, r() * 6.3, 0.45 + r() * 0.2));
     }
     for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 110, z = (r() - 0.5) * 70; if (Math.abs(x) < W * S / 2 && Math.abs(z) < H * S / 2) continue; lagg(val(N.sten), mx(x, 0, z, r() * 6.3, 0.8 + r())); }
@@ -747,4 +761,4 @@ setTimeout(() => {
 }, 8000);
 window.__strid3d = { Vy, BattleB, SOLDAT };
 // TAKTIK-striden (taktik3d.js) bygger på samma vy och samma modeller
-export { Vy, NATUR, FARG, HOJD, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall };
+export { Vy, NATUR, FARG, HOJD, slump, instanser, naturMall, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall };

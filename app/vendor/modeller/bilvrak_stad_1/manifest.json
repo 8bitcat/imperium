@@ -1,0 +1,54 @@
+{
+  "name": "bilvrak_stad_1",
+  "file": "bilvrak_stad_1.glb",
+  "glb": "bilvrak_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    4.884,
+    1.982,
+    1.359
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.45,
+      -1.03,
+      0.0
+    ],
+    "max": [
+      2.433,
+      0.952,
+      1.359
+    ]
+  },
+  "size": [
+    1.982,
+    1.359,
+    4.884
+  ],
+  "sockets": {},
+  "tris": 1872,
+  "materials": [
+    "Metal_Worn",
+    "Scorch",
+    "Paint_Red",
+    "Window",
+    "DarkMetal",
+    "Decal",
+    "Decal_White"
+  ],
+  "islands": 38,
+  "bounds": {
+    "min": [
+      -0.952,
+      0.0,
+      -2.45
+    ],
+    "max": [
+      1.03,
+      1.359,
+      2.433
+    ]
+  },
+  "biom": "stad"
+}

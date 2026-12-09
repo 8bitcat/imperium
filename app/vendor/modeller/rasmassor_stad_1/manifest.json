@@ -1,0 +1,51 @@
+{
+  "name": "rasmassor_stad_1",
+  "file": "rasmassor_stad_1.glb",
+  "glb": "rasmassor_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    6.97,
+    6.063,
+    2.941
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.198,
+      -3.563,
+      -0.433
+    ],
+    "max": [
+      3.772,
+      2.5,
+      2.508
+    ]
+  },
+  "size": [
+    6.063,
+    2.941,
+    6.97
+  ],
+  "sockets": {},
+  "tris": 7618,
+  "materials": [
+    "Brick",
+    "Plaster",
+    "Concrete",
+    "Metal_Worn"
+  ],
+  "islands": 313,
+  "bounds": {
+    "min": [
+      -2.5,
+      -0.433,
+      -3.198
+    ],
+    "max": [
+      3.563,
+      2.508,
+      3.772
+    ]
+  },
+  "biom": "stad"
+}

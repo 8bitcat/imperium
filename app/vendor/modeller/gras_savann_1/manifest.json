@@ -1,0 +1,49 @@
+{
+  "name": "gras_savann_1",
+  "file": "gras_savann_1.glb",
+  "glb": "gras_savann_1.glb",
+  "mass": 0,
+  "size_model": [
+    2.629,
+    2.415,
+    1.72
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -1.38,
+      -1.188,
+      -0.02
+    ],
+    "max": [
+      1.25,
+      1.227,
+      1.7
+    ]
+  },
+  "size": [
+    2.415,
+    1.72,
+    2.629
+  ],
+  "sockets": {},
+  "tris": 2552,
+  "materials": [
+    "Leaf_Dry",
+    "Leaf_Light"
+  ],
+  "islands": 450,
+  "bounds": {
+    "min": [
+      -1.227,
+      -0.02,
+      -1.38
+    ],
+    "max": [
+      1.188,
+      1.7,
+      1.25
+    ]
+  },
+  "biom": "savann"
+}

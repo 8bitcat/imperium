@@ -1,0 +1,51 @@
+{
+  "name": "tall_taiga_2",
+  "file": "tall_taiga_2.glb",
+  "glb": "tall_taiga_2.glb",
+  "mass": 0,
+  "size_model": [
+    9.063,
+    5.658,
+    15.844
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.806,
+      -2.917,
+      -0.302
+    ],
+    "max": [
+      4.256,
+      2.741,
+      15.542
+    ]
+  },
+  "size": [
+    5.658,
+    15.844,
+    9.063
+  ],
+  "sockets": {},
+  "tris": 12830,
+  "materials": [
+    "Bark",
+    "Bark_Pine",
+    "Needle",
+    "Leaf_Dark"
+  ],
+  "islands": 4844,
+  "bounds": {
+    "min": [
+      -2.741,
+      -0.302,
+      -4.806
+    ],
+    "max": [
+      2.917,
+      15.542,
+      4.256
+    ]
+  },
+  "biom": "taiga"
+}

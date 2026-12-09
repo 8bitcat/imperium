@@ -1,0 +1,53 @@
+{
+  "name": "bumling_taiga_1",
+  "file": "bumling_taiga_1.glb",
+  "glb": "bumling_taiga_1.glb",
+  "mass": 0,
+  "size_model": [
+    3.812,
+    3.249,
+    1.701
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -1.944,
+      -1.711,
+      -0.085
+    ],
+    "max": [
+      1.868,
+      1.538,
+      1.616
+    ]
+  },
+  "size": [
+    3.249,
+    1.701,
+    3.812
+  ],
+  "sockets": {},
+  "tris": 4722,
+  "materials": [
+    "Rock",
+    "Leaf_Dark",
+    "Leaf_Dry",
+    "Grass",
+    "Bark",
+    "Paint_Red"
+  ],
+  "islands": 330,
+  "bounds": {
+    "min": [
+      -1.538,
+      -0.085,
+      -1.944
+    ],
+    "max": [
+      1.711,
+      1.616,
+      1.868
+    ]
+  },
+  "biom": "taiga"
+}

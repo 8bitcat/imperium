@@ -1,0 +1,51 @@
+{
+  "name": "kulle_stepp_1",
+  "file": "kulle_stepp_1.glb",
+  "glb": "kulle_stepp_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.754,
+    8.534,
+    2.021
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.373,
+      -4.247,
+      -0.08
+    ],
+    "max": [
+      4.38,
+      4.287,
+      1.941
+    ]
+  },
+  "size": [
+    8.534,
+    2.021,
+    8.754
+  ],
+  "sockets": {},
+  "tris": 7512,
+  "materials": [
+    "Leaf_Dry",
+    "Rock",
+    "Rock_Sand",
+    "Grass"
+  ],
+  "islands": 523,
+  "bounds": {
+    "min": [
+      -4.287,
+      -0.08,
+      -4.373
+    ],
+    "max": [
+      4.247,
+      1.941,
+      4.38
+    ]
+  },
+  "biom": "stepp"
+}
