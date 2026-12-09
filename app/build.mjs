@@ -69,7 +69,7 @@ byt('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n', ''
 byt('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">',
   '<link href="vendor/fonts/press-start-2p.css" rel="stylesheet">');
 // appens CSS sist i <head>, så att den vinner över webbspelets <style> vid lika specificitet
-byt('</head>', '<link href="app/app.css" rel="stylesheet">\n<link href="app/meny.css" rel="stylesheet">\n</head>');
+byt('</head>', '<link href="app/app.css" rel="stylesheet">\n<link href="app/meny.css" rel="stylesheet">\n<link href="app/notiser.css" rel="stylesheet">\n</head>');
 // webbens App Store-reklam (Smart App Banner + knappen HÄMTA I APP STORE) hör inte hemma i appen
 byt('<meta name="apple-itunes-app" content="app-id=6840295031">\n', '');
 if ((html.match(/<a id="btnAppStore"/g) || []).length !== 1) fel('index.html: hittade inte knappen #btnAppStore (väntade 1)');
@@ -97,7 +97,8 @@ byt('<script type="module" src="js/main.js"></script>',
 <script type="module" src="app/strid3d.js"></script>
 <script type="module" src="app/taktik3d.js"></script>
 <script src="app/flerspel/data.js"></script>
-<script src="app/app.js"></script>`);
+<script src="app/app.js"></script>
+<script src="app/notiser.js"></script>`);
 fs.writeFileSync(idx, html);
 fs.cpSync(path.join(APP, 'www-app'), path.join(WWW, 'app'), { recursive: true });
 // three.js till striderna i 3D (www-app/strid3d.js), låst i package.json

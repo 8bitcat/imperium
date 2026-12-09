@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spela Imperium med mig</title>
+<meta name="apple-itunes-app" content="app-id=6840295031">
+<meta property="og:title" content="Spela Imperium med mig!">
+<meta property="og:description" content="Jag har ett rum i Imperium – kom in och spela med mig.">
+<style>
+  :root { --bg: #04080f; --panel: #0a1822; --holo: #37e0ff; --dim: #7fb3c4; --amber: #ffb02e; --text: #d9f1f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 20px; }
+  main { width: 100%; max-width: 460px; background: var(--panel); border: 2px solid rgba(55, 224, 255, 0.45); padding: 26px 22px; text-align: center; }
+  h1 { margin: 0 0 6px; font: 700 30px/1.15 ui-monospace, "Courier New", monospace; letter-spacing: 4px; color: var(--holo); }
+  p { margin: 8px 0; color: var(--dim); }
+  .kod { font: 700 44px/1 ui-monospace, "Courier New", monospace; letter-spacing: 10px; color: var(--amber); margin: 18px 0 6px; }
+  a.knapp { display: block; margin: 12px 0; padding: 15px; font: 700 17px ui-monospace, "Courier New", monospace; letter-spacing: 1px; text-decoration: none; color: #04080f; background: var(--amber); }
+  a.knapp.ljus { background: none; color: var(--holo); border: 2px solid var(--holo); }
+  small { color: var(--dim); display: block; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IMPERIUM</h1>
+  <p id="t1">Din kompis vill spela med dig!</p>
+  <div class="kod" id="kod">––––</div>
+  <p id="t2">Rumskoden</p>
+  <a class="knapp" id="oppna" href="imperium://">⚔️ <span id="t3">GÅ IN I RUMMET</span></a>
+  <a class="knapp ljus" href="https://apps.apple.com/app/id6840295031" id="hamta">📲 <span id="t4">HÄMTA IMPERIUM (GRATIS)</span></a>
+  <small id="t5">Har du inte appen? Hämta den, öppna SPELA MED KOMPISAR och skriv in koden. Alla behöver samma version.</small>
+</main>
+<script>
+  // Inbjudan från appen (notiser.js bjudIn): ?k=ABCD → imperium://rum/ABCD
+  const k = (new URLSearchParams(location.search).get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  if (k.length === 4) { document.getElementById('kod').textContent = k; document.getElementById('oppna').href = 'imperium://rum/' + k; }
+  if (!/^sv/i.test(navigator.language || '')) {
+    const T = { t1: 'Your friend wants to play with you!', t2: 'Room code', t3: 'JOIN THE ROOM', t4: 'GET IMPERIUM (FREE)', t5: "Don't have the app? Get it, open PLAY WITH FRIENDS and enter the code. Everyone needs the same version." };
+    for (const [id, t] of Object.entries(T)) document.getElementById(id).textContent = t;
+    document.documentElement.lang = 'en';
+    document.title = 'Play Imperium with me';
+  }
+</script>
+</body>
+</html>

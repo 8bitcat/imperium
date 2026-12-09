@@ -1,0 +1,18 @@
+/* SVITEN, NOTISFRÅGAN OCH NYTT I APPEN (notiser.js) */
+#appsvit .svcard { width: min(560px, 94vw); }
+#appsvit .svflamma { font-size: 34px; line-height: 1; margin-bottom: 4px; animation: svpuls 1.4s ease-in-out infinite; }
+@keyframes svpuls { 50% { transform: scale(1.12); } }
+#appsvit .svrad { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 12px 0 10px; }
+#appsvit .svd { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 1px solid rgba(55, 224, 255, 0.25); border-radius: 6px; background: rgba(0, 12, 20, 0.6); }
+#appsvit .svd small { font-size: 5px; color: var(--holo-dim); }
+#appsvit .svd span { font-size: 16px; line-height: 1; }
+#appsvit .svd b { font-weight: normal; font-size: 5px; line-height: 1.5; color: var(--holo-dim); min-height: 15px; display: flex; align-items: center; text-align: center; }
+#appsvit .svd.klar { border-color: #4ae37a; background: rgba(20, 60, 40, 0.5); }
+#appsvit .svd.klar b { color: #4ae37a; font-size: 9px; }
+#appsvit .svd.idag { border: 2px solid var(--amber); background: rgba(40, 28, 6, 0.7); box-shadow: 0 0 10px rgba(255, 176, 46, 0.35); }
+#appsvit .svd.idag b { color: var(--amber); }
+#appsvit .svbelon { font-size: 8px; line-height: 2; color: var(--amber); margin-bottom: 10px; }
+#appsvit .svbast { font-size: 6px; color: var(--holo-dim); margin-top: 8px; }
+#appnytt .nyrader { text-align: left; font-size: 7px; line-height: 2; color: var(--text); margin: 8px 0 12px; padding-left: 4px; list-style: none; }
+#appnytt .nyrader li { margin-bottom: 4px; }
+#appbjudin { margin-top: 8px; }

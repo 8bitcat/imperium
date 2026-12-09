@@ -164,6 +164,12 @@
     : p.typ === 'faktion' ? 'TACK! FAKTIONEN ÄR DIN – VÄLJ DEN NÄR DU GÖR ETT LAND TILL DITT HEMLAND.'
     : v.length ? `TACK! +${belopp(v)}`
       : 'TACK! KÖPET KOMMER IN NÄR DU SPELAR ETT SOLOSPEL.';
+  // svitens belöningar (notiser.js) räknas och ges som köpen: [{typ, dagar}] i riket du spelar nu
+  window.__appBelon = {
+    varde: (innehall) => vardeFor({ typ: 'paket', innehall }),
+    ge: (innehall) => ge({ typ: 'paket', innehall }),
+    belopp, meddela,
+  };
 
   // ---------- Apple ----------
   let priser = null;
