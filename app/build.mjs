@@ -29,6 +29,21 @@ for (const f of ['index.html', 'js', 'data', 'assets']) {
   if (!fs.existsSync(path.join(V4, f))) fel(`saknas i webbspelet: v4/${f}`);
   fs.cpSync(path.join(V4, f), path.join(WWW, f), { recursive: true });
 }
+// han/hon på spelarens språk: pronomenen i händelserna kommer från i18n.js (window.__PRON), inte från de svenska orden
+function lappa(rel, fran, till) {
+  const p = path.join(WWW, rel);
+  const s = fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const n = s.split(fran).length - 1;
+  if (n !== 1) fel(`${rel}: hittade ${n} av «${fran.slice(0, 70)}» (väntade 1) – uppdatera app/build.mjs`);
+  fs.writeFileSync(p, s.replace(fran, till));
+}
+lappa('js/ministers.js', "return kon === 'k' ? { han: 'hon', hans: 'hennes', honom: 'henne' } : { han: 'han', hans: 'hans', honom: 'honom' };",
+  "return window.__PRON(kon === 'k' ? 'k' : 'm');");
+// (ett tomt ord, som franskans {hans}, får inte krascha versalen i början av en mening)
+lappa('js/ministers.js', 'w[0].toUpperCase() + w.slice(1)', '(w ? w[0].toUpperCase() + w.slice(1) : w)');
+lappa('js/social.js', "hashtag: '#Snackisen', han: 'han', hans: 'hans', honom: 'honom' };", "hashtag: '#Snackisen', ...window.__PRON('m') };");
+lappa('js/social.js', "...(INFL_HON.has(inf?.n) ? { han: 'hon', hans: 'hennes', honom: 'henne' } : { han: 'han', hans: 'hans', honom: 'honom' }) };",
+  "...window.__PRON(INFL_HON.has(inf?.n) ? 'k' : 'm') };");
 
 // ---- vendor: kontrollera låset och kopiera ----
 const las = JSON.parse(fs.readFileSync(path.join(VENDOR, 'lås.json'), 'utf8'));

@@ -35,6 +35,31 @@
   window.IM_LOCALE = { sv: 'sv-SE', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR', pl: 'pl-PL',
     nl: 'nl-NL', nb: 'nb-NO', da: 'da-DK', tr: 'tr-TR', id: 'id-ID', vi: 'vi-VN', ar: 'ar-u-nu-latn' }[L] || 'sv-SE';
   window.IM_SPRAK = SPRAK;
+  // han/hon i händelserna: {han} {hans} {honom} fylls med språkets ord efter ministerns eller influencerns kön
+  // (build.mjs låter ministers.js pronVars och social.js fråga här). Översättarna har skrivit meningarna efter de här
+  // orden: tyskans {hans} får ändelser ({hans}e = seine/ihre), arabiskans {hans}/{honom} hänger på ordet före, och där
+  // ägarens kön inte syns (franska, spanska, italienska) är {hans} tom och står intill språkets eget possessiv.
+  var PRON = {
+    sv: [['han', 'hans', 'honom'], ['hon', 'hennes', 'henne']],
+    en: [['he', 'his', 'him'], ['she', 'her', 'her']],
+    de: [['er', 'sein', 'ihn'], ['sie', 'ihr', 'sie']],
+    da: [['han', 'hans', 'ham'], ['hun', 'hendes', 'hende']],
+    nb: [['han', 'hans', 'ham'], ['hun', 'hennes', 'henne']],
+    nl: [['hij', 'zijn', 'hem'], ['zij', 'haar', 'haar']],
+    fr: [['il', '', 'lui'], ['elle', '', 'elle']],
+    es: [['él', '', 'él'], ['ella', '', 'ella']],
+    it: [['lui', '', 'lui'], ['lei', '', 'lei']],
+    pt: [['ele', 'dele', 'ele'], ['ela', 'dela', 'ela']],
+    pl: [['on', 'jego', 'go'], ['ona', 'jej', 'ją']],
+    tr: [['o', 'onun', 'onu'], ['o', 'onun', 'onu']],
+    id: [['dia', 'nya', 'dia'], ['dia', 'nya', 'dia']],
+    vi: [['anh ấy', 'của anh ấy', 'anh ấy'], ['cô ấy', 'của cô ấy', 'cô ấy']],
+    ar: [['هو', 'ه', 'ه'], ['هي', 'ها', 'ها']],
+  };
+  window.__PRON = function (kon) {
+    var p = (PRON[L] || PRON.sv)[kon === 'k' ? 1 : 0];
+    return { han: p[0], hans: p[1], honom: p[2] };
+  };
   document.documentElement.lang = L;
   if (L === 'ar') document.documentElement.dir = 'rtl';
   window.__I18N = function (d) { D = d || {}; };
