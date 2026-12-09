@@ -118,9 +118,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.31.0';
+export const VERSION = '5.32.0';
 export const VERSION_DATE = '2026-12-09';
-export const VERSION_NAME = 'FLÖDET';
+export const VERSION_NAME = 'ALGORITMEN';
 
 const globe = new Globe($('#globe'));
 
@@ -3988,7 +3988,8 @@ function deltaHtml(deltaMods) {
     const free = UNCAPPED.has(k);
     const cur = free ? (stats?.[k]?.raw ?? stats?.[k]?.total ?? 0) : (stats?.[k]?.total ?? 0);
     const next = free ? Math.max(-100, cur + d) : Math.max(-100, Math.min(100, cur + d));
-    parts.push(`<span class="${good ? 'dp' : 'dn'}">${(STATS[k]?.name || k).toUpperCase()} ${cur} \u{2192} ${next}</span>`);
+    const r1 = (x) => Math.round(x * 10) / 10;   // V5.32: inte 63.099999999999994
+    parts.push(`<span class="${good ? 'dp' : 'dn'}">${(STATS[k]?.name || k).toUpperCase()} ${r1(cur)} \u{2192} ${r1(next)}</span>`);
   }
   return parts.join(' &nbsp;') || '<span class="dc">INGEN FÖRÄNDRING</span>';
 }
