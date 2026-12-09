@@ -66,9 +66,10 @@ import { money } from './real.js';
 import { STATS } from './stats.js';
 import { GRIEV_KINDS, YEAR_DAYS } from './realism.js';
 import { AREAS_V3, INV_AREAS, SECTORS, REGS_V3, REG_SECS, LAW_RANGE_V3, PROJECTS_V3, RES_SV_V3, LAW_SV, FISCAL_RULES, RULE_FX, startV3 } from './budget-data.js';
+import { TAXES_V4, AREAS_V4, INV_V4, SECTOR_ADD, SECTORS_V4, REGS_V4, REG_SECS_V4, LAW_RANGE_V4, PROJECTS_V4, RES_SV_V4, startV4 } from './budget-data4.js';
 export { SECTORS, REG_SECS, FISCAL_RULES } from './budget-data.js';
 
-export const BUDGET_V = 3;   // 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
+export const BUDGET_V = 4;   // 4: BUDGETEN V4 — 147 poster (budget-data4.js) och politikens mål (policy.js, b.pol) · tidigare: 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
 
 // ---------- skatterna ----------
 // mods: nationsvärden per procentenhet mot start (avtar: |d|^0,85) · now: statistik direkt per procentenhet ·
@@ -186,6 +187,13 @@ export const AREAS = {
 };
 // V3: tretton nya områden (budget-data.js) och investeringarna (den gyllene regeln)
 Object.assign(AREAS, AREAS_V3);
+// V4: femtionio nya områden och åtta nya skatter (budget-data4.js) — de nya områdena hamnar i de gamla sektorerna
+// och i två nya (forskning per område, stat & demokrati)
+Object.assign(AREAS, AREAS_V4);
+Object.assign(TAXES, TAXES_V4);
+for (const k of INV_V4) if (!INV_AREAS.includes(k)) INV_AREAS.push(k);
+for (const [s, ids] of Object.entries(SECTOR_ADD)) if (SECTORS[s]) for (const k of ids) if (!SECTORS[s].ids.includes(k)) SECTORS[s].ids.push(k);
+Object.assign(SECTORS, SECTORS_V4);
 for (const k of INV_AREAS) if (AREAS[k]) AREAS[k].inv = true;
 
 // ---------- regleringarna ----------
@@ -267,6 +275,8 @@ export const REGS = {
     desc: 'Bidrag och lån till den som studerar. Fler läser vidare och forskningen får fler händer.' },
 };
 Object.assign(REGS, REGS_V3);   // V3: tretton nya reglage (budget-data.js)
+Object.assign(REGS, REGS_V4);   // V4: elva nya reglage (budget-data4.js)
+for (const g of REG_SECS_V4) if (!REG_SECS.some((x) => x[0] === g[0])) REG_SECS.push(g);
 // ---------- statliga byggprojekt ----------
 // cost = hela kostnaden i % av BNP (dras jämnt under `days` dagar) · upkeep = driften i % av BNP per år när det
 // står klart · needs = forskning {gren: nivå} · notLaw = {lag: [val som stoppar bygget]} · pp = ⚖️ för att
@@ -316,10 +326,11 @@ export const PROJECTS = {
     desc: 'Ett nytt universitet med forskningsparker runt omkring. Uppfinningarna börjar här.' },
 };
 Object.assign(PROJECTS, PROJECTS_V3);   // V3: fjorton nya byggprojekt (budget-data.js)
+Object.assign(PROJECTS, PROJECTS_V4);   // V4: fyra nya (bostadsstäderna, barnens land, rent vatten, cyberskölden)
 export const PROJECT_IDS = Object.keys(PROJECTS);
 // forskningsgrenarnas namn på svenska (kraven)
 const RES_SV = { infrastructure: 'INFRASTRUKTUR', energy: 'ENERGI', engineering: 'INGENJÖRSKONST', medicine: 'MEDICIN', space: 'RYMDEN',
-  computing: 'DATORER', logistics: 'LOGISTIK', education: 'UTBILDNING', ...RES_SV_V3 };
+  computing: 'DATORER', logistics: 'LOGISTIK', education: 'UTBILDNING', ...RES_SV_V3, ...RES_SV_V4 };
 // ⚖️ för att starta ett projekt
 export const projectPp = (P) => Math.round(6 + P.cost * 4);
 // kostnaden per spelår (% av BNP) medan bygget pågår
@@ -369,6 +380,7 @@ export const LAW_RANGE = {
   rentctl: ['housing', { norent: [60, 60], allocated: [40, 60], public: [20, 60], rentcontrol: [20, 50], coop: [0, 40], landtax: [0, 30], mixed: [0, 40],
     righttobuy: [0, 30], upzoning: [0, 20], market: [0, 10], deregulated: [0, 0], clearances: [0, 0] }],
   ...LAW_RANGE_V3,   // V3: koldioxidskatten per ton, garantipensionen, skolpengen och trängselskatten
+  ...LAW_RANGE_V4,   // V4: förmögenhetsskatten, markskatten, bebispengen och semestern
 };
 // boost = bärkraftens höjda tak för områdena (carryOf().boost, 1 = som förut)
 export function rangeOf(kind, id, laws, boost = 1) {
@@ -462,6 +474,9 @@ export function initBudget(home, plain = {}) {
   };
   const v3 = startV3(id, p, EU.includes(id));   // V3: de nya områdena och reglagen (budget-data.js)
   Object.assign(area, v3.area);
+  const v4 = startV4(id, p);   // V4: de nya områdena, reglagen och skatterna (budget-data4.js)
+  Object.assign(area, v4.area);
+  for (const [k, v] of Object.entries(v4.tax)) tax[k] = snap(v, TAXES[k]);
   // de små områdena (rymden, idrotten, underrättelsetjänsten …) får två decimaler och reglaget hundradelar
   for (const k of AREA_IDS) { const f = Math.round(1 / areaStep(AREAS[k])); area[k] = clamp(Math.round(area[k] * f) / f, 0, AREAS[k].max); }
   const wage = p.wage, mw = p.minwage;
@@ -486,6 +501,7 @@ export function initBudget(home, plain = {}) {
     student: snap(STUDENT[id] ?? (rich ? 15 : mid ? 5 : 0), REGS.student),
   };
   for (const [k, v] of Object.entries(v3.reg)) reg[k] = snap(v, REGS[k]);
+  for (const [k, v] of Object.entries(v4.reg)) reg[k] = snap(v, REGS[k]);
   const start = { tax, area, reg };
   return {
     v: BUDGET_V, home: String(home),
@@ -495,6 +511,8 @@ export function initBudget(home, plain = {}) {
     nat: {}, fx: {}, mul: {}, acc: 0, amort: true, paid: 0, log: [],
     // V2: byggprojekten {id: {day, prog 0..1, done: dag|null, stall}} · e0 = ekonomin vid start (main.js: budgetEcon)
     proj: {}, e0: null,
+    // V4: politikens dragkraft per område (policy.js) — glider in från noll
+    pol: { w: {}, p: {} },
   };
 }
 // V3: bal = det verkliga budgetsaldot vid start (budgetregeln), sick = sjukfrånvaron (sjukpenningen), old = andelen över 65 (garantipensionen)
@@ -520,6 +538,9 @@ export function cleanBudget(b, fresh) {
   if (!b.proj || typeof b.proj !== 'object') b.proj = {};
   for (const id of Object.keys(b.proj)) if (!PROJECTS[id] || !b.proj[id] || typeof b.proj[id] !== 'object') delete b.proj[id];
   if (b.e0 === undefined) b.e0 = null;   // main.js mäter ekonomin när den saknas — ett gammalt parti börjar på 100
+  // V4: politikens dragkraft (policy.js) — ett äldre parti börjar på noll och glider in
+  if (!b.pol || typeof b.pol !== 'object') b.pol = { w: {}, p: {} };
+  for (const k of ['w', 'p']) if (!b.pol[k] || typeof b.pol[k] !== 'object') b.pol[k] = {};
   b.v = BUDGET_V;
   return b;
 }
@@ -991,6 +1012,44 @@ function drawRule(g, ec, ed, pending) {
     <br>LAGEN BESTÄMMER REGELN, BUDGETEN AVGÖR OM DEN HÅLLS. ALLT RÄKNAS MOT STARTLÄGET: EN ORÖRD BUDGET ÄNDRAR INGENTING, MEN VARJE ÄNDRING SOM FÖR SALDOT UNDER MÅLET KOSTAR STABILITET, KREDITBETYG OCH FÖRTROENDE \u{2014} OCH GER MISSNÖJE NÄR BUDGETEN LÄGGS FRAM. ETT STEG MOT MÅLET GER TILLBAKA, OCH LITE MARGINAL ÖVER MÅLET GER EN LITEN BONUS.${r.golden ? ' DEN GYLLENE REGELN RÄKNAR INTE IN INVESTERINGAR (INFRASTRUKTUR, FORSKNING, DIGITALISERING, KOLLEKTIVTRAFIK, RYMDEN, SJÖFARTEN OCH BYGGPROJEKTEN).' : ''}</div>`;
 }
 
+// V4: vilka sektorer som är utfällda (kommer ihåg mellan omritningar och, om det går, mellan besök)
+let folds = null;
+function foldOpen(k) {
+  if (!folds) { folds = {}; try { folds = JSON.parse(localStorage.getItem('imperium.budgetFolds') || '{}') || {}; } catch { /* ingen lagring */ } }
+  return !!folds[k];
+}
+function foldSet(k, open) {
+  if (!folds) foldOpen(k);
+  if (open) folds[k] = 1; else delete folds[k];
+  try { localStorage.setItem('imperium.budgetFolds', JSON.stringify(folds)); } catch { /* ingen lagring */ }
+}
+
+// ▸ POLITIKENS VERKAN (STATISTIKEN V4, policy.js): områdenas poäng, dragkraften och stabiliteten
+// pol = { calm: {c, parts}, doms: [{ id, name, icon, p, w (nu), goal (målet), parts }] }
+const CALM_SV = { stability: 'STABILITETEN', unrest: 'ORON', approval: 'STÖDET', griev: 'MISSNÖJET', war: 'KRIGET', crisis: 'BANKKRISEN', chaos: 'TROSKAOSET', shift: 'IDEOLOGISKIFTET' };
+function drawPolicy(g, pol) {
+  const c = pol.calm?.c ?? 0;
+  const cCol = c >= 0.66 ? '#4ae37a' : c >= 0.33 ? '#e3b04a' : 'var(--red)';
+  const calmBits = Object.entries(pol.calm?.parts || {}).filter(([, x]) => Math.abs(x) >= 0.01)
+    .map(([k, x]) => `<span class="${x > 0 ? 'dp' : 'dn'}">${CALM_SV[k] || k} ${sgn(x * 100 / 0.45, 0)} %</span>`).join(' \u{00B7} ');
+  const pct = (w) => `${w > 0 ? '+' : ''}${Math.round(w * 100)} %`;
+  const rowsH = pol.doms.map((d) => {
+    const cls = d.p > 0.05 ? 'dp' : d.p < -0.05 ? 'dn' : 'dc';
+    const top = d.parts.slice(0, 3).map(([t, x]) => `<span class="${x > 0 ? 'dp' : 'dn'}">${t} ${sgn(x, 1)}</span>`).join(' \u{00B7} ');
+    const glide = Math.abs(d.goal - d.w) > 0.01 ? ` \u{2192} ${pct(d.goal)}` : '';
+    return `<div class="bgrow bgpol" data-dom="${d.id}"><div class="bglab">${d.icon} ${d.name}<small>POÄNG <b class="${cls}">${sgn(d.p, 1)}</b> \u{00B7} DRAGKRAFT ${pct(d.w)}${glide}</small></div>`
+      + `<div class="bgfx">${top || '<span class="dc">SOM VID START</span>'}</div></div>`;
+  }).join('');
+  g.innerHTML = `<div class="gtitle">▸ POLITIKENS VERKAN \u{2014} BUDGETEN, FORSKNINGEN OCH LAGARNA STYR STATISTIKEN</div>
+    <div class="mgrid bgsum">
+      <div>STABILITETEN<b style="color:${cCol}">${Math.round(c * 100)} %</b><small>${c >= 0.66 ? 'LUGNT LAND: POLITIKEN NÅR UT OCH TAKEN ÄR ÖPPNA' : c >= 0.33 ? 'ORO: POLITIKEN NÅR DELVIS UT' : 'KAOS: TAKEN ÄR HÅRDA, DET GODA NÅR KNAPPT UT'}</small></div>
+      <div>DET GODA NÅR UT<b>${Math.round((0.4 + 0.6 * c) * 100)} %</b><small>AV DRAGKRAFTEN ÅT DET BÄTTRE</small></div>
+      <div>DE MJUKA TAKEN<b>${Math.round(c * 100)} % ÖPPNA</b><small>BARN PER KVINNA, LIVSLÄNGD, PISA, TILLVÄXT \u{2026} KAN GÅ FÖRBI DE GAMLA TAKEN</small></div>
+    </div>
+    <div class="ftext">${calmBits ? 'STABILITETEN BESTÄMS AV: ' + calmBits + '<br>' : ''}VARJE OMRÅDE FÅR POÄNG AV SINA BUDGETPOSTER (NIVÅN I % AV BNP OCH ANDELEN AV UTGIFTERNA, MOT START), REGLAGEN, DE FÄRDIGA BYGGPROJEKTEN, FORSKNINGEN OCH LAGARNA. POÄNGEN BLIR EN DRAGKRAFT SOM GLIDER IN UNDER NÅGRA MÅNADER OCH DRAR OMRÅDETS STATISTIK MOT ETT GOTT MÅL (BOSTADSPRISER PÅ NÅGRA ÅRSLÖNER, KORTA VÅRDKÖER, HÖG PISA \u{2026}) \u{2014} ELLER MOT ETT DÅLIGT VID NEDSKÄRNINGAR. BARNAFÖDANDET HAR INGET TAK: STARK FAMILJEPOLITIK I ETT STABILT LAND GER FLER BARN ÄN NÅGONSIN.</div>
+    <div class="bglist">${rowsH}</div>`;
+}
+
 export function renderBudgetTab(body, api) {
   const { b, laws, ctx } = api;
   body.innerHTML = '';
@@ -1070,6 +1129,13 @@ export function renderBudgetTab(body, api) {
   wrap.appendChild(gC);
   wrap.appendChild(gR);
   wrap.appendChild(gS);
+  if (api.policy) {   // ▸ POLITIKENS VERKAN (STATISTIKEN V4)
+    const gV = document.createElement('div');
+    gV.className = 'natgroup';
+    gV.id = 'bgPolicy';
+    drawPolicy(gV, api.policy);
+    wrap.appendChild(gV);
+  }
   drawSummary();
 
   // reglagen — groups = [[underrubrik | null, [id …]], …] (V3: områdena per sektor, reglagen per grupp)
@@ -1079,12 +1145,36 @@ export function renderBudgetTab(body, api) {
     g.className = 'natgroup';
     g.innerHTML = `<div class="gtitle">${title}</div>${note ? `<div class="ftext">${note}</div>` : ''}`;
     for (const [sub, ids] of groups) {
+      // V4: varje sektor och reglagegrupp går att fälla ihop — rubriken visar summan och vad som ändrats
+      let host = g, secSum = null;
       if (sub) {
-        const h = document.createElement('div');
+        const det = document.createElement('details');
+        det.className = 'bgfold';
+        det.dataset.sec = kind + ':' + sub;
+        det.open = foldOpen(det.dataset.sec);
+        det.style.cssText = 'margin:8px 0 2px;border-bottom:1px solid rgba(127,127,127,.35)';
+        const h = document.createElement('summary');
         h.className = 'bgsec';
-        h.style.cssText = 'margin:10px 0 4px;font-weight:bold;opacity:.9;border-bottom:1px solid rgba(127,127,127,.35);padding-bottom:2px';
-        h.textContent = sub;
-        g.appendChild(h);
+        h.style.cssText = 'cursor:pointer;font-weight:bold;opacity:.9;padding:3px 0';
+        h.innerHTML = `${sub} <small class="bgsecsum" style="font-weight:normal;opacity:.85"></small>`;
+        det.appendChild(h);
+        det.addEventListener('toggle', () => foldSet(det.dataset.sec, det.open));
+        g.appendChild(det);
+        host = det;
+        const sumEl = h.querySelector('.bgsecsum');
+        secSum = () => {
+          const n = ids.filter((id) => Math.abs((draft[kind][id] ?? 0) - (b.cur[kind][id] ?? 0)) > 1e-9).length;
+          const m = ids.filter((id) => Math.abs((b.cur[kind][id] ?? 0) - (b.start[kind][id] ?? 0)) > 1e-9).length;
+          let t = `\u{00B7} ${ids.length} ${kind === 'area' ? 'OMRÅDEN' : 'REGLAGE'}`;
+          if (kind === 'area') {
+            const s0 = ids.reduce((a, k) => a + (b.start.area[k] || 0), 0), c = ids.reduce((a, k) => a + (draft.area[k] || 0), 0);
+            t += ` \u{00B7} ${nf(c, 2)} % AV BNP${Math.abs(c - s0) > 0.005 ? ` (<span class="${c > s0 ? 'dp' : 'dn'}">${sgn(c - s0, 2)}</span> MOT START)` : ''}`;
+          }
+          if (m) t += ` \u{00B7} ${m} ÄNDRADE MOT START`;
+          if (n) t += ` \u{00B7} <span class="pend">${n} I FÖRSLAGET</span>`;
+          sumEl.innerHTML = t;
+        };
+        secSum();
       }
       const list = document.createElement('div');
       list.className = 'bglist';
@@ -1138,7 +1228,7 @@ export function renderBudgetTab(body, api) {
         };
         inp.addEventListener('input', () => {
           draft[kind][id] = Number(inp.value);
-          refresh(); preview(); drawSummary();
+          refresh(); preview(); drawSummary(); secSum?.();
         });
         inp.addEventListener('mouseenter', preview);
         inp.addEventListener('focus', preview);
@@ -1147,7 +1237,7 @@ export function renderBudgetTab(body, api) {
         rows.push(refresh);
         list.appendChild(row);
       }
-      g.appendChild(list);
+      host.appendChild(list);
     }
     wrap.appendChild(g);
   };

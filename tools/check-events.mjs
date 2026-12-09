@@ -29,6 +29,8 @@ const AG = await imp(join(JS, 'agencies.js'));   // V5.21
 const IDN = await imp(join(JS, 'identity.js'));   // V5.22
 const SENT = await imp(join(JS, 'sentencing.js'));   // STRAFFEN
 const MIN = await imp(join(JS, 'ministers.js'));   // V5.28 KABINETTET
+const BUD = await imp(join(JS, 'budget.js'));   // STATISTIKEN V4: budgetposterna
+const POL = await imp(join(JS, 'policy.js'));   // STATISTIKEN V4: politikens områden
 S.setIndicatorData(JSON.parse(readFileSync(join(ROOT, 'v4/data/indicators.json'), 'utf8')),
   JSON.parse(readFileSync(join(ROOT, 'v4/data/facts.json'), 'utf8')));
 
@@ -193,6 +195,25 @@ function sampleCtx(emptyInd = false) {
       o.fakeOn = Math.random() < 0.3 ? 1 : 0; o.offCrimes = Math.floor(rnd(0, 3) * Math.random());
       o.careDay = o.soft && Math.random() < 0.3 ? -rnd(0, 3) : 0; o.revDay = Math.random() < 0.2 ? rnd(0, 2) : 0;
       return strictProxy(o, 'c.sent', new Set(Object.keys(o)));
+    })(),
+    // STATISTIKEN V4 (policy.js: policyEventCtx): områdenas poäng och dragkraft, posterna mot start, byggprojekten
+    bud: (() => {
+      const dom = {}, w = {}, calm = Math.random() < 0.7 ? rnd(0.4, 1) : rnd(0, 0.5);
+      for (const k of POL.DOMAIN_IDS) {
+        dom[k] = Math.random() < 0.5 ? 0 : Math.round(rnd(-20, 30) * Math.random() * 10) / 10;
+        w[k] = POL.strengthOf(dom[k], calm) * rnd(0.3, 1);
+      }
+      const area = {}, proj = {};
+      const touched = Math.random() < 0.35 ? rnd(0.1, 0.4) : 0;   // de flesta partier rör bara några poster
+      for (const k of BUD.AREA_IDS) area[k] = Math.random() < touched ? rnd(0.2, 3) : 1;
+      for (const k of BUD.PROJECT_IDS) proj[k] = Math.random() < 0.85 ? 0 : Math.random() < 0.5 ? 1 : 2;
+      const o = {
+        dom: strictProxy(dom, 'c.bud.dom', new Set(POL.DOMAIN_IDS)), w: strictProxy(w, 'c.bud.w', new Set(POL.DOMAIN_IDS)), calm,
+        cuts: Object.values(area).filter((x) => x <= 0.6).length, ups: Object.values(area).filter((x) => x >= 1.5).length,
+        area: (id) => { if (!BUD.AREAS[id]) unknown.add("c.bud.area('" + id + "')"); return area[id] ?? 1; },
+        proj: (id) => { if (!BUD.PROJECTS[id]) unknown.add("c.bud.proj('" + id + "')"); return proj[id] ?? 0; },
+      };
+      return strictProxy(o, 'c.bud', new Set(Object.keys(o)));
     })(),
     // V5.22 STOLTHETEN: flaggan, passet, ambassaderna, helgdagarna, monumenten, ordnarna
     idn: (() => {
