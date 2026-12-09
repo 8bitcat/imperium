@@ -109,9 +109,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.29.0';
-export const VERSION_DATE = '2026-12-08';
-export const VERSION_NAME = 'FÖRBANDEN';
+export const VERSION = '5.30.0';
+export const VERSION_DATE = '2026-12-09';
+export const VERSION_NAME = 'SLAGFÄLTEN';
 
 const globe = new Globe($('#globe'));
 
