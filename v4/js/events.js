@@ -133,6 +133,21 @@ import { money, people } from './real.js';
 //   sur, krankt, arg, ledsen, trogen, illojal, viral, ledig. Valen minHumor: ±N (+ minKansla 'sur' | 'krankt' |
 //   'ledsen' | 'arg'), minLojal: ±N, minKorr: ±N (procentenheter), minLedig: N dagar. Alla val kan också ha
 //   ideo: ['vanster' | 'mitten' | 'hoger' | 'auktoritar' | ideologi-id] — syns bara för de ideologierna.
+//
+// SOCIALA MEDIER (social.js, fliken NATION → 📱 SOCIALA, händelserna i events/sociala.js):
+//   c.soc.users, screen, pol, desinfo, sent, shown, follow, vpn, viral, bots, netfree   användare % · skärmtid h/dag ·
+//     polarisering · desinformation · stämningen (−100…100; shown = vad regeringen ser genom censur och troll) ·
+//     regeringens följare % · VPN % · viralitet · botar % · nätfrihet 0–100
+//   c.soc.polD, desinfoD, sentD     skillnad mot start
+//   c.soc.plats, blocked, gone, foreign   plattformar som är öppna · blockerade · har lämnat · utländska
+//   c.soc.infl, critics, friends, deals, banned, party   influencers · kritiska · vänliga · i samarbete · avstängda · har parti
+//   c.soc.camp, shutdown, konto      kampanj igång · nätet nedstängt · regeringens ton (0 tyst … 5 propaganda)
+//   c.soc.fakta, presstod, algoritm, moder, alder, skarmtid, skatt, censur, troll, overv, riksapp   verktygens steg
+//   Fältet plat: 'any' | 'foreign' | 'blocked' | 'chat' | 'video' väljer {plattform} (when måste fråga c.soc.plats,
+//   foreign resp. blocked), infl: 'any' | 'critic' | 'friend' | 'deal' | 'banned' väljer {influencer} (c.soc.infl,
+//   critics, friends, deals, banned). {hashtag} = det som trendar. Valen: soc { pol, desinfo, sent, follow, viral, vpn }
+//   (±30, glider tillbaka), plattform: 'block' | 'unblock' | 'leave' | 'back', influencer: 'deal' | 'ban' | 'unban' |
+//   'friend' | 'foe' | 'party' | 'unparty', verktyg: ['id', ±1] (ett steg, inom demokratiindexets ram).
 
 import { EVENTS as EKONOMI } from './events/ekonomi.js';
 import { EVENTS as HALSA } from './events/halsa.js';
@@ -178,6 +193,7 @@ import { EVENTS as MINISTRAR } from './events/ministrar.js';   // V5.28 KABINETT
 import { EVENTS as UNGA_MINISTRAR } from './events/unga.js';   // KABINETTET V2: de unga ministrarna
 import { EVENTS as RADSLA } from './events/radsla.js';   // V5.28 RÄDSLAN
 import { EVENTS as BUDGETEN } from './events/budget.js';   // STATISTIKEN V4: budgeten och forskningen
+import { EVENTS as SOCIALA } from './events/sociala.js';   // SOCIALA MEDIER
 
 export const BASE_EVENTS = [
 
@@ -1228,6 +1244,7 @@ export const EVENTS = [
   ...MINISTRAR, ...RADSLA,   // V5.28
   ...UNGA_MINISTRAR,   // KABINETTET V2
   ...BUDGETEN,   // STATISTIKEN V4
+  ...SOCIALA,   // SOCIALA MEDIER
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

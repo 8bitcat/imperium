@@ -31,6 +31,7 @@ const SENT = await imp(join(JS, 'sentencing.js'));   // STRAFFEN
 const MIN = await imp(join(JS, 'ministers.js'));   // V5.28 KABINETTET
 const BUD = await imp(join(JS, 'budget.js'));   // STATISTIKEN V4: budgetposterna
 const POL = await imp(join(JS, 'policy.js'));   // STATISTIKEN V4: politikens områden
+const SOC = await imp(join(JS, 'social.js'));   // SOCIALA MEDIER
 S.setIndicatorData(JSON.parse(readFileSync(join(ROOT, 'v4/data/indicators.json'), 'utf8')),
   JSON.parse(readFileSync(join(ROOT, 'v4/data/facts.json'), 'utf8')));
 
@@ -61,6 +62,10 @@ const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo'
 for (const k of ['minHumor', 'minKansla', 'minLojal', 'minKorr', 'minLedig']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
 CHOICE_KEYS.add('ideo');
 const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'kanal', 'ps', 'myndighet', 'slag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta', 'minister', 'fornamn', 'post', 'kopare']);   // V5.28: + ministern   // V5.22: + identiteten   // V5.21: + myndighet/slag   // V5.20: + kanal/ps   // V5.17: + utopi/brutal
+// SOCIALA MEDIER: plattform, influencer, verktyg, soc + fälten plat/infl + {hashtag}/{influencer}/{plattform}
+for (const k of ['soc', 'plattform', 'influencer', 'verktyg']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
+EVENT_KEYS.add('plat'); EVENT_KEYS.add('infl');
+for (const k of ['hashtag', 'influencer', 'plattform']) PLACEHOLDERS.add(k);
 const nextRefs = [];   // [var, id] — kontrolleras när alla filer är lästa
 const CAPS = { money: 2500, pp: 60, rp: 150, man: 25 };
 
@@ -159,6 +164,22 @@ function sampleCtx(emptyInd = false) {
       }, 'c.myn', new Set(['count', 'open', 'closed', 'big', 'cut', 'skill', 'spend', 'kinds']));
     })(),
     poll: rnd(20, 70),   // V5.22: regeringens stöd i opinionen (%)
+    // SOCIALA MEDIER: måtten, verktygen (stegen) och plattformarna/influencerna
+    soc: (() => {
+      const dem = Math.random();   // 0 ofritt … 1 fritt
+      const lvl = (max, p) => (Math.random() < p ? Math.ceil(rnd(0, max)) : 0);
+      const o = { users: Math.round(rnd(20, 97)), screen: +rnd(0.8, 4.2).toFixed(1), pol: Math.round(rnd(10, 85)), desinfo: Math.round(rnd(5, 85)),
+        sent: Math.round(rnd(-70, 70)), follow: Math.round(rnd(2, 45)), vpn: Math.round(rnd(1, 50) * Math.random()), viral: Math.round(rnd(5, 95)),
+        netfree: Math.round(rnd(3, 96)), polD: Math.round(rnd(-15, 25) * Math.random()), desinfoD: Math.round(rnd(-15, 25) * Math.random()), sentD: Math.round(rnd(-30, 30) * Math.random()),
+        plats: Math.floor(rnd(2, 7)), blocked: dem < 0.3 ? Math.floor(rnd(0, 4)) : 0, gone: Math.random() < 0.06 ? 1 : 0, foreign: Math.floor(rnd(0, 6)),
+        deals: Math.random() < 0.25 ? Math.ceil(rnd(0, 3)) : 0, critics: Math.floor(rnd(0, 5)), friends: Math.floor(rnd(0, 5)), banned: dem < 0.4 && Math.random() < 0.3 ? Math.ceil(rnd(0, 2)) : 0,
+        party: Math.random() < 0.08 ? 1 : 0, camp: Math.random() < 0.15 ? 1 : 0, shutdown: dem < 0.2 && Math.random() < 0.1 ? 1 : 0, infl: Math.floor(rnd(5, 11)),
+        konto: Math.floor(rnd(0, 6)), fakta: lvl(3, 0.4), presstod: lvl(1, 0.3), algoritm: lvl(2, 0.15), moder: lvl(2, 0.35), alder: lvl(3, 0.35),
+        skarmtid: lvl(3, 0.2), skatt: lvl(3, 0.2), censur: dem < 0.5 ? lvl(3, 0.6) : 0, troll: dem < 0.6 ? lvl(3, 0.5) : 0, overv: dem < 0.6 ? lvl(3, 0.55) : 0,
+        riksapp: dem < 0.35 && Math.random() < 0.4 ? 1 : 0, bots: 0, shown: 0 };
+      o.bots = o.troll * 9; o.shown = Math.min(100, o.sent + o.censur * 12 + o.troll * 7);
+      return strictProxy(o, 'c.soc', new Set(SOC.SOC_CTX_KEYS));
+    })(),
     // V5.28 KABINETTET: antal ministrar per filter (MIN_FILTERS), snittnivå, vakanser, skandaler
     min: (() => {
       const n = Math.random() < 0.15 ? 0 : Math.floor(rnd(1, MIN.POST_IDS.length + 1));
@@ -298,6 +319,21 @@ function effects(c, P, E) {
   if (c.minLojal != null && (!Number.isInteger(c.minLojal) || !c.minLojal || Math.abs(c.minLojal) > 40)) E(P + ': minLojal heltal ±40 (inte 0)');
   if (c.minKorr != null && (!Number.isInteger(c.minKorr) || !c.minKorr || Math.abs(c.minKorr) > 60)) E(P + ': minKorr heltal ±60 procentenheter (inte 0)');
   if (c.minLedig != null && (!Number.isInteger(c.minLedig) || c.minLedig < 1 || c.minLedig > 60)) E(P + ': minLedig heltal 1–60 dagar');
+  // SOCIALA MEDIER: soc = { pol, desinfo, sent, follow, viral, vpn } (±30), plattform, influencer, verktyg ['id', ±1]
+  if (c.soc != null) {
+    if (typeof c.soc !== 'object' || !Object.keys(c.soc).length) E(P + ': soc = { pol, desinfo, sent, follow, viral, vpn }');
+    for (const [k, v] of Object.entries(c.soc || {})) {
+      if (!['pol', 'desinfo', 'sent', 'follow', 'viral', 'vpn'].includes(k)) E(`${P}: soc.${k} finns inte (pol desinfo sent follow viral vpn)`);
+      else if (!Number.isInteger(v) || !v || Math.abs(v) > 30) E(`${P}: soc.${k} = ${v} (heltal ±30, inte 0)`);
+    }
+  }
+  if (c.plattform != null && !['block', 'unblock', 'leave', 'back'].includes(c.plattform)) E(P + ": plattform = 'block' | 'unblock' | 'leave' | 'back'");
+  if (c.influencer != null && !['deal', 'ban', 'unban', 'friend', 'foe', 'party', 'unparty'].includes(c.influencer)) E(P + ": influencer = 'deal' | 'ban' | 'unban' | 'friend' | 'foe' | 'party' | 'unparty'");
+  if (c.verktyg != null) {
+    const [id, st] = Array.isArray(c.verktyg) ? c.verktyg : [];
+    if (!SOC.TOOLS[id]) E(`${P}: verktyg[0] = ${SOC.TOOL_IDS.join(' | ')}`);
+    if (st !== 1 && st !== -1) E(`${P}: verktyg[1] = 1 | -1`);
+  }
   // V5.22 STOLTHETEN: idn = { pride ±10, recog ±10, attach ±0.3, prestige ±40, topple, tragedy, golden: 'off', flagLaw, anthemRule, exitVisa: false, dissidentPass: false }
   if (c.idn != null) {
     const I = c.idn;
@@ -391,6 +427,19 @@ function checkEvent(ev, where) {
     const need = ev.min === 'any' ? /c\.min\.count/ : new RegExp('c\\.min\\.' + ev.min + '\\b');
     if (!need.test(String(ev.when))) E(ev.min === 'any' ? "min: 'any' kräver att when frågar c.min.count (>= 1)" : `min: '${ev.min}' kräver att when frågar c.min.${ev.min} (>= 1)`);
   }
+  // SOCIALA MEDIER: plat/infl väljer plattformen/influencern — villkoret måste fråga att en sådan finns
+  const PLAT_NEED = { any: 'plats', foreign: 'foreign', blocked: 'blocked', chat: 'plats', video: 'plats' };
+  const INFL_NEED = { any: 'infl', critic: 'critics', friend: 'friends', deal: 'deals', banned: 'banned' };
+  if (ev.plat != null && !PLAT_NEED[ev.plat]) E(`plat "${ev.plat}" finns inte (${Object.keys(PLAT_NEED).join(', ')})`);
+  if (ev.infl != null && !INFL_NEED[ev.infl]) E(`infl "${ev.infl}" finns inte (${Object.keys(INFL_NEED).join(', ')})`);
+  const allCh = [...(ev.choices || []), ...(ev.choices || []).flatMap((x) => [x.risk?.win, x.risk?.lose])].filter(Boolean);
+  if (allCh.some((c) => c.plattform) && ev.plat == null) E("plattform: … kräver fältet plat ('any', 'foreign', 'blocked' …)");
+  if (allCh.some((c) => c.influencer) && ev.infl == null) E("influencer: … kräver fältet infl ('any', 'critic', 'friend', 'deal', 'banned')");
+  if (allCh.some((c) => c.plattform === 'unblock') && ev.plat !== 'blocked') E("plattform: 'unblock' kräver plat: 'blocked'");
+  if (ev.plat != null && !ev.chain && !new RegExp('c\\.soc\\.' + PLAT_NEED[ev.plat] + '\\b').test(String(ev.when))) E(`plat: '${ev.plat}' kräver att when frågar c.soc.${PLAT_NEED[ev.plat]} (>= 1)`);
+  if (ev.infl != null && !ev.chain && !new RegExp('c\\.soc\\.' + INFL_NEED[ev.infl] + '\\b').test(String(ev.when))) E(`infl: '${ev.infl}' kräver att when frågar c.soc.${INFL_NEED[ev.infl]} (>= 1)`);
+  if (/\{influencer\}/i.test(J) && ev.infl == null) E("{influencer} kräver fältet infl");
+  if (/\{plattform\}/i.test(J) && ev.plat == null) E("{plattform} kräver fältet plat");
   if (ev.chain != null && ev.chain !== true) E('chain ska vara true eller utelämnas');
   // villkoret (en kedjehändelse lottas aldrig — den behöver inget villkor)
   if (ev.chain) {
