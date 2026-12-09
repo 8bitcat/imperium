@@ -69,7 +69,7 @@ byt('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n', ''
 byt('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">',
   '<link href="vendor/fonts/press-start-2p.css" rel="stylesheet">');
 // appens CSS sist i <head>, så att den vinner över webbspelets <style> vid lika specificitet
-byt('</head>', '<link href="app/app.css" rel="stylesheet">\n</head>');
+byt('</head>', '<link href="app/app.css" rel="stylesheet">\n<link href="app/meny.css" rel="stylesheet">\n</head>');
 // webbens App Store-reklam (Smart App Banner + knappen HÄMTA I APP STORE) hör inte hemma i appen
 byt('<meta name="apple-itunes-app" content="app-id=6840295031">\n', '');
 if ((html.match(/<a id="btnAppStore"/g) || []).length !== 1) fel('index.html: hittade inte knappen #btnAppStore (väntade 1)');
@@ -83,13 +83,15 @@ byt('&#9876; PROTOTYP A — TAKTIK</button>', '&#9876; TAKTIK — TURORDNING</bu
 byt('&#127918; PROTOTYP B — REALTID</button>', '&#127918; REALTID</button>');
 byt('Turbaserat rutnät à la Advance Wars.', 'Turbaserat rutnät.');
 byt('Realtidsstrid à la Red Alert i landets biom', 'Realtidsstrid i landets biom');
-// 3D från första starten + appens inställningar, före main.js
+// 3D från första starten + appens inställningar, före main.js. Menyerna (meny.js) körs också före main.js:
+// de fångar webbens hovringar när main.js lägger dem.
 const appCfg = { bundle: CFG.bundle, admob: CFG.admob || {} };
 byt('<script type="module" src="js/main.js"></script>',
   `<script>
   window.IM_APP = ${JSON.stringify(appCfg)};
   try { if (localStorage.getItem('imperium.mode3d') === null) localStorage.setItem('imperium.mode3d', '1'); } catch (e) { /* privat läge */ }
 </script>
+<script src="app/meny.js"></script>
 <script type="importmap">{"imports":{"three":"./app/three/three.module.js","three/addons/":"./app/three/addons/"}}</script>
 <script type="module" src="js/main.js"></script>
 <script type="module" src="app/strid3d.js"></script>

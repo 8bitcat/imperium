@@ -1,0 +1,154 @@
+/* MENYERNA I APPEN (meny.js): fasta knappar till vänster, ATT GÖRA, RIKETs grupper, plattan nedifrån, forskningsträdet */
+:root { --mrail: 70px; }
+
+/* ---- de fasta knapparna ---- */
+#mrail {
+  position: fixed; z-index: 79; left: calc(var(--sal) + 4px); top: 50%; transform: translateY(-50%);
+  width: 64px; display: flex; flex-direction: column; gap: 2px; padding: 4px 2px;
+  background: rgba(4, 10, 18, 0.94); border: 2px solid var(--panel-border); box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+}
+#mrail button {
+  all: unset; cursor: pointer; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 7px 0 6px; color: var(--holo-dim); font-size: 6px; letter-spacing: 0; text-align: center; line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+}
+#mrail .mi { font-size: 17px; line-height: 1; }
+#mrail button[aria-current="true"] { color: var(--amber); background: rgba(255, 176, 46, 0.13); box-shadow: inset 3px 0 0 var(--amber); }
+#mrail .mb {
+  position: absolute; top: 2px; right: 5px; min-width: 9px; padding: 2px 3px; border-radius: 7px;
+  background: var(--red); color: #fff; font-size: 7px; line-height: 1; text-align: center;
+}
+#mrail .mb[hidden] { display: none; }
+@media (max-height: 360px) { #mrail button { padding: 4px 0 3px; } #mrail .mi { font-size: 14px; } }
+
+/* allt annat flyttar undan för knapparna */
+body.mrail #nation { padding-left: calc(var(--sal) + var(--mrail) + 6px); }
+body.mrail #buildcorner, body.mrail #citypanel { left: calc(var(--sal) + var(--mrail) + 6px) !important; }
+body.mrail #appnation { display: none !important; }   /* RIKET ersätter 🏛 uppe till höger */
+#appmeny.frailen { right: auto; top: auto; left: calc(var(--sal) + var(--mrail) + 6px); bottom: calc(var(--sab) + 26px); }
+
+/* ---- RIKET: rutan fyller skärmen, flikraden blir fem grupper ---- */
+html.mapp #natwrap { width: 100%; max-width: 1100px; height: 100%; max-height: 100%; }
+html.mapp #nathead { padding: 6px 12px 5px; gap: 8px; }
+html.mapp #nathead img { width: 22px; }
+html.mapp #natname { font-size: 9px; line-height: 1.5; }
+html.mapp #natclose { font-size: 8px; padding: 5px 8px; }
+html.mapp #nattabs { display: none !important; }
+html.mapp #natstatus { padding: 4px 12px; }
+html.mapp #natres { font-size: 7px; gap: 10px; }
+/* förhandsrutan behövs bara där man drar i reglage (budgeten, straffen); annars visar plattan samma sak */
+html.mapp #nation:not([data-tab="budget"]):not([data-tab="brott"]) #natpreview { display: none; }
+html.mapp #natbody { padding: 10px 12px 14px; }
+/* en låst knapp tar inte emot tryck – då når trycket föräldern, och plattan säger varför den är låst */
+html.mapp #natbody button:disabled { pointer-events: none; }
+
+#mgrupp { display: flex; flex-direction: column; gap: 5px; padding: 6px 12px 6px; border-bottom: 1px solid var(--holo-faint); }
+#mgrupp > div { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#mgrupp > div::-webkit-scrollbar { display: none; }
+#mgrupp button {
+  font-family: inherit; flex: 0 0 auto; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+  color: var(--holo-dim); background: rgba(0, 12, 20, 0.6); border: 2px solid rgba(55, 224, 255, 0.22);
+}
+#mgrupp .mgr button { font-size: 8px; padding: 7px 11px; border-radius: 15px; }
+#mgrupp .msub button, #mgrupp .mforsk button { font-size: 7px; padding: 5px 9px; border-width: 1px; border-radius: 4px; }
+#mgrupp button.on { color: var(--amber); border-color: var(--amber); background: rgba(40, 28, 6, 0.7); }
+#mgrupp .mgr button.on { color: #071019; background: var(--holo); border-color: var(--holo); }
+#mgrupp .mfr { font-size: 8px; color: var(--amber); align-self: center; margin-right: 6px; white-space: nowrap; }
+#mgrupp.forsk .mgr, #mgrupp.forsk .msub { display: none; }
+#mgrupp:not(.forsk) .mforsk { display: none; }
+
+/* ---- forskningen som ett träd: en rad per gren, i sidled ---- */
+#natbody.mtrad .resrow { flex-wrap: nowrap; overflow-x: auto; gap: 0; margin: 4px 0; padding-bottom: 2px; scrollbar-width: none; }
+#natbody.mtrad .resrow::-webkit-scrollbar { display: none; }
+#natbody.mtrad .resrow .rname {
+  flex: 0 0 112px; position: sticky; left: 0; z-index: 1; padding-right: 6px;
+  background: #06101b; box-shadow: 8px 0 8px #06101b; font-size: 7px; line-height: 1.5; z-index: 3;
+}
+#natbody.mtrad .tierbox {
+  flex: 0 0 auto; width: 96px; min-height: 40px; margin-right: 14px; position: relative; border-radius: 6px;
+  font-size: 6px; line-height: 1.7; padding: 4px 5px; text-align: left;
+}
+/* strecket mellan nivåerna */
+#natbody.mtrad .tierbox:not(:last-child)::after {
+  content: ''; position: absolute; right: -16px; top: 50%; width: 14px; height: 2px; background: rgba(55, 224, 255, 0.25);
+}
+#natbody.mtrad .tierbox.done { background: rgba(20, 60, 40, 0.55); border-color: #4ae37a; color: #9df0b8; }
+#natbody.mtrad .tierbox.done:not(:last-child)::after { background: #4ae37a; }
+#natbody.mtrad .tierbox.avail { background: rgba(40, 28, 6, 0.6); box-shadow: 0 0 8px rgba(255, 176, 46, 0.25); }
+#natbody.mtrad .tierbox.mpagar { border-color: var(--holo); color: var(--holo); background: rgba(10, 40, 60, 0.7); animation: mpuls 1.6s ease-in-out infinite; }
+#natbody.mtrad .tierbox.mko { border-color: var(--holo); border-style: dashed; color: var(--holo); background: rgba(10, 30, 45, 0.5); box-shadow: none; }
+#natbody.mtrad .tierbox.locked { opacity: 0.45; border-style: dashed; }
+@keyframes mpuls { 50% { box-shadow: 0 0 12px rgba(55, 224, 255, 0.55); } }
+#natbody.mtrad .reshead small { display: none; }
+#natbody.mtrad .reshead small:first-of-type { display: block; }
+#natbody.mtrad[data-fg="civil"] [data-mg="militar"],
+#natbody.mtrad[data-fg="militar"] [data-mg="civil"] { display: none; }
+#natbody.mtrad:not([data-fg="forband"]) .unitup { display: none; }
+#natbody.mtrad[data-fg="forband"] > :not(.unitup):not(.reshead):not(#resqueue) { display: none; }
+/* kön: platserna bredvid varandra */
+#natbody.mtrad #resqueue { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+#natbody.mtrad #resqueue .qhead { flex: 0 0 100%; margin: 0; }
+#natbody.mtrad #resqueue .qrow { flex: 1 1 150px; max-width: 220px; margin: 0; padding: 4px 6px; border: 1px solid rgba(55, 224, 255, 0.3); border-radius: 5px; }
+
+/* ---- plattan nedifrån ---- */
+#msbak { position: fixed; inset: 0; z-index: 79; background: rgba(0, 0, 0, 0.35); display: none; }
+#msbak.show { display: block; }
+#msheet {
+  position: fixed; z-index: 80; display: none; flex-direction: column; gap: 8px;
+  left: calc(var(--sal) + var(--mrail) + 6px); right: calc(var(--sar) + 8px); bottom: calc(var(--sab) + 4px); max-height: 64vh;
+  padding: 10px 12px; background: #07111d; border: 2px solid var(--holo); border-radius: 12px 12px 4px 4px;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.65); font-size: 7px; line-height: 1.9; color: var(--holo-dim);
+  animation: mupp 0.16s ease-out;
+}
+body:not(.mrail) #msheet { left: calc(var(--sal) + 8px); }
+#msheet.show { display: flex; }
+#msheet.last { border-color: var(--red); }
+@keyframes mupp { from { transform: translateY(30px); opacity: 0; } }
+#msheet .msh { display: flex; gap: 10px; min-height: 0; overflow-y: auto; }
+#msheet .msinner { flex: 1; min-width: 0; }
+#msheet .msx { font-family: inherit; align-self: flex-start; background: none; border: 0; color: var(--holo-dim); font-size: 12px; cursor: pointer; padding: 0 2px; }
+#msheet .dc { color: var(--amber); }
+#msheet .msinner > .dc:first-child { display: block; font-size: 8px; margin-bottom: 4px; }
+#msheet .dp { color: #4ae37a; }
+#msheet .dn { color: var(--red); }
+#msheet .desc { color: var(--holo); }
+#msheet .lawdesc { display: block; margin-top: 4px; color: var(--text); line-height: 1.75; text-transform: none; letter-spacing: 0.2px; }
+#msheet .lawx { display: block; margin-top: 4px; line-height: 1.8; }
+#msheet .lawx.utopia { color: #ff9be8; }
+#msheet .lawx.brutal { color: #ff6b5e; }
+#msheet .lawx.buff { color: #4ae37a; }
+#msheet .lawx.debuff { color: #ff8a5e; }
+#msheet .mslast { color: var(--red); margin-top: 4px; }
+#msheet .mstip { color: var(--holo); margin-top: 4px; }
+#msheet .msbtn { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#msheet .msbtn .btn { width: auto; margin: 0; padding: 9px 14px; font-size: 8px; }
+#msheet .msklar { color: #4ae37a; font-size: 8px; margin-right: 6px; }
+
+/* ---- ATT GÖRA ---- */
+#mgora {
+  position: fixed; inset: 0; z-index: 78; display: none; align-items: center; justify-content: center;
+  padding: calc(var(--sat) + 6px) calc(var(--sar) + 6px) calc(var(--sab) + 6px) calc(var(--sal) + var(--mrail) + 6px);
+  background: rgba(3, 8, 15, 0.8);
+}
+#mgora.show { display: flex; }
+#mgora .mgw {
+  width: 100%; max-width: 640px; max-height: 100%; display: flex; flex-direction: column;
+  background: var(--panel); border: 2px solid var(--panel-border);
+}
+#mgora .mgh { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 10px; color: var(--amber); border-bottom: 1px solid var(--holo-faint); }
+#mgora .msx { font-family: inherit; background: none; border: 0; color: var(--holo-dim); font-size: 12px; cursor: pointer; }
+#mgoralista { overflow-y: auto; padding: 8px 10px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+#mgora .mkort {
+  font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 9px 10px; background: rgba(0, 12, 20, 0.6); border: 1px solid rgba(55, 224, 255, 0.25); border-radius: 6px; color: var(--text);
+}
+#mgora .mkort.viktig { border-color: rgba(255, 176, 46, 0.6); background: rgba(40, 28, 6, 0.45); }
+#mgora .mki { font-size: 18px; line-height: 1; }
+#mgora .mkt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#mgora .mkt b { font-weight: normal; font-size: 7px; color: var(--amber); line-height: 1.6; }
+#mgora .mkt small { font-size: 6px; color: var(--holo-dim); line-height: 1.7; }
+#mgora .mkp { font-size: 14px; color: var(--holo); }
+#mgora .mtom { grid-column: 1 / -1; font-size: 7px; line-height: 2; color: #4ae37a; padding: 10px 4px; }
+/* MER: RIKET har tagit över NATION */
+body.mrail #appmeny [data-g="nation"] { display: none !important; }
+#appmeny.frailen { max-height: calc(100vh - var(--sat) - var(--sab) - 40px); overflow-y: auto; }
