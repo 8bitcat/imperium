@@ -30,6 +30,7 @@
 //  - Samtalen (TALK, talkTo): PEPPA, TILLRÄTTAVISA, SAMTAL och GE LEDIGT, med följder.
 //  - Sex nya poster (24), fyra nya yrken och tolv nya personlighetsdrag.
 import { IDEOLOGIES, IDEOLOGY_TRACKS, trackOf } from './ideologies.js';
+import { MINISTER_RULES } from './laws511/part25.js';
 
 export const MIN_V = 3;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -257,6 +258,15 @@ export function loyaltyLevel(nation) {
   return v;                      // 0 = fritt, 5 = helt linjetroget
 }
 
+// V5.31 MINISTERREGLERNA (lagen minister_rules, laws511/part25.js): vem som får bli minister.
+// → { id, minAge, young, crony, loy, corrupt, bought, edu, lot, txt } (startlagen = inga regler)
+export function ministerRule(nation) {
+  const id = nation?.laws?.minister_rules || null;
+  return { id, ...(MINISTER_RULES[id] || {}) };
+}
+// får regeringen ha ministrar under 30? (lagen kan sätta en lägsta ålder)
+export const youngAllowed = (nation) => !((ministerRule(nation).minAge || 0) > GENZ.ageMax) && (ministerRule(nation).young ?? 1) > 0;
+
 // ---------- erfarenheten: inget tak ----------
 // XP = dagar i ämbetet (gånger inlärningstakten). 45 per nivå upp till tio, sedan 15 % längre per nivå.
 export const SOFT_LEVEL = 10;
@@ -373,6 +383,9 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
   const all = Object.keys(IDEOLOGIES);
   // hur fritt kandidaterna väljs: 0 = bara partilinjen … 1 = hela spannet
   const free = clamp((demo - 2) / 7 - loyalty * 0.12, 0, 1);
+  // V5.31: ministerreglerna — lägsta ålder, andelen unga, partibroilrar, lottade
+  const R = ministerRule(nation);
+  const minAge = Math.max(30, R.minAge || 0), yMul = R.young ?? 1, yOk = youngAllowed(nation);
   const out = [];
   const used = new Set();
   for (let i = 0; i < n; i++) {
@@ -386,18 +399,21 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
     if (EXTREME.has(ideo) && ideo !== own && r() < 0.7) ideo = pick(all.filter((a) => !EXTREME.has(a)), r);
     if (!IDEOLOGIES[ideo]) ideo = own || pick(all, r);
     // V2: ung (18–29)?
-    const young = ctx.young || r() < GENZ.share || (i === n - 1 && !out.some(isGenz));
+    const young = yOk && (ctx.young || r() < GENZ.share * yMul || (yMul >= 1 && i === n - 1 && !out.some(isGenz)));
     // yrket: mest de som passar posten; i ofria länder fler partibroilrar och kändisar
     const crony = clamp((5 - demo) / 5, 0, 1);
     let field = r() < 0.55 ? pick(P.fields, r) : r() < crony * 0.6 ? pick(['partibroiler', 'officer', 'kandis'], r) : pick(FIELD_IDS, r);
     if (young && r() < 0.45) field = pick(YOUNG_FIELDS, r);
+    if (R.crony && r() < R.crony) field = 'partibroiler';
+    if (R.lot) field = pick(FIELD_IDS, r);              // lottad: vilket yrke som helst
     if (!young && YOUTH_ONLY.has(field)) field = pick(P.fields.filter((f) => !YOUTH_ONLY.has(f)), r) || 'partibroiler';
     const eduBias = { lakare: 2, forskare: 2.5, jurist: 1.6, ekonom: 1.3, ingenjor: 1.2, diplomat: 1.3, larare: 1, officer: 0.6, polis: 0.3, journalist: 0.8, foretagare: 0.4,
       fack: 0, bonde: -0.6, aktivist: 0.2, kandis: -0.8, prast: 0.9, partibroiler: 0.3, influencer: -0.6, idrott: -0.4, student: 0.6, esport: -0.5 }[field] ?? 0.5;
-    const age = young ? GENZ.ageMin + Math.floor(r() * (GENZ.ageMax - GENZ.ageMin + 1)) : Math.round(clamp(30 + (r() + r() + r()) / 3 * 49, 30, 79));
+    const age = young ? GENZ.ageMin + Math.floor(r() * (GENZ.ageMax - GENZ.ageMin + 1)) : Math.round(clamp(minAge + (r() + r() + r()) / 3 * (79 - minAge), minAge, 79));
     // de unga har inte hunnit läsa så länge: 18–21 högst gymnasium, 22–24 kandidat, 25–27 master
     const eduCap = age < 22 ? 1 : age < 25 ? 2 : age < 28 ? 3 : 5;
-    const edu = clamp(Math.round(1.6 + eduBias + (r() - 0.5) * 2.4 - crony * 0.6), 0, eduCap);
+    const edu = R.lot ? Math.floor(r() * (eduCap + 1))
+      : clamp(Math.round(1.6 + eduBias + (r() - 0.5) * 2.4 - crony * 0.6 + (R.edu || 0)), 0, eduCap);
     const traits = [];
     const nt = r() < (young ? 0.1 : 0.25) ? 0 : r() < (young ? 0.55 : 0.75) ? 1 : 2;
     // V2: dragen väljs med vikt — de unga får oftare kaxig, trotsig, lättkränkt, viral …
@@ -421,6 +437,7 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
     const [llo, lhi] = young ? GENZ.loy : [35, 85];
     let loy = llo + r() * (lhi - llo);
     for (const t of traits) loy += TRAITS[t].loy || 0;
+    loy += R.loy || 0;
     const m = {
       v: MIN_V, id: 'm' + Math.floor(r() * 1e9).toString(36), n: name, first: name.split(' ')[0], kon: HON.has(name.split(' ')[0]) ? 'k' : 'm', ideo, field, edu, age,
       tal: Math.round((tlo + r() * (thi - tlo)) * 100) / 100,
@@ -540,19 +557,21 @@ export function ministerMonth(nation, ctx = {}, r = Math.random) {
   const demo = ctx.demo ?? 6;
   const demoF = demo >= 8 ? 0.5 : demo >= 6 ? 0.8 : demo >= 4 ? 1.3 : 2;
   const corrF = 1 + clamp(ctx.corruption || 0, -50, 100) / 100;
+  const R = ministerRule(nation);   // V5.31: ministerreglerna (öppna böcker gör mutor svårare, familjen lättare)
   for (const [post, m] of Object.entries(nation?.cabinet || {})) {
     if (!m) continue;
     const lv = levelOf(m), hon = integrity(m);
     // makt korrumperar: högre nivå, lägre heder, ofriare land
     // V2: de unga frestas mycket lättare, och en sur eller kränkt minister säljer sig lättare
     const young = isGenz(m), bad = BAD_MOODS.includes(moodOf(m)) ? 1.3 : 1;
-    const pc = 0.006 * (1 + 0.1 * lv) * (1.6 - hon / 100) * demoF * corrF * (young ? GENZ.corrupt : 1) * bad;
+    const pc = 0.006 * (1 + 0.1 * lv) * (1.6 - hon / 100) * demoF * corrF * (young ? GENZ.corrupt : 1) * bad * (R.corrupt ?? 1);
     if ((m.corrupt || 0) < 0.95 && r() < pc) {
       m.corrupt = Math.min(1, (m.corrupt || 0) + 0.25);
       out.push({ post, m, what: 'corrupt' });
     }
     const pb = 0.003 * (1 + 0.08 * lv) * (1.5 - hon / 100) * demoF * (ctx.coldWar ? 1.6 : 1) * (young ? GENZ.bought : 1) * bad
-      * (1.5 - clamp(m.loy ?? 60, 0, 100) / 100);   // V2: en trogen minister är svårare att köpa
+      * (1.5 - clamp(m.loy ?? 60, 0, 100) / 100)   // V2: en trogen minister är svårare att köpa
+      * (R.bought ?? 1);
     if (!m.bought && ctx.buyers?.length && r() < pb) {
       const b = pick(ctx.buyers, r);
       m.bought = { ...b, day: ctx.day || 0 };

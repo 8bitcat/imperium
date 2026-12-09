@@ -81,7 +81,7 @@ import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates,
   levelOf, levelMult, xpToNext, xpFor, levelTitle, FIELDS, EDU, TRAITS, competence, integrity, xpRate, cleanMinister, appointCost,
   appointReaction, ministerDay, ministerMonth, rumorOf, ministerCtx, ministerPick, clashEff } from './ministers.js';   // V5.28 KABINETTET
 import { MIN_V, GENS, MOODS, moodOf, isGenz, levelMultOf, ministerMult, ministerMood, moodShift, loyShift, TALK, TALK_IDS, talkTo, talkBlocked,
-  ideoMatch, konOf, pronVars } from './ministers.js';   // KABINETTET V2 (+ V5.32 han/hon)
+  ideoMatch, konOf, pronVars, ministerRule, youngAllowed } from './ministers.js';   // KABINETTET V2 (+ V5.32 han/hon, ministerreglerna)
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
   IDEO_FLAGS, EMPIRE_FLAGS, flagHtml, nationColors, ideologyFlagFor, FLAG_COLORS } from './blocs.js';
 import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf, hasIdentityData, worldMedianOf, animalEmoji, flagScore, gradeOf, REAL_FLAG_SCORE,
@@ -9442,6 +9442,7 @@ function socialCtx(fresh = false) {
     gini: ind.gini ?? 34, pressfree: ind.pressfree ?? 50, moneyPerDay: s?.res ? moneyPerDay() : 10,
     cabinet: Object.entries(s?.nation?.cabinet || {}).filter(([, m]) => m?.n).map(([p, m]) => ({ n: m.n, first: m.first, post: p, sv: POSTS[p]?.sv || 'minister', age: m.age ?? 45, cha: m.cha ?? 50 })),
     lastLaw: last ? { lag: LAW_SV[last.cat] || last.cat, val: lawOption(last.cat, last.to)?.name || last.to } : null,
+    feeds: s?.nation?.laws?.feeds || null,   // V5.31 ALGORITMLAGEN (FEED_SOCIAL i laws511/part25.js)
   };
 }
 function socialStateMain() {
@@ -10713,7 +10714,9 @@ function renderCabinetTab(body) {
     + `VÄLJ MINISTER BLAND KANDIDATER (${MINISTER_COST} \u{2696}\u{FE0F} + 6 PER NIVÅ DE REDAN HAR). UTBILDNING, YRKE OCH ÅLDER AVGÖR HUR BRA OCH HUR FORT DE LÄR SIG. `
     + `NIVÅERNA HAR INGET TAK \u{2014} MEN MAKT KORRUMPERAR, OCH ANDRA LÄNDER, BOLAG OCH GÄNG FÖRSÖKER KÖPA DINA MINISTRAR.`
     + `<br><span style="color:var(--holo)">\u{1F9E2} UNGA MINISTRAR (18\u{2013}29): LÄR SIG OCH VÄXER MYCKET FORTARE OCH ÄR OFTA LOJALA \u{2014} MEN DE ÄR LÄTTKRÄNKTA, LÄTTA ATT MUTA OCH BUSAR. HUMÖRET OCH LOJALITETEN STYR HUR BRA ALLA MINISTRAR JOBBAR.</span>`
-    + `<br><span style="color:var(--amber)">${loyTxt}</span><br><span style="color:var(--holo-dim)">${demoTxt}</span></div>`;
+    + `<br><span style="color:var(--amber)">${loyTxt}</span><br><span style="color:var(--holo-dim)">${demoTxt}</span>`
+    + (ministerRule(s.nation).txt ? `<br><span style="color:var(--holo)" data-minrule="1">\u{1F454} MINISTERREGLERNA: ${ministerRule(s.nation).txt}</span>` : '')
+    + '</div>';
   for (const [pid, post] of Object.entries(POSTS)) {
     const m = s.nation.cabinet[pid];
     const row = document.createElement('div');
@@ -10788,6 +10791,8 @@ function renderCabinetTab(body) {
       yb.className = 'lawopt';
       yb.dataset.young = '1';
       yb.innerHTML = `\u{1F9E2} BARA UNGA KANDIDATER (18\u{2013}29) \u{2014} ${REROLL_COST} \u{2696}\u{FE0F}`;
+      // V5.31: ministerreglerna kan stänga ute de unga (lägsta ålder eller partiveteraner)
+      if (!youngAllowed(s.nation)) { yb.disabled = true; yb.innerHTML += ' <small>\u{1F512} MINISTERREGLERNA TILLÅTER INGA UNGA</small>'; }
       yb.addEventListener('click', () => {
         if (s.res.pp < REROLL_COST) { warn(`KRÄVER ${REROLL_COST} \u{2696}\u{FE0F}`); return; }
         s.res.pp -= REROLL_COST;

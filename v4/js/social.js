@@ -33,6 +33,7 @@ import { PLATFORMS, PLATFORM_IDS, STATE_APP_NAMES, TONES, CAMPAIGNS, CAMPAIGN_DA
   CAMPAIGN_PP, CAMPAIGN_INCOME_DAYS, DEAL_DAYS, FIRST, HANDLE_A, HANDLE_B, BOT_NAMES, INFLUENCERS, INFL_HON, OPP_FIRST, OPP_LAST } from './social-data.js';
 import { TOPIC_GROUP, HOT_GROUPS, POSTS, GENZ_TAIL, GENZ_SELF, AMBIENT, TROLL, FACTCHECK, RUMOR, REMOVED, INFL_POSTS, INFL_PRO,
   INFL_ANTI, GOV_TONE_POSTS, GOV_POLICY_POSTS, REPLY, TAGS, EVERGREEN_TAGS } from './social-news.js';
+import { FEED_SOCIAL } from './laws511/part25.js';
 
 export const SOCIAL_V = 1;
 const FEED_MAX = 80;
@@ -228,6 +229,8 @@ const activePlats = (S) => PLATFORM_IDS.filter((id) => (S.plat[id]?.share || 0) 
 
 // ---------- målet: allt mot startläget ----------
 const d = (S, k) => (S.tools[k] || 0) - (S.t0[k] || 0);
+// V5.31 ALGORITMLAGEN (lagen feeds, ctx.feeds = valet): tillägg till målen. Startlagen ger noll.
+export const feedLaw = (ctx) => FEED_SOCIAL[ctx?.feeds] || {};
 function sumPlat(S, f) {
   let x = 0;
   for (const id of PLATFORM_IDS) x += ((S.plat[id]?.share || 0) - (S.plat[id]?.share0 || 0)) / 100 * (PLATFORMS[id][f] ?? 0);
@@ -236,6 +239,7 @@ function sumPlat(S, f) {
 function targets(S, ctx) {
   const T = TONES[S.tools.konto] || TONES[0], T0 = TONES[S.t0.konto] || TONES[0];
   const C = S.camp && S.camp.until > (ctx.day || 0) ? CAMPAIGNS[S.camp.id] : null;
+  const L = feedLaw(ctx);
   const m = S.m, m0 = S.m0;
   const dAp = (ctx.approval || 0) - (S.ctx0.approval || 0), dGr = (ctx.griev || 0) - (S.ctx0.griev || 0);
   const dBlock = S.blocked.length - S.blocked0.length;
@@ -254,17 +258,17 @@ function targets(S, ctx) {
   if (off) users = Math.min(users, m.vpn * 0.5);
   const scr0 = PLATFORM_IDS.reduce((x, id) => x + (S.plat[id]?.share0 || 0) * PLATFORMS[id].hours, 0) || 1;
   const scr1 = PLATFORM_IDS.reduce((x, id) => x + (S.plat[id]?.share || 0) * PLATFORMS[id].hours, 0);
-  const screen = m0.screen * cl(scr1 / scr0, 0.2, 2) - (S.tools.skarmtid || 0) * 0.22 + (S.t0.skarmtid || 0) * 0.22 - d(S, 'alder') * 0.1 + (C?.screen || 0);
+  const screen = m0.screen * cl(scr1 / scr0, 0.2, 2) - (S.tools.skarmtid || 0) * 0.22 + (S.t0.skarmtid || 0) * 0.22 - d(S, 'alder') * 0.1 + (C?.screen || 0) + (L.screen || 0);
   const pol = m0.pol + sumPlat(S, 'pol') * 25 + (m.users - m0.users) * 0.12 + dGr * 0.15 + (ctx.atWar ? 5 : 0)
     + (T.pol - T0.pol) * 3 + d(S, 'troll') * 6 + d(S, 'censur') * 2 - d(S, 'fakta') * 3 - d(S, 'algoritm') * 6 - d(S, 'presstod') * 2
-    + (C?.pol || 0) + (m.desinfo - m0.desinfo) * 0.2 + party * 5 + S.shock.pol;
+    + (C?.pol || 0) + (m.desinfo - m0.desinfo) * 0.2 + party * 5 + (L.pol || 0) + S.shock.pol;
   const desinfo = m0.desinfo + sumPlat(S, 'desinfo') * 25 + d(S, 'troll') * 7 + d(S, 'censur') * 2 + dBlock * 2 - d(S, 'fakta') * 6
-    - d(S, 'moder') * 5 - d(S, 'presstod') * 4 - d(S, 'algoritm') * 2 + (T.desinfo - T0.desinfo) * 3 + (C?.desinfo || 0) + S.shock.desinfo;
+    - d(S, 'moder') * 5 - d(S, 'presstod') * 4 - d(S, 'algoritm') * 2 + (T.desinfo - T0.desinfo) * 3 + (C?.desinfo || 0) + (L.desinfo || 0) + S.shock.desinfo;
   const sent = m0.sent + dAp * 0.6 - dGr * 0.45 - (m.pol - m0.pol) * 0.15 + (T.sent - T0.sent) * 4 + deals * 2.5 + (C?.sent || 0)
-    - d(S, 'censur') * 5 - dBlock * 4 - d(S, 'overv') * 3 - d(S, 'alder') * 1.5 - d(S, 'skarmtid') * 1 - off * 20 + S.shock.sent;
+    - d(S, 'censur') * 5 - dBlock * 4 - d(S, 'overv') * 3 - d(S, 'alder') * 1.5 - d(S, 'skarmtid') * 1 - off * 20 + (L.sent || 0) + S.shock.sent;
   const follow = m0.follow + (T.follow - T0.follow) * 3 + dAp * 0.06 + (C?.follow || 0) + deals * 1.2 + d(S, 'riksapp') * 12
-    + d(S, 'troll') * 5 + S.postBoost + S.shock.follow;
-  const vpn = m0.vpn + d(S, 'censur') * 6 + dBlock * 8 + d(S, 'overv') * 4 + off * 20 + S.shock.vpn;
+    + d(S, 'troll') * 5 + (L.follow || 0) + S.postBoost + S.shock.follow;
+  const vpn = m0.vpn + d(S, 'censur') * 6 + dBlock * 8 + d(S, 'overv') * 4 + off * 20 + (L.vpn || 0) + S.shock.vpn;
   return {
     users: cl(users, 0.5, 98), screen: cl(screen, 0.3, 6), pol: cl(pol, 2, 98), desinfo: cl(desinfo, 2, 98),
     sent: cl(sent, -100, 100), follow: cl(follow, 0.2, 95), vpn: cl(vpn, 0.5, 85),
@@ -282,7 +286,7 @@ export function socialSummary(S, ctx) {
   const friends = S.infl.filter((i) => !i.banned && (i.deal > day || i.st >= 25)).length;
   const foreign = activePlats(S).filter((id) => PLATFORMS[id].foreign).length;
   const netfree = cl(96 - (S.tools.censur || 0) * 16 - S.blocked.length * 7 - (S.tools.overv || 0) * 9 - (S.tools.troll || 0) * 3
-    - (S.tools.riksapp || 0) * 4 - (S.shutdown > day ? 30 : 0) + (S.tools.presstod || 0) * 2 - Math.max(0, 5 - (S.ctx0.demo ?? 5)) * 4, 2, 98);
+    - (S.tools.riksapp || 0) * 4 - (S.shutdown > day ? 30 : 0) + (S.tools.presstod || 0) * 2 - Math.max(0, 5 - (S.ctx0.demo ?? 5)) * 4 + (feedLaw(ctx).netfree || 0), 2, 98);
   return {
     users: S.m.users, screen: S.m.screen, pol: S.m.pol, desinfo: S.m.desinfo, sent: S.m.sent, shown, follow: S.m.follow,
     followers: Math.round((ctx.pop || 1e6) * S.m.users / 100 * S.m.follow / 100), bots, vpn: S.m.vpn, viral: S.m.viral, netfree,
@@ -365,7 +369,7 @@ export function tickSocialDay(S, ctx) {
   glide('users', 0.02); glide('screen', 0.03); glide('pol', 0.035); glide('desinfo', 0.04); glide('sent', 0.05); glide('follow', 0.04); glide('vpn', 0.03);
   for (const k of Object.keys(S.shock)) S.shock[k] = Math.abs(S.shock[k]) < 0.2 ? 0 : S.shock[k] * 0.97;
   S.postBoost = Math.abs(S.postBoost) < 0.1 ? 0 : S.postBoost * 0.985;
-  S.m.viral = cl(S.m.viral * 0.9 + 1.5 + S.m.users / 100, 0, 100);
+  S.m.viral = cl(S.m.viral * 0.9 + Math.max(0.2, 1.5 + (feedLaw(ctx).viral || 0)) + S.m.users / 100, 0, 100);
   for (const t of S.trends) t.heat *= 0.93;
   S.trends = S.trends.filter((t) => t.heat >= 3).sort((a, b) => b.heat - a.heat).slice(0, 10);
   if (S.trends.length < 5 && Math.random() < 0.3) addTrend(S, pick(EVERGREEN_TAGS), 8 + Math.random() * 12);
