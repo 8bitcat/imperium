@@ -3,7 +3,7 @@
 // (.natgroup, .mgrid, .mbar, .lawopt, .mrow) plus flödets egna klasser (.spost …) i index.html.
 import { PLATFORMS, PLATFORM_IDS, TONES, CAMPAIGNS, CAMPAIGN_DAYS, TOOLS, BLOCK_PP, UNBLOCK_PP, BLOCK_MAX_DEMO, SHUTDOWN_PP,
   SHUTDOWN_DAYS, SHUTDOWN_MAX_DEMO, BAN_INFL_MAX_DEMO, POST_PP, REPLY_PP, CAMPAIGN_PP, NICHE_ICON } from './social-data.js';
-import { fmtK, fill, toolLock, toneLock, toolStepPP, platStatus, platformName, postCooldown, dealCost, campaignCost } from './social.js';
+import { fmtK, fill, toolLock, toneLock, toolStepPP, platStatus, platformName, postCooldown, dealCost, campaignCost, feedLaw } from './social.js';
 
 const KIND_ICON = { citizen: '\u{1F464}', meme: '\u{1F602}', infl: '\u{2B50}', opp: '\u{1F4E2}', foreign: '\u{1F310}', min: '\u{1F454}', gov: '\u{1F3DB}\u{FE0F}', troll: '\u{1F916}' };
 const KIND_NAME = { opp: 'OPPOSITIONEN', foreign: 'UTLANDET', min: 'MINISTER', gov: 'REGERINGEN', infl: 'INFLUENCER', troll: '', meme: '', citizen: '' };
@@ -44,7 +44,7 @@ export function renderSocialTab(body, A) {
       <div>VIRALITET<b>${'\u{1F525}'.repeat(Math.max(1, Math.min(5, Math.ceil(sum.viral / 20))))} ${Math.round(sum.viral)}</b>${bar(sum.viral, '#ff7a3d')}</div>
       <div>INTERNETFRIHET<b>${Math.round(sum.netfree)} / 100</b>${bar(sum.netfree, sum.netfree >= 60 ? '#4ae37a' : 'var(--amber)')}</div>
     </div>
-    <div class="ftext">SOCIALA MEDIER GER LANDET: ${A.deltaHtml(A.mods) || 'INGENTING MER ÄN VID START'}${A.costPerDay ? ` &nbsp;\u{00B7}&nbsp; KOSTNAD ${A.money(A.costPerDay)} / DAG` : ''}</div>`;
+    <div class="ftext">SOCIALA MEDIER GER LANDET: ${A.deltaHtml(A.mods) || 'INGENTING MER ÄN VID START'}${A.costPerDay ? ` &nbsp;\u{00B7}&nbsp; KOSTNAD ${A.money(A.costPerDay)} / DAG` : ''}${feedLaw(ctx).txt ? `<br>\u{1F4F2} ALGORITMLAGEN: <span class="sdim">${feedLaw(ctx).txt}</span>` : ''}</div>`;
   body.appendChild(g0);
 
   // underflikarna
