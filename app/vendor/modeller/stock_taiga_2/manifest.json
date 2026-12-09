@@ -1,0 +1,56 @@
+{
+  "name": "stock_taiga_2",
+  "file": "stock_taiga_2.glb",
+  "glb": "stock_taiga_2.glb",
+  "mass": 0,
+  "size_model": [
+    7.017,
+    4.214,
+    2.653
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.2,
+      -1.522,
+      -0.394
+    ],
+    "max": [
+      3.817,
+      2.693,
+      2.259
+    ]
+  },
+  "size": [
+    4.214,
+    2.653,
+    7.017
+  ],
+  "sockets": {},
+  "tris": 3986,
+  "materials": [
+    "Soil",
+    "Rock",
+    "Bark_Pine",
+    "Leaf_Dark",
+    "Bark",
+    "Wood_Dark",
+    "Plaster_Sand",
+    "Grass",
+    "Leaf_Dry"
+  ],
+  "islands": 112,
+  "bounds": {
+    "min": [
+      -2.693,
+      -0.394,
+      -3.2
+    ],
+    "max": [
+      1.522,
+      2.259,
+      3.817
+    ]
+  },
+  "biom": "taiga"
+}

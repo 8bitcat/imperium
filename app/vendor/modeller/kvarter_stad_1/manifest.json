@@ -1,0 +1,73 @@
+{
+  "name": "kvarter_stad_1",
+  "file": "kvarter_stad_1.glb",
+  "glb": "kvarter_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    18.806,
+    18.806,
+    24.0
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -9.403,
+      -9.403,
+      -0.2
+    ],
+    "max": [
+      9.403,
+      9.403,
+      23.8
+    ]
+  },
+  "size": [
+    18.806,
+    24.0,
+    18.806
+  ],
+  "sockets": {},
+  "tris": 23014,
+  "materials": [
+    "Window",
+    "Plaster",
+    "Steel",
+    "Roof_Metal",
+    "Coat_Navy",
+    "Wood_Dark",
+    "Concrete",
+    "Coat_Red",
+    "Plaster_Sand",
+    "DarkMetal",
+    "Decal_White",
+    "Paint_Red",
+    "Paint_Yellow",
+    "Brick",
+    "Gravel",
+    "Grass",
+    "Wood",
+    "Roof_Tile",
+    "Bark",
+    "Leaf_Light",
+    "Leaf_Dark",
+    "Leaf"
+  ],
+  "islands": 2643,
+  "bounds": {
+    "min": [
+      -9.403,
+      -0.2,
+      -9.403
+    ],
+    "max": [
+      9.403,
+      23.8,
+      9.403
+    ]
+  },
+  "biom": "stad",
+  "fotavtryck_rutor": [
+    2,
+    2
+  ]
+}

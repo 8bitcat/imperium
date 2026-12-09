@@ -45,14 +45,14 @@ const NATUR = {
   //   klippa (valfri): [modell, skala] — stora block som ersätter stenklungan på bergen och står på någon kulle
   //   extra (valfri):  [modell, skala] — biomets småsaker som strös glest på slätten (stockar, rösen, myrtuvor)
   //   rand (valfri):   [modell, skala] — det större som bara står runt fältet (kullar, stenmurar, fållor)
-  SAVANN: { trad: ['trad_akacia_1', 'trad_akacia_2', 'trad_akacia_1', 'baobab_savann_1'], buske: ['buske_oken_1', 'gras_savann_1'], sten: ['sten_oken_1', 'sten_oken_2'], hus: ['lerhydda_savann_1', 'lerhydda_savann_1', 'hus_oken_1'], gras: 'gras_oken',
-    klippa: [['kopje_savann_1', 0.55], ['kopje_savann_2', 0.62]], extra: [['termitstack_savann_1', 0.42], ['gras_savann_1', 0.7]], rand: [['kopje_savann_1', 0.7], ['baobab_savann_1', 0.5], ['kulle_stepp_1', 0.9]] },
-  TAIGA: { trad: ['tall_taiga_2', 'trad_gran_1', 'tall_taiga_2', 'trad_bjork_1'], buske: ['buske_gras_1', 'buske_sno_1'], sten: ['sten_gras_1', 'sten_sno_1', 'sten_gras_3'], hus: ['stuga_taiga_1', 'stuga_taiga_1', 'hus_sno_1'], gras: 'gras_gras',
-    klippa: [['bumling_taiga_1', 1.0], ['bumling_taiga_2', 0.9]], extra: [['stock_taiga_1', 0.38], ['myrtuva_taiga_1', 0.45], ['bumling_taiga_1', 0.45]], rand: [['bumling_taiga_2', 1.1], ['stock_taiga_1', 0.5], ['kulle_gras_1', 0.9]] },
-  HOGLAND: { trad: ['trad_gran_1', 'trad_sno_3', 'tall_taiga_2'], buske: ['buske_hogland_2', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_sno_2'], hus: ['stenhus_hogland_1', 'stenhus_hogland_1', 'hus_sno_2'], gras: 'gras_gras',
-    klippa: [['klippa_hogland_1', 0.55], ['klippa_hogland_2', 0.55], ['klippa_hogland_3', 0.5]], extra: [['buske_hogland_2', 0.7]], rand: [['stenmur_hogland_1', 0.5], ['klippa_hogland_2', 0.7], ['kulle_hogland_1', 0.9]] },
-  STEPP: { trad: ['trad_gras_1', 'trad_bjork_1'], buske: ['fjadergras_stepp_1', 'fjadergras_stepp_1', 'buske_gras_1'], sten: ['sten_gras_2', 'sten_gras_3'], hus: ['jurta_stepp_1', 'jurta_stepp_1', 'hus_gras_1'], gras: 'gras_oken',
-    extra: [['rose_stepp_1', 0.36], ['fjadergras_stepp_1', 1.0]], rand: [['falla_stepp_1', 0.55], ['rose_stepp_1', 0.5], ['kulle_stepp_1', 0.9]] },
+  SAVANN: { trad: ['trad_akacia_1', 'trad_akacia_2', 'baobab_savann_2', 'baobab_savann_1'], buske: ['buske_oken_1', 'gras_savann_1', 'gras_savann_2'], sten: ['sten_oken_1', 'sten_oken_2'], hus: ['lerhydda_savann_1', 'lerhydda_savann_1', 'hus_oken_1'], gras: 'gras_oken',
+    klippa: [['kopje_savann_1', 0.55], ['kopje_savann_2', 0.62]], extra: [['termitstack_savann_1', 0.42], ['termitstack_savann_2', 0.42], ['gras_savann_1', 0.7]], rand: [['kopje_savann_1', 0.7], ['baobab_savann_1', 0.5], ['kulle_stepp_1', 0.9]] },
+  TAIGA: { trad: ['tall_taiga_2', 'trad_gran_1', 'tall_taiga_1', 'trad_bjork_1'], buske: ['buske_gras_1', 'buske_sno_1'], sten: ['sten_gras_1', 'sten_sno_1', 'sten_gras_3'], hus: ['stuga_taiga_1', 'stuga_taiga_1', 'hus_sno_1'], gras: 'gras_gras',
+    klippa: [['bumling_taiga_1', 1.0], ['bumling_taiga_2', 0.9]], extra: [['stock_taiga_1', 0.38], ['stock_taiga_2', 0.38], ['myrtuva_taiga_1', 0.45], ['bumling_taiga_1', 0.45]], rand: [['bumling_taiga_2', 1.1], ['stock_taiga_1', 0.5], ['kulle_gras_1', 0.9]] },
+  HOGLAND: { trad: ['trad_gran_1', 'trad_sno_3', 'tall_taiga_2'], buske: ['buske_hogland_1', 'buske_hogland_2', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_sno_2'], hus: ['stenhus_hogland_1', 'stenhus_hogland_1', 'hus_sno_2'], gras: 'gras_gras',
+    klippa: [['klippa_hogland_1', 0.55], ['klippa_hogland_2', 0.55], ['klippa_hogland_3', 0.5]], extra: [['buske_hogland_2', 0.7]], rand: [['stenmur_hogland_1', 0.5], ['klippa_hogland_2', 0.7], ['kulle_hogland_1', 0.9], ['kulle_hogland_2', 0.9]] },
+  STEPP: { trad: ['trad_gras_1', 'trad_bjork_1'], buske: ['fjadergras_stepp_1', 'fjadergras_stepp_2', 'buske_gras_1'], sten: ['sten_gras_2', 'sten_gras_3'], hus: ['jurta_stepp_1', 'jurta_stepp_1', 'hus_gras_1'], gras: 'gras_oken',
+    extra: [['rose_stepp_1', 0.36], ['fjadergras_stepp_1', 1.0]], rand: [['falla_stepp_1', 0.55], ['rose_stepp_1', 0.5], ['kulle_stepp_1', 0.9], ['kulle_stepp_2', 0.9]] },
 };
 
 const varld = (x, y, h = 0) => new THREE.Vector3((x - W / 2) * S, h, (y - H / 2) * S);

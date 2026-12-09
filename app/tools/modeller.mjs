@@ -55,7 +55,11 @@ const NATUR = {
   stenhus_hogland_1: 5000, stenmur_hogland_1: 2000,
   fjadergras_stepp_1: 1000, jurta_stepp_1: 4000, rose_stepp_1: 2000, falla_stepp_1: 1500,
   kontor_stad_1: 4500, busskur_stad_1: 800, trafikljus_stad_1: 600, vagsparr_stad_1: 600,
-  // (kvarter_stad_1 och hoghus_stad_2 är inte med: 18 600 och 26 500 trianglar efter förenkling, för tungt för telefonen)
+  // Carl 12-09 («vadå för tungt?»): kvarteret och det andra höghuset är med — 20–30k trianglar är lite för en iPhone
+  hoghus_stad_2: 30000, kvarter_stad_1: 20000,
+  // de andra varianterna av de nya biomernas modeller, så att landskapet inte upprepar sig
+  baobab_savann_2: 6000, gras_savann_2: 1200, termitstack_savann_2: 1500, tall_taiga_1: 7000, stock_taiga_2: 1200,
+  buske_hogland_1: 1500, kulle_hogland_2: 2000, fjadergras_stepp_2: 1000, kulle_stepp_2: 2000,
   // kullarna (8,7 m, 2–2,5 m höga) står som dekor runt fältet; själva KULLE-rutorna är höjdkartan i taktik3d.js
   kulle_gras_1: 2000, kulle_sno_1: 2000, kulle_oken_1: 2000, kulle_djungel_1: 2000, kulle_hogland_1: 2000, kulle_stepp_1: 2000,
 };

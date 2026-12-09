@@ -1,0 +1,50 @@
+{
+  "name": "fjadergras_stepp_2",
+  "file": "fjadergras_stepp_2.glb",
+  "glb": "fjadergras_stepp_2.glb",
+  "mass": 0,
+  "size_model": [
+    2.694,
+    3.539,
+    1.105
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -1.293,
+      -1.565,
+      -0.02
+    ],
+    "max": [
+      1.401,
+      1.975,
+      1.085
+    ]
+  },
+  "size": [
+    3.539,
+    1.105,
+    2.694
+  ],
+  "sockets": {},
+  "tris": 10824,
+  "materials": [
+    "Leaf_Dry",
+    "Grass",
+    "Paper"
+  ],
+  "islands": 924,
+  "bounds": {
+    "min": [
+      -1.975,
+      -0.02,
+      -1.293
+    ],
+    "max": [
+      1.565,
+      1.085,
+      1.401
+    ]
+  },
+  "biom": "stepp"
+}

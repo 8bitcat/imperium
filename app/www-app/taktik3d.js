@@ -31,7 +31,7 @@ const hash = (x, y) => Math.abs((x * 73856093) ^ (y * 19349663)) % 997;
 // V5.30: modellerna per terräng på ett ställe. Byt in nya här (de måste också finnas i app/tools/modeller.mjs NATUR).
 //   [namn, mål-fotavtryck i meter, högsta höjd i meter (höga hus trycks ihop på höjden så att de inte skymmer kartan)]
 export const TERRANG = {
-  hoghus: [['flerbostadshus_stad_1', 4.3, 10.5], ['hoghus_stad_1', 3.9, 14], ['kontor_stad_1', 3.9, 13], ['flerbostadshus_stad_1', 4.1, 9.5], ['hoghus_stad_3', 3.9, 15]],
+  hoghus: [['flerbostadshus_stad_1', 4.3, 10.5], ['hoghus_stad_1', 3.9, 14], ['kontor_stad_1', 3.9, 13], ['flerbostadshus_stad_1', 4.1, 9.5], ['hoghus_stad_3', 3.9, 15], ['hoghus_stad_2', 3.9, 15], ['kvarter_stad_1', 4.4, 9]],
   ruinStad: [['ruinhus_stad_1', 4.2, 8], ['ruinhus_stad_2', 4.4, 7]],
   ruin: ['ruin_gras'],                    // landsbygdens ruiner (öknens ruinstad, djungelns tempel)
   rasmassor: ['rasmassor_stad_1'],

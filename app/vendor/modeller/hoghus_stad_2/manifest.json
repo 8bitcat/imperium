@@ -1,0 +1,68 @@
+{
+  "name": "hoghus_stad_2",
+  "file": "hoghus_stad_2.glb",
+  "glb": "hoghus_stad_2.glb",
+  "mass": 0,
+  "size_model": [
+    18.904,
+    18.904,
+    83.21
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -9.452,
+      -9.452,
+      -0.05
+    ],
+    "max": [
+      9.452,
+      9.452,
+      83.16
+    ]
+  },
+  "size": [
+    18.904,
+    83.21,
+    18.904
+  ],
+  "sockets": {},
+  "tris": 27120,
+  "materials": [
+    "Window",
+    "Plaster_Sand",
+    "Steel",
+    "Coat_Navy",
+    "Wood_Dark",
+    "Concrete",
+    "Paint_Red",
+    "Paint_Yellow",
+    "Roof_Metal",
+    "Decal_White",
+    "Gravel",
+    "Brick",
+    "Glow_Red",
+    "Metal_Worn",
+    "DarkMetal",
+    "Wood",
+    "Leaf_Dark"
+  ],
+  "islands": 2117,
+  "bounds": {
+    "min": [
+      -9.452,
+      -0.05,
+      -9.452
+    ],
+    "max": [
+      9.452,
+      83.16,
+      9.452
+    ]
+  },
+  "biom": "stad",
+  "fotavtryck_rutor": [
+    2,
+    2
+  ]
+}
