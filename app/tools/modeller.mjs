@@ -38,6 +38,26 @@ const NATUR = {
   kaktus_1: 500, kaktus_2: 800,
   hus_gras_1: 9000, hus_gras_3: 6000, hus_sno_1: 6000, hus_sno_2: 9000, hus_oken_1: 6000, hus_oken_2: 9000, hus_djungel_1: 5300,
   gras_gras: 200, gras_sno: 100, gras_oken: 150, gras_djungel: 150,
+  // V5.30 SLAGFÄLTEN (Carl 12-09: «nya biomer, modeller för allt … fighta i stora städer»): de nya biomernas träd,
+  // ruinerna, kratrarna och storstaden (höghus, raserade hus, rasmassor, gatlyktor, bilvrak, barrikader) — se
+  // www-app/taktik3d.js TERRANG och strid3d.js NATUR
+  trad_akacia_2: 7000, trad_bjork_1: 7000,
+  ruin_gras: 4000, krater: 1200, sandsackar: 1500,
+  flerbostadshus_stad_1: 5000, hoghus_stad_1: 4000, hoghus_stad_3: 4500,
+  ruinhus_stad_1: 4500, ruinhus_stad_2: 4000, rasmassor_stad_1: 2000,
+  gatlykta_stad_1: 400, bilvrak_stad_1: 1500, bilvrak_stad_2: 1500, barrikad_stad_1: 1500,
+  // de nya biomernas egna modeller: savannens baobab, lerhydda, klippkullar och termitstackar, taigans tallar,
+  // stuga, bumlingar, stockar och myrtuvor, höglandets klippor, buskar, stenhus och stenmurar, stäppens fjädergräs,
+  // jurta, stenrösen och fållor, och stadens kontorshus, busskurer, trafikljus och vägspärrar
+  baobab_savann_1: 6000, lerhydda_savann_1: 4000, gras_savann_1: 1200, kopje_savann_1: 3000, kopje_savann_2: 3000, termitstack_savann_1: 1500,
+  tall_taiga_2: 7000, stuga_taiga_1: 5000, bumling_taiga_1: 1500, bumling_taiga_2: 1500, stock_taiga_1: 1200, myrtuva_taiga_1: 1500,
+  klippa_hogland_1: 3000, klippa_hogland_2: 3000, klippa_hogland_3: 3000, buske_hogland_2: 1500,
+  stenhus_hogland_1: 5000, stenmur_hogland_1: 2000,
+  fjadergras_stepp_1: 1000, jurta_stepp_1: 4000, rose_stepp_1: 2000, falla_stepp_1: 1500,
+  kontor_stad_1: 4500, busskur_stad_1: 800, trafikljus_stad_1: 600, vagsparr_stad_1: 600,
+  // (kvarter_stad_1 och hoghus_stad_2 är inte med: 18 600 och 26 500 trianglar efter förenkling, för tungt för telefonen)
+  // kullarna (8,7 m, 2–2,5 m höga) står som dekor runt fältet; själva KULLE-rutorna är höjdkartan i taktik3d.js
+  kulle_gras_1: 2000, kulle_sno_1: 2000, kulle_oken_1: 2000, kulle_djungel_1: 2000, kulle_hogland_1: 2000, kulle_stepp_1: 2000,
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

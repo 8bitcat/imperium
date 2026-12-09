@@ -1,0 +1,58 @@
+{
+  "name": "ruinhus_stad_1",
+  "file": "ruinhus_stad_1.glb",
+  "glb": "ruinhus_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.478,
+    7.718,
+    16.474
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.83,
+      -3.888,
+      -0.694
+    ],
+    "max": [
+      4.648,
+      3.83,
+      15.78
+    ]
+  },
+  "size": [
+    7.718,
+    16.474,
+    8.478
+  ],
+  "sockets": {},
+  "tris": 16850,
+  "materials": [
+    "Brick",
+    "Plaster",
+    "Scorch",
+    "Window",
+    "Wood_Dark",
+    "Concrete",
+    "Metal_Worn"
+  ],
+  "islands": 1248,
+  "bounds": {
+    "min": [
+      -3.83,
+      -0.694,
+      -3.83
+    ],
+    "max": [
+      3.888,
+      15.78,
+      4.648
+    ]
+  },
+  "biom": "stad",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "name": "kulle_gras_1",
+  "file": "kulle_gras_1.glb",
+  "glb": "kulle_gras_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.647,
+    8.703,
+    2.276
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.254,
+      -4.329,
+      -0.08
+    ],
+    "max": [
+      4.393,
+      4.375,
+      2.196
+    ]
+  },
+  "size": [
+    8.703,
+    2.276,
+    8.647
+  ],
+  "sockets": {},
+  "tris": 8302,
+  "materials": [
+    "Grass",
+    "Rock",
+    "Leaf_Light"
+  ],
+  "islands": 627,
+  "bounds": {
+    "min": [
+      -4.375,
+      -0.08,
+      -4.254
+    ],
+    "max": [
+      4.329,
+      2.196,
+      4.393
+    ]
+  },
+  "biom": "kullar"
+}

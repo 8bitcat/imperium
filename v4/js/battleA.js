@@ -1,24 +1,16 @@
 // IMPERIUM v3 — PROTOTYP A: turbaserad taktikstrid à la Advance Wars
 // Karta med vägar (snabb förflyttning), flod med bro, skog/berg/städer
 // (försvarsbonus), klinch-skärm där antalet sprites speglar HP.
+// V5.30 SLAGFÄLTEN: kartan kommer ur mallarna i battlemaps.js (biomets slagfält eller storstaden), med kullar
+// (höjdfördel), träsk, ruiner, is, höghus och torg.
 import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, drawMountain, tint, lighten, warSprite, consolidate, isAir, UNIT_W } from './units.js';
+import { COLS, ROWS, DEF_BONUS, TERR_NAME, moveCost as terrMoveCost, terrDefOf, edgeMul, coverOf, canStand, genBattleMap } from './battlemaps.js';
 
-const COLS = 13, ROWS = 8, TILE = 32;
+const TILE = 32;
 const P_COL = '#ff4f4f', E_COL = '#4fa8ff';
 
-// terrängkoder: 0 slätt, 1 skog, 2 berg, 3 väg, 4 flod, 5 bro, 6 stad
-const DEF_BONUS = { 0: 0, 1: 1, 2: 2, 3: 0, 4: 0, 5: 0, 6: 3 };
-const TERR_NAME = { 0: 'SLÄTT', 1: 'SKOG', 2: 'BERG', 3: 'VÄG', 4: 'FLOD', 5: 'BRO', 6: 'STAD' };
-
-function mulberry(seed) {
-  let a = seed | 0;
-  return () => {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// terrängkoder: 0 slätt, 1 skog, 2 berg, 3 väg, 4 flod, 5 bro, 6 stad — och sedan V5.30 7 kulle, 8 träsk, 9 ruin,
+// 10 is, 11 höghus, 12 torg/park. Reglerna och kartmallarna ligger i battlemaps.js.
 function tileHash(x, y) { return Math.abs((x * 73856093) ^ (y * 19349663)) % 997; }
 
 // Kenney Tiny Battle (CC0) — 16px-tiles uppskalade till 32px-rutor.
@@ -29,33 +21,41 @@ const BIOME_WASH = {
   SNO: 'rgba(224,238,248,0.50)',
   OKEN: 'rgba(216,178,104,0.45)',
   DJUNGEL: 'rgba(16,86,40,0.35)',
+  SAVANN: 'rgba(214,178,92,0.38)',
+  TAIGA: 'rgba(34,70,58,0.32)',
+  HOGLAND: 'rgba(150,146,128,0.34)',
+  STEPP: 'rgba(206,192,112,0.34)',
 };
 
 export class BattleA {
-  // opts: {canvas, klinchCanvas, klinchEl, biome, atk, def, seed, onEnd, setStatus}
+  // opts: {canvas, klinchCanvas, klinchEl, biome, atk, def, seed, urban, onEnd, setStatus}
+  // V5.30: urban = striden står i en storstad (stadsmallarna i biomets färger), mapId = tvinga en mall (test),
+  // quick = inga pauser i AI:ns drag och ingen klinch (test)
   constructor(opts) {
     this.o = opts;
     this.canvas = opts.canvas;
     this.ctx = this.canvas.getContext('2d');
     this.kcv = opts.klinchCanvas;
     this.kctx = this.kcv.getContext('2d');
-    this.biome = BIOMES[opts.biome];
-    this.biomeKey = opts.biome;
+    this.biomeKey = opts.biome in BIOMES ? opts.biome : 'GRAS';
+    this.biome = BIOMES[this.biomeKey];
     this.canvas.width = COLS * TILE;
     this.canvas.height = ROWS * TILE;
     this.kcv.width = 420; this.kcv.height = 170;
 
-    this._genMap(mulberry(opts.seed || 7));
+    this._genMap();
 
     // KARTAN bestämmer hur många brickor som får plats. Vi räknar de faktiskt
     // farbara rutorna på varje sida och slår ihop förbanden tills de ryms —
     // så det finns inget hårt tak på arméstorleken, hur stor den än blir.
+    // V5.30: bara rutor där även en stridsvagn kan stå räknas (inte berg, vatten, träsk, is eller höghus), så att
+    // varje förband alltid får en ruta det kan stå på
     const atkCols = [0, 1, 2, 3, 4, 5];
     const defCols = [COLS - 1, COLS - 2, COLS - 3, COLS - 4, COLS - 5, COLS - 6];
     const capacity = (cols) => {
       let n = 0;
       for (const tx of cols) {
-        for (let ty = 0; ty < ROWS; ty++) if (this.terr[ty][tx] !== 4 && this.terr[ty][tx] !== 2) n++;
+        for (let ty = 0; ty < ROWS; ty++) if (canStand('TANK', this.terr[ty][tx])) n++;
       }
       return Math.max(1, n);
     };
@@ -68,24 +68,30 @@ export class BattleA {
     atkFit.forEach((u) => this.units.push({ ...u, side: 0, tx: 0, ty: 0, moved: false }));
     defFit.forEach((u) => this.units.push({ ...u, side: 1, tx: COLS - 1, ty: 0, moved: false }));
     const seen = new Set();
+    // en ruta förbandet kan stå på (fordonen inte i träsket, på isen eller i höghusen); berg och vatten aldrig
+    const ok = (u, t) => t !== 2 && t !== 4 && canStand(u.type, t);
     const place = (u, cols) => {
       for (const tx of cols) {
         for (let ty = 0; ty < ROWS; ty++) {
           const key = tx + ',' + ty;
-          if (seen.has(key) || this.terr[ty][tx] === 2 || this.terr[ty][tx] === 4) continue;
+          if (seen.has(key) || !ok(u, this.terr[ty][tx])) continue;
           u.tx = tx; u.ty = ty; seen.add(key);
           return;
         }
       }
-      // nödfall: första lediga icke-vattenrutan var som helst
+      // nödfall: första lediga rutan förbandet kan stå på, var som helst
       for (let tx = 0; tx < COLS; tx++) {
         for (let ty = 0; ty < ROWS; ty++) {
           const key = tx + ',' + ty;
-          if (!seen.has(key) && this.terr[ty][tx] !== 4) { u.tx = tx; u.ty = ty; seen.add(key); return; }
+          if (!seen.has(key) && canStand(u.type, this.terr[ty][tx]) && this.terr[ty][tx] !== 4) { u.tx = tx; u.ty = ty; seen.add(key); return; }
         }
       }
     };
-    for (const u of this.units) place(u, u.side === 0 ? atkCols : defCols);
+    // fordonen först (de kan stå på minst), sedan fotfolket och flyget — ordningen i listan rörs inte (PvP-synken
+    // pekar ut förbanden med sitt nummer)
+    const veh = (u) => u.type === 'TANK' || u.type === 'MEK';
+    for (const u of this.units) if (veh(u)) place(u, u.side === 0 ? atkCols : defCols);
+    for (const u of this.units) if (!veh(u)) place(u, u.side === 0 ? atkCols : defCols);
     // V5.15: läkning fyller aldrig på mer än förbandet hade när striden började
     for (const u of this.units) u.max = u.hp;
 
@@ -112,59 +118,25 @@ export class BattleA {
       this.tapTile(tx, ty);
     });
 
-    this._status('DIN TUR — TRYCK PÅ EN ENHET');
+    this._status(`${this.mapName} — DIN TUR — TRYCK PÅ EN ENHET`);   // V5.30: slagfältets namn
     this._raf = requestAnimationFrame((t) => this._frame(t));
   }
 
-  _genMap(rnd) {
-    this.terr = [];
-    for (let y = 0; y < ROWS; y++) {
-      const row = [];
-      for (let x = 0; x < COLS; x++) {
-        const v = rnd();
-        row.push(x < 2 || x > COLS - 3 ? 0 : v < 0.16 ? 1 : v < 0.24 ? 2 : 0);
-      }
-      this.terr.push(row);
-    }
-    // flod uppifrån och ner med drift
-    let rx = 5 + Math.floor(rnd() * 3);
-    for (let y = 0; y < ROWS; y++) {
-      this.terr[y][rx] = 4;
-      if (rnd() < 0.45) rx = Math.max(4, Math.min(8, rx + (rnd() < 0.5 ? -1 : 1)));
-    }
-    // väg tvärs över med drift; över floden blir det bro.
-    // Nära vatten låses vägen RAK så bron alltid får raka anslutningar.
-    const road = (x, y) => { this.terr[y][x] = this.terr[y][x] === 4 ? 5 : 3; };
-    const nearWater = (x, y) => {
-      for (let dx = -1; dx <= 3; dx++) {
-        for (let dy = -1; dy <= 1; dy++) {
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < COLS && yy < ROWS && this.terr[yy][xx] === 4) return true;
-        }
-      }
-      return false;
-    };
-    let ry = 2 + Math.floor(rnd() * 4);
-    for (let x = 0; x < COLS; x++) {
-      road(x, ry);
-      if (x < COLS - 1 && rnd() < 0.3 && !nearWater(x, ry)) {
-        const ny = Math.max(1, Math.min(ROWS - 2, ry + (rnd() < 0.5 ? -1 : 1)));
-        if (ny !== ry) { road(x, ny); ry = ny; }
-      }
-    }
-    // städer på lediga slätter
-    let cities = 0;
-    for (let tries = 0; tries < 30 && cities < 3; tries++) {
-      const x = 2 + Math.floor(rnd() * (COLS - 4));
-      const y = Math.floor(rnd() * ROWS);
-      if (this.terr[y][x] === 0) { this.terr[y][x] = 6; cities++; }
-    }
+  // V5.30: kartan ur mallarna (battlemaps.js). Samma frö + biom + stad ger samma karta hos båda spelarna i PvP.
+  _genMap() {
+    const m = genBattleMap(this.biomeKey, this.o.seed || 7, !!this.o.urban, this.o.mapId || null);
+    this.terr = m.terr;
+    this.mapId = m.id;
+    this.mapName = m.namn;
+    this.urban = m.urban;
   }
 
   destroy() { this.done = true; cancelAnimationFrame(this._raf); }
   _status(s) { this.o.setStatus?.(s); }
   unitAt(tx, ty) { return this.units.find((u) => u.tx === tx && u.ty === ty && u.hp > 0); }
-  terrDef(u) { return isAir(u.type) ? 0 : DEF_BONUS[this.terr[u.ty][u.tx]]; }
+  terrDef(u) { return terrDefOf(u.type, this.terr[u.ty][u.tx]); }
+  // V5.30: höjdfördelen (kulle) och skottläget ur höghusen — skadefaktorn för `u` på rutan (x, y) mot `target`
+  edge(u, x, y, target) { return edgeMul(u.type, this.terr[y][x], target.type, this.terr[target.ty][target.tx]); }
 
   // V5.15: forskningen ger förbanden hälsa (hp %), räckvidd (rng), rörlighet (mv)
   // och läkning (heal) — boost.up[typ] från anfallarens/försvararens forskning
@@ -185,24 +157,23 @@ export class BattleA {
     }
   }
 
-  moveCost(type, terr) {
-    if (isAir(type)) return 1;
-    const veh = type === 'TANK' || type === 'MEK';   // V5.29: lätt mekaniserat tar sig fram som en lätt vagn
-    switch (terr) {
-      case 1: return veh ? 2 : 1;
-      case 2: return type === 'TANK' ? Infinity : type === 'MEK' ? 3 : 2;
-      case 3: case 5: return veh ? 0.5 : 1;
-      case 4: return Infinity; // vatten stoppar allt utom flyg — ta bron!
-      default: return 1;
-    }
-  }
+  moveCost(type, terr) { return terrMoveCost(type, terr); }   // V5.30: reglerna i battlemaps.js
 
   // Avståndskarta FRAM till en punkt över faktiskt framkomlig mark. Utan den
   // går AI:n rakt mot fienden i fågelvägen och FASTNAR vid floden i stället för
   // att söka sig till bron — striden kunde då aldrig ta slut.
+  // V5.30: avståndet räknas till närmaste ruta varifrån förbandet kan SKJUTA på målet (inom räckvidd och där det
+  // kan stå), inte till målets egen ruta — en stridsvagn kommer aldrig in i ett höghus, men kan skjuta in från gatan.
   _flowField(u, tx, ty) {
-    const dist = new Map([[tx + ',' + ty, 0]]);
-    const q = [[tx, ty, 0]];
+    const R = this.rangeOf(u);
+    const dist = new Map();
+    const q = [];
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const d = Math.abs(x - tx) + Math.abs(y - ty);
+      if (d < 1 || d > R || !isFinite(this.moveCost(u.type, this.terr[y][x]))) continue;
+      dist.set(x + ',' + y, 0); q.push([x, y, 0]);
+    }
+    if (!q.length) { dist.set(tx + ',' + ty, 0); q.push([tx, ty, 0]); }
     while (q.length) {
       const [x, y, d] = q.shift();
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -351,10 +322,12 @@ export class BattleA {
   }
 
   _selStatus(u) {
-    const t = TERR_NAME[this.terr[u.ty][u.tx]];
+    const tt = this.terr[u.ty][u.tx], t = TERR_NAME[tt];
     const d = this.terrDef(u);
     const R = this.rangeOf(u);   // V5.15
-    this._status(`${UNIT_TYPES[u.type].name} HP ${u.hp} • ${t}${d ? ` (FÖRSVAR +${d})` : ''}${R > 1 ? ` • RÄCKVIDD ${R}` : ''} — VÄLJ RUTA/FIENDE`);
+    // V5.30: kullens höjdfördel och skottläget i höghusen
+    const extra = isAir(u.type) ? '' : tt === 7 ? ' • HÖJDFÖRDEL +25 %' : tt === 11 && u.type === 'INF' ? ' • SKOTTLÄGE +15 %' : '';
+    this._status(`${UNIT_TYPES[u.type].name} HP ${u.hp} • ${t}${d ? ` (FÖRSVAR ${d > 0 ? '+' : ''}${d})` : ''}${extra}${R > 1 ? ` • RÄCKVIDD ${R}` : ''} — VÄLJ RUTA/FIENDE`);
   }
 
   _deselect() { this.sel = null; this.reach.clear(); this.attackFrom.clear(); if (this.turn === this.mySide) this._status('DIN TUR'); }
@@ -404,12 +377,13 @@ export class BattleA {
     const bonus = (u) => ((u.side === 0 ? b0 : b1)[u.type] || 0);
     // stora förband (sammanslagna armékårer) slår proportionellt hårdare —
     // skadan kan aldrig överstiga vad motståndaren har kvar
-    const dA = Math.min(def.hp, this._soak(attackDamage(att, def, this.terrDef(def)) + bonus(att), def));
+    // V5.30: höjdfördelen på kullen (+25 %) och infanteriet i höghusen (+15 %) gäller både anfallet och motanfallet
+    const dA = Math.min(def.hp, this._soak(attackDamage(att, def, this.terrDef(def), this.edge(att, att.tx, att.ty, def)) + bonus(att), def));
     const hpAfter = def.hp - dA;
     // V5.15: motanfall bara om försvararen når fram (dess egen räckvidd)
     const dist = Math.abs(att.tx - def.tx) + Math.abs(att.ty - def.ty);
     const dD = hpAfter > 0 && dist <= this.rangeOf(def)
-      ? Math.min(att.hp, this._soak(attackDamage({ ...def, hp: hpAfter }, att, this.terrDef(att)) + bonus(def), att))
+      ? Math.min(att.hp, this._soak(attackDamage({ ...def, hp: hpAfter }, att, this.terrDef(att), this.edge(def, def.tx, def.ty, att)) + bonus(def), att))
       : 0;
     await this._playKlinch(att, def, dA, dD);
     def.hp = Math.max(0, def.hp - dA);
@@ -446,43 +420,69 @@ export class BattleA {
     });
   }
 
-  async _enemyTurn() {
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    this._heal(1);   // V5.15
-    await sleep(500);
+  _sleep(ms) { return new Promise((r) => setTimeout(r, this.o.quick ? 0 : ms)); }
+
+  // AI:n flyttar och anfaller med alla förband på sidan `side`. V5.30: den väljer rutan att skjuta ifrån efter
+  // skadan (med höjdfördelen) och skyddet, söker sig fram över faktiskt farbar mark (broarna, gatorna) och ställer
+  // sig hellre på kullar, i skog, ruiner och höghus än på öppen mark.
+  async _aiTurn(side) {
+    const foe = 1 - side;
     for (const u of [...this.units]) {
       if (this.done) return;
-      if (u.side !== 1 || u.hp <= 0) continue;
+      if (u.side !== side || u.hp <= 0) continue;
       this._computeReach(u);
-      let best = null, bestDmg = -1;
-      for (const [enemy, from] of this.attackFrom) {
-        const d = attackDamage(u, enemy, this.terrDef(enemy));
-        if (d > bestDmg) { bestDmg = d; best = { enemy, from }; }
+      const R = this.rangeOf(u);
+      let best = null, bestScore = -Infinity;
+      for (const key of this.reach.keys()) {
+        const [fx, fy] = key.split(',').map(Number);
+        const occ = this.unitAt(fx, fy);
+        if (occ && occ !== u) continue;
+        const cover = coverOf(u.type, this.terr[fy][fx]);
+        for (const e of this.units) {
+          if (e.side !== foe || e.hp <= 0) continue;
+          const d = Math.abs(fx - e.tx) + Math.abs(fy - e.ty);
+          if (d < 1 || d > R) continue;
+          const dmg = attackDamage(u, e, this.terrDef(e), edgeMul(u.type, this.terr[fy][fx], e.type, this.terr[e.ty][e.tx]));
+          const score = Math.min(dmg, e.hp) * 10 + (dmg >= e.hp ? 15 : 0) + cover * 2 - (Math.abs(fx - u.tx) + Math.abs(fy - u.ty)) * 0.05;
+          if (score > bestScore) { bestScore = score; best = { enemy: e, from: { tx: fx, ty: fy } }; }
+        }
       }
       if (best) {
         u.tx = best.from.tx; u.ty = best.from.ty;
         await this._attack(u, best.enemy);
       } else {
-        const targets = this.units.filter((x) => x.side === 0);
+        const targets = this.units.filter((x) => x.side === foe && x.hp > 0);
         if (targets.length) {
-          const t = targets.reduce((m, x) => (Math.abs(x.tx - u.tx) + Math.abs(x.ty - u.ty) < Math.abs(m.tx - u.tx) + Math.abs(m.ty - u.ty) ? x : m));
-          // gå den väg som faktiskt går att gå (över bron), inte fågelvägen
-          const field = this._flowField(u, t.tx, t.ty);
-          const here = field.get(u.tx + ',' + u.ty) ?? Infinity;
-          let bt = null, bd = here;
+          // målet som går fortast att nå över riktig mark (inte fågelvägen — floden, träsket och höghusen)
+          let field = null, here = Infinity;
+          for (const t of targets) {
+            const f = this._flowField(u, t.tx, t.ty);
+            const h = f.get(u.tx + ',' + u.ty) ?? Infinity;
+            if (!field || h < here) { field = f; here = h; }
+          }
+          let bt = null, bd = Infinity;
           for (const key of this.reach.keys()) {
             const [x, y] = key.split(',').map(Number);
             if (this.unitAt(x, y) && this.unitAt(x, y) !== u) continue;
             const d = field.get(key) ?? Infinity;
-            if (d < bd) { bd = d; bt = [x, y]; }
+            if (!(d < here)) continue;   // bara rutor som för förbandet närmare
+            const score = d - coverOf(u.type, this.terr[y][x]) * 0.35;
+            if (score < bd) { bd = score; bt = [x, y]; }
           }
           if (bt) { u.tx = bt[0]; u.ty = bt[1]; }
         }
       }
       this.reach.clear(); this.attackFrom.clear();
-      await sleep(320);
+      await this._sleep(320);
       if (this._checkEnd()) return;
     }
+  }
+
+  async _enemyTurn() {
+    this._heal(1);   // V5.15
+    await this._sleep(500);
+    await this._aiTurn(1);
+    if (this.done) return;
     this.turn = 0;
     for (const u of this.units) u.moved = false;
     this._heal(0);   // V5.15
@@ -509,6 +509,7 @@ export class BattleA {
 
   // ---------- klinch-skärmen ----------
   _playKlinch(att, def, dA, dD) {
+    if (this.o.quick) return Promise.resolve();
     return new Promise((resolve) => {
       this.o.klinchEl.style.display = 'flex';
       this.klinch = { att, def, dA, dD, t0: null, dur: dD ? 3000 : 2100, resolve };
@@ -656,13 +657,22 @@ export class BattleA {
 
     if (water) {
       T(1, 2); // öppet vatten
+    } else if (t === 10 || t === 12) {
+      this._drawExtra(c, x, y, t, true);   // V5.30: isen och torget har egen yta
+    } else if (t === 11) {
+      c.fillStyle = lighten(this.biome.road, 0.2); c.fillRect(px, py, TILE, TILE);   // höghusen står på asfalt
     } else {
       T(h % 11 === 0 ? 2 : h % 3 === 0 ? 1 : 0, 0); // gräs med varierad dekor
     }
 
     if (t === 1) { T(4, 6); }            // skog (två träd)
     else if (t === 2) { T(5, 0); }       // berg
-    else if (t === 6) { T(8, 0); }       // stad (neutralt kvarter)
+    else if (t === 6) { T(this.mapId === 'stad_forort' && h % 4 === 0 ? 12 : 8, 0); }   // stad (kvarter; fabriker i förorten)
+    else if (t === 11) {                 // V5.30: höghus — Kenneys höga grå hus, med skugga
+      c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(px + 4, py + TILE - 6, TILE - 4, 5);
+      T([9, 10, 15, 9][h % 4], 0);
+    }
+    else if (t === 7 || t === 8 || t === 9) this._drawExtra(c, x, y, t, true);
 
     if (t === 5) {
       // bro: Kenneys brotiles (horisontell/vertikal efter väggrannarna)
@@ -696,6 +706,81 @@ export class BattleA {
 
     const wash = BIOME_WASH[this.biomeKey];
     if (wash) { c.fillStyle = wash; c.fillRect(px, py, TILE, TILE); }
+  }
+
+  // V5.30: de nya terrängerna ritade med canvas-former i samma pixelstil (kenney = ovanpå Kenneys gräs)
+  _drawExtra(c, x, y, t, kenney) {
+    const B = this.biome;
+    const px = x * TILE, py = y * TILE;
+    const h = tileHash(x, y);
+    const R = (ax, ay, w, hh, col) => { c.fillStyle = col; c.fillRect(px + ax, py + ay, w, hh); };
+    const ell = (cx, cy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px + cx, py + cy, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
+    if (t === 7) {
+      // kulle: en rundad upphöjning med skugga åt sydost och ljus från nordväst
+      ell(18, 21, 14, 9, 'rgba(0,0,0,0.34)');
+      ell(16, 18, 14, 10, kenney ? 'rgba(120,150,60,0.55)' : tint(B.ground, 0.92));
+      c.strokeStyle = 'rgba(30,40,10,0.45)'; c.lineWidth = 1;
+      c.beginPath(); c.ellipse(px + 16, py + 18, 14, 10, 0, 0.15, Math.PI - 0.15); c.stroke();
+      ell(16, 17, 12, 8, kenney ? 'rgba(255,255,220,0.16)' : B.ground);
+      ell(13, 14, 7, 4, kenney ? 'rgba(255,255,230,0.22)' : lighten(B.ground, 0.18));
+      R(9 + h % 9, 18 + h % 3, 3, 1, kenney ? 'rgba(40,70,20,0.5)' : B.tuft);
+      R(18 + h % 5, 13 + h % 4, 3, 1, kenney ? 'rgba(40,70,20,0.5)' : B.tuft);
+    } else if (t === 8) {
+      // träsk: mörk gyttja, vattenpölar och vass
+      R(0, 0, TILE, TILE, 'rgba(48,56,24,0.42)');
+      ell(10 + h % 5, 11 + h % 4, 7, 4, tint(B.water, 0.62));
+      ell(21 - h % 4, 22 - h % 3, 8, 4, tint(B.water, 0.7));
+      ell(10 + h % 5, 10 + h % 4, 4, 1.5, 'rgba(255,255,255,0.18)');
+      for (let i = 0; i < 7; i++) {
+        const rx = (h * (i + 3) * 7) % 28 + 2, ry = (h * (i + 5) * 3) % 20 + 6;
+        R(rx, ry, 1, 5, i % 2 ? '#4f6b2a' : '#6b7d34');
+        R(rx, ry - 1, 1, 2, '#8a6a3a');
+      }
+    } else if (t === 9) {
+      // ruin: rasmassor och sönderskjutna murar
+      for (let i = 0; i < 10; i++) R((h * (i + 2) * 5) % 28 + 1, (h * (i + 7) * 3) % 26 + 4, 3, 2, i % 3 ? '#8b8577' : '#6e695e');
+      const mur = B.wall, skugga = tint(B.wall, 0.6);
+      R(4, 9, 3, 16, mur); R(4, 9, 3, 2, lighten(mur, 0.3)); R(7, 21, 10, 4, mur);
+      R(7, 8, 2, 3, mur); R(10, 19, 3, 2, mur); R(6, 24, 12, 2, skugga);
+      R(20, 6, 3, 12, mur); R(23, 6, 6, 3, mur); R(26, 9, 3, 4, mur); R(20, 17, 9, 2, skugga);
+      R(5, 13, 2, 3, '#2a2f36'); R(21, 9, 2, 3, '#2a2f36');   // fönsterhål
+      R(13, 26, 11, 2, '#5a4632');   // en nedfallen bjälke
+    } else if (t === 10) {
+      // is: ljusblå blank yta med sprickor
+      R(0, 0, TILE, TILE, '#d6eaf6');
+      R(0, (h % 5) * 6 + 2, TILE, 3, '#e8f4fb'); R(0, ((h >> 3) % 4) * 7 + 5, TILE, 2, '#c4deee');
+      c.strokeStyle = 'rgba(90,140,180,0.65)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(px + 3 + h % 7, py + 4); c.lineTo(px + 12, py + 14 + h % 5); c.lineTo(px + 9, py + 24); c.moveTo(px + 12, py + 14 + h % 5); c.lineTo(px + 26, py + 18 - h % 6); c.stroke();
+      R(18, 6, 6, 1, '#ffffff'); R(6, 27, 5, 1, '#ffffff');
+      c.fillStyle = 'rgba(70,110,140,0.5)';   // strandkant mot land
+      const land = (xx, yy) => xx >= 0 && yy >= 0 && xx < COLS && yy < ROWS && ![4, 5, 10].includes(this.terr[yy][xx]);
+      if (land(x - 1, y)) c.fillRect(px, py, 2, TILE);
+      if (land(x + 1, y)) c.fillRect(px + TILE - 2, py, 2, TILE);
+      if (land(x, y - 1)) c.fillRect(px, py, TILE, 2);
+      if (land(x, y + 1)) c.fillRect(px, py + TILE - 2, TILE, 2);
+    } else if (t === 11) {
+      // höghus sett snett ovanifrån: tak, fasad med fönster och skugga
+      R(6, 24, 26, 6, 'rgba(0,0,0,0.25)');
+      const fasad = tint(B.wall, 0.7), tak = lighten(B.wall, 0.2);
+      R(4, 10, 22, 20, fasad);
+      R(4, 3, 22, 8, tak); R(4, 3, 22, 1, lighten(B.wall, 0.5));
+      R(26, 6, 3, 22, tint(B.wall, 0.5));
+      for (let wy = 0; wy < 4; wy++) for (let wx = 0; wx < 4; wx++) R(6 + wx * 5, 12 + wy * 4, 3, 2, (h + wx * 3 + wy) % 5 ? '#9fd8ff' : '#ffe08a');
+    } else if (t === 12) {
+      if (h % 3 === 0) {
+        // park: gräs, en gång och ett träd
+        R(0, 0, TILE, TILE, kenney ? '#5aa847' : B.ground);
+        R(0, 14, TILE, 4, lighten(B.road, 0.25));
+        drawTree(c, B, px + 3, py + 1, 1.05);
+        R(21, 21, 7, 5, tint(B.ground2, 0.8));
+      } else {
+        // torg: stenläggning med fogar och en fontän
+        R(0, 0, TILE, TILE, lighten(B.road, 0.35));
+        c.fillStyle = tint(B.road, 0.85);
+        for (let i = 0; i < 4; i++) { c.fillRect(px, py + i * 8, TILE, 1); c.fillRect(px + i * 8 + ((i % 2) * 4), py, 1, TILE); }
+        if (h % 3 === 1) { ell(16, 16, 7, 5, '#8a8f96'); ell(16, 16, 5, 3.4, B.water); R(15, 13, 2, 3, '#dfe9f1'); }
+      }
+    }
   }
 
   _drawTile(c, x, y, t) {
@@ -761,6 +846,8 @@ export class BattleA {
       c.fillRect(px + 26, py + 22, 5, 8);
       c.fillStyle = B.roof;
       c.fillRect(px + 25, py + 20, 7, 3);
+    } else if (t >= 7) {
+      this._drawExtra(c, x, y, t, false);   // V5.30
     }
   }
 

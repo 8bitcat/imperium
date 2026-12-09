@@ -27,9 +27,10 @@ export const DMG = {
 for (const row of Object.values(DMG)) row.FLYG = row.JAKT;
 DMG.FLYG = DMG.JAKT;
 
-export function attackDamage(att, def, terrDef = 0) {
+// mul (V5.30): skadefaktorn ur skyttens ruta — höjdfördelen på en kulle, infanteriet i höghusen (battlemaps.js)
+export function attackDamage(att, def, terrDef = 0, mul = 1) {
   const base = DMG[normType(att.type)]?.[normType(def.type)] ?? 40;
-  const dmg = base * (att.hp / 10) * (1 - 0.12 * terrDef);
+  const dmg = base * (att.hp / 10) * (1 - 0.12 * terrDef) * mul;
   return Math.max(1, Math.round(dmg / 10));
 }
 
@@ -158,6 +159,8 @@ export function lighten(hex, f) {
 // ---------- biom ----------
 // Tropikbandet (< ~16°) är djungel, oavsett tillgångar (Venezuela, Kongo, Indonesien…).
 // Kurerade undantag för länder där heuristiken slår fel.
+// V5.30 (Carl 12-09: «nya biomer»): SAVANN, TAIGA, HOGLAND och STEPP. Barrskogsbältet (55–66°) är taiga, polarländerna
+// snö; Afrikas savannbälte och Centralasiens stäpp har egna regler; bergsländerna står i listan nedan.
 const BIOME_OVERRIDE = {
   '818': 'OKEN',    // Egypten
   '729': 'OKEN',    // Sudan
@@ -168,19 +171,83 @@ const BIOME_OVERRIDE = {
   '466': 'OKEN',    // Mali
   '682': 'OKEN',    // Saudiarabien
   '887': 'OKEN',    // Jemen
-  '036': 'OKEN',    // Australien (outback)
-  '496': 'GRAS',    // Mongoliet (stäpp)
+  '706': 'OKEN',    // Somalia
+  '262': 'OKEN',    // Djibouti
+  '232': 'OKEN',    // Eritrea
+  '516': 'OKEN',    // Namibia (Namiböknen)
+  '795': 'OKEN',    // Turkmenistan (Karakum)
+  // savannerna
+  '036': 'SAVANN',  // Australien (norra savannen och bushen)
+  '404': 'SAVANN',  // Kenya
+  '800': 'SAVANN',  // Uganda
+  '834': 'SAVANN',  // Tanzania
+  '710': 'SAVANN',  // Sydafrika (veldet)
+  '748': 'SAVANN',  // Eswatini
+  // djungel trots savannbältet
+  '120': 'DJUNGEL', // Kamerun
+  '430': 'DJUNGEL', // Liberia
+  '694': 'DJUNGEL', // Sierra Leone
+  '450': 'DJUNGEL', // Madagaskar
+  // barrskogen
+  '124': 'TAIGA',   // Kanada
+  '643': 'TAIGA',   // Ryssland (Sibirien)
+  '246': 'TAIGA',   // Finland
+  '752': 'TAIGA',   // Sverige
+  '578': 'TAIGA',   // Norge
+  '233': 'TAIGA',   // Estland
+  '428': 'TAIGA',   // Lettland
+  // snö och is
+  '304': 'SNO',     // Grönland
+  '352': 'SNO',     // Island
+  '010': 'SNO',     // Antarktis
+  '260': 'SNO',     // Franska sydterritorierna
+  // höglandet: bergsländerna
+  '524': 'HOGLAND', // Nepal
+  '064': 'HOGLAND', // Bhutan
+  '004': 'HOGLAND', // Afghanistan
+  '756': 'HOGLAND', // Schweiz
+  '040': 'HOGLAND', // Österrike
+  '020': 'HOGLAND', // Andorra
+  '438': 'HOGLAND', // Liechtenstein
+  '068': 'HOGLAND', // Bolivia
+  '604': 'HOGLAND', // Peru
+  '218': 'HOGLAND', // Ecuador
+  '152': 'HOGLAND', // Chile
+  '231': 'HOGLAND', // Etiopien
+  '426': 'HOGLAND', // Lesotho
+  '646': 'HOGLAND', // Rwanda
+  '108': 'HOGLAND', // Burundi
+  '417': 'HOGLAND', // Kirgizistan
+  '762': 'HOGLAND', // Tadzjikistan
+  '051': 'HOGLAND', // Armenien
+  '268': 'HOGLAND', // Georgien
+  '499': 'HOGLAND', // Montenegro
+  // stäppen
+  '398': 'STEPP',   // Kazakstan
+  '496': 'STEPP',   // Mongoliet
+  '804': 'STEPP',   // Ukraina
+  '498': 'STEPP',   // Moldavien
+  '860': 'STEPP',   // Uzbekistan
+  '032': 'STEPP',   // Argentina (pampas)
+  '858': 'STEPP',   // Uruguay (pampas)
+  '792': 'STEPP',   // Turkiet (Anatoliens högslätt)
 };
 
 export function biomeFor(country) {
   const o = BIOME_OVERRIDE[String(country.id)];
   if (o) return o;
-  const lat = Math.abs(country.centroid[1]);
+  const [lon, latS] = country.centroid || [0, 0];
+  const lat = Math.abs(latS);
   const res = resourcesOf(country.id);
-  if (lat > 55) return 'SNO';
+  if (lat > 66) return 'SNO';
+  if (lat > 55) return 'TAIGA';
+  // Afrikas savannbälte (söder om Sahara, utanför Kongobäckenet)
+  if (lon > -20 && lon < 52 && latS > -31 && latS < 17 && lat >= 5) return 'SAVANN';
   if (lat < 16) return 'DJUNGEL';
   if (res.includes('OLJA') && lat < 38) return 'OKEN';
   if (lat < 25 && res.includes('TIMMER')) return 'DJUNGEL';
+  // Centralasiens och Östeuropas stäpp
+  if (lat >= 40 && lat <= 55 && lon >= 30 && lon <= 120) return 'STEPP';
   return 'GRAS';
 }
 
@@ -220,6 +287,43 @@ export const BIOMES = {
     road: '#a8895e', roadEdge: '#75613f',
     water: '#2a7aa8', water2: '#4a9cc4',
     wall: '#d9cfb0', roof: '#8a4a3a', pine: false,
+  },
+  // V5.30: de nya biomerna
+  SAVANN: {
+    name: 'SAVANN', sky: '#bcd6e2',
+    ground: '#c2a54e', ground2: '#b89a46', tuft: '#9c8338',
+    tree1: '#8fa64a', tree2: '#6f8a3a', tree3: '#52682c', trunk: '#6b4a2b',
+    mount: '#a07a52', mount2: '#bf9a6c', mountShade: '#7d5d3e', snowcap: '#e0cfa8',
+    road: '#b39a72', roadEdge: '#86714f',
+    water: '#4a8fb0', water2: '#6dafca',
+    wall: '#d9b98a', roof: '#8a6a3a', pine: false,
+  },
+  TAIGA: {
+    name: 'TAIGA', sky: '#a9c3cf',
+    ground: '#5a7a4e', ground2: '#4f6e45', tuft: '#3f5c38',
+    tree1: '#3f6e4a', tree2: '#2d5638', tree3: '#1e3e29', trunk: '#5a4030',
+    mount: '#8a9096', mount2: '#a7adb2', mountShade: '#6a7076', snowcap: '#f2f6f8',
+    road: '#a89a7c', roadEdge: '#776b55',
+    water: '#3d6f8e', water2: '#5f8fac',
+    wall: '#b5553f', roof: '#4a4a4a', pine: true,
+  },
+  HOGLAND: {
+    name: 'HÖGLAND', sky: '#9cc0e0',
+    ground: '#7f8f5a', ground2: '#738452', tuft: '#5f7044',
+    tree1: '#5f8a5a', tree2: '#44704a', tree3: '#2f5238', trunk: '#5a4632',
+    mount: '#8d8a86', mount2: '#aeaaa4', mountShade: '#6b6864', snowcap: '#ffffff',
+    road: '#a99c84', roadEdge: '#7b705e',
+    water: '#4b8cc0', water2: '#74aad6',
+    wall: '#e0d6c4', roof: '#6e4a3a', pine: true,
+  },
+  STEPP: {
+    name: 'STÄPP', sky: '#b4d0e4',
+    ground: '#a9a45e', ground2: '#9e9955', tuft: '#878246',
+    tree1: '#8aa65a', tree2: '#6a8a44', tree3: '#4f6a34', trunk: '#6b4a2b',
+    mount: '#9a8f7c', mount2: '#b6ac98', mountShade: '#786f5e', snowcap: '#ece6d6',
+    road: '#b8a47e', roadEdge: '#8a7a5c',
+    water: '#4380b4', water2: '#69a0cc',
+    wall: '#ece2cc', roof: '#a24a3a', pine: false,
   },
 };
 

@@ -1,0 +1,50 @@
+{
+  "name": "buske_hogland_2",
+  "file": "buske_hogland_2.glb",
+  "glb": "buske_hogland_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.685,
+    1.837,
+    1.448
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.785,
+      -0.815,
+      -0.026
+    ],
+    "max": [
+      0.9,
+      1.022,
+      1.422
+    ]
+  },
+  "size": [
+    1.837,
+    1.448,
+    1.685
+  ],
+  "sockets": {},
+  "tris": 5552,
+  "materials": [
+    "Bark",
+    "Leaf",
+    "Paint_Yellow"
+  ],
+  "islands": 1387,
+  "bounds": {
+    "min": [
+      -1.022,
+      -0.026,
+      -0.785
+    ],
+    "max": [
+      0.815,
+      1.422,
+      0.9
+    ]
+  },
+  "biom": "hogland"
+}

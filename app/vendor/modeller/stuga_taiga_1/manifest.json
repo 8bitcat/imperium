@@ -1,0 +1,60 @@
+{
+  "name": "stuga_taiga_1",
+  "file": "stuga_taiga_1.glb",
+  "glb": "stuga_taiga_1.glb",
+  "mass": 0,
+  "size_model": [
+    7.589,
+    7.675,
+    6.71
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.614,
+      -4.15,
+      -0.1
+    ],
+    "max": [
+      3.975,
+      3.525,
+      6.61
+    ]
+  },
+  "size": [
+    7.675,
+    6.71,
+    7.589
+  ],
+  "sockets": {},
+  "tris": 5277,
+  "materials": [
+    "Wood",
+    "Wood_Dark",
+    "Steel",
+    "Decal_White",
+    "Window",
+    "Rock",
+    "Planks",
+    "Concrete",
+    "Roof_Metal"
+  ],
+  "islands": 261,
+  "bounds": {
+    "min": [
+      -3.525,
+      -0.1,
+      -3.614
+    ],
+    "max": [
+      4.15,
+      6.61,
+      3.975
+    ]
+  },
+  "biom": "taiga",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

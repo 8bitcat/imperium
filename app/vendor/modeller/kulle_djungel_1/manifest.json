@@ -1,0 +1,52 @@
+{
+  "name": "kulle_djungel_1",
+  "file": "kulle_djungel_1.glb",
+  "glb": "kulle_djungel_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.755,
+    8.713,
+    2.457
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.333,
+      -4.353,
+      -0.08
+    ],
+    "max": [
+      4.422,
+      4.36,
+      2.377
+    ]
+  },
+  "size": [
+    8.713,
+    2.457,
+    8.755
+  ],
+  "sockets": {},
+  "tris": 11712,
+  "materials": [
+    "Soil",
+    "Grass",
+    "Rock_Dark",
+    "Leaf",
+    "Leaf_Dark"
+  ],
+  "islands": 1228,
+  "bounds": {
+    "min": [
+      -4.36,
+      -0.08,
+      -4.333
+    ],
+    "max": [
+      4.353,
+      2.377,
+      4.422
+    ]
+  },
+  "biom": "kullar"
+}

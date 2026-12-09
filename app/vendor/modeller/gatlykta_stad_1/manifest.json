@@ -1,0 +1,49 @@
+{
+  "name": "gatlykta_stad_1",
+  "file": "gatlykta_stad_1.glb",
+  "glb": "gatlykta_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    2.499,
+    0.34,
+    7.64
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.17,
+      -0.17,
+      0.0
+    ],
+    "max": [
+      2.329,
+      0.17,
+      7.64
+    ]
+  },
+  "size": [
+    0.34,
+    7.64,
+    2.499
+  ],
+  "sockets": {},
+  "tris": 302,
+  "materials": [
+    "Gun_Metal",
+    "Glow_Warm"
+  ],
+  "islands": 9,
+  "bounds": {
+    "min": [
+      -0.17,
+      0.0,
+      -0.17
+    ],
+    "max": [
+      0.17,
+      7.64,
+      2.329
+    ]
+  },
+  "biom": "stad"
+}

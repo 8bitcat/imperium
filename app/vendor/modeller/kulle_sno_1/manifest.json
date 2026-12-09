@@ -1,0 +1,50 @@
+{
+  "name": "kulle_sno_1",
+  "file": "kulle_sno_1.glb",
+  "glb": "kulle_sno_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.563,
+    8.511,
+    2.088
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.229,
+      -4.245,
+      -0.08
+    ],
+    "max": [
+      4.333,
+      4.266,
+      2.008
+    ]
+  },
+  "size": [
+    8.511,
+    2.088,
+    8.563
+  ],
+  "sockets": {},
+  "tris": 6094,
+  "materials": [
+    "Snow",
+    "Rock_Dark",
+    "Leaf_Dry"
+  ],
+  "islands": 212,
+  "bounds": {
+    "min": [
+      -4.266,
+      -0.08,
+      -4.229
+    ],
+    "max": [
+      4.245,
+      2.008,
+      4.333
+    ]
+  },
+  "biom": "kullar"
+}

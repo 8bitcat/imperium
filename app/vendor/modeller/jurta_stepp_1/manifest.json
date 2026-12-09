@@ -1,0 +1,59 @@
+{
+  "name": "jurta_stepp_1",
+  "file": "jurta_stepp_1.glb",
+  "glb": "jurta_stepp_1.glb",
+  "mass": 0,
+  "size_model": [
+    7.143,
+    7.652,
+    4.47
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.363,
+      -3.829,
+      -0.02
+    ],
+    "max": [
+      3.78,
+      3.823,
+      4.45
+    ]
+  },
+  "size": [
+    7.652,
+    4.47,
+    7.143
+  ],
+  "sockets": {},
+  "tris": 3859,
+  "materials": [
+    "Paper",
+    "Plaster_Sand",
+    "Wood",
+    "Paint_Red",
+    "Metal_Worn",
+    "Leather",
+    "Armor_Orange",
+    "Wood_Dark"
+  ],
+  "islands": 53,
+  "bounds": {
+    "min": [
+      -3.823,
+      -0.02,
+      -3.363
+    ],
+    "max": [
+      3.829,
+      4.45,
+      3.78
+    ]
+  },
+  "biom": "stepp",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

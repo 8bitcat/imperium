@@ -1,0 +1,48 @@
+{
+  "name": "trad_akacia_2",
+  "file": "trad_akacia_2.glb",
+  "glb": "trad_akacia_2.glb",
+  "mass": 0,
+  "size_model": [
+    8.957,
+    8.154,
+    6.54
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.017,
+      -4.166,
+      -0.233
+    ],
+    "max": [
+      4.94,
+      3.988,
+      6.307
+    ]
+  },
+  "size": [
+    8.154,
+    6.54,
+    8.957
+  ],
+  "sockets": {},
+  "tris": 21016,
+  "materials": [
+    "Bark",
+    "Leaf"
+  ],
+  "islands": 4460,
+  "bounds": {
+    "min": [
+      -3.988,
+      -0.233,
+      -4.017
+    ],
+    "max": [
+      4.166,
+      6.307,
+      4.94
+    ]
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "flerbostadshus_stad_1",
+  "file": "flerbostadshus_stad_1.glb",
+  "glb": "flerbostadshus_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.403,
+    8.68,
+    20.79
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.05,
+      -4.351,
+      -0.05
+    ],
+    "max": [
+      4.353,
+      4.329,
+      20.74
+    ]
+  },
+  "size": [
+    8.68,
+    20.79,
+    8.403
+  ],
+  "sockets": {},
+  "tris": 5048,
+  "materials": [
+    "Window",
+    "Plaster",
+    "Steel",
+    "Paint_Red",
+    "Decal_White",
+    "Concrete",
+    "Paint_Yellow",
+    "Coat_Navy",
+    "Plaster_Sand",
+    "DarkMetal",
+    "Roof_Metal",
+    "Coat_Red",
+    "Wood_Dark",
+    "Brick",
+    "Glow_Red"
+  ],
+  "islands": 399,
+  "bounds": {
+    "min": [
+      -4.329,
+      -0.05,
+      -4.05
+    ],
+    "max": [
+      4.351,
+      20.74,
+      4.353
+    ]
+  },
+  "biom": "stad",
+  "fotavtryck_rutor": [
+    1,
+    1
+  ]
+}

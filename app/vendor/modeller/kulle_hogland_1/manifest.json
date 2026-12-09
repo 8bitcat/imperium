@@ -1,0 +1,52 @@
+{
+  "name": "kulle_hogland_1",
+  "file": "kulle_hogland_1.glb",
+  "glb": "kulle_hogland_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.772,
+    8.703,
+    2.372
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.453,
+      -4.334,
+      -0.08
+    ],
+    "max": [
+      4.319,
+      4.369,
+      2.292
+    ]
+  },
+  "size": [
+    8.703,
+    2.372,
+    8.772
+  ],
+  "sockets": {},
+  "tris": 9834,
+  "materials": [
+    "Grass",
+    "Rock",
+    "Leaf_Dry",
+    "Bark",
+    "Leaf_Dark"
+  ],
+  "islands": 808,
+  "bounds": {
+    "min": [
+      -4.369,
+      -0.08,
+      -4.453
+    ],
+    "max": [
+      4.334,
+      2.292,
+      4.319
+    ]
+  },
+  "biom": "hogland"
+}

@@ -1,0 +1,50 @@
+{
+  "name": "baobab_savann_1",
+  "file": "baobab_savann_1.glb",
+  "glb": "baobab_savann_1.glb",
+  "mass": 0,
+  "size_model": [
+    7.81,
+    7.924,
+    10.131
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.541,
+      -3.745,
+      -0.3
+    ],
+    "max": [
+      4.27,
+      4.179,
+      9.831
+    ]
+  },
+  "size": [
+    7.924,
+    10.131,
+    7.81
+  ],
+  "sockets": {},
+  "tris": 12028,
+  "materials": [
+    "Bark",
+    "Leaf",
+    "Leaf_Light"
+  ],
+  "islands": 1881,
+  "bounds": {
+    "min": [
+      -4.179,
+      -0.3,
+      -3.541
+    ],
+    "max": [
+      3.745,
+      9.831,
+      4.27
+    ]
+  },
+  "biom": "savann"
+}

@@ -1,0 +1,49 @@
+{
+  "name": "termitstack_savann_1",
+  "file": "termitstack_savann_1.glb",
+  "glb": "termitstack_savann_1.glb",
+  "mass": 0,
+  "size_model": [
+    5.873,
+    4.75,
+    4.0
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.997,
+      -2.47,
+      -0.2
+    ],
+    "max": [
+      2.876,
+      2.28,
+      3.8
+    ]
+  },
+  "size": [
+    4.75,
+    4.0,
+    5.873
+  ],
+  "sockets": {},
+  "tris": 6296,
+  "materials": [
+    "Rock_Sand",
+    "Leaf_Dry"
+  ],
+  "islands": 210,
+  "bounds": {
+    "min": [
+      -2.28,
+      -0.2,
+      -2.997
+    ],
+    "max": [
+      2.47,
+      3.8,
+      2.876
+    ]
+  },
+  "biom": "savann"
+}

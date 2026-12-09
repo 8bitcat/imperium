@@ -558,9 +558,9 @@ function refreshInfoPanel() {
   $('#fleader').innerHTML = leaderLine
     ? `<b>\u{1F3A9} LEDARE:</b> <span style="color:var(--amber)">${leaderLine}</span>`
     : '';
-  const BIOME_ICON = { GRAS: '\u{1F33E}', SNO: '\u{2744}\u{FE0F}', OKEN: '\u{1F3DC}\u{FE0F}', DJUNGEL: '\u{1F334}' };
+  const BIOME_ICON = { GRAS: '\u{1F33E}', SNO: '\u{2744}\u{FE0F}', OKEN: '\u{1F3DC}\u{FE0F}', DJUNGEL: '\u{1F334}', SAVANN: '\u{1F992}', TAIGA: '\u{1F332}', HOGLAND: '\u{1F3D4}\u{FE0F}', STEPP: '\u{1F40E}' };
   const bio = biomeFor(c);
-  $('#ftype').innerHTML = `<b>LANDSTYP:</b> ${BIOME_ICON[bio]} ${BIOMES[bio].name}`;
+  $('#ftype').innerHTML = `<b>LANDSTYP:</b> ${BIOME_ICON[bio] || ''} ${BIOMES[bio]?.name || bio}`;
   // V5: världsplacering i landkortet
   const rk = (state.rankCache ||= { at: 0, rows: [] });
   if (Date.now() - rk.at > 4000) { rk.rows = computeRanking(); rk.at = Date.now(); }
@@ -1488,6 +1488,7 @@ function openInterceptBattle(m) {
     atk: state.solo.army.units.map((u) => ({ ...u })),
     def: m.units.map((u) => ({ ...u })),
     seed: seedFrom(m.att),
+    urban: false,   // V5.30: genskjutningen sker ute på fältet
     atkBoost: battleBoost(),
     kenneyRow: FACTIONS[state.solo.faction]?.kenneyRow ?? 8,
     setStatus: (s) => { $('#bstatus').textContent = s; },
@@ -1495,6 +1496,7 @@ function openInterceptBattle(m) {
     onEnd: (result) => finishIntercept(m, result),
   };
   state.battle = new BattleA(opts);
+  if (state.battle.mapName) $('#btitle').textContent += ` • ${state.battle.mapName}`;   // V5.30
 }
 
 function finishIntercept(m, result) {
@@ -10905,7 +10907,14 @@ const TERR_META = {
   3: { icon: '\u{1F6E3}\u{FE0F}', name: 'VÄG', def: 0 },
   4: { icon: '\u{1F30A}', name: 'VATTEN', def: 0, note: 'ENDAST FLYG' },
   5: { icon: '\u{1F309}', name: 'BRO', def: 0 },
-  6: { icon: '\u{1F3D9}\u{FE0F}', name: 'STAD', def: 3 },
+  6: { icon: '\u{1F3D8}\u{FE0F}', name: 'STAD', def: 3 },
+  // V5.30 SLAGFÄLTEN (battlemaps.js)
+  7: { icon: '\u{26F0}\u{FE0F}', name: 'KULLE', def: 1, plus: 'HÖJDFÖRDEL +25 % SKADA', note: 'FORDON KOSTAR 2' },
+  8: { icon: '\u{1FAB7}', name: 'TRÄSK', def: -1, note: 'STRIDSVAGNAR FASTNAR' },
+  9: { icon: '\u{1F3DA}\u{FE0F}', name: 'RUIN', def: 2, note: 'FORDON KOSTAR 2' },
+  10: { icon: '\u{1F9CA}', name: 'IS', def: 0, note: 'BÄR INTE STRIDSVAGNAR' },
+  11: { icon: '\u{1F3D9}\u{FE0F}', name: 'HÖGHUS', def: 3, plus: 'INFANTERI +15 % SKADA', note: 'BARA INFANTERI' },
+  12: { icon: '\u{26F2}', name: 'TORG / PARK', def: 0 },
 };
 
 function renderTerrBadge(t) {
@@ -10914,7 +10923,9 @@ function renderTerrBadge(t) {
   if (!m) { el.style.display = 'none'; return; }
   el.innerHTML = `<div style="font-size:14px;text-align:center">${m.icon}</div>
     <div style="font-size:8px;text-align:center">${m.name}</div>
-    ${m.def ? `<div style="font-size:7px;color:var(--green,#3ee6c8);text-align:center">FÖRSVAR +${m.def} ${'\u{2605}'.repeat(m.def)}</div>` : ''}
+    ${m.def > 0 ? `<div style="font-size:7px;color:var(--green,#3ee6c8);text-align:center">FÖRSVAR +${m.def} ${'\u{2605}'.repeat(m.def)}</div>` : ''}
+    ${m.def < 0 ? `<div style="font-size:7px;color:var(--red,#ff6b5e);text-align:center">FÖRSVAR ${m.def}</div>` : ''}
+    ${m.plus ? `<div style="font-size:6px;color:var(--amber,#ffb02e);text-align:center">${m.plus}</div>` : ''}
     ${m.note ? `<div style="font-size:6px;color:var(--holo-dim);text-align:center">${m.note}</div>` : ''}`;
   el.style.display = 'block';
 }
@@ -11382,6 +11393,34 @@ function seedFrom(id) {
   return Math.abs(h);
 }
 
+// V5.30 SLAGFÄLTEN: står striden i en storstad? Carl 12-09: «man ska kunna fighta i stora städer om man fightas i staden».
+// Bara data som alla har likadan (landet, städerna, fröet), så att båda spelarna i PvP får samma svar:
+//   • stadsstater och mycket små länder (under ~1,2 kvadratgrader) — alltid
+//   • annars en del av striderna efter fröet: 22 %, 34 % om landet har en storstad på över 5 miljoner, 30 % om
+//     storstäderna (över en miljon) rymmer en femtedel av folket
+// `last` (bara solo): striden om resten av ett land du redan tagit en del av står alltid om huvudstaden.
+const CITY_STATES = new Set(['702', '492', '336', '674', '344', '446', '048', '470', '442', '414', '634', '438', '020']);
+function battleUrban(target, seed, last = false) {
+  if (!target) return false;
+  const id = String(target.id);
+  if (last || CITY_STATES.has(id)) return true;
+  const b = target.bounds;
+  if (b) {
+    const w = b[1][0] >= b[0][0] ? b[1][0] - b[0][0] : b[1][0] - b[0][0] + 360, h = b[1][1] - b[0][1];
+    if (w * h < 1.2) return true;
+  }
+  const cities = (state.cities?.[id] || []).filter((c) => !c.tier);   // de riktiga städerna, inte de påhittade orterna
+  const big = Math.max(0, ...cities.map((c) => c.p || 0));
+  const pop = state.facts?.[id]?.p || 0;
+  const share = pop ? cities.filter((c) => (c.p || 0) >= 1e6).reduce((a, c) => a + c.p, 0) / pop : 0;
+  const pct = big >= 5e6 ? 34 : share >= 0.2 ? 30 : 22;
+  let h = (seed ^ 0x5bd1e995) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  return (h % 100) < pct;
+}
+// solo: samma land får olika slagfält från strid till strid (dagen blandas in); PvP rör inte fröet
+const soloSeed = (id) => (seedFrom(id) + (state.solo?.clock?.day || 0) * 7919) % 2147483647;
+
 function startBattle(kind) {
   const target = state.pendingTarget;
   // hela arméerna skickas in — BattleA slår själv ihop dem så att de får plats
@@ -11389,6 +11428,9 @@ function startBattle(kind) {
   if (!def.length) def.push(mkUnit('INF', 1)); // sista garnisonen
   const atk = state.solo.army.units.map((u) => ({ ...u }));
   const biome = biomeFor(target);
+  // V5.30: fröet byts från strid till strid, och striden om resten av ett delvis taget land står i huvudstaden
+  const seed = soloSeed(target.id);
+  const urban = battleUrban(target, seed, (state.solo?.partial?.[target.id]?.share || 0) >= 0.5);
   $('#battle').classList.add('show');
   $('#btitle').textContent = `PROTOTYP ${kind} — ${kind === 'A' ? 'TAKTIK' : 'REALTID'} • ${target.name.toUpperCase()}`;
   show($('#bEndTurn'), kind === 'A');
@@ -11400,7 +11442,8 @@ function startBattle(kind) {
     biome,
     atk,
     def,
-    seed: seedFrom(target.id),
+    seed,
+    urban,
     atkBoost: battleBoost(),
     kenneyRow: FACTIONS[state.solo.faction]?.kenneyRow ?? 8,
     setStatus: (s) => { $('#bstatus').textContent = s; },
@@ -11408,6 +11451,7 @@ function startBattle(kind) {
     onEnd: (result) => finishBattle(result),
   };
   state.battle = kind === 'A' ? new BattleA(opts) : new BattleB(opts);
+  if (state.battle.mapName) $('#btitle').textContent += ` • ${state.battle.mapName}`;   // V5.30
   if (state.mode === 'player') net.send('battle', { busy: true, target: target.name });
 }
 
@@ -11486,6 +11530,11 @@ function buildTerrainColors() {
     SNO: ['#e6ecf2', '#dde6ee', '#d3dfe8'],
     OKEN: ['#d9c078', '#d4b96c', '#cdb670', '#e0c983'],
     DJUNGEL: ['#3f8a4f', '#37814a', '#468f52'],
+    // V5.30
+    SAVANN: ['#c7ab5a', '#bfa352', '#ceb262'],
+    TAIGA: ['#4f7458', '#476c50', '#577c5e'],
+    HOGLAND: ['#8c8f74', '#83876b', '#94977c'],
+    STEPP: ['#b3aa66', '#aaa25d', '#bbb26f'],
   };
   const map = {};
   for (const c of globe.countries) {
@@ -12464,6 +12513,7 @@ function startPvpBattle(d) {
     atk,
     def,
     seed: seedFrom(target.id),
+    urban: battleUrban(target, seedFrom(target.id)),   // V5.30: samma svar hos båda spelarna och TV:n
     atkBoost: d.atkBoost || {},
     defBoost: d.defBoost || {},
     kenneyRow: (iAmAtt ? d.atkRow : d.defRow) ?? 8,
@@ -12872,6 +12922,7 @@ function toggleSpectate() {
     atk: sanitizeUnits(P.atkUnits, 0),
     def: sanitizeUnits(P.defUnits, 1),
     seed: seedFrom(P.target),
+    urban: battleUrban(target, seedFrom(P.target)),   // V5.30: som hos spelarna
     atkBoost: P.atkBoost || {},
     defBoost: P.defBoost || {},
     kenneyRow: P.atkRow ?? 8,

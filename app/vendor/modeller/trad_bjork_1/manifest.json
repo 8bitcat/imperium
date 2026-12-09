@@ -1,0 +1,49 @@
+{
+  "name": "trad_bjork_1",
+  "file": "trad_bjork_1.glb",
+  "glb": "trad_bjork_1.glb",
+  "mass": 0,
+  "size_model": [
+    6.428,
+    6.685,
+    15.402
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.074,
+      -3.305,
+      -0.304
+    ],
+    "max": [
+      3.353,
+      3.38,
+      15.098
+    ]
+  },
+  "size": [
+    6.685,
+    15.402,
+    6.428
+  ],
+  "sockets": {},
+  "tris": 72672,
+  "materials": [
+    "Bark_Birch",
+    "Leaf_Light",
+    "Leaf"
+  ],
+  "islands": 14314,
+  "bounds": {
+    "min": [
+      -3.38,
+      -0.304,
+      -3.074
+    ],
+    "max": [
+      3.305,
+      15.098,
+      3.353
+    ]
+  }
+}

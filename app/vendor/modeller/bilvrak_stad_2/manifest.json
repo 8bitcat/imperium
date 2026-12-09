@@ -1,0 +1,56 @@
+{
+  "name": "bilvrak_stad_2",
+  "file": "bilvrak_stad_2.glb",
+  "glb": "bilvrak_stad_2.glb",
+  "mass": 0,
+  "size_model": [
+    4.883,
+    1.982,
+    1.566
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.435,
+      -0.942,
+      -0.087
+    ],
+    "max": [
+      2.448,
+      1.04,
+      1.479
+    ]
+  },
+  "size": [
+    1.982,
+    1.566,
+    4.883
+  ],
+  "sockets": {},
+  "tris": 3408,
+  "materials": [
+    "Aircraft_Grey",
+    "Window",
+    "Leather",
+    "DarkMetal",
+    "Decal_White",
+    "Paint_Red",
+    "Rubber",
+    "Decal",
+    "Steel"
+  ],
+  "islands": 42,
+  "bounds": {
+    "min": [
+      -1.04,
+      -0.087,
+      -2.435
+    ],
+    "max": [
+      0.942,
+      1.479,
+      2.448
+    ]
+  },
+  "biom": "stad"
+}

@@ -1,0 +1,53 @@
+{
+  "name": "trafikljus_stad_1",
+  "file": "trafikljus_stad_1.glb",
+  "glb": "trafikljus_stad_1.glb",
+  "mass": 0,
+  "size_model": [
+    0.73,
+    4.1,
+    6.0
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.16,
+      -0.25,
+      0.0
+    ],
+    "max": [
+      0.57,
+      3.85,
+      6.0
+    ]
+  },
+  "size": [
+    4.1,
+    6.0,
+    0.73
+  ],
+  "sockets": {},
+  "tris": 734,
+  "materials": [
+    "DarkMetal",
+    "Gun_Metal",
+    "Rubber",
+    "Glow_Red",
+    "Window",
+    "Paint_Yellow"
+  ],
+  "islands": 21,
+  "bounds": {
+    "min": [
+      -3.85,
+      0.0,
+      -0.16
+    ],
+    "max": [
+      0.25,
+      6.0,
+      0.57
+    ]
+  },
+  "biom": "stad"
+}
