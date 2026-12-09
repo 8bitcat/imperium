@@ -50,11 +50,11 @@ const FAKE_516 = { demo: [0.5, 9.8], regime: [0, 3], demo_el: [0, 10], demo_gov:
   poverty365: [0, 80], poverty685: [0, 95], natpov: [3, 70] };
 const IND_IDS = new Set([...S.INDICATORS.map((d) => d.id), ...Object.keys(FAKE_516)]);
 const RES_KEYS = new Set(['money', 'pp', 'rp', 'man']);
-const CHOICE_KEYS = new Set(['text', 'tip', 'cost', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'risk', 'next', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad', 'demo']);   // V5.20: + medierna, V5.21: + myndigheterna, V5.22: + idn, V5.28: + rädslan, ministrarna och demo
+const CHOICE_KEYS = new Set(['text', 'tip', 'cost', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'risk', 'next', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad', 'demo', 'straffTyp']);   // V5.31: + straffTyp   // V5.20: + medierna, V5.21: + myndigheterna, V5.22: + idn, V5.28: + rädslan, ministrarna och demo
 const EVENT_KEYS = new Set(['id', 'icon', 'weight', 'cooldown', 'title', 'text', 'when', 'choices', 'rare', 'chain', 'kind', 'react', 'myn', 'min']);   // V5.21: + myn, V5.28: + min
 // V5.15: utfallen i ett chansval (risk.win / risk.lose)
-const OUTCOME_KEYS = new Set(['text', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad']);   // V5.16: + undo/griev/ind
-const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad'];
+const OUTCOME_KEYS = new Set(['text', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad', 'straffTyp']);   // V5.16: + undo/griev/ind
+const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad', 'straffTyp'];
 const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'kanal', 'ps', 'myndighet', 'slag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta', 'minister', 'fornamn', 'post', 'kopare']);   // V5.28: + ministern   // V5.22: + identiteten   // V5.21: + myndighet/slag   // V5.20: + kanal/ps   // V5.17: + utopi/brutal
 const nextRefs = [];   // [var, id] — kontrolleras när alla filer är lästa
 const CAPS = { money: 2500, pp: 60, rp: 150, man: 25 };
@@ -180,6 +180,15 @@ function sampleCtx(emptyInd = false) {
       o.fear0 = Math.random() < 0.8 ? rnd(0, 12) : rnd(10, 45);
       o.fear = Math.min(100, o.fear0 + (o.hellno ? rnd(10, 70) : o.kin || o.corporal ? rnd(0, 30) : Math.random() < 0.2 ? rnd(0, 12) : 0));
       o.fearD = o.fear - o.fear0;
+      // V5.31 STRAFFEN V3: antal brott per straffart, lägren, de milda straffen, metoderna och brotten
+      for (const t of SENT.TYPE_IDS) if (o[t] == null) o[t] = n(['warn', 'fine', 'cond', 'prison'].includes(t) ? 0.7 : ['tag', 'comm', 'youth', 'treat', 'finehi', 'house', 'shamelist'].includes(t) ? 0.2 : 0.06, ['fine', 'cond', 'prison'].includes(t) ? 15 : 3);
+      o.camps = o.labor + o.camp + o.reedu;
+      o.soft = o.warn + o.fine + o.finehi + o.cond + o.tag + o.comm + o.youth + o.treat + o.house;
+      o.softUp = Math.random() < 0.25 ? Math.ceil(rnd(0, 4)) : 0;
+      o.polHarsh = Math.random() < 0.12 ? Math.ceil(rnd(0, 3)) : 0;
+      o.reprieve = dd && Math.random() < 0.2 ? 1 : 0; o.mass = o.hellno && Math.random() < 0.2 ? 1 : 0; o.fieldcourt = dd && Math.random() < 0.1 ? 1 : 0;
+      o.fakeOn = Math.random() < 0.3 ? 1 : 0; o.offCrimes = Math.floor(rnd(0, 3) * Math.random());
+      o.careDay = o.soft && Math.random() < 0.3 ? -rnd(0, 3) : 0; o.revDay = Math.random() < 0.2 ? rnd(0, 2) : 0;
       return strictProxy(o, 'c.sent', new Set(Object.keys(o)));
     })(),
     // V5.22 STOLTHETEN: flaggan, passet, ambassaderna, helgdagarna, monumenten, ordnarna
@@ -245,6 +254,12 @@ function effects(c, P, E) {
     const [tg, dir] = Array.isArray(c.straff) ? c.straff : [];
     if (!SENT.CRIMES[tg] && !SENT.SENT_TARGETS.includes(tg)) E(`${P}: straff[0] = ett brott (${SENT.CRIME_IDS.join(' ')}) eller ${SENT.SENT_TARGETS.join(' | ')}`);
     if (dir !== 'skarp' && dir !== 'mildra') E(`${P}: straff[1] = 'skarp' | 'mildra'`);
+  }
+  // V5.31 STRAFFEN V3: straffTyp = [brott | mål, straffart] — brottet får straffarten om lagen tillåter den
+  if (c.straffTyp != null) {
+    const [tg, typ] = Array.isArray(c.straffTyp) ? c.straffTyp : [];
+    if (!SENT.CRIMES[tg] && !SENT.SENT_TARGETS.includes(tg)) E(`${P}: straffTyp[0] = ett brott eller ${SENT.SENT_TARGETS.slice(0, 4).join(' | ')} | en straffart`);
+    if (!SENT.TYPES[typ]) E(`${P}: straffTyp[1] = en straffart (${SENT.TYPE_IDS.join(' ')})`);
   }
   // V5.28 RÄDSLAN: metod = 'human' | 'grym' (avrättningsmetoden ett steg), radsla = ±30 (folkets rädsla, klingar av)
   if (c.metod != null && c.metod !== 'human' && c.metod !== 'grym') E(P + ": metod = 'human' | 'grym'");
@@ -327,8 +342,10 @@ function checkEvent(ev, where) {
   }
   // STRAFFEN: straff: [straff-id, …] gäller ett brott som har det straffet — villkoret måste fråga c.sent.<straff>
   for (const c of [...(ev.choices || []), ...(ev.choices || []).flatMap((x) => [x.risk?.win, x.risk?.lose])]) {
-    const tg = c?.straff?.[0], tp = tg === 'dod' ? 'death' : tg;
-    if (tp && SENT.TYPES[tp] && !ev.chain && !new RegExp('c\\.sent\\.' + tp + '\\b').test(String(ev.when))) E(`straff: ['${tg}', …] kräver att when frågar c.sent.${tp} (>= 1)`);
+    for (const tg of [c?.straff?.[0], c?.straffTyp?.[0]]) {
+      const tp = tg === 'dod' ? 'death' : tg;
+      if (tp && SENT.TYPES[tp] && !ev.chain && !new RegExp('c\\.sent\\.' + tp + '\\b').test(String(ev.when))) E(`straff: ['${tg}', …] kräver att when frågar c.sent.${tp} (>= 1)`);
+    }
   }
   // V5.28: metod: 'human' kräver ett dödsstraff som verkställs (c.sent.death), 'grym' likaså
   for (const c of [...(ev.choices || []), ...(ev.choices || []).flatMap((x) => [x.risk?.win, x.risk?.lose])]) {

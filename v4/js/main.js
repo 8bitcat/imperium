@@ -25,7 +25,7 @@ import { BUDGET_V, initBudget, cleanBudget, budgetEffects, budgetMods, budgetGli
 import { SENT_V, CRIMES as SENT_CRIMES, CRIME_IDS as SENT_IDS, TYPES as SENT_TYPES, initSentencing, cleanSentencing, legalize as sentLegalize,
   sentEffects, sentMods, sentGlide, sentApplyInd, sentGriev, sentCost, sentChanged, sentCtx, stepSentence, pickCrime, fmtSent,
   cloneSent, frameOf as sentFrameOf, renderSentTab, sentDraft, setSentDraft,
-  METHODS as SENT_METHODS, stepMethod, fearLevel, FEAR_NAME } from './sentencing.js';   // STRAFFEN (+ V5.28 avrättningsmetoderna och rädslan)
+  METHODS as SENT_METHODS, stepMethod, fearLevel, FEAR_NAME, typeChoice as sentTypeChoice, pickVerdict } from './sentencing.js';   // STRAFFEN (+ V5.28 avrättningsmetoderna och rädslan, V5.31 STRAFFEN V3)
 import { CRIME_IDX_KEYS } from './statistics.js';
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
   tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
@@ -8562,7 +8562,8 @@ function sentState() {
 }
 function sentCtxNow() {
   const s = state.solo;
-  return { Y: bankY(), auth: axesOf(s?.nation).auth, migrants: s?.sentencing?.ctx0?.migrants ?? 8 };
+  // V5.31: demokratiindexet (sparat i straffen, uppdateras var tionde dag i tickSentencing — myIndicators läser straffen)
+  return { Y: bankY(), auth: axesOf(s?.nation).auth, migrants: s?.sentencing?.ctx0?.migrants ?? 8, demo: s?.sentencing?.demo ?? 5 };
 }
 // målet (sentEffects) räknas en gång per dag och när något ändrats — myIndicators frågar ofta
 function sentFx(fresh = false) {
@@ -8587,20 +8588,30 @@ function tickSentencing() {
   if (e.moneyDay) s.res.money += e.moneyDay;   // inte avrundat, som budgeten
   if (sentGlide(st, e, s.nation.laws)) recomputeNation();
   tickFear(st);   // V5.28
+  // V5.31 STRAFFEN V3: demokratiindexet och ideologin avgör de hårdaste straffen — pröva straffen var tionde dag
+  if (s.clock.day % 10 === 0) {
+    const d = myIndicators()?.demo;
+    if (Number.isFinite(d)) st.demo = Math.round(d * 100) / 100;
+    sentLawCheck('regim');
+  }
+  if (s.clock.day % 9 === 4 && FEAR_NEWS?.VERDICT_NEWS && Math.random() < 0.5) {   // domarna i nyhetsbandet
+    const t = pickVerdict(st, s.nation.laws, sentCtxNow(), FEAR_NEWS.VERDICT_NEWS);
+    if (t) pushNews({ d: s.clock.day, ch: s.media?.ps?.name || 'TINGSRÄTTEN', hue: 200, tone: 'neutral', t: fillText(t, eventVars()), topic: 'verdict' });
+  }
 }
 // omvärldens fördömande av avrättningar, spöstraff, straffarbete, förvisning och familjestraff (naturalRelTo)
 function sentShame() {
   return state.solo?.sentencing?.start ? (sentFx()?.shame || 0) : 0;
 }
 // en lag har ändrats: straff som blivit olagliga kläms in i den nya ramen och spelaren får veta det
-function sentLawCheck() {
+function sentLawCheck(why) {
   const s = state.solo, st = s?.sentencing;
   if (!st?.start || !s.nation) return;
   sentVer++;
   const ch = sentLegalize(st, s.nation.laws, sentCtxNow());
   if (!ch.length) return;
   const txt = ch.slice(0, 3).map((c) => `${SENT_CRIMES[c.cid].name}: ${fmtSent(c.from)} \u{2192} ${fmtSent(c.to)}`).join(' \u{00B7} ');
-  toast(`\u{2696}\u{FE0F} DEN NYA LAGEN ÄNDRAR STRAFFEN FÖR ${ch.length} BROTT \u{2014} ${txt}${ch.length > 3 ? ' \u{2026}' : ''}`, 'amber', 9000);
+  toast(`\u{2696}\u{FE0F} ${why === 'regim' ? 'STYRET HAR ÄNDRATS \u{2014} DOMSTOLARNA ÄNDRAR' : 'DEN NYA LAGEN ÄNDRAR'} STRAFFEN FÖR ${ch.length} BROTT \u{2014} ${txt}${ch.length > 3 ? ' \u{2026}' : ''}`, 'amber', 9000);
   logEvent(`\u{2696}\u{FE0F} STRAFFEN ANPASSAS TILL LAGEN: ${ch.map((c) => `${SENT_CRIMES[c.cid].name} ${fmtSent(c.to)}`).join(', ')}`, { mine: true });
   (st.log ||= []).unshift({ day: s.clock?.day || 0, t: `LAGEN ÄNDRADE ${ch.length} STRAFF: ${txt}` });
   st.log.length = Math.min(st.log.length, 12);
@@ -8672,6 +8683,16 @@ function sentChoiceTarget(ch) {
 function applySentChoice(ch) {
   const s = state.solo;
   applyFearChoice(ch);   // V5.28
+  // V5.31: straffTyp: [mål, straffart] — ett brott får en ny straffart (om lagen och styret tillåter den)
+  const tc = ch?.straffTyp && s.sentencing?.start ? sentTypeChoice(s.sentencing, s.nation.laws, sentCtxNow(), ch.straffTyp) : null;
+  if (tc) {
+    s.sentencing.cur[tc.cid] = tc.to;
+    s.sentencing.last = s.clock.day;
+    (s.sentencing.log ||= []).unshift({ day: s.clock.day, t: `${SENT_CRIMES[tc.cid].name}: ${fmtSent(tc.from)} \u{2192} ${fmtSent(tc.to)} (HÄNDELSE)` });
+    s.sentencing.log.length = Math.min(s.sentencing.log.length, 12);
+    sentVer++;
+    recomputeNation();
+  }
   const tg = sentChoiceTarget(ch);
   if (!tg) return;
   const st = s.sentencing, ctx = sentCtxNow();
@@ -8699,6 +8720,10 @@ function sentEffectBits(ch) {
   if (ch?.radsla) out.push(`<span class="${ch.radsla > 0 ? 'en' : 'ep'}">\u{1F628} RÄDSLAN ${ch.radsla > 0 ? '+' : ''}${ch.radsla}</span>`);
   const tg = sentChoiceTarget(ch);
   if (tg) out.push(`<span class="ec">\u{2696}\u{FE0F} STRAFFET FÖR ${SENT_CRIMES[tg.cid].name} ${tg.dir > 0 ? 'SKÄRPS' : 'MILDRAS'}</span>`);
+  // V5.31: straffTyp
+  const tc = ch?.straffTyp && st?.start ? sentTypeChoice(st, state.solo.nation.laws, sentCtxNow(), ch.straffTyp) : null;
+  if (tc) out.push(`<span class="ec">${SENT_TYPES[tc.to.t].icon} ${SENT_CRIMES[tc.cid].name}: ${fmtSent(tc.to)}</span>`);
+  else if (ch?.straffTyp && SENT_TYPES[ch.straffTyp[1]]) out.push(`<span class="ec">\u{1F512} ${SENT_TYPES[ch.straffTyp[1]].name}: GÅR INTE UNDER DINA LAGAR NU</span>`);
   return out;
 }
 // V5.28 RÄDSLAN: metod: 'human' | 'grym' flyttar en avrättningsmetod ett steg, radsla: ±N chockar rädslan

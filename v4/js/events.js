@@ -108,6 +108,13 @@ import { money, people } from './real.js';
 //   V5.28 RÄDSLAN: c.sent.fear (0–100, folkets rädsla för staten), fear0 (vid start), fearD (fear − fear0),
 //   c.sent.hellno/humane/public/secret = antal brott vars dödsstraff verkställs grymt («hell no») / humant /
 //   offentligt / i hemlighet. Valen metod: 'human' | 'grym' (avrättningsmetoden ett steg) och radsla: ±N.
+//   V5.31 STRAFFEN V3 (events/straff3.js): c.sent.<straffart> för alla 25 straffarter (warn, fine, finehi, cond, tag,
+//   comm, youth, treat, house, shamelist, rights, pillory, psych, confisc, prison, deport, banish, labor, camp, reedu,
+//   corporal, exile, life, kin, death), camps (straffarbete + läger), soft/softUp (milda straff / nya sedan start),
+//   polHarsh (politiska brott hårdare än start), reprieve/mass/fieldcourt (dödsstraffets nya metoder), fakeOn,
+//   offCrimes (brott som lagarna inte har), careDay/revDay (vårdens kostnad / bötesintäkten per dag mot start).
+//   Valet straffTyp: [brott | 'mildast' | 'hardast' | 'fangelse' | straffart, straffart] ger brottet en ny straffart
+//   om lagen och styret tillåter den. Ett mål som är en straffart kräver att when frågar c.sent.<straffart>.
 //
 // V5.28 KABINETTET (ministers.js, events/ministrar.js):
 //   c.min.count, vacant, avgLevel, maxLevel, exposed, scandals och antal per filter (MIN_FILTERS):
@@ -152,6 +159,7 @@ import { EVENTS as YTTERLIGHETER } from './events/ytterligheter.js';
 import { EVENTS as BROTT } from './events/brott.js';   // V5.18 LAG OCH ORDNING
 import { EVENTS as BROTT2 } from './events/brott2.js';   // V5.24 BROTT 2
 import { EVENTS as STRAFF } from './events/straff.js';   // STRAFFEN
+import { EVENTS as STRAFF3 } from './events/straff3.js';   // V5.31 STRAFFEN V3
 import { EVENTS as MEDIER } from './events/medier.js';   // V5.20 MEDIERNA
 import { EVENTS as MYNDIGHETER } from './events/myndigheter.js';   // V5.21 MYNDIGHETERNA
 import { EVENTS as IDENTITET } from './events/identitet.js';   // V5.22 STOLTHETEN
@@ -1205,7 +1213,7 @@ export const EVENTS = [
   ...REAKTIONER, ...PROTESTER, ...MIGRATION, ...STATSFINANS, ...DEMOKRATI, ...SAMHALLSLIV, ...KONSEKVENSER,
   ...YTTERLIGHETER, ...BROTT, ...MEDIER, ...MYNDIGHETER, ...IDENTITET,
   ...BROTT2,   // V5.24
-  ...STRAFF,   // STRAFFEN
+  ...STRAFF, ...STRAFF3,   // STRAFFEN (+ V5.31 STRAFFEN V3)
   ...MINISTRAR, ...RADSLA,   // V5.28
 ];
 

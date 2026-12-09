@@ -88,3 +88,118 @@ export const THAW_NEWS = [
   'Turisterna börjar hitta tillbaka till {huvudstad}',
   'Folk pratar högt på spårvagnen i {stad} igen, säger konduktörerna',
 ];
+
+// V5.31 STRAFFEN V3: domsrubriker till nyhetsbandet, en lista per straffart (sentencing.js pickVerdict).
+// {brott} = brottets namn med små bokstäver, fylls i av pickVerdict; {stad} {huvudstad} {rike} av main.js.
+// death_hell / death_human ersätter death när avrättningen är grym / human. Inget våld beskrivs.
+export const VERDICT_NEWS = {
+  warn: [
+    'Tingsrätten i {stad}: en varning för {brott} — «nästa gång blir det värre»',
+    'Bara en varning för {brott} — brottsoffren i {stad} skakar på huvudet',
+  ],
+  fine: [
+    'Dagsböter för {brott} i {stad} — den dömde betalade direkt',
+    'Rekordmånga bötesdomar för {brott} i {rike} i år',
+  ],
+  finehi: [
+    'Direktören i {stad} fick böter efter inkomst för {brott} — summan väcker jubel',
+    'Bötesdomen för {brott} blev dyrare än en villa i {huvudstad}',
+  ],
+  cond: [
+    'Villkorlig dom för {brott} i {stad} — «en sista chans», säger domaren',
+    'Hovrätten i {huvudstad} sänkte straffet för {brott} till villkorlig dom',
+  ],
+  tag: [
+    'Fotboja i stället för fängelse för {brott} — den dömde får behålla jobbet',
+    'Fotbojan blir vanligare för {brott} i {stad}, säger kriminalvården',
+  ],
+  comm: [
+    'Samhällstjänst för {brott}: den dömde ska måla om parken i {stad}',
+    'Hundra timmar samhällstjänst för {brott} i {stad}',
+  ],
+  youth: [
+    'Sjuttonåring döms till ungdomsvård för {brott} i {stad}',
+    'Ungdomsvård i stället för fängelse för {brott} — socialtjänsten är nöjd',
+  ],
+  treat: [
+    'Behandling i stället för straff för {brott} i {stad}',
+    'Domstolen i {huvudstad} dömer till vård för {brott} — «det är sjukdomen som ska bort»',
+  ],
+  house: [
+    'Husarrest för {brott} i {stad} — grannarna har märkt skillnaden',
+    'Ett halvår av husarrest för {brott} i {huvudstad}',
+  ],
+  shamelist: [
+    'Ytterligare tjugo namn på skamlistan efter domar för {brott}',
+    'Dömd för {brott} i {stad} — namnet läggs ut på den offentliga listan',
+  ],
+  rights: [
+    'Dömd för {brott} förlorar rösträtten i fem år',
+    'Medborgerliga rättigheter fråntagna efter dom för {brott} i {stad}',
+  ],
+  pillory: [
+    'Dömd för {brott} ställs ut på torget i {stad} — många tittar bort',
+    'Skamstraff för {brott} i {huvudstad} väcker kritik utomlands',
+  ],
+  psych: [
+    'Dömd för {brott} överlämnas till sluten vård i {stad}',
+    'Rättspsykiatrin tar emot ännu en dömd för {brott}',
+  ],
+  confisc: [
+    'Bilar, båtar och en villa konfiskeras efter dom för {brott} i {stad}',
+    'Staten tar allt: dömd för {brott} förlorar sin förmögenhet',
+  ],
+  prison: [
+    'Fängelse för {brott} i {stad} — den dömde förs direkt till anstalten',
+    'Hovrätten i {huvudstad} fastställer fängelsestraffet för {brott}',
+    'Fler fängelsedomar för {brott} än någonsin i {rike}',
+  ],
+  deport: [
+    'Utvisning efter avtjänat straff för {brott} i {stad}',
+    'Dömd för {brott} utvisas — familjen överklagar',
+  ],
+  banish: [
+    'Landsförvisning för {brott}: den dömde fick lämna {rike} i dag',
+    'Utvisad för {brott} — grannarna i {stad} samlar namn för att få honom tillbaka',
+  ],
+  labor: [
+    'Straffarbete för {brott} i {stad} — den dömde skickas till statens fabrik',
+    'Två år av straffarbete för {brott} i {rike}',
+  ],
+  camp: [
+    'Dömd för {brott} skickas till arbetsläger — familjen får inget besked',
+    'Ännu ett tåg med dömda för {brott} lämnar {stad} mot lägren',
+  ],
+  reedu: [
+    'Dömd för {brott} till omskolning «tills han förstår», enligt domen',
+    'Lärare i {stad} döms till omskolning för {brott}',
+  ],
+  corporal: [
+    'Spöstraff för {brott} i {stad} — utländska ambassader protesterar',
+    'Kroppsstraff för {brott} i {huvudstad} väcker FN:s kritik',
+  ],
+  exile: [
+    'Förvisad till de avlägsna öarna för {brott}',
+    'Inre exil för {brott}: dömd i {stad} flyttas till landets utkant',
+  ],
+  life: [
+    'Livstid för {brott} i {stad} — den dömde visar ingen min',
+    'Hovrätten i {huvudstad} fastställer livstidsdomen för {brott}',
+  ],
+  kin: [
+    'Hela familjen straffas efter dom för {brott} i {stad}',
+    'Släktingar till dömd för {brott} förlorar sina jobb i {rike}',
+  ],
+  death: [
+    'Dödsdom för {brott} i {stad} — advokaten ber om nåd',
+    'Ännu en dödsdom för {brott} i {rike}, rapporterar utländska medier',
+  ],
+  death_hell: [
+    'Dödsdomen för {brott} verkställdes offentligt i {huvudstad} — världen fördömer',
+    'Nio länder kallar hem sina ambassadörer efter avrättningen för {brott}',
+  ],
+  death_human: [
+    'Dödsdom för {brott} i {stad} — nådeansökan prövas av högsta domstolen',
+    'Dödsdomen för {brott} verkställdes i tysthet i {rike}',
+  ],
+};
