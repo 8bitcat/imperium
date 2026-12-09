@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Menu baru dan cara bermain baru:
+
+- MENU BARU: tombol tetap di kiri, daftar TUGAS dan kerajaanmu dalam lima grup
+- RUNTUTANMU: buka Imperium setiap hari dan dapatkan hadiah – hari ke-7 adalah peti harta
+- UNDANG TEMAN ke ruanganmu dengan satu ketukan
+- MEDAN PERANG: bertempur di kota, di bukit dan di rawa, plus empat bentang alam baru
+- Media sosial, hukuman baru, menteri muda dan tiga undang-undang baru
+
 Setiap faksi kini punya kendaraan sendiri, dan perang punya tiga jenis pasukan baru:
 
 - MEKANIS RINGAN, HELIKOPTER, dan JET TEMPUR adalah pasukan tersendiri dengan harga dan kekuatan masing-masing

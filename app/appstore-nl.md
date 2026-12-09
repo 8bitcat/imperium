@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Nieuwe menu's en nieuwe manieren om te spelen:
+
+- NIEUWE MENU'S: vaste knoppen links, de TE DOEN-lijst en je rijk in vijf groepen
+- JE REEKS: open Imperium elke dag voor een beloning – dag 7 is de schatkist
+- NODIG EEN VRIEND UIT in je kamer met één tik
+- SLAGVELDEN: vecht in steden, op heuvels en in moerassen, plus vier nieuwe landschappen
+- Sociale media, nieuwe straffen, jonge ministers en drie nieuwe wetten
+
 Elke factie heeft nu eigen voertuigen, en de oorlog kent drie nieuwe eenheidstypen:
 
 - LICHT GEMECHANISEERD, HELIKOPTER en GEVECHTSVLIEGTUIG zijn aparte eenheden met eigen prijzen en sterktes

@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Menu mới và cách chơi mới:
+
+- MENU MỚI: nút cố định bên trái, danh sách VIỆC CẦN LÀM và đế chế chia thành năm nhóm
+- CHUỖI NGÀY: mở Imperium mỗi ngày để nhận thưởng – ngày thứ 7 là rương báu
+- MỜI BẠN BÈ vào phòng của bạn chỉ với một chạm
+- CHIẾN TRƯỜNG: chiến đấu trong thành phố, trên đồi và trong đầm lầy, thêm bốn loại địa hình mới
+- Mạng xã hội, hình phạt mới, bộ trưởng trẻ và ba đạo luật mới
+
 Mỗi phe giờ có xe cộ riêng, và chiến tranh có ba loại binh chủng mới:
 
 - CƠ GIỚI HẠNG NHẸ, TRỰC THĂNG và TIÊM KÍCH là các đơn vị riêng với giá và sức mạnh riêng

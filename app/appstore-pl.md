@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Nowe menu i nowe sposoby gry:
+
+- NOWE MENU: stałe przyciski po lewej, lista DO ZROBIENIA i imperium w pięciu grupach
+- TWOJA SERIA: otwieraj Imperium codziennie i odbieraj nagrodę – 7. dzień to skrzynia
+- ZAPROŚ ZNAJOMEGO do swojego pokoju jednym dotknięciem
+- POLA BITEW: walki w miastach, na wzgórzach i bagnach oraz cztery nowe krajobrazy
+- Media społecznościowe, nowe kary, młodzi ministrowie i trzy nowe ustawy
+
 Każda frakcja ma teraz własne pojazdy, a wojna zyskała trzy nowe typy jednostek:
 
 - LEKKA ZMECHANIZOWANA, ŚMIGŁOWIEC i MYŚLIWIEC to osobne jednostki z własnymi cenami i siłą

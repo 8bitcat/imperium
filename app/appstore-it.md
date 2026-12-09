@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Nuovi menu e nuovi modi di giocare:
+
+- NUOVI MENU: pulsanti fissi a sinistra, la lista DA FARE e il tuo impero in cinque gruppi
+- LA TUA SERIE: apri Imperium ogni giorno per una ricompensa – il giorno 7 c'è il forziere
+- INVITA UN AMICO nella tua stanza con un tocco
+- CAMPI DI BATTAGLIA: combatti in città, sulle colline e nelle paludi, più quattro nuovi paesaggi
+- Social media, nuove pene, ministri giovani e tre nuove leggi
+
 Ogni fazione ha ora i propri veicoli, e la guerra ha tre nuovi tipi di unità:
 
 - MECCANIZZATO LEGGERO, ELICOTTERO e CACCIA sono unità a sé, con prezzi e punti di forza propri

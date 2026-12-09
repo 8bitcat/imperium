@@ -69,6 +69,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+New menus and new ways to play:
+
+- NEW MENUS: fixed buttons on the left, a TO DO list and your realm in five groups
+- YOUR STREAK: open Imperium every day for a reward – day 7 is the chest
+- INVITE A FRIEND to your room with one tap
+- BATTLEFIELDS: fight in cities, on hills and in swamps, plus four new landscapes
+- Social media, new punishments, young ministers and three new laws
+
 Every faction now has its own vehicles, and war has three new unit types:
 
 - LIGHT MECHANIZED, HELICOPTER and FIGHTER JET are separate units with their own prices and strengths

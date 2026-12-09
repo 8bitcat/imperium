@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Yeni menüler ve yeni oynama yolları:
+
+- YENİ MENÜLER: solda sabit düğmeler, YAPILACAKLAR listesi ve beş gruba ayrılmış imparatorluğun
+- SERİN: Imperium'u her gün aç ve ödül kazan – 7. gün sandık seni bekliyor
+- BİR ARKADAŞINI tek dokunuşla odana DAVET ET
+- SAVAŞ ALANLARI: şehirlerde, tepelerde ve bataklıklarda savaş, dört yeni arazi türü
+- Sosyal medya, yeni cezalar, genç bakanlar ve üç yeni yasa
+
 Her fraksiyonun artık kendi araçları var ve savaşa üç yeni birlik türü eklendi:
 
 - HAFİF MEKANİZE, HELİKOPTER ve SAVAŞ UÇAĞI kendi fiyatları ve güçleri olan ayrı birlikler

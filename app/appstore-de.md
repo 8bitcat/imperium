@@ -66,6 +66,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Neue Menüs und neue Spielweisen:
+
+- NEUE MENÜS: feste Knöpfe links, die ZU-TUN-Liste und dein Reich in fünf Gruppen
+- DEINE SERIE: Öffne Imperium jeden Tag und hol dir eine Belohnung – Tag 7 ist die Truhe
+- LADE EINEN FREUND mit einem Tipp in deinen Raum ein
+- SCHLACHTFELDER: Kämpfe in Städten, auf Hügeln und in Sümpfen, dazu vier neue Landschaften
+- Soziale Medien, neue Strafen, junge Minister und drei neue Gesetze
+
 Jede Fraktion hat jetzt eigene Fahrzeuge, und der Krieg hat drei neue Truppentypen:
 
 - LEICHT MECHANISIERT, HUBSCHRAUBER und KAMPFJET sind eigene Einheiten mit eigenen Preisen und Stärken

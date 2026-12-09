@@ -68,6 +68,14 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Nya menyer och nya sätt att spela:
+
+- NYA MENYER: fasta knappar till vänster, ATT GÖRA-listan och riket i fem grupper
+- DIN SVIT: öppna Imperium varje dag och få en belöning – dag 7 är kistan
+- BJUD IN EN KOMPIS till ditt rum med ett tryck
+- SLAGFÄLTEN: strider i städer, på kullar och i träsk, och fyra nya naturtyper
+- Sociala medier, nya straff, unga ministrar och tre nya lagar
+
 Varje fraktion har nu egna fordon, och kriget har fått tre nya förbandstyper:
 
 - LÄTT MEKANISERAT, HELIKOPTER och STRIDSFLYGPLAN är egna förband med egna priser och styrkor
