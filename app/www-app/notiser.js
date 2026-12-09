@@ -49,6 +49,8 @@
       '\u{1F4F1} SOCIALA MEDIER, STRAFFEN OCH TRE NYA LAGAR',
     ],
   };
+  // 1.3 drogs tillbaka ur granskningen och fick samma innehåll som 1.4 (12-09) – samma lista oavsett vilket nummer som släpps
+  NYHETER['1.3'] = NYHETER['1.4'];
 
   // ---------- sparat ----------
   const las = () => {

@@ -278,6 +278,7 @@
     p.id = 'msheet';
     p.innerHTML = '<div class="msh"><div class="msinner"></div><button class="msx" aria-label="STÄNG">\u{2715}</button></div><div class="msbtn"></div>';
     document.body.appendChild(p);
+    p.querySelector('.msx').setAttribute('aria-label', 'STÄNG');   // egen sträng så att den översätts (attribut i HTML-strängen följer inte med)
     p.querySelector('.msx').addEventListener('click', stangPlatta);
     const bak = document.createElement('div');
     bak.id = 'msbak';
@@ -409,6 +410,7 @@
     ov.id = 'mgora';
     ov.innerHTML = '<div class="mgw"><div class="mgh"><span>\u{1F4CB} ATT GÖRA</span><button class="msx" aria-label="STÄNG">\u{2715}</button></div><div id="mgoralista"></div></div>';
     document.body.appendChild(ov);
+    ov.querySelector('.msx').setAttribute('aria-label', 'STÄNG');
     ov.querySelector('.msx').addEventListener('click', stangGora);
     ov.addEventListener('click', (e) => { if (e.target === ov) stangGora(); });
   }

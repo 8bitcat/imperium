@@ -51,6 +51,8 @@ async function spela(lang) {
     window.requestAnimationFrame = (cb) => raf((t) => { const m = Math.random; Math.random = ritslump; try { cb(t); } finally { Math.random = m; } });
     // och spelets klocka står still så fort den finns, dagarna tas av testet
     const vakt = setInterval(() => { const c = window.IMPERIUM?.solo?.clock; if (c) c.paused = true; }, 5);
+    // appens egna rutor (sviten, notisfrågan, nytt i appen) skulle annars ligga över knapparna
+    setInterval(() => { for (const id of ['appsvit', 'appnotisfraga', 'appnytt']) document.getElementById(id)?.classList.remove('show'); }, 50);
     const t0 = 1764700000000; let steg = 0;
     Date.now = () => t0 + (steg += 16);
   });

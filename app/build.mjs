@@ -44,6 +44,9 @@ lappa('js/ministers.js', 'w[0].toUpperCase() + w.slice(1)', '(w ? w[0].toUpperCa
 lappa('js/social.js', "hashtag: '#Snackisen', han: 'han', hans: 'hans', honom: 'honom' };", "hashtag: '#Snackisen', ...window.__PRON('m') };");
 lappa('js/social.js', "...(INFL_HON.has(inf?.n) ? { han: 'hon', hans: 'hennes', honom: 'henne' } : { han: 'han', hans: 'hans', honom: 'honom' }) };",
   "...window.__PRON(INFL_HON.has(inf?.n) ? 'k' : 'm') };");
+// kaffeerkännandet satte in de svenska orden HAN/HON och HONOM/HENNE i alla språk
+lappa('js/ministers.js', "${konOf(m) === 'k' ? 'HENNE' : 'HONOM'}", "${window.__PRON(konOf(m) === 'k' ? 'k' : 'm').honom.toUpperCase()}");
+lappa('js/ministers.js', "${konOf(m) === 'k' ? 'HON' : 'HAN'}", "${window.__PRON(konOf(m) === 'k' ? 'k' : 'm').han.toUpperCase()}");
 
 // ---- vendor: kontrollera låset och kopiera ----
 const las = JSON.parse(fs.readFileSync(path.join(VENDOR, 'lås.json'), 'utf8'));
