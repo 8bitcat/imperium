@@ -645,6 +645,9 @@ class Vy {
   rita(t) {
     const r = this.wrap.getBoundingClientRect();
     const bw = Math.round(r.width), bh = Math.round(r.height);
+    // skarpt på iPhone (devicePixelRatio 3): full täthet så länge duken håller sig under ~2,8 Mpx, annars så tätt det går
+    const pr = bw && bh ? Math.max(1, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(2.8e6 / (bw * bh)))) : 1;
+    if (Math.abs(renderer.getPixelRatio() - pr) > 0.01) renderer.setPixelRatio(pr);
     if (bw && bh && (glDuk.width !== Math.round(bw * renderer.getPixelRatio()) || glDuk.height !== Math.round(bh * renderer.getPixelRatio()))) {
       renderer.setSize(bw, bh, false);
       this.kam.aspect = bw / bh; this.kam.updateProjectionMatrix();
