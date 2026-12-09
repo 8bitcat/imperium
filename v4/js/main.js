@@ -68,6 +68,8 @@ import { BANK_MONTH, MONTHS_PER_YEAR, RATINGS, PLAN_YEARS, DEFAULT_PLAN, MISS_LI
 import { researchIndFx, researchIndIds, RESEARCH_IND_SPEED, researchCalm, calmSpeedup, calmProtest, reliefOf,
   researchIndNote } from './research-effects.js';
 import { setResearchFx } from './statistics.js';
+import { setCalm, SOFT_IDS, softAfter } from './statistics.js';   // STATISTIKEN V4: de mjuka taken
+import { calmOf, policyTargets, policyGlide, applyPolicy, policyEventCtx, DOMAINS as POL_DOMAINS } from './policy.js';   // STATISTIKEN V4: politikens mål
 import { debtFlow, debtFlowText, balPctOf } from './bank.js';
 import { FAITHS, FAITH_KEYS, faithKind, convertRate, sharesOf, compositionOf, majorityFaith, mismatch, chaosOf, chaosLabel, chaosMods } from './faith.js';
 import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates, clashOf, cabinetMods, cabinetRelBonus, loyaltyLevel,
@@ -1650,6 +1652,7 @@ function syncResearchFx() {
   const s = state.solo;
   if (!s?.nation) { setResearchFx(null); return; }
   setResearchFx({ cids: new Set([s.home, ...Object.keys(s.claims || {})]), fx: researchIndFx(s.nation.research) });
+  setCalm({ cids: new Set([s.home, ...Object.keys(s.claims || {})]), c: polCalm().c });   // STATISTIKEN V4: de mjuka taken
 }
 
 // V5.23 TILLVÄXTEN: hemlandet först (vikt 1), sedan varje annat land efter sin ekonomiska tyngd
@@ -2276,6 +2279,7 @@ function tickIndLag() {
 function applyGameToIndicators(out, target = false) {
   const s = state.solo;
   if (!out) return out;
+  const softPre = polSoftPre(out);   // STATISTIKEN V4: de mjuka taken räknas från här
   applyBankToIndicators(out);
   out.griev = grievTotal(s?.griev);
   // V5.20: medierna drar pressfriheten, förtroendet och demokratins delar (glider i tickMedia)
@@ -2301,6 +2305,7 @@ function applyGameToIndicators(out, target = false) {
     }
   }
   applyBudgetToIndicators(out);   // BUDGETEN: skattesatserna, anslagen och regleringarnas utfall
+  applyPolicyToIndicators(out, target, softPre);   // STATISTIKEN V4: politikens mål (budget + forskning + lagar)
   applySentToIndicators(out, target);   // STRAFFEN: brotten, fångarna, strafftiden och återfallen
   applyIdnToIndicators(out);   // V5.22: turismen, utvandringen, förfalskningarna och helgdagarnas BNP
   if (s?.bank && hasIndicatorData()) {
@@ -3021,6 +3026,7 @@ function tickPopulation() {
       const p0 = countryIndicators(c.id, T0, T0, null);
       if (p0) change = p0.popchange + (v.births - p0.births) * f.birth - (v.deaths - p0.deaths) * f.death + ((v.netmig || 0) - (p0.netmig || 0)) * f.mig;
     }
+    if (mine && polBirthD) change += polBirthD / 1000 * fact.p;   // STATISTIKEN V4: familjepolitikens barn
     fact.p = Math.max(1000, fact.p + change * step);
   }
   if (state.indRankCache) state.indRankCache.at = 0;
@@ -4307,6 +4313,7 @@ function eventCtx() {
     idn: idnCtx(),      // V5.22
     sent: sentEventCtx(),   // STRAFFEN
     min: ministerCtx(s.nation, s.clock?.day || 0),   // V5.28 KABINETTET
+    bud: polEventCtx(),   // STATISTIKEN V4: budgetens och forskningens politik (policy.js)
     poll: state.solo.poll?.gov ?? 50,   // V5.22: regeringens stöd i opinionen
   };
 }
@@ -8467,6 +8474,7 @@ function tickBudget() {
   const e = budgetEffects(b, s.nation.laws, budgetCtx());
   if (e.moneyDay) { s.res.money += e.moneyDay; b.acc = (b.acc || 0) + e.moneyDay; }   // inte avrundat, som myndigheterna
   if (budgetGlide(b, e)) recomputeNation();
+  tickPolicy(b);   // STATISTIKEN V4: politikens dragkraft glider in
   if (s.clock.day % BANK_MONTH === 0) {
     const paid = budgetMonth(b, s.bank, s.res);
     if (paid > 0) toast(`\u{1F4B8} BUDGETENS ÖVERSKOTT AMORTERAR ${money(paid)} PÅ STATSSKULDEN`, '', 4000);
@@ -8537,7 +8545,64 @@ function budgetApi() {
     deltaHtml, setPreview, toast, apply: applyBudget, rerender: budgetRerender,
     toggleAmort: () => { if (b) { b.amort = !b.amort; budgetRerender(); } },
     startProject: startBudgetProject, cancelProject: cancelBudgetProject,
+    policy: polInfo(),   // STATISTIKEN V4: politikens verkan per område
   };
+}
+
+// ---------- STATISTIKEN V4: POLITIKENS MÅL (policy.js) ----------
+// Varje område (bostäder, vård, skola, trygghet …) får en dragkraft ur budgetposterna, reglagen, byggprojekten,
+// forskningen och lagarna. Den glider in (b.pol, sparas med budgeten) och drar statistiken mot områdets goda
+// eller dåliga mål. Stabiliteten (polCalm) avgör hur långt det goda når ut och om de mjuka taken är öppna.
+let polBirthD = 0;   // födda per 1 000 och år som familjepolitiken lagt till (tickPopulation)
+function polCalm() {
+  const s = state.solo, st = s?.stats || {};
+  const tot = (k) => st[k]?.total ?? 0;
+  return calmOf({
+    stability: tot('stability'), unrest: tot('unrest'), approval: tot('approval'), griev: grievTotal(s?.griev),
+    war: Object.values(s?.wars || {}).some((w) => w.status === 'ready') || !!state.battle,
+    crisis: (s?.bank?.crisis || 0) > 0 || (s?.bank?.defaultUntil || 0) > (s?.clock?.day || 0),
+    chaos: s?.faith?.chaos || 0, shift: !!s?.ideoShift,
+  });
+}
+function polTargets() {
+  const s = state.solo, b = s?.budget;
+  if (!b?.start || !s?.nation || b.home !== s.home) return null;
+  return policyTargets(b, s.nation.research || {}, s.nation.laws || {}, polCalm().c);
+}
+// de mjuka måttens värde innan spelet (banken, myndigheterna, budgeten, politiken) lagt sig i
+function polSoftPre(out) {
+  const pre = {};
+  for (const id of SOFT_IDS) if (Number.isFinite(out[id])) pre[id] = out[id];
+  return pre;
+}
+function applyPolicyToIndicators(out, target = false, pre = null) {
+  const s = state.solo, b = s?.budget;
+  const T = polTargets();
+  if (T) {
+    const W = {}, P = {};
+    for (const [k, x] of Object.entries(T)) { W[k] = target ? x.w : b.pol?.w?.[k] ?? 0; P[k] = x.p; }
+    const r = applyPolicy(out, W, P);
+    // familjepolitikens barn (det som glidit in): befolkningen växer med dem (tickPopulation)
+    if (!target) polBirthD = Number.isFinite(r.birthD) ? r.birthD : 0;
+  } else if (!target) polBirthD = 0;
+  // de mjuka taken: allt spelet lagt på över det gamla taket böjer av — mer ju lugnare landet är
+  if (pre) { const c = polCalm().c; for (const id of SOFT_IDS) if (Number.isFinite(out[id])) out[id] = softAfter(id, pre[id], out[id], c); }
+}
+function tickPolicy(b) {
+  const T = polTargets();
+  if (!T) return;
+  policyGlide(b, T);
+}
+function polEventCtx() {
+  const s = state.solo, b = s?.budget;
+  return policyEventCtx(b?.home === s?.home ? b : null, polTargets(), polCalm().c);
+}
+function polInfo() {
+  const s = state.solo, b = s?.budget;
+  const T = polTargets();
+  if (!T || !b) return null;
+  const calm = polCalm();
+  return { calm, doms: Object.entries(POL_DOMAINS).map(([k, D]) => ({ id: k, name: D.name, icon: D.icon, p: T[k].p, w: b.pol?.w?.[k] ?? 0, goal: T[k].w, parts: T[k].parts })) };
 }
 
 // ---------- STRAFFEN (sentencing.js) — vilket straff varje brott ger, inom lagarnas ram ----------
@@ -13364,6 +13429,8 @@ window.__imperium = {
 window.__imperium.budget = { budgetState, budgetCtx, applyBudget, tickBudget, budgetEffects, budgetDraft, setBudgetDraft, budgetApi,
   budgetEcon, carry: () => budgetCarry(), startProject: startBudgetProject, cancelProject: cancelBudgetProject, projects: BUDGET_PROJECTS,
   effects: (cur) => { const b = budgetState(); return b ? budgetEffects(b, state.solo.nation.laws, budgetCtx(), cur || null) : null; } };
+// STATISTIKEN V4: testkrokar — stabiliteten, målen, dragkraften och händelsernas c.bud
+window.__imperium.policy = { calm: polCalm, targets: polTargets, info: polInfo, eventCtx: polEventCtx, birthD: () => polBirthD };
 // STRAFFEN: testkrokar — tillståndet, verkan, reformen, lagkollen och fliken
 window.__imperium.sentencing = { sentState, sentCtxNow, sentFx, applySentence, tickSentencing, sentLawCheck, sentShame, sentApi, sentEventCtx,
   sentEffects, frameOf: sentFrameOf, sentDraft, setSentDraft, TYPES: SENT_TYPES, CRIMES: SENT_CRIMES,

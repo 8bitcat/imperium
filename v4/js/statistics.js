@@ -956,6 +956,75 @@ export const INDICATORS = [
 
 export const IND = Object.fromEntries(INDICATORS.map((d) => [d.id, d]));
 
+// ================= V5.31 STATISTIKEN V4: INGA TAK NÄR LANDET ÄR STABILT =================
+// Carl: «om man har mycket barnafödande ska inte gränsen vara 7,50 barn utan no limits för nästan allt,
+// så länge man … är stabil och landet inte är kaos». De gamla taken (barn per kvinna 7,5, livslängd 90,
+// PISA 620 …) är nu MJUKA: i ditt rike får måtten gå förbi dem med avtagande takt (logaritmiskt, skalan K)
+// så länge landet är stabilt (CALM, 0–1, sätts av main.js ur stabilitet, oro, godkännande, missnöje, krig och
+// kris — policy.js: calmOf). Vid kaos (CALM = 0) är taket hårt igen, precis som förut, och alla andra länder
+// har alltid sina gamla tak. Tak som är logiska (procent över 100, andelar, skalor 0–10) står kvar.
+// [gammalt tak, skala K, fysiskt tak]   (SOFT_MIN: [gammalt golv, skala K, fysiskt golv] för mått där lågt är bra)
+export const SOFT = {
+  fert: [7.5, 2, 25], birth: [50, 12, 150], popgrowth: [5, 2, 15], kids: [55, 6, 75],
+  life: [90, 6, 130], lifefem: [95, 6, 135], lifemale: [92, 6, 130],
+  pisa: [620, 60, 900], schoolyears: [15, 2.5, 25], tertiary: [150, 30, 260], preschool: [180, 30, 260], secondary: [170, 30, 260],
+  bachelor: [65, 10, 95], hci: [0.95, 0.03, 1], edux: [10, 3, 25], rnd: [6, 2, 20], healthx: [20, 5, 40], govhealth: [15, 4, 30],
+  gdpgrowth: [15, 5, 40], fdi: [40, 10, 90], hitech: [70, 10, 98], ictserv: [80, 8, 98], invest: [60, 8, 90], savings: [70, 8, 95],
+  broadband: [60, 15, 100], mobile: [200, 40, 400], protected: [60, 10, 95],
+  lfpr: [92, 3, 99], lfprmale: [97, 1.5, 99.5], emprate: [90, 4, 99], femlabor: [90, 4, 99], migemp: [90, 4, 99],
+  clearance: [90, 4, 99.5], murdersolved: [98, 0.8, 99.9], policetrust: [97, 1.5, 99.9], feelsafe: [99, 0.5, 99.9],
+  trustgov: [95, 2.5, 99.9], trustparl: [92, 3, 99.9], trustcourt: [95, 2.5, 99.9], vacationdays: [50, 12, 120], parentalweeks: [160, 30, 320],
+};
+export const SOFT_MIN = {
+  gini: [20, 3, 10], mentalill: [3, 1, 0.3], sickleave: [0.5, 0.2, 0.05], learnpov: [1, 0.4, 0.05], recidivism: [8, 3, 1],
+  darkfigure: [10, 3, 2], commute: [10, 3, 3], rentshare: [8, 3, 3], death: [2, 0.6, 0.8], xenophobia: [1, 0.4, 0.05],
+  shadow: [3, 1, 0.3], taxevasion: [2, 0.8, 0.2], bribery: [0.3, 0.1, 0.02], ncd: [4, 1.5, 1], diabetes: [1, 0.3, 0.2],
+  overweight: [3, 1, 1], smoking: [2, 0.8, 0.1], druguse: [0.2, 0.08, 0.01], neet: [1, 0.4, 0.1], commdeath: [1, 0.4, 0.1],
+  injurydeath: [2, 0.7, 0.3], elecloss: [1, 0.4, 0.2], top10: [15, 3, 10], unemp: [0.2, 0.15, 0.05], youthunemp: [0.5, 0.3, 0.1],
+};
+for (const [id, [, , hard]] of Object.entries(SOFT)) if (IND[id]) { IND[id].soft = IND[id].max; IND[id].max = hard; }
+for (const [id, [, , hard]] of Object.entries(SOFT_MIN)) if (IND[id]) { IND[id].softMin = IND[id].min; IND[id].min = hard; }
+export const SOFT_IDS = [...new Set([...Object.keys(SOFT), ...Object.keys(SOFT_MIN)])].filter((id) => IND[id]);
+// x förbi det gamla taket med stabiliteten c (0 = hårt tak som förut, 1 = logaritmiskt fritt)
+export function softCap(id, x, c) {
+  if (!Number.isFinite(x)) return x;
+  const S = SOFT[id];
+  if (S && x > S[0]) x = S[0] + Math.max(0, c) * S[1] * Math.log1p((x - S[0]) / S[1]);
+  const M = SOFT_MIN[id];
+  if (M && x < M[0]) x = M[0] - Math.max(0, c) * M[1] * Math.log1p((M[0] - x) / M[1]);
+  const d = IND[id];
+  return d ? Math.max(d.min ?? -Infinity, Math.min(d.max ?? Infinity, x)) : x;
+}
+// det som lagts på EFTER att måtten mjukats (budgeten, politiken): bara tillskottet förbi max(taket, före) mjukas
+export function softAfter(id, before, after, c) {
+  if (!Number.isFinite(after)) return after;
+  const S = SOFT[id], M = SOFT_MIN[id];
+  if (S) { const b0 = Math.max(S[0], Number.isFinite(before) ? before : -Infinity); if (after > b0) after = b0 + Math.max(0, c) * S[1] * Math.log1p((after - b0) / S[1]); }
+  if (M) { const b0 = Math.min(M[0], Number.isFinite(before) ? before : Infinity); if (after < b0) after = b0 - Math.max(0, c) * M[1] * Math.log1p((b0 - after) / M[1]); }
+  const d = IND[id];
+  return d ? Math.max(d.min ?? -Infinity, Math.min(d.max ?? Infinity, after)) : after;
+}
+// rikets stabilitet för de mjuka taken — main.js sätter { cids: Set, c: 0–1 } (policy.js: calmOf)
+let CALM = null;
+export function setCalm(x) { CALM = x; }
+export function calmNow() { return CALM?.c ?? 0; }
+// V5.31: orimliga värden skenar inte. Dåliga mått som multipliceras (bostadspriser, vårdköer …) böjer av
+// mot ett tak: över knät (eller 1,3 gånger landets startvärde) närmar de sig taket (eller 2,5 gånger start).
+// I startläget ändras ingenting. [knä, tak]
+export const SANE = {
+  houseprice: [12, 26], carewait: [90, 365], foodprice: [170, 400], elprice: [0.4, 1.2], fuelprice: [2.6, 6],
+  hhdebt: [180, 360], infmort: [70, 140], u5mort: [100, 220], neonatal: [40, 80], matmort: [700, 1500],
+  homicide: [35, 110], suicide: [35, 80], robbery: [600, 1800], burglary: [1500, 4000], shootings: [20, 60],
+  courtwait: [700, 1800], response: [60, 180],
+};
+function saneOf(id, x, base) {
+  const S = SANE[id];
+  if (!S || !Number.isFinite(x)) return x;
+  const b = Number.isFinite(base) && base > 0 ? base : 0;
+  const knee = Math.max(S[0], b * 1.3), top = Math.max(S[1], b * 2.5, knee * 1.2);
+  return x > knee ? knee + (top - knee) * Math.tanh((x - knee) / (top - knee)) : x;
+}
+
 // ---------- lagar som slår direkt på ett mått ----------
 // Utöver vägen via nationsvärdena har vissa lagar ett uppenbart, direkt samband
 // med ett mått: förnybar energi höjer andelen förnybart, skattenivån ÄR
@@ -2764,7 +2833,9 @@ function followers(v, b, pop) {
   set('secondgen', v.secondgen + 0.15 * dMig);
   set('migemp', v.migemp + 0.5 * d0('emprate'));
   migFollow({ v, b0, d0, ratio, set, pop, pop0: b.pop });   // V5.28: migrationens mått följer sina orsaker
-  set('houseprice', v.houseprice * popR ** 1.2 * gdpR ** 0.4);
+  // V5.31: priset räknas i ÅRSINKOMSTER, så en rikare befolkning höjer det bara lite (inkomsterna växer också) —
+  // förut gav forskningens BNP-tillväxt och en växande befolkning hundratals årslöner
+  set('houseprice', v.houseprice * popR ** 0.7 * gdpR ** 0.12);
   set('rentshare', v.rentshare + 1.6 * d0('houseprice'));
   set('homeless', v.homeless * ratio('houseprice') ** 1.3 * Math.max(0.3, 1 + 0.04 * d0('unemp')) * popR);
   set('foodprice', v.foodprice * (1 + Math.max(0, d0('infl')) * 0.01));
@@ -2922,6 +2993,10 @@ export function countryIndicators(cid, T, T0 = null, laws = null) {
   v.gdp = v.gdppc * pop;
   if (Number.isFinite(v.labor)) v.labor *= pop / b.pop;
   followers(v, b, pop);
+  // V5.31: inga tak när landet är stabilt (bara ditt rike, bara med politiken) och inga absurda värden
+  const calm = laws && CALM?.cids?.has(cid) ? CALM.c : 0;
+  for (const id of SOFT_IDS) if (Number.isFinite(v[id])) v[id] = softCap(id, v[id], calm);
+  for (const id in SANE) if (Number.isFinite(v[id])) v[id] = saneOf(id, v[id], b[id]);
   v.births = (v.birth || 0) / 1000 * pop;
   v.deaths = (v.death || 0) / 1000 * pop;
   // Världsbankens födda, döda och nettoinvandring summerar sällan exakt till

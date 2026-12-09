@@ -935,7 +935,17 @@
   .bgpst { font-size: 6px; line-height: 1.8; color: var(--holo-dim); }
   .bgbar { height: 6px; margin: 2px 0; border: 1px solid rgba(255,176,46,0.5); }
   .bgbar i { display: block; height: 100%; background: var(--amber); }
+  /* BUDGETEN V4: fällbara sektorer och POLITIKENS VERKAN */
+  .bgfold > summary { font-size: 7px; line-height: 1.8; color: var(--text); letter-spacing: 1px; }
+  .bgfold > summary small { font-size: 6px; color: var(--holo-dim); letter-spacing: 0; }
+  .bgfold > summary .dp { color: #4ae37a; } .bgfold > summary .dn { color: var(--red); } .bgfold > summary .pend { color: var(--amber); }
+  .bgfold[open] > summary { color: var(--amber); }
+  #bgPolicy .bgpol { grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); }
+  #bgPolicy .bgpol .bgfx { grid-column: 2; }
+  #bgPolicy .ftext .dp, #bgPolicy .bglab .dp { color: #4ae37a; } #bgPolicy .ftext .dn, #bgPolicy .bglab .dn { color: var(--red); }
   @media (max-width: 820px) {
+    #bgPolicy .bgpol { grid-template-columns: minmax(0, 1fr); }
+    #bgPolicy .bgpol .bgfx { grid-column: 1; }
     .bgrow { grid-template-columns: minmax(0, 1fr) 78px; }
     .bglab { grid-column: 1 / -1; }
     .bgval b { font-size: 8px; }

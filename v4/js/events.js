@@ -112,6 +112,11 @@ import { money, people } from './real.js';
 // V5.28 KABINETTET (ministers.js, events/ministrar.js):
 //   c.min.count, vacant, avgLevel, maxLevel, exposed, scandals och antal per filter (MIN_FILTERS):
 //   low, high, corrupt, bought, clash, old, young, fresh, smart, uneducated, honest, celeb.
+//
+// STATISTIKEN V4 (policy.js, events/budget.js): budgetens och forskningens politik
+//   c.bud.dom.<område> / c.bud.w.<område>   poängen / dragkraften (housing health edu safety labor family env infra
+//                                           welfare integ gov food) · c.bud.area(id) posten nu delat med start
+//   c.bud.proj(id) 0 inget / 1 byggs / 2 klart · c.bud.cuts / ups områden under 60 % / över 150 % · c.bud.calm 0–1
 //   Fältet min: '<filter>' | 'any' väljer ministern (when måste fråga c.min.<filter> >= 1 / c.min.count).
 //   Platshållare {minister} {fornamn} {post} och {kopare} (bara min: 'bought'). Valen kan ha minXp: ±N
 //   (dagars erfarenhet), minAvgang, minRen (inte längre korrupt/uppköpt), minMuta (blir korrupt),
@@ -159,6 +164,7 @@ import { EVENTS as SAMHALLSLIV } from './events/samhallsliv.js';
 import { EVENTS as KONSEKVENSER } from './events/konsekvenser.js';
 import { EVENTS as MINISTRAR } from './events/ministrar.js';   // V5.28 KABINETTET
 import { EVENTS as RADSLA } from './events/radsla.js';   // V5.28 RÄDSLAN
+import { EVENTS as BUDGETEN } from './events/budget.js';   // STATISTIKEN V4: budgeten och forskningen
 
 export const BASE_EVENTS = [
 
@@ -1207,6 +1213,7 @@ export const EVENTS = [
   ...BROTT2,   // V5.24
   ...STRAFF,   // STRAFFEN
   ...MINISTRAR, ...RADSLA,   // V5.28
+  ...BUDGETEN,   // STATISTIKEN V4
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
