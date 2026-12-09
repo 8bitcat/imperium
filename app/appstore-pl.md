@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Każda frakcja ma teraz własne pojazdy, a wojna zyskała trzy nowe typy jednostek:
+
+- LEKKA ZMECHANIZOWANA, ŚMIGŁOWIEC i MYŚLIWIEC to osobne jednostki z własnymi cenami i siłą
+- 28 nowych, szczegółowych pojazdów 3D: każda frakcja ma własny transporter, czołg, śmigłowiec i myśliwiec
+- GABINET: mianuj ministrów, którzy kształtują twój kraj
+
 Trzy nowe frakcje z własnymi, szczegółowymi żołnierzami 3D:
 
 - KORPUS CIENIA – siły specjalne z noktowizorami i bronią z tłumikiem

@@ -68,6 +68,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Varje fraktion har nu egna fordon, och kriget har fått tre nya förbandstyper:
+
+- LÄTT MEKANISERAT, HELIKOPTER och STRIDSFLYGPLAN är egna förband med egna priser och styrkor
+- 28 nya detaljrika 3D-fordon: varje fraktion har sin egen pansarbil, stridsvagn, helikopter och sitt eget stridsflygplan
+- KABINETTET: utse ministrar som formar landet
+
 Tre nya faktioner med egna, detaljrika 3D-soldater:
 
 - SKUGGKÅREN – specialförbandet med mörkerkikare och ljuddämpade vapen

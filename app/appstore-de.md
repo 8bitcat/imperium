@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Jede Fraktion hat jetzt eigene Fahrzeuge, und der Krieg hat drei neue Truppentypen:
+
+- LEICHT MECHANISIERT, HUBSCHRAUBER und KAMPFJET sind eigene Einheiten mit eigenen Preisen und Stärken
+- 28 neue, detaillierte 3D-Fahrzeuge: Jede Fraktion hat ihren eigenen Radpanzer, Kampfpanzer, Hubschrauber und Kampfjet
+- DAS KABINETT: Ernenne Minister, die dein Land prägen
+
 Drei neue Fraktionen mit eigenen, detaillierten 3D-Soldaten:
 
 - SCHATTENKORPS – Spezialkräfte mit Nachtsichtgeräten und schallgedämpften Waffen

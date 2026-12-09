@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Cada facção agora tem seus próprios veículos, e a guerra ganhou três novos tipos de unidade:
+
+- MECANIZADA LEVE, HELICÓPTERO e CAÇA são unidades próprias, com preços e forças próprios
+- 28 novos veículos 3D detalhados: cada facção tem seu próprio blindado, tanque, helicóptero e caça
+- O GABINETE: nomeie ministros que moldam o seu país
+
 Três novas facções com seus próprios soldados 3D detalhados:
 
 - CORPO SOMBRA – forças especiais com visão noturna e armas silenciadas

@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Mỗi phe giờ có xe cộ riêng, và chiến tranh có ba loại binh chủng mới:
+
+- CƠ GIỚI HẠNG NHẸ, TRỰC THĂNG và TIÊM KÍCH là các đơn vị riêng với giá và sức mạnh riêng
+- 28 phương tiện 3D mới, chi tiết: mỗi phe có xe bọc thép, xe tăng, trực thăng và máy bay tiêm kích riêng
+- NỘI CÁC: bổ nhiệm các bộ trưởng định hình đất nước của bạn
+
 Ba phe mới với lính 3D chi tiết của riêng mình:
 
 - QUÂN ĐOÀN BÓNG TỐI – đặc nhiệm với kính nhìn đêm và vũ khí giảm thanh

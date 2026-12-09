@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Her fraksiyonun artık kendi araçları var ve savaşa üç yeni birlik türü eklendi:
+
+- HAFİF MEKANİZE, HELİKOPTER ve SAVAŞ UÇAĞI kendi fiyatları ve güçleri olan ayrı birlikler
+- 28 yeni ayrıntılı 3D araç: her fraksiyonun kendi zırhlı aracı, tankı, helikopteri ve savaş uçağı var
+- KABİNE: ülkeni şekillendiren bakanları ata
+
 Kendi ayrıntılı 3D askerleriyle üç yeni fraksiyon:
 
 - GÖLGE KOLORDUSU – gece görüş gözlüklü ve susturuculu silahlı özel kuvvetler

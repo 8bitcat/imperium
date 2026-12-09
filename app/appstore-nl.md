@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Elke factie heeft nu eigen voertuigen, en de oorlog kent drie nieuwe eenheidstypen:
+
+- LICHT GEMECHANISEERD, HELIKOPTER en GEVECHTSVLIEGTUIG zijn aparte eenheden met eigen prijzen en sterktes
+- 28 nieuwe, gedetailleerde 3D-voertuigen: elke factie heeft een eigen pantserwagen, tank, helikopter en gevechtsvliegtuig
+- HET KABINET: benoem ministers die je land vormen
+
 Drie nieuwe facties met eigen, gedetailleerde 3D-soldaten:
 
 - SCHADUWKORPS – speciale eenheden met nachtkijkers en gedempte wapens

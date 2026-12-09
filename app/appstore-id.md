@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Setiap faksi kini punya kendaraan sendiri, dan perang punya tiga jenis pasukan baru:
+
+- MEKANIS RINGAN, HELIKOPTER, dan JET TEMPUR adalah pasukan tersendiri dengan harga dan kekuatan masing-masing
+- 28 kendaraan 3D baru yang detail: setiap faksi punya kendaraan lapis baja, tank, helikopter, dan jet tempur sendiri
+- KABINET: angkat menteri yang membentuk negaramu
+
 Tiga faksi baru dengan prajurit 3D detail milik sendiri:
 
 - KORPS BAYANGAN – pasukan khusus dengan kacamata malam dan senjata peredam

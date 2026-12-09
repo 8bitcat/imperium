@@ -66,6 +66,12 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.3)
 ```
+Hver fraksjon har nå egne kjøretøy, og krigen har fått tre nye avdelingstyper:
+
+- LETT MEKANISERT, HELIKOPTER og KAMPFLY er egne avdelinger med egne priser og styrker
+- 28 nye detaljerte 3D-kjøretøy: hver fraksjon har sin egen panserbil, stridsvogn, helikopter og sitt eget kampfly
+- KABINETTET: utnevn ministre som former landet
+
 Tre nye fraksjoner med egne, detaljerte 3D-soldater:
 
 - SKYGGEKORPSET – spesialstyrker med nattsyn og lyddempede våpen
