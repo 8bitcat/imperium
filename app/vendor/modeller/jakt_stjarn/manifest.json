@@ -1,0 +1,109 @@
+{
+  "name": "jakt_stjarn",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_stjarn_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 35888,
+      "materials": [
+        "Armor_Ivory",
+        "Armor_Orange",
+        "Aircraft_Dark",
+        "Armor_Black",
+        "Team",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Blue",
+        "Steel",
+        "Armor_Graphite",
+        "Paint_Yellow",
+        "Webbing",
+        "Decal_White",
+        "Visor",
+        "Rubber",
+        "Leather",
+        "Exhaust",
+        "Gun_Metal",
+        "Glow_White",
+        "Glow_Red",
+        "Glow_Form",
+        "Glow_Green",
+        "Radome",
+        "Decal",
+        "Optic"
+      ],
+      "bounds_model": {
+        "min": [
+          -9.14,
+          -6.36,
+          1.004
+        ],
+        "max": [
+          9.95,
+          6.36,
+          4.826
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_stjarn_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 4708,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Glow_White",
+        "Armor_Ivory",
+        "Glow_Blue"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.95,
+          -2.026,
+          0.0
+        ],
+        "max": [
+          7.2,
+          2.04,
+          1.962
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 40596,
+  "bounds_model": {
+    "min": [
+      -9.14,
+      -6.36,
+      0.0
+    ],
+    "max": [
+      9.95,
+      6.36,
+      4.826
+    ]
+  },
+  "fraktion": "stjarnsamvaldet",
+  "fakta": "STJ\u00c4RNSAMV\u00c4LDET \u2014 eget jaktplan med fram\u00e5tsvept vinge: 19,1 m l\u00e5ngt, 12,7 m sp\u00e4nnvidd, vit och orange keramik, cyanlysande motorer och vingkanter",
+  "mittlinje_z": 1.95,
+  "skala": 0.576,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 19.09,
+  "spannvidd_m": 12.72
+}

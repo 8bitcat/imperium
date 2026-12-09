@@ -21,7 +21,12 @@ const UT = path.join(APP, 'vendor', 'modeller');
 // enheterna: som de är
 // (generationerna efter forskningen: soldat_skynet, skynet_vagn, svavartank, landkryssare, helikopter, gunship, skynet_dronare)
 const ENHETER = ['soldat', 'soldat_ask', 'soldat_vinter', 'soldat_stjarn', 'soldat_skynet', 'soldat_skugg', 'soldat_sol', 'soldat_varg', 'stridsvagn', 'stridsvagn_vinter', 'skynet_vagn',
-  'svavartank', 'landkryssare', 'jaktplan', 'helikopter', 'gunship', 'skynet_dronare'];
+  'svavartank', 'landkryssare', 'jaktplan', 'helikopter', 'gunship', 'skynet_dronare',
+  // V5.29: fraktionernas egna fordon (Carl 12-08), lätt mekaniserat, stridsvagn, helikopter och stridsflygplan
+  ...['mek', 'vagn', 'heli', 'jakt'].flatMap((k) => ['jarn', 'vinter', 'ask', 'stjarn', 'skugg', 'sol', 'varg'].map((f) => `${k}_${f}`))];
+// fraktionsfordonen är byggda för närbilder (25–60k trianglar); på telefonen räcker ungefär så här många per fordon
+const FORDON_MAL = 24000;
+const arFordon = (n) => /^(mek|vagn|heli|jakt)_/.test(n);
 // naturen per biom, med högsta antal trianglar
 const NATUR = {
   trad_gras_1: 9000, trad_gras_3: 9000, trad_gran_1: 7000, trad_akacia_1: 7000,
@@ -47,9 +52,15 @@ for (const namn of [...ENHETER, ...Object.keys(NATUR)]) {
   fs.mkdirSync(path.join(UT, namn), { recursive: true });
   fs.copyFileSync(path.join(dir, 'manifest.json'), path.join(UT, namn, 'manifest.json'));
   for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.glb'))) {
-    if (namn.startsWith('jaktplan') && f.includes('landstall')) continue;   // flygplanen flyger
+    if ((namn.startsWith('jaktplan') || /^(heli|jakt)_/.test(namn)) && f.includes('landstall')) continue;   // flygplanen flyger
     const src = path.join(dir, f), dst = path.join(UT, namn, f);
-    const mal = NATUR[namn];
+    // fordonen: varje del förenklas lika mycket, så att hela fordonet hamnar kring FORDON_MAL
+    let mal = NATUR[namn];
+    if (arFordon(namn)) {
+      const man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+      const kvot = Math.min(1, FORDON_MAL / (man.tris || FORDON_MAL));
+      if (kvot < 0.97) { const d0 = await io.read(src); mal = Math.max(40, Math.round(tris(d0) * kvot)); }
+    }
     if (!mal) { fs.copyFileSync(src, dst); continue; }
     const doc = await io.read(src);
     const t0 = tris(doc);

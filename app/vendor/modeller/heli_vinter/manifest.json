@@ -1,0 +1,157 @@
+{
+  "name": "heli_vinter",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_vinter_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 39454,
+      "materials": [
+        "Vinter_White",
+        "Gold",
+        "Vinter_Red",
+        "Team",
+        "Heli_Seat",
+        "Heli_Glass",
+        "Exhaust",
+        "Steel",
+        "Gun_Metal",
+        "Coat_Red",
+        "Optic",
+        "DarkMetal",
+        "Heli_Screen",
+        "Window",
+        "Glow_Green",
+        "Glow_Red",
+        "Glow_White"
+      ],
+      "bounds_model": {
+        "min": [
+          -10.752,
+          -3.74,
+          -0.041
+        ],
+        "max": [
+          8.55,
+          3.74,
+          5.065
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "huvudrotor",
+      "file": "heli_vinter_huvudrotor.glb",
+      "pivot_model": [
+        0.2,
+        0.0,
+        4.6
+      ],
+      "tris": 4346,
+      "materials": [
+        "Heli_Blade",
+        "Rubber",
+        "Team",
+        "DarkMetal",
+        "Steel",
+        "Gun_Metal",
+        "Gold"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.179,
+          -8.295,
+          -0.61
+        ],
+        "max": [
+          8.6,
+          8.218,
+          0.4
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "stjartrotor",
+      "file": "heli_vinter_stjartrotor.glb",
+      "pivot_model": [
+        -10.15,
+        -0.42,
+        4.15
+      ],
+      "tris": 954,
+      "materials": [
+        "Heli_Blade",
+        "Rubber",
+        "Team",
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.932,
+          -0.17,
+          -1.373
+        ],
+        "max": [
+          1.55,
+          0.168,
+          1.433
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 44754,
+  "bounds_model": {
+    "min": [
+      -11.082,
+      -8.295,
+      -0.041
+    ],
+    "max": [
+      8.8,
+      8.218,
+      5.583
+    ]
+  },
+  "fakta": "Vintergardets gardeshelikopter: trupprum f\u00f6r \u00e5tta, fem blad med avisning, kulspruta i hakan och skidor p\u00e5 medarna.",
+  "fraktion": "vintergardet",
+  "mittlinje_z": 2.05,
+  "skala": 0.72,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "huvudrotor",
+      "pos": [
+        0.2,
+        0.0,
+        4.6
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 4.0
+    },
+    {
+      "del": "stjartrotor",
+      "pos": [
+        -10.15,
+        -0.42,
+        4.15
+      ],
+      "axel": [
+        0,
+        -1,
+        0
+      ],
+      "varv": 18.0
+    }
+  ]
+}

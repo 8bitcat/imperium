@@ -1,0 +1,435 @@
+{
+  "name": "mek_vinter",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "mek_vinter_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 29548,
+      "materials": [
+        "Armor_Snow",
+        "Exhaust",
+        "Steel",
+        "DarkMetal",
+        "Glass",
+        "Plastic",
+        "Glow_Warm",
+        "Rubber",
+        "Team",
+        "Glow_Orange",
+        "Gun_Metal",
+        "Glow_Red",
+        "Coat_Red",
+        "Gold",
+        "Fabric_Snow",
+        "Webbing",
+        "Metal_Worn"
+      ],
+      "bounds_model": {
+        "min": [
+          -4.095,
+          -1.28,
+          -0.026
+        ],
+        "max": [
+          4.19,
+          1.28,
+          4.321
+        ]
+      },
+      "sockets_model": {
+        "avgas": [
+          1.12,
+          -1.18,
+          2.32
+        ],
+        "lampa_v": [
+          4.1,
+          0.46,
+          1.26
+        ],
+        "lampa_h": [
+          4.1,
+          -0.46,
+          1.26
+        ],
+        "damm_v": [
+          -3.5,
+          0.8,
+          0.05
+        ],
+        "damm_h": [
+          -3.5,
+          -0.8,
+          0.05
+        ],
+        "led": [
+          0.75,
+          0.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "part": "torn",
+      "file": "mek_vinter_torn.glb",
+      "pivot_model": [
+        -0.42,
+        0.0,
+        2.12
+      ],
+      "tris": 6104,
+      "materials": [
+        "DarkMetal",
+        "Armor_Snow",
+        "Coat_Red",
+        "Gold",
+        "Steel",
+        "Optic",
+        "Team",
+        "Fabric_Snow"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.97,
+          -0.919,
+          -0.01
+        ],
+        "max": [
+          0.631,
+          0.919,
+          1.941
+        ]
+      },
+      "sockets_model": {
+        "rok_v": [
+          -0.1,
+          0.7,
+          0.5
+        ],
+        "rok_h": [
+          -0.1,
+          -0.7,
+          0.5
+        ],
+        "kamera": [
+          -0.4,
+          0.0,
+          1.4
+        ]
+      }
+    },
+    {
+      "part": "kanon",
+      "file": "mek_vinter_kanon.glb",
+      "pivot_model": [
+        0.24,
+        0.0,
+        2.42
+      ],
+      "tris": 752,
+      "materials": [
+        "Armor_Snow",
+        "DarkMetal",
+        "Gun_Metal"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.06,
+          -0.27,
+          -0.15
+        ],
+        "max": [
+          2.18,
+          0.27,
+          0.15
+        ]
+      },
+      "sockets_model": {
+        "mynning": [
+          2.18,
+          0.0,
+          -0.0
+        ],
+        "ksp_mynning": [
+          0.8,
+          0.17,
+          0.04
+        ]
+      }
+    },
+    {
+      "part": "vaghjul",
+      "file": "mek_vinter_vaghjul.glb",
+      "pivot_model": [
+        3.18,
+        0.8,
+        0.24
+      ],
+      "tris": 2484,
+      "materials": [
+        "Rubber",
+        "Armor_Snow",
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.19,
+          -0.294,
+          -0.19
+        ],
+        "max": [
+          0.19,
+          0.294,
+          0.19
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "drivhjul",
+      "file": "mek_vinter_drivhjul.glb",
+      "pivot_model": [
+        3.72,
+        0.8,
+        0.42
+      ],
+      "tris": 1500,
+      "materials": [
+        "Gun_Metal",
+        "Armor_Snow",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.286,
+          -0.34,
+          -0.286
+        ],
+        "max": [
+          0.286,
+          0.34,
+          0.286
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "spannhjul",
+      "file": "mek_vinter_spannhjul.glb",
+      "pivot_model": [
+        1.3,
+        0.8,
+        0.37
+      ],
+      "tris": 2556,
+      "materials": [
+        "Rubber",
+        "Armor_Snow",
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.23,
+          -0.294,
+          -0.23
+        ],
+        "max": [
+          0.23,
+          0.294,
+          0.23
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 42944,
+  "bounds_model": {
+    "min": [
+      -4.095,
+      -1.28,
+      -0.026
+    ],
+    "max": [
+      4.19,
+      1.28,
+      4.321
+    ]
+  },
+  "fakta": "BANDVAGN \u2014 ledad i tv\u00e5 vagnar p\u00e5 gummiband, flyter och tar sig fram i djup sn\u00f6, litet torn med 20 mm (Vintergardet)",
+  "fraktion": "vintergardet",
+  "torn_pivot": [
+    -0.42,
+    0.0,
+    2.12
+  ],
+  "kanon_pivot": [
+    0.24,
+    0.0,
+    2.42
+  ],
+  "mynning_x": 2.42,
+  "kanon_hojd": [
+    -8,
+    45
+  ],
+  "hjul": {
+    "vaghjul": [
+      [
+        3.18,
+        0.8,
+        0.24
+      ],
+      [
+        3.18,
+        -0.8,
+        0.24
+      ],
+      [
+        2.68,
+        0.8,
+        0.24
+      ],
+      [
+        2.68,
+        -0.8,
+        0.24
+      ],
+      [
+        2.18,
+        0.8,
+        0.24
+      ],
+      [
+        2.18,
+        -0.8,
+        0.24
+      ],
+      [
+        1.7,
+        0.8,
+        0.24
+      ],
+      [
+        1.7,
+        -0.8,
+        0.24
+      ],
+      [
+        -0.28,
+        0.8,
+        0.24
+      ],
+      [
+        -0.28,
+        -0.8,
+        0.24
+      ],
+      [
+        -0.84,
+        0.8,
+        0.24
+      ],
+      [
+        -0.84,
+        -0.8,
+        0.24
+      ],
+      [
+        -1.4,
+        0.8,
+        0.24
+      ],
+      [
+        -1.4,
+        -0.8,
+        0.24
+      ],
+      [
+        -1.96,
+        0.8,
+        0.24
+      ],
+      [
+        -1.96,
+        -0.8,
+        0.24
+      ],
+      [
+        -2.52,
+        0.8,
+        0.24
+      ],
+      [
+        -2.52,
+        -0.8,
+        0.24
+      ],
+      [
+        -3.04,
+        0.8,
+        0.24
+      ],
+      [
+        -3.04,
+        -0.8,
+        0.24
+      ]
+    ],
+    "drivhjul": [
+      [
+        3.72,
+        0.8,
+        0.42
+      ],
+      [
+        3.72,
+        -0.8,
+        0.42
+      ],
+      [
+        0.28,
+        0.8,
+        0.42
+      ],
+      [
+        0.28,
+        -0.8,
+        0.42
+      ]
+    ],
+    "spannhjul": [
+      [
+        1.3,
+        0.8,
+        0.37
+      ],
+      [
+        1.3,
+        -0.8,
+        0.37
+      ],
+      [
+        -3.5,
+        0.8,
+        0.37
+      ],
+      [
+        -3.5,
+        -0.8,
+        0.37
+      ]
+    ]
+  },
+  "hjul_radie": {
+    "vaghjul": 0.19,
+    "drivhjul": 0.27,
+    "spannhjul": 0.23
+  }
+}

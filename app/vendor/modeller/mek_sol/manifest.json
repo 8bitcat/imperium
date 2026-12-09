@@ -1,0 +1,276 @@
+{
+  "name": "mek_sol",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "mek_sol_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 20896,
+      "materials": [
+        "Armor_Sand",
+        "Sol_Ceramic",
+        "Team",
+        "Gold",
+        "Sol_Crimson",
+        "Glow_Sol",
+        "Sol_Under",
+        "Plastic",
+        "Glass",
+        "DarkMetal",
+        "Steel",
+        "Optic",
+        "Sol_Leather",
+        "Glow_Red",
+        "Glow_Warm"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.69,
+          -1.513,
+          0.45
+        ],
+        "max": [
+          3.787,
+          1.513,
+          4.15
+        ]
+      },
+      "sockets_model": {
+        "lampa_v": [
+          3.7,
+          0.78,
+          1.6
+        ],
+        "lampa_h": [
+          3.7,
+          -0.78,
+          1.6
+        ],
+        "damm_v": [
+          -2.2,
+          1.12,
+          0.05
+        ],
+        "damm_h": [
+          -2.2,
+          -1.12,
+          0.05
+        ],
+        "avgas": [
+          2.3,
+          -0.95,
+          2.55
+        ]
+      }
+    },
+    {
+      "part": "torn",
+      "file": "mek_sol_torn.glb",
+      "pivot_model": [
+        0.05,
+        0.0,
+        2.15
+      ],
+      "tris": 5184,
+      "materials": [
+        "Sol_Under",
+        "Armor_Sand",
+        "Gold",
+        "Sol_Ceramic",
+        "Sol_Crimson",
+        "Optic",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.25,
+          -0.943,
+          -0.09
+        ],
+        "max": [
+          0.863,
+          0.943,
+          1.93
+        ]
+      },
+      "sockets_model": {
+        "kamera": [
+          -0.4,
+          0.0,
+          1.4
+        ]
+      }
+    },
+    {
+      "part": "kanon",
+      "file": "mek_sol_kanon.glb",
+      "pivot_model": [
+        0.88,
+        0.0,
+        2.58
+      ],
+      "tris": 1384,
+      "materials": [
+        "Armor_Sand",
+        "Sol_Under",
+        "Sol_Ceramic",
+        "Gold",
+        "Gun_Metal",
+        "DarkMetal"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.1,
+          -0.466,
+          -0.466
+        ],
+        "max": [
+          2.95,
+          0.466,
+          0.466
+        ]
+      },
+      "sockets_model": {
+        "mynning": [
+          2.95,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "part": "hjul_v",
+      "file": "mek_sol_hjul_v.glb",
+      "pivot_model": [
+        2.4,
+        1.12,
+        0.62
+      ],
+      "tris": 3928,
+      "materials": [
+        "Rubber",
+        "Armor_Sand",
+        "Gold",
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.62,
+          -0.23,
+          -0.62
+        ],
+        "max": [
+          0.62,
+          0.23,
+          0.62
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "hjul_h",
+      "file": "mek_sol_hjul_h.glb",
+      "pivot_model": [
+        2.4,
+        -1.12,
+        0.62
+      ],
+      "tris": 3928,
+      "materials": [
+        "Rubber",
+        "Armor_Sand",
+        "Gold",
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.62,
+          -0.23,
+          -0.62
+        ],
+        "max": [
+          0.62,
+          0.23,
+          0.62
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 35320,
+  "bounds_model": {
+    "min": [
+      -3.69,
+      -1.513,
+      -0.0
+    ],
+    "max": [
+      3.83,
+      1.513,
+      4.15
+    ]
+  },
+  "fakta": "\u00d6KENPANSARBIL 6\u00d76 \u2014 vinklade keramikpl\u00e5tar med guldkant, 40 mm kanon bakom solsk\u00f6lden (Sollegionen)",
+  "fraktion": "sollegionen",
+  "torn_pivot": [
+    0.05,
+    0.0,
+    2.15
+  ],
+  "kanon_pivot": [
+    0.88,
+    0.0,
+    2.58
+  ],
+  "mynning_x": 3.83,
+  "kanon_hojd": [
+    -5,
+    30
+  ],
+  "hjul": {
+    "hjul_v": [
+      [
+        2.4,
+        1.12,
+        0.62
+      ],
+      [
+        0.55,
+        1.12,
+        0.62
+      ],
+      [
+        -1.5,
+        1.12,
+        0.62
+      ]
+    ],
+    "hjul_h": [
+      [
+        2.4,
+        -1.12,
+        0.62
+      ],
+      [
+        0.55,
+        -1.12,
+        0.62
+      ],
+      [
+        -1.5,
+        -1.12,
+        0.62
+      ]
+    ]
+  },
+  "hjul_radie": {
+    "hjul_v": 0.62,
+    "hjul_h": 0.62
+  }
+}

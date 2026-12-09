@@ -1,0 +1,148 @@
+{
+  "name": "heli_stjarn",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_stjarn_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 21950,
+      "materials": [
+        "Stjarn_Ceramic",
+        "Stjarn_Orange",
+        "Team",
+        "Stjarn_Dark",
+        "Heli_Glass",
+        "Glow_Cyan",
+        "DarkMetal",
+        "Optic",
+        "Glow_Red",
+        "Glow_Green",
+        "Glow_White"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.05,
+          -6.238,
+          0.776
+        ],
+        "max": [
+          8.225,
+          6.238,
+          3.753
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "flakt",
+      "file": "heli_stjarn_flakt.glb",
+      "pivot_model": [
+        0.25,
+        4.27,
+        2.35
+      ],
+      "tris": 1930,
+      "materials": [
+        "Stjarn_Dark",
+        "Steel",
+        "Team",
+        "Stjarn_Ceramic",
+        "Glow_Cyan"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.436,
+          -1.478,
+          -0.256
+        ],
+        "max": [
+          1.488,
+          1.51,
+          0.218
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "heli_stjarn_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 2512,
+      "materials": [
+        "Stjarn_Dark",
+        "Steel",
+        "Rubber",
+        "Stjarn_Ceramic"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.34,
+          -0.94,
+          0.0
+        ],
+        "max": [
+          4.72,
+          0.94,
+          1.415
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 26392,
+  "bounds_model": {
+    "min": [
+      -7.05,
+      -6.238,
+      0.0
+    ],
+    "max": [
+      8.225,
+      6.238,
+      3.753
+    ]
+  },
+  "fakta": "Stj\u00e4rnsamv\u00e4ldets kanalfl\u00e4ktsfarkost: tv\u00e5 sv\u00e4ngbara fl\u00e4ktar, sl\u00e4t keramik och en r\u00e4lskanon under kroppen.",
+  "fraktion": "stjarnsamvaldet",
+  "mittlinje_z": 1.95,
+  "skala": 0.75,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "flakt",
+      "pos": [
+        0.25,
+        4.27,
+        2.35
+      ],
+      "axel": [
+        0.1392,
+        0,
+        0.9903
+      ],
+      "varv": 14.0
+    },
+    {
+      "del": "flakt",
+      "pos": [
+        0.25,
+        -4.27,
+        2.35
+      ],
+      "axel": [
+        0.1392,
+        0,
+        0.9903
+      ],
+      "varv": -14.0
+    }
+  ]
+}

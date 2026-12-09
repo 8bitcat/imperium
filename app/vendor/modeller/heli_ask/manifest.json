@@ -1,0 +1,164 @@
+{
+  "name": "heli_ask",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_ask_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 39274,
+      "materials": [
+        "Ask_Grey",
+        "Ask_Dark",
+        "Heli_Interior",
+        "Ask_Iron",
+        "Heli_Glass",
+        "Steel",
+        "Team",
+        "Exhaust",
+        "Heli_Seat",
+        "Coat_Grey",
+        "Helmet_Ash",
+        "Gasmask",
+        "DarkMetal",
+        "Heli_Screen",
+        "Gun_Metal",
+        "Glow_Warm",
+        "Sandbag",
+        "Window",
+        "Decal_White",
+        "Rubber",
+        "Metal_Worn",
+        "Glow_Red",
+        "Glow_White",
+        "Glow_Green"
+      ],
+      "bounds_model": {
+        "min": [
+          -8.55,
+          -2.197,
+          0.0
+        ],
+        "max": [
+          8.6,
+          2.197,
+          5.75
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "rotor_bak",
+      "file": "heli_ask_rotor_bak.glb",
+      "pivot_model": [
+        -6.0,
+        0.0,
+        5.85
+      ],
+      "tris": 2722,
+      "materials": [
+        "Ask_Dark",
+        "Steel",
+        "Team",
+        "Ask_Iron",
+        "Gun_Metal",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -6.298,
+          -7.0,
+          -0.61
+        ],
+        "max": [
+          6.141,
+          3.924,
+          0.345
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "rotor_fram",
+      "file": "heli_ask_rotor_fram.glb",
+      "pivot_model": [
+        4.7,
+        0.0,
+        4.75
+      ],
+      "tris": 2722,
+      "materials": [
+        "Ask_Dark",
+        "Steel",
+        "Team",
+        "Ask_Iron",
+        "Gun_Metal",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -6.141,
+          -7.0,
+          -0.61
+        ],
+        "max": [
+          6.298,
+          3.924,
+          0.345
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 44718,
+  "bounds_model": {
+    "min": [
+      -12.298,
+      -7.0,
+      0.0
+    ],
+    "max": [
+      10.998,
+      3.924,
+      6.195
+    ]
+  },
+  "fakta": "Askgardets kanonhelikopter: nitat skrov, tv\u00e5 rotorer i tandem, kulsprutor i d\u00f6rrar och f\u00f6nster bakom sands\u00e4ckar.",
+  "fraktion": "askgardet",
+  "mittlinje_z": 2.15,
+  "skala": 0.62,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "rotor_fram",
+      "pos": [
+        4.7,
+        0.0,
+        4.75
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 4.2
+    },
+    {
+      "del": "rotor_bak",
+      "pos": [
+        -6.0,
+        0.0,
+        5.85
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": -4.2
+    }
+  ]
+}

@@ -15,18 +15,26 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BattleB } from '../js/battleB.js';
-import { BIOMES, drawHpBadge } from '../js/units.js';
+import { BIOMES, drawHpBadge, UNIT_TYPES, isAir, normType } from '../js/units.js';
 
 const W = 480, H = 270;          // BattleB:s värld i bildpunkter
 const S = 0.15;                  // meter per bildpunkt: slagfältet blir 72 × 40,5 m
 const M = 'vendor/modeller/';
 const FARG = ['#ff4f4f', '#4fa8ff'];   // samma sidfärger som webbspelet (du röd, fienden blå)
-const SKALA = { INF: 1.9, TANK: 0.74, FLYG: 0.36 };   // större än verkligheten, som i ett strategispel: de ska synas på en telefon
-const HOJD = { INF: 0, TANK: 0, FLYG: 7.5 };
+const SKALA = { INF: 1.9 };   // större än verkligheten, som i ett strategispel: de ska synas på en telefon
+// flyghöjden: helikoptern lägre än jaktplanet (V5.29: FLYG delades i HELI och JAKT; gamla FLYG räknas som JAKT)
+const HOJD = { INF: 0, MEK: 0, TANK: 0, HELI: 5.6, JAKT: 7.5, FLYG: 7.5 };
+const MARKFORDON = (typ) => typ === 'MEK' || typ === 'TANK';
+// fraktionernas egna fordon (Carl 12-08: «varje faktion måste få helt egna enheter»): <klass>_<fraktion>
+export const KORT = { jarngardet: 'jarn', vintergardet: 'vinter', askgardet: 'ask', stjarnsamvaldet: 'stjarn', skuggkaren: 'skugg', sollegionen: 'sol', vargharen: 'varg' };
+const KLASS = { MEK: 'mek', TANK: 'vagn', HELI: 'heli', JAKT: 'jakt' };
+// fienden (länder utan fraktion) får en fraktions fordon efter biomet, aldrig samma som dina
+const FIENDE = { GRAS: 'jarn', SNO: 'vinter', OKEN: 'sol', DJUNGEL: 'ask' };
 export const SOLDAT = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn',
   // köpfaktionerna (Carl 12-08): deras soldater byts inte mot forskningens modeller – utrustningen är det man köpt
   skuggkaren: 'soldat_skugg', sollegionen: 'soldat_sol', vargharen: 'soldat_varg' };
 const EGEN_SOLDAT = new Set(['skuggkaren', 'sollegionen', 'vargharen']);
+export const fiendeKort = (biom) => { const f = FIENDE[biom] || 'jarn', min = KORT[window.IMPERIUM?.solo?.faction]; return f === min ? (f === 'jarn' ? 'ask' : 'jarn') : f; };
 const NATUR = {
   GRAS: { trad: ['trad_gras_1', 'trad_gras_3', 'trad_gran_1'], buske: ['buske_gras_1', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_gras_3'], hus: ['hus_gras_1', 'hus_gras_3'], gras: 'gras_gras' },
   SNO: { trad: ['trad_sno_1', 'trad_sno_3', 'trad_gran_1'], buske: ['buske_sno_1'], sten: ['sten_sno_1', 'sten_sno_2'], hus: ['hus_sno_1', 'hus_sno_2'], gras: 'gras_sno' },
@@ -110,7 +118,8 @@ function vagnMall(namn) {
         }
       }
     }
-    const t = { skrov: baka(skrov), langd: matt(m), svav: m.svav ? (m.svav_hojd || 0.6) : 0 };
+    // svävarna: några modeller är byggda redan svävande (bounds.min över marken) – lyft bara resten
+    const t = { skrov: baka(skrov), langd: matt(m), svav: m.svav ? Math.max(0.001, (m.svav_hojd || 0.6) - Math.max(0, m.bounds_model?.min?.[2] || 0)) : 0 };
     if (d.torn && d.kanon) {
       t.torn = baka(d.torn.scene.clone());
       t.kanon = baka(d.kanon.scene.clone());
@@ -186,17 +195,38 @@ async function nyFlygare(namn, sida) {
 // «Unmanned Ground Vehicles» → Skynets bandvagn, «Rail-Tanks» → svävartanken med rälskanon, «Walker Assault
 // Platforms» → landkryssaren, «Jet Fighter Fleets» → jaktplanet, gunshipen, «Autonomous Air Fleets» → drönaren.
 // Fiendeländerna forskar inte i spelet och får grundmodellerna (helikoptern i luften).
-const GREN = { INF: 'infantry', TANK: 'tanks', FLYG: 'aircraft' };
+// V5.29 (12-08): fordonen är fraktionens egna (mek/vagn/heli/jakt_<fraktion>). Forskningen byter dem bara i sista
+// steget: «Walker Assault Platforms» → landkryssaren, «Autonomous Air Fleets» → drönaren. Köpfaktionerna behåller sina.
+const GREN = { INF: 'infantry', MEK: 'tanks', TANK: 'tanks', HELI: 'aircraft', JAKT: 'aircraft', FLYG: 'aircraft' };
 const GEN = {
   INF: [[6, 'soldat_skynet'], [4, 'soldat_stjarn'], [0, null]],
-  TANK: [[7, 'landkryssare'], [4, 'svavartank'], [3, 'skynet_vagn'], [0, null]],
-  FLYG: [[7, 'skynet_dronare'], [5, 'gunship'], [1, 'jaktplan'], [0, 'helikopter']],
+  MEK: [[0, null]],
+  TANK: [[7, 'landkryssare'], [0, null]],
+  HELI: [[0, null]],
+  JAKT: [[7, 'skynet_dronare'], [0, null]],
 };
 // storleken på slagfältet (största vågräta mått i meter, större än verkligheten så att de syns på en telefon)
 const STORLEK = { stridsvagn: 6, stridsvagn_vinter: 6, skynet_vagn: 6, svavartank: 6.2, landkryssare: 9, jaktplan: 6.2, helikopter: 6.6, gunship: 9.5, skynet_dronare: 4.6 };
+const KLASS_STORLEK = { mek: 5.2, vagn: 6.2, heli: 6.8, jakt: 6.6 };
+const storlek = (namn) => STORLEK[namn] || KLASS_STORLEK[namn.split('_')[0]] || 6;
 // spårljusets färg: Skynets maskiner skjuter rött, Stjärnsamväldets cyan
 const ELD = { soldat_skynet: 0xff4a3a, skynet_vagn: 0xff4a3a, skynet_dronare: 0xff4a3a, soldat_stjarn: 0x8ff6ff, svavartank: 0x8ff6ff, landkryssare: 0x8ff6ff };
+const eld = (namn, typ) => ELD[namn] ?? (namn.endsWith('_stjarn') ? 0x8ff6ff : typ === 'INF' ? 0xffd24f : MARKFORDON(typ) ? 0xffa23c : 0xff7a3c);
 const forskat = (typ) => window.IMPERIUM?.solo?.nation?.research?.[GREN[typ]] || 0;
+// mallen för en enhetstyp: soldat, markfordon eller flygare
+export const mallFor = (typ) => (typ === 'INF' ? soldatMall : MARKFORDON(typ) ? vagnMall : luftMall);
+// vilken modell: din forskning och fraktion för dina, biomets fraktion för fienden
+export function modellFor(typ, sida, soldat, fiende) {
+  typ = normType(typ);
+  const f = window.IMPERIUM?.solo?.faction;
+  if (typ === 'INF') {
+    if (sida === 0 && EGEN_SOLDAT.has(f)) return soldat[0];
+    const n = sida === 0 ? GEN.INF.find(([min]) => forskat('INF') >= min)?.[1] : null;
+    return n || soldat[sida];
+  }
+  if (sida === 0 && !EGEN_SOLDAT.has(f)) { const n = (GEN[typ] || []).find(([min]) => forskat(typ) >= min)?.[1]; if (n) return n; }
+  return `${KLASS[typ] || 'vagn'}_${sida === 0 ? (KORT[f] || 'jarn') : fiende}`;
+}
 
 // soldaterna: skelett + handlingar
 const soldatCache = new Map();
@@ -379,9 +409,9 @@ class Vy {
     // enheterna: din fraktions soldat, fiendens efter biomet; vintervagnen i snön
     const min = SOLDAT[window.IMPERIUM?.solo?.faction] || 'soldat';
     this.soldat = [min, nyckel === 'SNO' ? 'soldat_vinter' : (min === 'soldat' ? 'soldat_stjarn' : 'soldat')];
-    this.vagn = nyckel === 'SNO' ? 'stridsvagn_vinter' : 'stridsvagn';
-    const behov = new Set(b.units.map((u) => `${u.type}:${this.modell(u.type, u.side)}`));
-    await Promise.all([...behov].map((k) => { const [typ, n] = k.split(':'); return typ === 'INF' ? soldatMall(n) : typ === 'TANK' ? vagnMall(n) : luftMall(n); }));
+    this.fiende = fiendeKort(nyckel);
+    const behov = new Set(b.units.map((u) => `${normType(u.type)}:${this.modell(u.type, u.side)}`));
+    await Promise.all([...behov].map((k) => { const [typ, n] = k.split(':'); return mallFor(typ)(n); }));
     for (const u of b.units) await this.skapa(u);
     this.ringGeo = new THREE.RingGeometry(0.95, 1.2, 28).rotateX(-Math.PI / 2);
     this.ringar(b.units);
@@ -399,16 +429,12 @@ class Vy {
   }
 
   // vilken modell enheten får: din forskning för dina, grundmodellen för fienden
-  modell(typ, sida) {
-    if (typ === 'INF' && sida === 0 && EGEN_SOLDAT.has(window.IMPERIUM?.solo?.faction)) return this.soldat[0];
-    const steg = sida === 0 ? forskat(typ) : 0;
-    const n = GEN[typ].find(([min]) => steg >= min)?.[1];
-    return n || (typ === 'INF' ? this.soldat[sida] : typ === 'TANK' ? this.vagn : 'jaktplan');
-  }
+  modell(typ, sida) { return modellFor(typ, sida, this.soldat, this.fiende || 'jarn'); }
 
   async skapa(u) {
     const namn = this.modell(u.type, u.side);
-    const v = { typ: u.type, namn, eld: ELD[namn] ?? (u.type === 'INF' ? 0xffd24f : u.type === 'TANK' ? 0xffa23c : 0xff7a3c), sida: u.side, rot: new THREE.Group(), mark: new THREE.Group(), riktning: u.side === 0 ? 0 : Math.PI, fx: u.x, fy: u.y, cd: u.cd, hp0: u.hp || 10 };
+    const typ = normType(u.type);
+    const v = { typ, namn, eld: eld(namn, typ), hojd: HOJD[typ] || 0, sida: u.side, rot: new THREE.Group(), mark: new THREE.Group(), riktning: u.side === 0 ? 0 : Math.PI, fx: u.x, fy: u.y, cd: u.cd, hp0: u.hp || 10 };
     v.rot.add(v.mark);
     if (u.type === 'INF') {
       const mall = await soldatMall(namn);
@@ -428,15 +454,17 @@ class Vy {
         v.man.push(s);
         v.rot.add(o);
       }
-    } else if (u.type === 'TANK') {
+    } else if (MARKFORDON(typ)) {
       const t = await nyVagn(namn, u.side);
-      t.skala = Math.min(STORLEK[namn] || 6, this.tak || 99) / t.langd;   // tak: TAKTIK-rutan är 5 m
+      t.skala = Math.min(storlek(namn), (this.tak || 99) * (typ === 'MEK' ? 0.9 : 1)) / t.langd;   // tak: TAKTIK-rutan är 5 m
       t.rot.scale.setScalar(t.skala);
       v.vagn = t; v.rot.add(t.rot);
     } else {
       const f = await nyFlygare(namn, u.side);
-      f.rot.scale.setScalar(Math.min(STORLEK[namn] || 6, (this.tak || 99) * 1.1) / f.langd);
-      v.plan = new THREE.Group(); v.plan.add(f.rot); v.plan.position.y = this.flyg ?? HOJD.FLYG;
+      f.rot.scale.setScalar(Math.min(storlek(namn), (this.tak || 99) * 1.1) / f.langd);
+      // TAKTIK-striden har en egen flyghöjd (this.flyg): helikoptern flyger lägre än planet där också
+      v.hojd = this.flyg != null ? this.flyg * (typ === 'HELI' ? 0.75 : 1) : v.hojd;
+      v.plan = new THREE.Group(); v.plan.add(f.rot); v.plan.position.y = v.hojd;
       v.snurr = f.snurr;
       v.rot.add(v.plan);
     }
@@ -505,16 +533,16 @@ class Vy {
       let mal = null;
       if (u.target && u.target.hp > 0) mal = Math.atan2(-(u.target.y - u.y), u.target.x - u.x);
       else if (rorlig) mal = Math.atan2(-dy, dx);
-      const sikta = u.target && Math.hypot(u.target.x - u.x, u.target.y - u.y) <= (u.type === 'INF' ? 58 : u.type === 'TANK' ? 74 : 88) + 1;
-      if (mal != null && (u.type !== 'TANK' || rorlig || !v.vagn)) {
+      const sikta = u.target && Math.hypot(u.target.x - u.x, u.target.y - u.y) <= (UNIT_TYPES[normType(u.type)]?.range || 74) + 1;
+      if (mal != null && (rorlig || !v.vagn)) {
         let d = mal - v.riktning; d = Math.atan2(Math.sin(d), Math.cos(d));
-        v.riktning += d * Math.min(1, dt * (u.type === 'FLYG' ? 3 : 7));
+        v.riktning += d * Math.min(1, dt * (isAir(u.type) ? 3 : 7));
         if (v.plan) v.plan.rotation.x = THREE.MathUtils.lerp(v.plan.rotation.x, -Math.sign(d) * Math.min(0.7, Math.abs(d)), dt * 4);
       }
       v.rot.rotation.y = v.riktning;
       const skot = u.cd > v.cd + 100;   // BattleB sätter cd = 800 när enheten skjuter
       v.cd = u.cd;
-      const tpos = u.target ? varld(u.target.x, u.target.y, HOJD[u.target.type] + (u.target.type === 'INF' ? 1.8 : 1.8)) : null;
+      const tpos = u.target ? varld(u.target.x, u.target.y, (this.vis.get(u.target)?.hojd ?? HOJD[normType(u.target.type)] ?? 0) + 1.8) : null;
       if (v.man) {
         const kvar = Math.max(1, Math.ceil(3 * u.hp / v.hp0));
         v.man.forEach((s, i) => {
@@ -547,7 +575,7 @@ class Vy {
           this.small(tpos.clone().setY(0.3), 0.35);
         }
       } else if (v.plan) {
-        v.plan.position.y = HOJD.FLYG + Math.sin(t / 600 + u.x) * 0.25;
+        v.plan.position.y = v.hojd + Math.sin(t / 600 + u.x) * 0.25;
         for (const s of v.snurr || []) s.nav.rotateOnAxis(s.axel, s.fart * dt);
         if (skot && tpos) {
           const fran = v.plan.localToWorld(new THREE.Vector3(1.5, -0.3, 0)).clone();
@@ -714,9 +742,9 @@ P._frame = function (t) {
 setTimeout(() => {
   for (const n of ['soldat', 'soldat_vinter', 'soldat_ask', 'soldat_stjarn']) soldatMall(n).catch(() => {});
   const egen = SOLDAT[window.IMPERIUM?.solo?.faction]; if (egen) soldatMall(egen).catch(() => {});
-  vagnMall('stridsvagn').catch(() => {}); luftMall('jaktplan').catch(() => {}); luftMall('helikopter').catch(() => {});
-  for (const typ of ['INF', 'TANK', 'FLYG']) { const n = GEN[typ].find(([min]) => forskat(typ) >= min)?.[1]; if (n) (typ === 'INF' ? soldatMall : typ === 'TANK' ? vagnMall : luftMall)(n).catch(() => {}); }
+  const ego = SOLDAT[window.IMPERIUM?.solo?.faction] || 'soldat';
+  for (const typ of ['INF', 'MEK', 'TANK', 'HELI', 'JAKT']) mallFor(typ)(modellFor(typ, 0, [ego, 'soldat'], 'jarn')).catch(() => {});
 }, 8000);
 window.__strid3d = { Vy, BattleB, SOLDAT };
 // TAKTIK-striden (taktik3d.js) bygger på samma vy och samma modeller
-export { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall };
+export { Vy, NATUR, FARG, HOJD, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall };

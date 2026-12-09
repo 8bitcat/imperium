@@ -1,0 +1,155 @@
+{
+  "name": "heli_sol",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_sol_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 26796,
+      "materials": [
+        "Sol_Ceramic",
+        "Team",
+        "Sol_Crimson",
+        "Sol_Under",
+        "Gold",
+        "Heli_Glass_Gold",
+        "Glow_Sol",
+        "DarkMetal",
+        "Sol_Bone",
+        "Steel",
+        "Exhaust",
+        "Glow_Red",
+        "Glow_Green",
+        "Glow_White",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -8.065,
+          -3.461,
+          0.0
+        ],
+        "max": [
+          7.12,
+          3.461,
+          3.95
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "huvudrotor",
+      "file": "heli_sol_huvudrotor.glb",
+      "pivot_model": [
+        0.7,
+        0.0,
+        4.05
+      ],
+      "tris": 3688,
+      "materials": [
+        "Sol_Bone",
+        "Gold",
+        "Team",
+        "Sol_Under",
+        "Steel",
+        "Rubber",
+        "Glow_Sol"
+      ],
+      "bounds_model": {
+        "min": [
+          -5.258,
+          -5.258,
+          -0.61
+        ],
+        "max": [
+          5.258,
+          5.258,
+          0.372
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "stjartrotor",
+      "file": "heli_sol_stjartrotor.glb",
+      "pivot_model": [
+        -7.55,
+        0.38,
+        3.45
+      ],
+      "tris": 1216,
+      "materials": [
+        "Sol_Bone",
+        "Gold",
+        "Team",
+        "DarkMetal",
+        "Steel"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.05,
+          -0.168,
+          -1.05
+        ],
+        "max": [
+          1.05,
+          0.17,
+          1.05
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 31700,
+  "bounds_model": {
+    "min": [
+      -8.6,
+      -5.258,
+      0.0
+    ],
+    "max": [
+      7.12,
+      5.258,
+      4.5
+    ]
+  },
+  "fakta": "Sollegionens SOLFALK: falkformad attackhelikopter med n\u00e4bbnos, fj\u00e4dervingar, guldkanter och en guldsol p\u00e5 rotorn.",
+  "fraktion": "sollegionen",
+  "mittlinje_z": 1.8,
+  "skala": 0.75,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "huvudrotor",
+      "pos": [
+        0.7,
+        0.0,
+        4.05
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 4.8
+    },
+    {
+      "del": "stjartrotor",
+      "pos": [
+        -7.55,
+        0.38,
+        3.45
+      ],
+      "axel": [
+        0,
+        1,
+        0
+      ],
+      "varv": 22.0
+    }
+  ]
+}

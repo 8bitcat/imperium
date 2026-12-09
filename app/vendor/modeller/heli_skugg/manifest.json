@@ -1,0 +1,174 @@
+{
+  "name": "heli_skugg",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_skugg_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 21786,
+      "materials": [
+        "Skugg_Char",
+        "Team",
+        "Skugg_Black",
+        "Heli_Glass_Violet",
+        "Heli_Interior",
+        "Glow_Skugg_Violet",
+        "DarkMetal",
+        "Optic",
+        "Gun_Metal",
+        "Skugg_Violet",
+        "Skugg_Metal",
+        "Glow_White"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.627,
+          -1.287,
+          0.849
+        ],
+        "max": [
+          6.62,
+          1.089,
+          3.764
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "huvudrotor",
+      "file": "heli_skugg_huvudrotor.glb",
+      "pivot_model": [
+        0.4,
+        0.0,
+        3.3
+      ],
+      "tris": 1590,
+      "materials": [
+        "Skugg_Char",
+        "Skugg_Black",
+        "Team",
+        "Glow_Skugg_Violet"
+      ],
+      "bounds_model": {
+        "min": [
+          -5.663,
+          -5.075,
+          -0.22
+        ],
+        "max": [
+          5.822,
+          6.0,
+          0.34
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "stjartrotor",
+      "file": "heli_skugg_stjartrotor.glb",
+      "pivot_model": [
+        -6.72,
+        0.02,
+        2.78
+      ],
+      "tris": 1472,
+      "materials": [
+        "Skugg_Char",
+        "Skugg_Black"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.52,
+          -0.08,
+          -0.52
+        ],
+        "max": [
+          0.52,
+          0.08,
+          0.52
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "heli_skugg_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 1746,
+      "materials": [
+        "Skugg_Black",
+        "Skugg_Metal",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -6.02,
+          -0.72,
+          0.0
+        ],
+        "max": [
+          3.32,
+          0.72,
+          1.69
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 26594,
+  "bounds_model": {
+    "min": [
+      -7.627,
+      -5.075,
+      0.0
+    ],
+    "max": [
+      6.62,
+      6.0,
+      3.764
+    ]
+  },
+  "fakta": "Skuggk\u00e5rens smyghelikopter: fasetterad, inkapslat rotornav, fl\u00e4kt i fenan och robotar g\u00f6mda i vapenrummen.",
+  "fraktion": "skuggkaren",
+  "mittlinje_z": 1.65,
+  "skala": 0.8,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "huvudrotor",
+      "pos": [
+        0.4,
+        0.0,
+        3.3
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 5.0
+    },
+    {
+      "del": "stjartrotor",
+      "pos": [
+        -6.71999979019165,
+        0.02,
+        2.7799999713897705
+      ],
+      "axel": [
+        0,
+        1,
+        0
+      ],
+      "varv": 30.0
+    }
+  ]
+}

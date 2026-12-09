@@ -1,0 +1,163 @@
+{
+  "name": "heli_varg",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_varg_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 31996,
+      "materials": [
+        "Varg_Steel",
+        "Team",
+        "DarkMetal",
+        "Gun_Metal",
+        "Heli_Glass_Ice",
+        "Exhaust",
+        "Varg_Bronze",
+        "Glow_Ice",
+        "Varg_Fur",
+        "Varg_FurLight",
+        "Optic",
+        "Metal_Worn",
+        "Steel",
+        "Glow_Red",
+        "Glow_Green",
+        "Varg_Can",
+        "Rubber",
+        "Varg_Wood",
+        "Varg_Bone",
+        "Glow_White"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.75,
+          -3.6,
+          0.0
+        ],
+        "max": [
+          6.75,
+          3.6,
+          3.85
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "rotor_ovre",
+      "file": "heli_varg_rotor_ovre.glb",
+      "pivot_model": [
+        0.4,
+        0.0,
+        4.85
+      ],
+      "tris": 3044,
+      "materials": [
+        "Heli_Blade",
+        "Varg_Bronze",
+        "Team",
+        "Varg_Steel",
+        "Gun_Metal",
+        "Steel",
+        "Rubber",
+        "Glow_Ice"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.25,
+          -6.231,
+          -0.84
+        ],
+        "max": [
+          4.056,
+          6.528,
+          0.41
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "rotor_undre",
+      "file": "heli_varg_rotor_undre.glb",
+      "pivot_model": [
+        0.4,
+        0.0,
+        3.95
+      ],
+      "tris": 2672,
+      "materials": [
+        "Heli_Blade",
+        "Varg_Bronze",
+        "Team",
+        "Varg_Steel",
+        "Steel",
+        "Gun_Metal",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -4.056,
+          -6.231,
+          -0.61
+        ],
+        "max": [
+          7.25,
+          6.528,
+          0.283
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 37712,
+  "bounds_model": {
+    "min": [
+      -7.75,
+      -6.231,
+      0.0
+    ],
+    "max": [
+      7.65,
+      6.528,
+      5.26
+    ]
+  },
+  "fakta": "Vargh\u00e4rens STORMKR\u00c5KA: tung koaxialhelikopter med kr\u00e5kn\u00e4bb, fj\u00e4derstj\u00e4rt, klom\u00e4rken och dunkar i st\u00e4llningar.",
+  "fraktion": "vargharen",
+  "mittlinje_z": 1.95,
+  "skala": 0.72,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "rotor_undre",
+      "pos": [
+        0.4,
+        0.0,
+        3.95
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 4.6
+    },
+    {
+      "del": "rotor_ovre",
+      "pos": [
+        0.4,
+        0.0,
+        4.85
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": -4.6
+    }
+  ]
+}

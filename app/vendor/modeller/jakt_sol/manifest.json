@@ -1,0 +1,110 @@
+{
+  "name": "jakt_sol",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_sol_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 32142,
+      "materials": [
+        "Sol_Ceramic",
+        "Sol_Bone",
+        "Aircraft_Dark",
+        "Team",
+        "Gold",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Sol",
+        "Steel",
+        "Gun_Metal",
+        "Sol_Crimson",
+        "Paint_Yellow",
+        "Webbing",
+        "Visor",
+        "Rubber",
+        "Leather",
+        "Exhaust",
+        "Glow_Red",
+        "Glow_Form",
+        "Glow_Green",
+        "Glow_White",
+        "Decal_White",
+        "Optic",
+        "Decal",
+        "Armor_Sand",
+        "Radome"
+      ],
+      "bounds_model": {
+        "min": [
+          -8.33,
+          -5.816,
+          0.846
+        ],
+        "max": [
+          9.2,
+          5.816,
+          5.27
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_sol_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 3988,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Glow_White",
+        "Sol_Bone",
+        "Sol_Crimson"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.9,
+          -1.766,
+          0.0
+        ],
+        "max": [
+          3.85,
+          1.78,
+          1.69
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 36130,
+  "bounds_model": {
+    "min": [
+      -8.33,
+      -5.816,
+      0.0
+    ],
+    "max": [
+      9.2,
+      5.816,
+      5.27
+    ]
+  },
+  "fraktion": "sollegionen",
+  "fakta": "SOLLEGIONEN \u2014 SOLFALK, eget pilvingat jaktplan: 17,5 m l\u00e5ngt, 11,6 m sp\u00e4nnvidd, falkn\u00e4bb, guldkanter, solemblem p\u00e5 fenan",
+  "mittlinje_z": 1.85,
+  "skala": 0.627,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 17.53,
+  "spannvidd_m": 11.63
+}

@@ -1,0 +1,107 @@
+{
+  "name": "jakt_ask",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_ask_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 40106,
+      "materials": [
+        "Helmet_Ash",
+        "Ask_Under",
+        "Gasmask",
+        "Team",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Warm",
+        "Steel",
+        "Metal_Worn",
+        "Leather",
+        "Paint_Yellow",
+        "Coat_Grey",
+        "Webbing",
+        "Optic",
+        "Rubber",
+        "Gun_Metal",
+        "Exhaust",
+        "Glow_Red",
+        "Decal_White",
+        "Glow_Green",
+        "Glow_Orange",
+        "Glow_White",
+        "Armor",
+        "Wood"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.305,
+          -6.66,
+          0.574
+        ],
+        "max": [
+          7.315,
+          6.66,
+          4.15
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_ask_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 3868,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Ask_Under",
+        "Paint_Red"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.3,
+          -1.666,
+          0.0
+        ],
+        "max": [
+          4.85,
+          1.68,
+          1.302
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 43974,
+  "bounds_model": {
+    "min": [
+      -7.305,
+      -6.66,
+      0.0
+    ],
+    "max": [
+      7.315,
+      6.66,
+      4.15
+    ]
+  },
+  "fraktion": "askgardet",
+  "fakta": "ASKGARDET \u2014 eget tidigt jetattackplan: 14,6 m l\u00e5ngt, 13,3 m sp\u00e4nnvidd, tv\u00e5 motorgondoler, fyra nosakanoner, bomber och raketer",
+  "mittlinje_z": 1.78,
+  "skala": 0.752,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 14.62,
+  "spannvidd_m": 13.32
+}

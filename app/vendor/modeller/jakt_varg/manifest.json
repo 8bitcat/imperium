@@ -1,0 +1,113 @@
+{
+  "name": "jakt_varg",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_varg_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 37886,
+      "materials": [
+        "Varg_Hull",
+        "Varg_Ice",
+        "Varg_Steel",
+        "Aircraft_Dark",
+        "Team",
+        "Radome",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Ice",
+        "Steel",
+        "Gun_Metal",
+        "Paint_Yellow",
+        "Coat_Grey",
+        "Webbing",
+        "Helmet",
+        "Visor",
+        "Rubber",
+        "Leather",
+        "Exhaust",
+        "Glow_Red",
+        "Glow_Form",
+        "Glow_Green",
+        "Glow_White",
+        "Paint_Red",
+        "Varg_Bone",
+        "Armor",
+        "Decal_White",
+        "Decal",
+        "Optic"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.98,
+          -5.655,
+          1.017
+        ],
+        "max": [
+          9.6,
+          5.655,
+          4.836
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_varg_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 4688,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Glow_White",
+        "Varg_Ice",
+        "Paint_Red"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.95,
+          -2.206,
+          0.0
+        ],
+        "max": [
+          6.7,
+          2.22,
+          2.048
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 42574,
+  "bounds_model": {
+    "min": [
+      -7.98,
+      -5.655,
+      0.0
+    ],
+    "max": [
+      9.6,
+      5.655,
+      4.836
+    ]
+  },
+  "fraktion": "vargharen",
+  "fakta": "VARGH\u00c4REN \u2014 eget robust tv\u00e5motorigt jaktplan: 17,6 m l\u00e5ngt, 11,3 m sp\u00e4nnvidd, dubbla fenor, stora vingrotsutskott, isbl\u00e5 efterbr\u00e4nnare",
+  "mittlinje_z": 2.05,
+  "skala": 0.626,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 17.58,
+  "spannvidd_m": 11.31
+}

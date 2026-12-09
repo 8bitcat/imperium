@@ -1,0 +1,112 @@
+{
+  "name": "jakt_vinter",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_vinter_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 38326,
+      "materials": [
+        "Armor_Snow",
+        "Gold",
+        "Coat_Red",
+        "Aircraft_Grey",
+        "Aircraft_Dark",
+        "Team",
+        "Optic",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Green",
+        "Steel",
+        "Gun_Metal",
+        "Paint_Yellow",
+        "Coat_Navy",
+        "Webbing",
+        "Decal_White",
+        "Visor",
+        "Rubber",
+        "Leather",
+        "Exhaust",
+        "Metal_Worn",
+        "Glow_Warm",
+        "Glow_Red",
+        "Glow_Form",
+        "Glow_White",
+        "Paint_Red",
+        "Radome",
+        "Decal"
+      ],
+      "bounds_model": {
+        "min": [
+          -9.08,
+          -6.86,
+          1.218
+        ],
+        "max": [
+          10.35,
+          6.86,
+          5.763
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_vinter_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 3988,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Glow_White",
+        "Armor_Snow",
+        "Paint_Red"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.4,
+          -1.625,
+          0.0
+        ],
+        "max": [
+          7.75,
+          1.639,
+          1.663
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 42314,
+  "bounds_model": {
+    "min": [
+      -9.08,
+      -6.86,
+      0.0
+    ],
+    "max": [
+      10.35,
+      6.86,
+      5.763
+    ]
+  },
+  "fraktion": "vintergardet",
+  "fakta": "VINTERGARDET \u2014 eget tungt tv\u00e5motorigt jaktplan: 19,4 m l\u00e5ngt, 13,7 m sp\u00e4nnvidd, dubbla fenor, vitt med r\u00f6da r\u00e4nder och guldkronor",
+  "mittlinje_z": 2.2,
+  "skala": 0.566,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 19.43,
+  "spannvidd_m": 13.72
+}

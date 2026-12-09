@@ -14,8 +14,8 @@
 // Går något fel (ingen WebGL) ritar BattleA sin vanliga bild.
 import * as THREE from 'three';
 import { BattleA } from '../js/battleA.js';
-import { BIOMES, drawHpBadge } from '../js/units.js';
-import { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall, SOLDAT } from './strid3d.js';
+import { BIOMES, drawHpBadge, isAir, normType } from '../js/units.js';
+import { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall, SOLDAT, mallFor, fiendeKort } from './strid3d.js';
 
 const COLS = 13, ROWS = 8, AW = COLS * 32, AH = ROWS * 32;   // BattleA:s duk: 416 × 256
 const T = 5;                                                 // meter per ruta: fältet blir 65 × 40 m
@@ -179,9 +179,9 @@ class VyA extends Vy {
 
     const min = SOLDAT[window.IMPERIUM?.solo?.faction] || 'soldat';
     this.soldat = [min, nyckel === 'SNO' ? 'soldat_vinter' : (min === 'soldat' ? 'soldat_stjarn' : 'soldat')];
-    this.vagn = nyckel === 'SNO' ? 'stridsvagn_vinter' : 'stridsvagn';
-    const behov = new Set(b.units.map((u) => `${u.type}:${this.modell(u.type, u.side)}`));
-    await Promise.all([...behov].map((k) => { const [typ, n] = k.split(':'); return typ === 'INF' ? soldatMall(n) : typ === 'TANK' ? vagnMall(n) : luftMall(n); }));
+    this.fiende = fiendeKort(nyckel);
+    const behov = new Set(b.units.map((u) => `${normType(u.type)}:${this.modell(u.type, u.side)}`));
+    await Promise.all([...behov].map((k) => { const [typ, n] = k.split(':'); return mallFor(typ)(n); }));
     for (const u of b.units) await this.skapa(u);
     this.ringGeo = new THREE.RingGeometry(0.95, 1.2, 28).rotateX(-Math.PI / 2);
     this.ringar(b.units);
@@ -231,7 +231,7 @@ class VyA extends Vy {
       const l = d.length();
       v.gar = l > 0.05;
       let rikt = null;
-      if (v.gar) { rikt = Math.atan2(-d.z, d.x); v.rot.position.addScaledVector(d.normalize(), Math.min(l, dt * (u.type === 'INF' ? 11 : u.type === 'TANK' ? 13 : 16))); }
+      if (v.gar) { rikt = Math.atan2(-d.z, d.x); v.rot.position.addScaledVector(d.normalize(), Math.min(l, dt * (u.type === 'INF' ? 11 : u.type === 'TANK' || u.type === 'MEK' ? 13 : 16))); }
       const o = kl?.motstandare(u), ov = o && this.vis.get(o);
       if (!v.gar && ov) { const dd = ov.rot.position.clone().sub(v.rot.position); rikt = Math.atan2(-dd.z, dd.x); }
       if (rikt != null) { let dr = rikt - v.riktning; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); v.riktning += dr * Math.min(1, dt * 8); }
@@ -239,8 +239,8 @@ class VyA extends Vy {
       const hp = kl ? kl.hp(u) : u.hp;
       const skjuter = kl?.skjuter(u) && ov;
       let skot = false;
-      if (skjuter && t >= (v.nasta || 0)) { skot = true; v.nasta = t + (u.type === 'INF' ? 150 : u.type === 'TANK' ? 430 : 230); }
-      const tpos = ov ? ov.rot.position.clone().add(new THREE.Vector3(0, (o.type === 'FLYG' ? FLYG : 0) + 1.4, 0)) : null;
+      if (skjuter && t >= (v.nasta || 0)) { skot = true; v.nasta = t + (u.type === 'INF' ? 150 : u.type === 'TANK' ? 430 : u.type === 'MEK' ? 260 : 230); }
+      const tpos = ov ? ov.rot.position.clone().add(new THREE.Vector3(0, (ov.hojd || 0) + 1.4, 0)) : null;
       if (v.man) {
         const kvar = hp > 0 ? Math.max(1, Math.ceil(3 * hp / v.max)) : 0;
         v.man.forEach((s, i) => {
@@ -270,15 +270,15 @@ class VyA extends Vy {
           if (vg.torn) { vg.kanon.position.x = vg.kanonX - 0.45; fran = vg.kanon.localToWorld(new THREE.Vector3(vg.mynning, 0, 0)).clone(); }
           else fran = vg.rot.localToWorld(vg.fore.clone()).clone();
           this.skott(fran, tpos, v.eld, 0.09, 0.16);
-          this.small(tpos.clone().setY(o.type === 'FLYG' ? FLYG : 0.3), 0.4);
+          this.small(tpos.clone().setY(isAir(o.type) ? (ov?.hojd || FLYG) : 0.3), 0.4);
         }
       } else if (v.plan) {
-        v.plan.position.y = FLYG + Math.sin(t / 600 + u.tx) * 0.2;
+        v.plan.position.y = (v.hojd || FLYG) + Math.sin(t / 600 + u.tx) * 0.2;
         for (const s of v.snurr || []) s.nav.rotateOnAxis(s.axel, s.fart * dt);
         if (skot && tpos) {
           const fran = v.plan.localToWorld(new THREE.Vector3(1.5, -0.3, 0)).clone();
           this.skott(fran, tpos, v.eld, 0.07, 0.22);
-          this.small(tpos.clone().setY(o.type === 'FLYG' ? FLYG : 0.3), 0.32);
+          this.small(tpos.clone().setY(isAir(o.type) ? (ov?.hojd || FLYG) : 0.3), 0.32);
         }
       }
       // ringen: vit på den valda, grå på den som redan gjort sitt drag, annars sidans färg
@@ -342,7 +342,7 @@ class VyA extends Vy {
       const v = this.vis.get(u);
       const hp = kl ? kl.hp(u) : u.hp;
       if (!v || hp <= 0) continue;
-      const [x, y] = this.proj(v.rot.position.clone().setY((u.type === 'FLYG' ? FLYG : 0) + (u.type === 'INF' ? 3.4 : 2.9)));
+      const [x, y] = this.proj(v.rot.position.clone().setY((v.hojd || 0) + (u.type === 'INF' ? 3.4 : 2.9)));
       drawHpBadge(c, hp, Math.round(x) + 3, Math.round(y) - 4, 1);
     }
     // skadan och läkningen som stiger upp ur rutan (BattleA:s floats)
@@ -366,7 +366,7 @@ class VyA extends Vy {
     for (const u of this.b.units) {
       const v = this.vis.get(u);
       if (!v || u.hp <= 0) continue;
-      const [x, y] = this.proj(v.rot.position.clone().setY(u.type === 'FLYG' ? FLYG : 0.9));
+      const [x, y] = this.proj(v.rot.position.clone().setY(isAir(u.type) ? (v.hojd || FLYG) : 0.9));
       const d = Math.hypot(x - sx, y - sy);
       if (d < bd) { bd = d; bast = u; }
     }

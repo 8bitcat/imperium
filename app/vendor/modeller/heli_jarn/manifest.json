@@ -1,0 +1,158 @@
+{
+  "name": "heli_jarn",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_jarn_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 37744,
+      "materials": [
+        "Jarn_Olive",
+        "Team",
+        "Jarn_OliveDark",
+        "Heli_Seat",
+        "Heli_Glass",
+        "Exhaust",
+        "Steel",
+        "DarkMetal",
+        "Heli_Suit",
+        "Heli_Helmet",
+        "Optic",
+        "Heli_Screen",
+        "Gun_Metal",
+        "Radome",
+        "Paint_Yellow",
+        "Glow_Red",
+        "Glow_Green",
+        "Rubber",
+        "Decal_White",
+        "Glow_White"
+      ],
+      "bounds_model": {
+        "min": [
+          -8.962,
+          -2.53,
+          0.0
+        ],
+        "max": [
+          7.09,
+          2.53,
+          4.99
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "huvudrotor",
+      "file": "heli_jarn_huvudrotor.glb",
+      "pivot_model": [
+        0.55,
+        0.0,
+        4.05
+      ],
+      "tris": 3512,
+      "materials": [
+        "Heli_Blade",
+        "Steel",
+        "Team",
+        "DarkMetal",
+        "Gun_Metal",
+        "Rubber"
+      ],
+      "bounds_model": {
+        "min": [
+          -5.495,
+          -5.495,
+          -0.61
+        ],
+        "max": [
+          5.495,
+          5.495,
+          0.345
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "stjartrotor",
+      "file": "heli_jarn_stjartrotor.glb",
+      "pivot_model": [
+        -8.48,
+        0.36,
+        3.7
+      ],
+      "tris": 1216,
+      "materials": [
+        "Heli_Blade",
+        "Steel",
+        "Team",
+        "DarkMetal"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.3,
+          -0.168,
+          -1.3
+        ],
+        "max": [
+          1.3,
+          0.17,
+          1.3
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 42472,
+  "bounds_model": {
+    "min": [
+      -9.78,
+      -5.495,
+      0.0
+    ],
+    "max": [
+      7.09,
+      5.495,
+      5.0
+    ]
+  },
+  "fakta": "J\u00e4rngardets attackhelikopter: tandemkabin, mastradar, 30 mm kanon, raketkapslar och \u00e5tta pansarv\u00e4rnsrobotar.",
+  "fraktion": "jarngardet",
+  "mittlinje_z": 1.75,
+  "skala": 0.75,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "huvudrotor",
+      "pos": [
+        0.55,
+        0.0,
+        4.05
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 4.8
+    },
+    {
+      "del": "stjartrotor",
+      "pos": [
+        -8.48,
+        0.36,
+        3.7
+      ],
+      "axel": [
+        0,
+        1,
+        0
+      ],
+      "varv": 22.0
+    }
+  ]
+}

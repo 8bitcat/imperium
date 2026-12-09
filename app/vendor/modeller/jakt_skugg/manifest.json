@@ -1,0 +1,103 @@
+{
+  "name": "jakt_skugg",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_skugg_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 25848,
+      "materials": [
+        "Skugg_Black",
+        "Skugg_Char",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Skugg_Violet",
+        "Steel",
+        "Skugg_Metal",
+        "Paint_Yellow",
+        "Webbing",
+        "Skugg_Violet",
+        "Rubber",
+        "Leather",
+        "Exhaust",
+        "Glow_Red",
+        "Team",
+        "Glow_Green",
+        "Aircraft_Grey",
+        "Optic",
+        "Decal",
+        "Glow_White"
+      ],
+      "bounds_model": {
+        "min": [
+          -6.145,
+          -7.055,
+          0.777
+        ],
+        "max": [
+          9.3,
+          7.055,
+          2.631
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_skugg_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 4900,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Glow_White",
+        "Skugg_Char"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.761,
+          -2.205,
+          0.0
+        ],
+        "max": [
+          7.007,
+          2.205,
+          1.514
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 30748,
+  "bounds_model": {
+    "min": [
+      -6.145,
+      -7.055,
+      0.0
+    ],
+    "max": [
+      9.3,
+      7.055,
+      2.631
+    ]
+  },
+  "fraktion": "skuggkaren",
+  "fakta": "SKUGGK\u00c5REN \u2014 eget smygjaktplan, fasetterad flygande vinge: 15,4 m l\u00e5ngt, 14,1 m sp\u00e4nnvidd, inre vapenrum med s\u00e5gtandade luckor, violett glimt",
+  "mittlinje_z": 1.75,
+  "skala": 0.712,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 15.44,
+  "spannvidd_m": 14.11
+}

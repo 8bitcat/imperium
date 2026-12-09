@@ -281,7 +281,7 @@ async function enhet(namn, E) {
   }), min); if (n < 0) throw new Error('striden tog slut innan bilden hann tas'); };
 
   if (med('strid')) {
-    await strid('B', '616', ['INF', 'INF', 'INF', 'INF', 'TANK', 'TANK', 'TANK', 'FLYG', 'FLYG'], ['INF', 'INF', 'INF', 'TANK', 'TANK', 'INF', 'FLYG']);
+    await strid('B', '616', ['INF', 'INF', 'INF', 'MEK', 'MEK', 'TANK', 'TANK', 'HELI', 'JAKT'], ['INF', 'INF', 'MEK', 'TANK', 'TANK', 'INF', 'HELI', 'JAKT']);
     // välj alla och anfall mitt på fältet
     await page.evaluate(() => { const b = window.IMPERIUM.battle; b.selectAll(); b._tap(300, 135); for (const u of b.units) u.sel = false; window.__hp0 = new Map(b.units.map((u) => [u, u.hp])); });
     // striden är igång när förbanden tagit skada
@@ -291,7 +291,7 @@ async function enhet(namn, E) {
     await slutaStrid();
   }
   if (med('taktik')) {
-    await strid('A', '276', ['INF', 'INF', 'INF', 'TANK', 'TANK', 'FLYG'], ['INF', 'INF', 'TANK', 'INF', 'FLYG']);
+    await strid('A', '276', ['INF', 'INF', 'MEK', 'TANK', 'TANK', 'HELI', 'JAKT'], ['INF', 'INF', 'TANK', 'MEK', 'INF', 'HELI']);
     // närstrid: dina soldater (Skynets stridsrobotar efter forskningen) går fram till fiendens stridsvagn och
     // anfaller från rutan bredvid; kameran åker ner till dem och bilden tas mitt i elden
     await page.evaluate(() => {

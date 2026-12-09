@@ -1,0 +1,113 @@
+{
+  "name": "jakt_jarn",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_jarn_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 31198,
+      "materials": [
+        "Jarn_Grey",
+        "Jarn_Light",
+        "Aircraft_Dark",
+        "Jarn_Dark",
+        "Team",
+        "Radome",
+        "Canopy_Glass",
+        "Cockpit",
+        "DarkMetal",
+        "Glow_Green",
+        "Steel",
+        "Gun_Metal",
+        "Fabric_Olive",
+        "Paint_Yellow",
+        "Webbing",
+        "Helmet",
+        "Visor",
+        "Rubber",
+        "Leather",
+        "Exhaust",
+        "Paint_Red",
+        "Glow_Red",
+        "Glow_Form",
+        "Jarn_Green",
+        "Glow_White",
+        "Glow_Warm",
+        "Decal_White",
+        "Optic",
+        "Decal",
+        "Armor"
+      ],
+      "bounds_model": {
+        "min": [
+          -7.98,
+          -4.911,
+          0.183
+        ],
+        "max": [
+          8.3,
+          4.911,
+          4.595
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "landstall",
+      "file": "jakt_jarn_landstall.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 4372,
+      "materials": [
+        "Gun_Metal",
+        "Steel",
+        "DarkMetal",
+        "Rubber",
+        "Glow_White",
+        "Jarn_Light",
+        "Paint_Red"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.3,
+          -1.304,
+          0.0
+        ],
+        "max": [
+          5.55,
+          1.304,
+          1.236
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 35570,
+  "bounds_model": {
+    "min": [
+      -7.98,
+      -4.911,
+      0.0
+    ],
+    "max": [
+      8.3,
+      4.911,
+      4.595
+    ]
+  },
+  "fraktion": "jarngardet",
+  "fakta": "J\u00c4RNGARDET \u2014 eget enmotorigt deltaplan med nosvingar: 16,3 m l\u00e5ngt, 9,8 m sp\u00e4nnvidd, flerroll (robotar, bomber, f\u00e4lltank)",
+  "mittlinje_z": 1.62,
+  "skala": 0.676,
+  "svav": false,
+  "snurr": [],
+  "langd_m": 16.28,
+  "spannvidd_m": 9.82
+}
