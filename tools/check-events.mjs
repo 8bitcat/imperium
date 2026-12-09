@@ -55,6 +55,9 @@ const EVENT_KEYS = new Set(['id', 'icon', 'weight', 'cooldown', 'title', 'text',
 // V5.15: utfallen i ett chansval (risk.win / risk.lose)
 const OUTCOME_KEYS = new Set(['text', 'res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad']);   // V5.16: + undo/griev/ind
 const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo', 'griev', 'ind', 'kanal', 'nykanal', 'fortroende', 'mynBudget', 'mynChef', 'mynSkill', 'mynStang', 'idn', 'straff', 'metod', 'radsla', 'minXp', 'minAvgang', 'minRen', 'minMuta', 'minHeder', 'minAvslojad'];
+// KABINETTET V2: ministerns humör, lojalitet, korruption och ledighet + valets ideologi (ideo)
+for (const k of ['minHumor', 'minKansla', 'minLojal', 'minKorr', 'minLedig']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
+CHOICE_KEYS.add('ideo');
 const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'kanal', 'ps', 'myndighet', 'slag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta', 'minister', 'fornamn', 'post', 'kopare']);   // V5.28: + ministern   // V5.22: + identiteten   // V5.21: + myndighet/slag   // V5.20: + kanal/ps   // V5.17: + utopi/brutal
 const nextRefs = [];   // [var, id] — kontrolleras när alla filer är lästa
 const CAPS = { money: 2500, pp: 60, rp: 150, man: 25 };
@@ -161,7 +164,7 @@ function sampleCtx(emptyInd = false) {
       const o = { count: n, vacant: MIN.POST_IDS.length - n, avgLevel: n ? rnd(1, 12) : 0, maxLevel: n ? Math.floor(rnd(1, 25)) : 0, exposed: k(0.03), scandals: Math.floor(rnd(0, 6) * Math.random()),
         low: k(0.35), high: k(0.15), corrupt: k(0.06), bought: k(0.03), clash: k(0.15), old: k(0.12), young: k(0.12), fresh: k(0.12),
         smart: k(0.3), uneducated: k(0.12), honest: k(0.25), celeb: k(0.08) };
-      for (const f of MIN.MIN_FILTER_IDS) if (f !== 'any' && o[f] == null) o[f] = 0;
+      for (const f of MIN.MIN_FILTER_IDS) if (f !== 'any' && o[f] == null) o[f] = k(0.1);   // V2: de nya filtren
       return strictProxy(o, 'c.min', new Set(Object.keys(o)));
     })(),
     // STRAFFEN: antal brott per straff, skärpta/mildrade mot start, fångarna mot start
@@ -253,6 +256,12 @@ function effects(c, P, E) {
   if (c.minXp != null && (!Number.isInteger(c.minXp) || !c.minXp || Math.abs(c.minXp) > 400)) E(P + ': minXp heltal ±400 dagar (inte 0)');
   if (c.minHeder != null && (!Number.isInteger(c.minHeder) || !c.minHeder || Math.abs(c.minHeder) > 40)) E(P + ': minHeder heltal ±40 (inte 0)');
   for (const k of ['minAvgang', 'minRen', 'minMuta', 'minAvslojad']) if (c[k] != null && c[k] !== true) E(`${P}: ${k} = true eller utelämnas`);
+  // KABINETTET V2
+  if (c.minHumor != null && (!Number.isInteger(c.minHumor) || !c.minHumor || Math.abs(c.minHumor) > 60)) E(P + ': minHumor heltal ±60 (inte 0)');
+  if (c.minKansla != null && (!MIN.BAD_MOODS.includes(c.minKansla) || !(c.minHumor < 0))) E(P + `: minKansla = ${MIN.BAD_MOODS.join(' | ')} och kräver minHumor < 0`);
+  if (c.minLojal != null && (!Number.isInteger(c.minLojal) || !c.minLojal || Math.abs(c.minLojal) > 40)) E(P + ': minLojal heltal ±40 (inte 0)');
+  if (c.minKorr != null && (!Number.isInteger(c.minKorr) || !c.minKorr || Math.abs(c.minKorr) > 60)) E(P + ': minKorr heltal ±60 procentenheter (inte 0)');
+  if (c.minLedig != null && (!Number.isInteger(c.minLedig) || c.minLedig < 1 || c.minLedig > 60)) E(P + ': minLedig heltal 1–60 dagar');
   // V5.22 STOLTHETEN: idn = { pride ±10, recog ±10, attach ±0.3, prestige ±40, topple, tragedy, golden: 'off', flagLaw, anthemRule, exitVisa: false, dissidentPass: false }
   if (c.idn != null) {
     const I = c.idn;
@@ -335,7 +344,7 @@ function checkEvent(ev, where) {
     if (c?.metod && !ev.chain && !/c\.sent\.(death|hellno|humane|public|secret)\b/.test(String(ev.when))) E("metod: kräver att when frågar c.sent.death (eller hellno/humane/public/secret) >= 1");
   }
   // V5.28 KABINETTET: {minister}/{fornamn}/{post}/{kopare} och min…-valen gäller händelsens minister (ev.min)
-  const minKeys = (o) => o && (o.minXp || o.minAvgang || o.minRen || o.minMuta || o.minHeder || o.minAvslojad);
+  const minKeys = (o) => o && (o.minXp || o.minAvgang || o.minRen || o.minMuta || o.minHeder || o.minAvslojad || o.minHumor || o.minLojal || o.minKorr || o.minLedig);
   const usesMin = /\{(minister|fornamn|post|kopare)\}/i.test(J) || (ev.choices || []).some((c) => minKeys(c) || minKeys(c.risk?.win) || minKeys(c.risk?.lose));
   if (ev.min != null && !MIN.MIN_FILTERS[ev.min]) E(`min "${ev.min}" finns inte (${MIN.MIN_FILTER_IDS.join(', ')})`);
   if (usesMin && ev.min == null) E("{minister} / {fornamn} / {post} / {kopare} / min…-val kräver fältet min (ett filter, t.ex. 'any')");
@@ -406,16 +415,23 @@ function checkEvent(ev, where) {
   if (!free) E('inget val är gratis — spelaren kan fastna');
   // V5.28: demo: [lo, hi] = valet syns bara när demokratiindexet (c.demo, 0–10) ligger inom spannet.
   // För varje demokratinivå ska minst två val synas och ett av dem vara gratis.
-  if (ch.some((c) => c.demo != null)) {
+  // KABINETTET V2: ideo: ['vanster' | 'mitten' | 'hoger' | 'auktoritar' | ideologi-id …] — valet syns bara för de ideologierna.
+  // Samma krav för varje ideologi × demokratinivå.
+  if (ch.some((c) => c.demo != null || c.ideo != null)) {
     ch.forEach((c, i) => {
+      if (c.ideo != null && (!Array.isArray(c.ideo) || !c.ideo.length || c.ideo.some((g) => MIN.IDEO_GROUPS[g] == null && !IDEOLOGIES[g]))) E(`val ${i + 1}: ideo = [${Object.keys(MIN.IDEO_GROUPS).join(' | ')} | ideologi-id …]`);
       if (c.demo == null) return;
       const d = c.demo;
       if (!Array.isArray(d) || d.length !== 2 || !(d[0] >= 0) || !(d[1] <= 10) || !(d[0] < d[1])) E(`val ${i + 1}: demo = [lo, hi] inom 0–10, lo < hi`);
     });
-    for (let x = 0; x <= 10; x += 0.5) {
-      const vis = ch.filter((c) => !c.demo || (x >= c.demo[0] && x <= c.demo[1]));
-      if (vis.length < 2) { E(`demokratiindex ${x}: bara ${vis.length} val syns (minst 2)`); break; }
-      if (!vis.some((c) => !c.cost || Object.values(c.cost).every((v) => !v))) { E(`demokratiindex ${x}: inget gratis val syns`); break; }
+    const ideos = ch.some((c) => c.ideo != null) ? Object.keys(IDEOLOGIES) : [null];
+    outer: for (const io of ideos) {
+      for (let x = 0; x <= 10; x += 0.5) {
+        const vis = ch.filter((c) => (!c.demo || (x >= c.demo[0] && x <= c.demo[1])) && (io == null || MIN.ideoMatch(c.ideo, io)));
+        const at = `demokratiindex ${x}${io ? ' och ' + io : ''}`;
+        if (vis.length < 2) { E(`${at}: bara ${vis.length} val syns (minst 2)`); break outer; }
+        if (!vis.some((c) => !c.cost || Object.values(c.cost).every((v) => !v))) { E(`${at}: inget gratis val syns`); break outer; }
+      }
     }
   }
   return { err, warn };

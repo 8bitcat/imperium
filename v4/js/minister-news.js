@@ -193,4 +193,67 @@ export const MINISTER_HEADLINES = {
       '{minister}: "Utan {ledare} vore jag ingenting!"',
     ],
   },
+
+  // KABINETTET V2: de unga ministrarna — busen och pinsamheterna (minister_genz) och det som går viralt på
+  // ett bra sätt (minister_viral)
+  minister_genz: {
+    friendly: [
+      'Ung och oslipad — {minister} bjuder på sig själv',
+      '{post}n {minister} gör politiken mänsklig igen',
+      'Unga väljare: "{minister} är en av oss"',
+      '{minister} tar kritiken med ett leende',
+      'Lite busigt men ärligt — {minister} sticker ut',
+    ],
+    neutral: [
+      'Nytt klipp med {post}n {minister} sprids på nätet',
+      '{minister} i blåsväder efter inlägg i sociala medier',
+      'Ung minister väcker debatt: {minister} igen',
+      '{post}n {minister} förklarar sig efter kritik',
+      'Departementet kommenterar {minister}s senaste klipp',
+    ],
+    critical: [
+      '{minister} — en minister eller en influencer?',
+      'Ännu en pinsamhet: {post}n {minister} igen',
+      'Är {minister} för ung för jobbet?',
+      'Regeringen har ett {minister}-problem',
+      '"Men kom igen" — {minister}s senaste tilltag',
+    ],
+    propaganda: [
+      'Ungdomens energi: {minister} visar vägen!',
+      '{minister} är folkets unga hjälte!',
+      'Fiender förvränger {minister}s ord!',
+      'Den unga generationen följer {ledare} och {minister}!',
+      '{minister} har gjort ingenting fel, säger alla!',
+    ],
+  },
+  minister_viral: {
+    friendly: [
+      '{minister} får unga att bry sig om politik',
+      'Succé på nätet för {post}n {minister}',
+      '{minister} når miljoner — och förklarar reformen',
+      'Ung minister, stor effekt: {minister} hyllas',
+      'Regeringens nya ansikte heter {minister}',
+    ],
+    neutral: [
+      '{minister}s klipp sett av miljoner',
+      '{post}n {minister} viral igen',
+      'Mätning: unga känner till {minister}',
+      '{minister} slår rekord i följare',
+      'Klippet med {minister} sprids snabbt',
+    ],
+    critical: [
+      'Klick i stället för politik? {minister} viral',
+      '{minister} är viral — men vad har hen gjort?',
+      'Följare är inte reformer, {minister}',
+      'Bakom {minister}s klipp: samma gamla politik',
+      '{minister} säljer politik som energidryck',
+    ],
+    propaganda: [
+      'Hela världen tittar på {minister}!',
+      '{minister}s klipp bevisar {rike}s storhet!',
+      'Miljoner älskar {ledare}s unga {post}!',
+      '{minister} sprider ledarens budskap till alla!',
+      'Ingen är mer populär än {minister} — utom {ledare}!',
+    ],
+  },
 };

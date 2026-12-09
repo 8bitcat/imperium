@@ -117,6 +117,10 @@ import { money, people } from './real.js';
 //   (dagars erfarenhet), minAvgang, minRen (inte längre korrupt/uppköpt), minMuta (blir korrupt),
 //   minHeder: ±N, minAvslojad (alla ser det).
 //   Alla val kan ha demo: [lo, hi] — valet syns bara när demokratiindexet c.demo ligger inom spannet.
+//   KABINETTET V2 (events/unga.js, prefix ung_): nya filter genz, ungsur, ungglad, ungkorrupt, ungtrogen, glad,
+//   sur, krankt, arg, ledsen, trogen, illojal, viral, ledig. Valen minHumor: ±N (+ minKansla 'sur' | 'krankt' |
+//   'ledsen' | 'arg'), minLojal: ±N, minKorr: ±N (procentenheter), minLedig: N dagar. Alla val kan också ha
+//   ideo: ['vanster' | 'mitten' | 'hoger' | 'auktoritar' | ideologi-id] — syns bara för de ideologierna.
 
 import { EVENTS as EKONOMI } from './events/ekonomi.js';
 import { EVENTS as HALSA } from './events/halsa.js';
@@ -158,6 +162,7 @@ import { EVENTS as IDENTITET } from './events/identitet.js';   // V5.22 STOLTHET
 import { EVENTS as SAMHALLSLIV } from './events/samhallsliv.js';
 import { EVENTS as KONSEKVENSER } from './events/konsekvenser.js';
 import { EVENTS as MINISTRAR } from './events/ministrar.js';   // V5.28 KABINETTET
+import { EVENTS as UNGA_MINISTRAR } from './events/unga.js';   // KABINETTET V2: de unga ministrarna
 import { EVENTS as RADSLA } from './events/radsla.js';   // V5.28 RÄDSLAN
 
 export const BASE_EVENTS = [
@@ -1207,6 +1212,7 @@ export const EVENTS = [
   ...BROTT2,   // V5.24
   ...STRAFF,   // STRAFFEN
   ...MINISTRAR, ...RADSLA,   // V5.28
+  ...UNGA_MINISTRAR,   // KABINETTET V2
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
