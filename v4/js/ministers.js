@@ -18,9 +18,20 @@
 //    Det syns inte förrän någon avslöjar det (händelserna i events/ministrar.js) — med fri press syns
 //    rykten i kabinettet.
 //  - Händelserna: fältet min väljer ministern (ministerPick), villkoren c.min (ministerCtx).
+//
+// KABINETTET V2 (Carl 12-09): «man ska nu kunna ha väldigt unga ministrar, allt från 18–29 år, de ger mycket
+// mer XP och stats bättre men kan vara rätt kaxiga, trotsiga och bli lätt kränkta … De blir korrupta mycket
+// lättare och kan ställa till med massa bus … de levlar mycket snabbare och är ofta mer lojala generellt.»
+//  - GEN Z (GENZ): ungefär var tredje kandidat är 18–29 år (minst en i varje lista). Generationen (m.gen)
+//    följer med livet ut, så en ung minister som fyller 30 är fortfarande gen z.
+//  - Humöret (m.hum 0–100 + m.kansla, MOODS): glad, nöjd, sur, kränkt, ledsen, arg — gör jobbet bättre eller
+//    sämre (moodEff). Unga svänger mycket mer (ministerMood), och egenskaperna styr hur mycket (vol).
+//  - Lojaliteten (m.loy 0–100): ±15 % effekt (loyEff), och en trogen minister är svårare att köpa.
+//  - Samtalen (TALK, talkTo): PEPPA, TILLRÄTTAVISA, SAMTAL och GE LEDIGT, med följder.
+//  - Sex nya poster (24), fyra nya yrken och tolv nya personlighetsdrag.
 import { IDEOLOGIES, IDEOLOGY_TRACKS, trackOf } from './ideologies.js';
 
-export const MIN_V = 2;
+export const MIN_V = 3;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 
@@ -43,8 +54,15 @@ export const FIELDS = {
   kandis: { name: 'KÄNDIS', icon: '\u{1F3A4}' },
   prast: { name: 'PRÄST', icon: '\u{26EA}' },
   partibroiler: { name: 'PARTIBROILER', icon: '\u{1F3A9}' },
+  // KABINETTET V2: de unga kommer ofta härifrån
+  influencer: { name: 'INFLUENCER', icon: '\u{1F4F1}' },
+  idrott: { name: 'IDROTTSSTJÄRNA', icon: '\u{1F3C5}' },
+  student: { name: 'STUDENTPOLITIKER', icon: '\u{1F392}' },
+  esport: { name: 'E-SPORTARE', icon: '\u{1F3AE}' },
 };
 export const FIELD_IDS = Object.keys(FIELDS);
+const YOUNG_FIELDS = ['influencer', 'student', 'esport', 'idrott', 'aktivist', 'kandis', 'ingenjor', 'journalist'];
+const YOUTH_ONLY = new Set(['student', 'esport']);   // en 70-årig studentpolitiker blir konstigt
 
 // ---------- posterna ----------
 // mods = grundeffekten på nivå 1 · fields = yrken som passar (×1,25 effekt, snabbare inlärning)
@@ -67,6 +85,13 @@ export const POSTS = {
   digital: { name: 'DIGITALISERINGSMINISTER', sv: 'digitaliseringsminister', icon: '\u{1F4BB}', mods: { research: 4, gdp: 2 }, fields: ['ingenjor', 'forskare', 'foretagare'] },
   rural: { name: 'LANDSBYGDSMINISTER', sv: 'landsbygdsminister', icon: '\u{1F69C}', mods: { factory: 2, stability: 2, qol: 1, approval: 1 }, fields: ['bonde', 'ekonom'] },
   info: { name: 'INFORMATIONSMINISTER', sv: 'informationsminister', icon: '\u{1F4E3}', mods: { ideopower: 5, approval: 3, freedom: -3 }, fields: ['journalist', 'partibroiler', 'kandis'] },
+  // KABINETTET V2
+  youth: { name: 'UNGDOMSMINISTER', sv: 'ungdomsminister', icon: '\u{1F9D1}', mods: { approval: 2, ideopower: 2, unrest: -2 }, fields: ['student', 'aktivist', 'influencer'] },
+  comms: { name: 'KOMMUNIKATIONSMINISTER', sv: 'kommunikationsminister', icon: '\u{1F4F2}', mods: { approval: 3, stability: 1, research: 1 }, fields: ['influencer', 'journalist', 'kandis'] },
+  sport: { name: 'IDROTTSMINISTER', sv: 'idrottsminister', icon: '\u{26BD}', mods: { qol: 3, approval: 2, unrest: -1 }, fields: ['idrott', 'larare', 'esport'] },
+  housing: { name: 'BOSTADSMINISTER', sv: 'bostadsminister', icon: '\u{1F3E0}', mods: { qol: 4, welfare: 2, factory: 1 }, fields: ['ingenjor', 'ekonom', 'fack'] },
+  equality: { name: 'JÄMSTÄLLDHETSMINISTER', sv: 'jämställdhetsminister', icon: '\u{2696}\u{FE0F}', mods: { hdi: 3, freedom: 2, integration: 2 }, fields: ['aktivist', 'jurist', 'forskare'] },
+  elderly: { name: 'ÄLDREMINISTER', sv: 'äldreminister', icon: '\u{1F9D3}', mods: { welfare: 4, qol: 2, approval: 1 }, fields: ['lakare', 'fack', 'prast'] },
 };
 export const POST_IDS = Object.keys(POSTS);
 
@@ -98,8 +123,88 @@ export const TRAITS = {
   visionar: { name: 'VISIONÄR', icon: '\u{1F52D}', eff: 1.15, xp: 1.1, desc: 'Ser saker som andra inte ser. Ibland saker som inte finns.' },
   lat: { name: 'LAT', icon: '\u{1F634}', eff: 0.85, xp: 0.8, desc: 'Lunchar länge. Mycket länge.' },
   skandal: { name: 'SKANDALOMSUSAD', icon: '\u{1F4F8}', gaffe: true, int: -10, desc: 'Tidningarna har en egen mapp om hen.' },
+  // KABINETTET V2: personlighetsdrag. vol = hur mycket humöret svänger · loy = lojalitet ± · gz = hur mycket
+  // vanligare draget är bland de unga (de äldre får det mer sällan)
+  kaxig: { name: 'KAXIG', icon: '\u{1F60F}', eff: 1.08, vol: 1.4, gaffe: true, gz: 3, desc: 'Svarar «ok boomer» på frågor från oppositionen.' },
+  trotsig: { name: 'TROTSIG', icon: '\u{1F624}', loy: -15, vol: 1.3, gz: 3, desc: 'Gör tvärtom. Särskilt när du ber snällt.' },
+  lattkrankt: { name: 'LÄTTKRÄNKT', icon: '\u{1F97A}', vol: 2, gz: 3, desc: 'En sur emoji i en kommentar förstör hela veckan.' },
+  viral: { name: 'VIRAL', icon: '\u{1F4F1}', mods: { approval: 2 }, gaffe: true, gz: 4, desc: 'Allt hen gör blir ett klipp. Allt.' },
+  teknik: { name: 'TEKNIKGENI', icon: '\u{1F4BB}', xp: 1.2, eff: 1.05, gz: 2.5, desc: 'Fixar skrivaren och hela statens it på en eftermiddag.' },
+  empatisk: { name: 'EMPATISK', icon: '\u{1FAF6}', mods: { unrest: -1 }, gz: 1.5, desc: 'Lyssnar på riktigt. Folk märker det.' },
+  perfekt: { name: 'PERFEKTIONIST', icon: '\u{1F4D0}', eff: 1.1, xp: 0.9, desc: 'Allt blir rätt. Allt tar tid.' },
+  impulsiv: { name: 'IMPULSIV', icon: '\u{26A1}', xp: 1.15, gaffe: true, vol: 1.3, gz: 2, desc: 'Gör först, tänker sen. Ibland aldrig.' },
+  diplomatisk: { name: 'DIPLOMATISK', icon: '\u{1F54A}\u{FE0F}', vol: 0.6, mods: { stability: 1 }, desc: 'Lugnar alla rum hen går in i.' },
+  nattuggla: { name: 'NATTUGGLA', icon: '\u{1F989}', xp: 1.1, gz: 2, desc: 'Skickar mejl klockan tre på natten. Sover på morgonmötet.' },
+  gamer: { name: 'GAMER', icon: '\u{1F3AE}', xp: 1.15, gz: 3, desc: 'Ser budgeten som ett strategispel. Vinner oftast.' },
+  stadig: { name: 'STADIG', icon: '\u{1FAA8}', vol: 0.5, loy: 10, desc: 'Ingenting rubbar hen. Inte ens oppositionen.' },
 };
 export const TRAIT_IDS = Object.keys(TRAITS);
+
+// ---------- KABINETTET V2: generationerna, de unga och humöret ----------
+// Alla siffror för de unga ministrarna (18–29 år) på ett ställe:
+export const GENZ = {
+  share: 0.3,          // andel unga bland kandidaterna (minst en i varje lista)
+  ageMin: 18, ageMax: 29,
+  xp: 2.2,             // lär sig 2,2 gånger så fort (utöver åldern)
+  level: 1.3,          // varje nivå ger 30 % mer (levelMultOf)
+  tal: [0.95, 1.3],    // talangen (andra: 0,85–1,15)
+  loy: [65, 95],       // lojaliteten från start (andra: 35–85)
+  corrupt: 2.5,        // risken att bli korrupt per månad
+  bought: 1.8,         // risken att bli uppköpt per månad
+  swing: 0.06,         // chans per dag att humöret svänger (andra: 0,012)
+  dip: [15, 40],       // hur hårt ett dåligt humör slår (andra: 5–15) × egenskapernas vol
+  recover: 2.5,        // humörpoäng per dag tillbaka mot det normala (andra: 1)
+  vol: 1.6,            // allt som rör humöret slår 1,6 gånger hårdare
+  bus: 0.012,          // chans per dag till bus eller en pinsamhet (andra: 0,0015 och bara klantiga)
+  glad: 1.25,          // effekten när hen är glad (andra: 1,15)
+};
+export const GENS = {
+  genz: { name: 'GEN Z', icon: '\u{1F9E2}' },
+  millennial: { name: 'MILLENNIAL', icon: '\u{1F951}' },
+  genx: { name: 'GEN X', icon: '\u{1F4FC}' },
+  boomer: { name: 'BOOMER', icon: '\u{1F4FB}' },
+};
+export const genOf = (age) => (age <= GENZ.ageMax ? 'genz' : age <= 44 ? 'millennial' : age <= 60 ? 'genx' : 'boomer');
+export const isGenz = (m) => (m?.gen ? m.gen === 'genz' : (m?.age ?? 50) < 30);
+// humöret: hum ≥ 75 glad, ≥ 45 nöjd, annars det dåliga humör hen senast fick (kansla)
+export const MOODS = {
+  glad: { name: 'GLAD', icon: '\u{1F604}', eff: 1.15 },
+  nojd: { name: 'NÖJD', icon: '\u{1F642}', eff: 1 },
+  sur: { name: 'SUR', icon: '\u{1F612}', eff: 0.88 },
+  krankt: { name: 'KRÄNKT', icon: '\u{1F616}', eff: 0.82 },
+  ledsen: { name: 'LEDSEN', icon: '\u{1F622}', eff: 0.78 },
+  arg: { name: 'ARG', icon: '\u{1F621}', eff: 0.72, unrest: 1 },
+};
+export const BAD_MOODS = ['sur', 'krankt', 'ledsen', 'arg'];
+export const MOOD_BASE = 62;
+export function moodOf(m) {
+  const h = m?.hum ?? MOOD_BASE;
+  if (h >= 75) return 'glad';
+  if (h >= 45) return 'nojd';
+  return BAD_MOODS.includes(m?.kansla) ? m.kansla : 'sur';
+}
+export function moodEff(m) {
+  const k = moodOf(m);
+  return k === 'glad' && isGenz(m) ? GENZ.glad : MOODS[k].eff;
+}
+// hur hårt humöret svänger: unga 1,6 × egenskaperna (lättkränkt 2, stadig 0,5 …)
+export function volOf(m) {
+  let v = isGenz(m) ? GENZ.vol : 1;
+  for (const T of traitsOf(m)) if (T.vol) v *= T.vol;
+  return v;
+}
+// lojaliteten (0–100) → 0,85–1,15 × effekten
+export const loyEff = (m) => 0.85 + 0.3 * clamp(m?.loy ?? 60, 0, 100) / 100;
+// humöret ändras: d < 0 med en känsla (sur/krankt/ledsen/arg), d > 0 gör hen gladare
+export function moodShift(m, d, kansla, r = Math.random) {
+  if (!m || !d) return;
+  const x = d < 0 ? d * volOf(m) : d;
+  m.hum = clamp((m.hum ?? MOOD_BASE) + x, 0, 100);
+  if (d < 0) m.kansla = BAD_MOODS.includes(kansla) ? kansla : pick(BAD_MOODS, r);
+}
+export function loyShift(m, d) {
+  if (m && d) m.loy = clamp((m.loy ?? 60) + d, 0, 100);
+}
 
 // ---------- namnen ----------
 const FIRST = ['Alva', 'Gustav', 'Elsa', 'Nils', 'Signe', 'Otto', 'Vera', 'Hugo', 'Maja', 'Folke', 'Ines', 'Ragnar', 'Tyra',
@@ -107,6 +212,10 @@ const FIRST = ['Alva', 'Gustav', 'Elsa', 'Nils', 'Signe', 'Otto', 'Vera', 'Hugo'
   'Linnea', 'Oskar', 'Ebba', 'Viktor', 'Hanna', 'Ahmed', 'Sofia', 'Daniel', 'Yasmin', 'Karl', 'Ida', 'Lars', 'Agnes', 'Per',
   'Selma', 'Björn', 'Nora', 'Arvid', 'Wilma', 'Ludvig', 'Klara', 'Edvin', 'Astrid', 'Dragan', 'Mirja', 'Tomas', 'Greta',
   'Rasmus', 'Hedda', 'Pontus', 'Zara', 'Göran', 'Lovisa', 'Kenneth', 'Birgitta', 'Ulf', 'Ylva', 'Jesper', 'Henry'];
+// KABINETTET V2: namn som är vanligare bland dem som är födda efter 1997
+const FIRST_YOUNG = ['Ida', 'Elvin', 'Alice', 'Liam', 'Elsa', 'Noah', 'Wilma', 'Melvin', 'Ella', 'Theo', 'Saga', 'Vincent', 'Ebba',
+  'Alvin', 'Nova', 'Milo', 'Leia', 'Casper', 'Juni', 'Lucas', 'Tilde', 'Adam', 'Molly', 'Isak', 'Felicia', 'Neo', 'Selma', 'Kevin',
+  'Amira', 'Malte', 'Stella', 'Omar', 'Tuva', 'William', 'Nellie', 'Love', 'Meja', 'Jamie', 'Sixten', 'Yara', 'Charlie', 'Aya'];
 const LAST = ['Lindqvist', 'Berg', 'Ahlström', 'Wikner', 'Sandell', 'Rydberg', 'Hallgren', 'Öberg', 'Falk', 'Norling',
   'Ekdahl', 'Stjärna', 'Holm', 'Vinter', 'Andersson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson', 'Olsson', 'Persson',
   'Svensson', 'Gustafsson', 'Pettersson', 'Jonsson', 'Hassan', 'Yilmaz', 'Nowak', 'Korhonen', 'Lundgren', 'Sjöberg',
@@ -163,7 +272,7 @@ export function levelTitle(lv) {
 
 // ---------- en minister ----------
 const fieldFit = (m, post) => (POSTS[post]?.fields?.includes(m?.field) ? 1.25 : m?.field === 'partibroiler' ? 0.95 : 0.88);
-const traitsOf = (m) => (m?.traits || []).map((t) => TRAITS[t]).filter(Boolean);
+function traitsOf(m) { return (m?.traits || []).map((t) => TRAITS[t]).filter(Boolean); }
 // kompetensen: utbildning × yrke × talang × egenskaper (0,5–2)
 export function competence(m, post) {
   let c = (EDU[m?.edu ?? 2]?.comp ?? 1) * fieldFit(m, post) * (m?.tal ?? 1);
@@ -176,7 +285,20 @@ export function xpRate(m, post) {
   let r = (EDU[m?.edu ?? 2]?.xp ?? 1) * (a < 35 ? 1.3 : a < 50 ? 1.1 : a < 65 ? 1 : 0.8) * (fieldFit(m, post) > 1 ? 1.25 : 1);
   for (const T of traitsOf(m)) if (T.xp) r *= T.xp;
   if (m?.corrupt > 0.1) r *= 0.8;
-  return clamp(r, 0.4, 2.5);
+  if (isGenz(m)) r *= GENZ.xp;                    // V2: de unga levlar mycket snabbare
+  if (moodOf(m) === 'glad') r *= 1.1;
+  return clamp(r, 0.4, 6);
+}
+// V2: nivåns kraft — de unga får 30 % mer av varje nivå
+export function levelMultOf(m) {
+  const b = levelMult(levelOf(m));
+  return isGenz(m) ? 1 + (b - 1) * GENZ.level : b;
+}
+// V2: allt som avgör hur mycket av postens effekt ministern ger (kabinettet och kortet läser samma)
+export function ministerMult(nation, m, post) {
+  if (!m || (m.off || 0) > 0) return 0;             // ledig: departementet står still
+  const crook = m.bought ? -0.25 : 1 - 0.35 * clamp(m.corrupt || 0, 0, 1);
+  return clashEff(clashOf(nation, m)) * levelMultOf(m) * competence(m, post) * crook * moodEff(m) * loyEff(m);
 }
 export function integrity(m) {
   let v = m?.int ?? 50;
@@ -202,12 +324,21 @@ export function cleanMinister(m, post, seed = Math.random) {
   m.exposed ??= false;
   m.scandals ??= 0;
   m.since ??= 0;
+  // V2: generation, humör, lojalitet, ledighet och senaste samtalet
+  m.gen ||= genOf(Math.floor(m.age));
+  m.hum ??= MOOD_BASE;
+  m.kansla ??= null;
+  m.loy ??= 45 + Math.floor(r() * 35);
+  m.off ??= 0;
+  m.talk ??= -999;
+  m.leave ??= -999;
   m.v = MIN_V;
   return m;
 }
 
 // ---------- kandidaterna ----------
 // ctx = { demo: demokratiindex 0–10, day } → n kandidater till posten, olika ideologier och bakgrunder
+// V2: ctx.young = bara unga (18–29). Annars är ungefär var tredje ung, och minst en i varje lista.
 export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
   const P = POSTS[post];
   const loyalty = loyaltyLevel(nation);
@@ -230,32 +361,50 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
     // ytterlighetsideologierna är sällsynta bland kandidaterna (men finns)
     if (EXTREME.has(ideo) && ideo !== own && r() < 0.7) ideo = pick(all.filter((a) => !EXTREME.has(a)), r);
     if (!IDEOLOGIES[ideo]) ideo = own || pick(all, r);
+    // V2: ung (18–29)?
+    const young = ctx.young || r() < GENZ.share || (i === n - 1 && !out.some(isGenz));
     // yrket: mest de som passar posten; i ofria länder fler partibroilrar och kändisar
     const crony = clamp((5 - demo) / 5, 0, 1);
-    const field = r() < 0.55 ? pick(P.fields, r) : r() < crony * 0.6 ? pick(['partibroiler', 'officer', 'kandis'], r) : pick(FIELD_IDS, r);
+    let field = r() < 0.55 ? pick(P.fields, r) : r() < crony * 0.6 ? pick(['partibroiler', 'officer', 'kandis'], r) : pick(FIELD_IDS, r);
+    if (young && r() < 0.45) field = pick(YOUNG_FIELDS, r);
+    if (!young && YOUTH_ONLY.has(field)) field = pick(P.fields.filter((f) => !YOUTH_ONLY.has(f)), r) || 'partibroiler';
     const eduBias = { lakare: 2, forskare: 2.5, jurist: 1.6, ekonom: 1.3, ingenjor: 1.2, diplomat: 1.3, larare: 1, officer: 0.6, polis: 0.3, journalist: 0.8, foretagare: 0.4,
-      fack: 0, bonde: -0.6, aktivist: 0.2, kandis: -0.8, prast: 0.9, partibroiler: 0.3 }[field] ?? 0.5;
-    const edu = clamp(Math.round(1.6 + eduBias + (r() - 0.5) * 2.4 - crony * 0.6), 0, 5);
-    const age = Math.round(clamp(26 + (r() + r() + r()) / 3 * 52, 26, 79));
+      fack: 0, bonde: -0.6, aktivist: 0.2, kandis: -0.8, prast: 0.9, partibroiler: 0.3, influencer: -0.6, idrott: -0.4, student: 0.6, esport: -0.5 }[field] ?? 0.5;
+    const age = young ? GENZ.ageMin + Math.floor(r() * (GENZ.ageMax - GENZ.ageMin + 1)) : Math.round(clamp(30 + (r() + r() + r()) / 3 * 49, 30, 79));
+    // de unga har inte hunnit läsa så länge: 18–21 högst gymnasium, 22–24 kandidat, 25–27 master
+    const eduCap = age < 22 ? 1 : age < 25 ? 2 : age < 28 ? 3 : 5;
+    const edu = clamp(Math.round(1.6 + eduBias + (r() - 0.5) * 2.4 - crony * 0.6), 0, eduCap);
     const traits = [];
-    const nt = r() < 0.25 ? 0 : r() < 0.75 ? 1 : 2;
-    while (traits.length < nt) {
-      const tr = pick(TRAIT_IDS, r);
-      if (traits.includes(tr) || (tr === 'hederlig' && traits.includes('girig')) || (tr === 'girig' && traits.includes('hederlig'))) continue;
+    const nt = r() < (young ? 0.1 : 0.25) ? 0 : r() < (young ? 0.55 : 0.75) ? 1 : 2;
+    // V2: dragen väljs med vikt — de unga får oftare kaxig, trotsig, lättkränkt, viral …
+    const tw = TRAIT_IDS.map((t) => (young ? TRAITS[t].gz || 0.6 : TRAITS[t].gz ? 0.5 : 1));
+    const tsum = tw.reduce((a, b) => a + b, 0);
+    for (let guard = 0; traits.length < nt && guard < 50; guard++) {
+      let x = r() * tsum, k = 0;
+      while (k < tw.length - 1 && x > tw[k]) { x -= tw[k]; k++; }
+      const tr = TRAIT_IDS[k];
+      if (traits.includes(tr) || (tr === 'hederlig' && traits.includes('girig')) || (tr === 'girig' && traits.includes('hederlig'))
+        || (tr === 'stadig' && traits.includes('lattkrankt')) || (tr === 'lattkrankt' && traits.includes('stadig'))) continue;
       traits.push(tr);
     }
     let name;
-    for (let k = 0; k < 20; k++) { name = `${pick(FIRST, r)} ${pick(LAST, r)}`; if (!used.has(name)) break; }
+    for (let k = 0; k < 20; k++) { name = `${pick(young ? FIRST_YOUNG : FIRST, r)} ${pick(LAST, r)}`; if (!used.has(name)) break; }
     used.add(name);
     // erfarenheten: äldre och partibroilrar har suttit förut
     const exp = Math.max(0, (age - 30) / 46) * (field === 'partibroiler' ? 1.6 : 1) * (0.4 + r());
     const startLv = clamp(1 + Math.floor(exp * 4.5), 1, 7);
+    const [tlo, thi] = young ? GENZ.tal : [0.85, 1.15];
+    const [llo, lhi] = young ? GENZ.loy : [35, 85];
+    let loy = llo + r() * (lhi - llo);
+    for (const t of traits) loy += TRAITS[t].loy || 0;
     const m = {
       v: MIN_V, id: 'm' + Math.floor(r() * 1e9).toString(36), n: name, first: name.split(' ')[0], ideo, field, edu, age,
-      tal: Math.round((0.85 + r() * 0.3) * 100) / 100,
+      tal: Math.round((tlo + r() * (thi - tlo)) * 100) / 100,
       int: Math.round(clamp(55 + (r() - 0.5) * 80 - crony * 15, 3, 97)),
-      cha: Math.round(clamp(50 + (r() - 0.5) * 90 + (field === 'kandis' ? 30 : 0), 3, 99)),
-      traits, xp: xpFor(startLv), corrupt: 0, bought: null, exposed: false, scandals: 0, since: ctx.day || 0,
+      cha: Math.round(clamp(50 + (r() - 0.5) * 90 + (field === 'kandis' || field === 'influencer' ? 30 : 0) + (young ? 10 : 0), 3, 99)),
+      traits, xp: xpFor(young ? 1 : startLv), corrupt: 0, bought: null, exposed: false, scandals: 0, since: ctx.day || 0,
+      gen: genOf(age), hum: Math.round(young ? 55 + r() * 35 : 50 + r() * 30), kansla: null, loy: Math.round(clamp(loy, 5, 100)),
+      off: 0, talk: -999, leave: -999,
     };
     // en skandalomsusad eller girig kandidat kan redan vara på glid
     if (integrity(m) < 25 && r() < 0.3) m.corrupt = 0.2;
@@ -305,6 +454,11 @@ export function appointReaction(nation, m, ctx = {}) {
     out.text = 'GENERALERNA OCH PARTIETS ÄLDRE MUTTRAR I KORRIDORERNA';
   }
   if (m.cha >= 80) { out.approval += 2; out.text ||= 'FOLKET GILLAR DET NYA ANSIKTET'; }
+  // V2: en 2000-talist i regeringen
+  if (isGenz(m) && !out.text) {
+    if (demo >= 4) { out.approval += 1; out.debate = true; out.text = `${Math.floor(m.age)} ÅR GAMMAL MINISTER \u{2014} DE UNGA JUBLAR, DE ÄLDRE SUCKAR`; }
+    else out.text = 'PARTIETS UNGA STJÄRNA FÅR EN POST \u{2014} VETERANERNA HÖJER ÖGONBRYNEN';
+  }
   return out;
 }
 
@@ -317,13 +471,12 @@ export function cabinetMods(nation) {
     const def = POSTS[post];
     if (!def || !m) continue;
     const clash = clashOf(nation, m);
-    const eff = clashEff(clash);
-    const mult = levelMult(levelOf(m)) * competence(m, post);
-    // korrupt: gör ett sämre jobb · uppköpt: saboterar (en fjärdedel åt fel håll)
-    const crook = m.bought ? -0.25 : 1 - 0.35 * clamp(m.corrupt || 0, 0, 1);
-    for (const [k, v] of Object.entries(def.mods)) add(k, Math.round(v * eff * mult * crook));
+    // korrupt: gör ett sämre jobb · uppköpt: saboterar (en fjärdedel åt fel håll) · V2: humör, lojalitet, ledig
+    const mult = ministerMult(nation, m, post);
+    for (const [k, v] of Object.entries(def.mods)) add(k, Math.round(v * mult));
     for (const T of traitsOf(m)) for (const [k, v] of Object.entries(T.mods || {})) add(k, v);
     if (clash >= 2) add('unrest', clash * 2);      // en minister på tvärs skapar oro
+    if (MOODS[moodOf(m)].unrest) add('unrest', MOODS[moodOf(m)].unrest);   // V2: en arg minister märks
     if ((m.corrupt || 0) > 0.05) add('corruption', Math.round(2 + 5 * m.corrupt));
     if (m.bought) { add('corruption', 3); add('stability', -2); }
   }
@@ -335,7 +488,8 @@ export function cabinetRelBonus(nation) {
   if (!m) return 0;
   const clash = clashOf(nation, m);
   const eff = clashEff(clash);
-  const v = Math.min(20, 1.2 * levelMult(levelOf(m)) * competence(m, 'foreign') * eff);
+  if ((m.off || 0) > 0) return 0;
+  const v = Math.min(20, 1.2 * levelMultOf(m) * competence(m, 'foreign') * eff * moodEff(m) * loyEff(m));
   return m.bought ? -v / 2 : v * (1 - 0.4 * (m.corrupt || 0));
 }
 
@@ -346,7 +500,8 @@ export function ministerDay(nation, yearDays = 120) {
   for (const [post, m] of Object.entries(nation?.cabinet || {})) {
     if (!m) continue;
     const before = levelOf(m);
-    m.xp = (m.xp || 0) + xpRate(m, post);
+    if ((m.off || 0) > 0) m.off--;                    // V2: ledig — ingen erfarenhet i dag
+    else m.xp = (m.xp || 0) + xpRate(m, post);
     m.age = (m.age ?? 50) + 1 / yearDays;
     if ((m.corrupt || 0) > 0.05) m.corrupt = Math.min(1, m.corrupt + 0.001);   // det blir lättare för varje gång
     const after = levelOf(m);
@@ -365,12 +520,15 @@ export function ministerMonth(nation, ctx = {}, r = Math.random) {
     if (!m) continue;
     const lv = levelOf(m), hon = integrity(m);
     // makt korrumperar: högre nivå, lägre heder, ofriare land
-    const pc = 0.006 * (1 + 0.1 * lv) * (1.6 - hon / 100) * demoF * corrF;
+    // V2: de unga frestas mycket lättare, och en sur eller kränkt minister säljer sig lättare
+    const young = isGenz(m), bad = BAD_MOODS.includes(moodOf(m)) ? 1.3 : 1;
+    const pc = 0.006 * (1 + 0.1 * lv) * (1.6 - hon / 100) * demoF * corrF * (young ? GENZ.corrupt : 1) * bad;
     if ((m.corrupt || 0) < 0.95 && r() < pc) {
       m.corrupt = Math.min(1, (m.corrupt || 0) + 0.25);
       out.push({ post, m, what: 'corrupt' });
     }
-    const pb = 0.003 * (1 + 0.08 * lv) * (1.5 - hon / 100) * demoF * (ctx.coldWar ? 1.6 : 1);
+    const pb = 0.003 * (1 + 0.08 * lv) * (1.5 - hon / 100) * demoF * (ctx.coldWar ? 1.6 : 1) * (young ? GENZ.bought : 1) * bad
+      * (1.5 - clamp(m.loy ?? 60, 0, 100) / 100);   // V2: en trogen minister är svårare att köpa
     if (!m.bought && ctx.buyers?.length && r() < pb) {
       const b = pick(ctx.buyers, r);
       m.bought = { ...b, day: ctx.day || 0 };
@@ -402,6 +560,21 @@ export const MIN_FILTERS = {
   uneducated: (m) => (m.edu ?? 2) <= 1,
   honest: (m) => integrity(m) >= 75 && (m.corrupt || 0) < 0.1,
   celeb: (m) => m.field === 'kandis' || (m.cha ?? 50) >= 85,
+  // KABINETTET V2
+  genz: (m) => isGenz(m),
+  ungsur: (m) => isGenz(m) && BAD_MOODS.includes(moodOf(m)),
+  ungglad: (m) => isGenz(m) && moodOf(m) === 'glad',
+  ungkorrupt: (m) => isGenz(m) && (m.corrupt || 0) > 0.15 && !m.bought,
+  ungtrogen: (m) => isGenz(m) && (m.loy ?? 60) >= 80,
+  glad: (m) => moodOf(m) === 'glad',
+  sur: (m) => BAD_MOODS.includes(moodOf(m)),
+  krankt: (m) => moodOf(m) === 'krankt',
+  arg: (m) => moodOf(m) === 'arg',
+  ledsen: (m) => moodOf(m) === 'ledsen',
+  trogen: (m) => (m.loy ?? 60) >= 80,
+  illojal: (m) => (m.loy ?? 60) < 35,
+  viral: (m) => m.field === 'influencer' || m.traits?.includes('viral') || (isGenz(m) && (m.cha ?? 50) >= 75),
+  ledig: (m) => (m.off || 0) > 0,
 };
 export const MIN_FILTER_IDS = Object.keys(MIN_FILTERS);
 // c.min: antal ministrar per filter + snittnivå, högsta nivå, vakanser, skandaler
@@ -427,4 +600,162 @@ export function ministerPick(nation, filter = 'any', day = 0, r = Math.random) {
   if (!list.length) return null;
   const [post, m] = pick(list, r);
   return { post, m };
+}
+
+// ---------- KABINETTET V2: humöret och buset, dag för dag ----------
+// Små pinsamheter som inte blir en hel händelse — en notis, en rubrik och lite opinion.
+// [text, opinion ±, humör ±] — {fornamn} och {post} fylls i. Familjevänligt: pinsamt, aldrig elakt.
+export const BUS = [
+  ['{fornamn} svarade «ok boomer» på en fråga i riksdagen', -1, 5],
+  ['{fornamn} filmade en dans i departementets korridor. Fyra miljoner visningar', 1, 10],
+  ['{fornamn} kallade budgeten «lowkey mid» i en intervju', -1, 0],
+  ['{fornamn} kom till regeringsmötet i pyjamasbyxor och sa att det var «en vibe»', -1, 0],
+  ['{fornamn} råkade gilla ett elakt inlägg om sin egen chef', -1, -5],
+  ['{fornamn} skrev «no cap» i ett officiellt pressmeddelande', -1, 0],
+  ['{fornamn} lämnade ett möte för att «ta en mental hälsodag»', -1, 10],
+  ['{fornamn} startade en livestream från tjänstebilen och glömde stänga av den', -1, 0],
+  ['{fornamn} fick 200 000 nya följare efter ett klipp om pensionerna', 1, 10],
+  ['{fornamn} bytte departementets logga till en katt i solglasögon. Över natten', -1, 5],
+  ['{fornamn} svarade på en kritisk ledare med enbart emojis', -1, -5],
+  ['{fornamn} somnade under ett tal och vaknade med «rizz» skrivet i sitt protokoll', -1, -5],
+  ['{fornamn} lade upp en bild från ett hemligt möte. Med geotagg', -2, -5],
+  ['{fornamn} förklarade inflationen med ett kortspel på nätet. Lärarna jublar', 1, 5],
+  ['{fornamn} blev ledsen av en kommentar och la ut en svartvit bild med texten «ok.»', -1, -15],
+  ['{fornamn} lovade gratis wifi i hela landet i en story. Det fanns inget beslut', -1, 0],
+  ['{fornamn} skrev «slay» under statsbudgeten på regeringens konto', -1, 5],
+  ['{fornamn} kom försent för att hen «tappade bort sina airpods i taxin»', -1, -5],
+  ['{fornamn} fick en hel skolklass att börja läsa nyheter. Rektorn skickade blommor', 1, 10],
+  ['{fornamn} döpte om sitt departements wifi till «Fråga inte om budgeten»', -1, 0],
+  ['{fornamn} vägrade svara i telefon: «ring inte, sms:a»', -1, 0],
+  ['{fornamn} köpte kaffe till hela riksdagen med en rabattkod från sin egen sponsor', -1, 5],
+  ['{fornamn} använde en hel presskonferens till att recensera regeringens kantin', -1, 5],
+  ['{fornamn} blev kränkt när ambassadören kallade hen «lilla vännen»', 0, -15],
+  ['{fornamn} skrev ett sms om dig till dig själv. Av misstag', -1, -10],
+  ['{fornamn} gjorde en meme om oppositionen som blev viral. Oppositionen skrattar inte', 1, 5],
+  ['{fornamn} satt med solglasögon inomhus under hela budgetmötet', -1, 0],
+  ['{fornamn} fixade ett it-fel som statens konsulter jobbat med i tre år. På en lunch', 1, 10],
+  ['{fornamn} frågade på ett toppmöte om någon hade en laddare', -1, 0],
+  ['{fornamn} fick en ung publik att rösta i ett fyllnadsval. Valdeltagandet sköt i höjden', 2, 10],
+];
+// En dag: humöret svänger, ledigheten tickar och de unga busar. → { bus: [{ post, m, text, approval }], swings: [{ post, m, mood }] }
+// ctx = { day, tamed }  (tamed: dagar efter TILLRÄTTAVISA busar hen hälften så ofta)
+export function ministerMood(nation, ctx = {}, r = Math.random) {
+  const out = { bus: [], swings: [] };
+  const day = ctx.day || 0;
+  for (const [post, m] of Object.entries(nation?.cabinet || {})) {
+    if (!m || !POSTS[post]) continue;
+    const young = isGenz(m), before = moodOf(m);
+    m.hum ??= MOOD_BASE;
+    // tillbaka mot det normala (ledig: snabbare)
+    const rec = (young ? GENZ.recover : 1) + ((m.off || 0) > 0 ? 3 : 0);
+    const gap = MOOD_BASE - m.hum;
+    m.hum += Math.sign(gap) * Math.min(Math.abs(gap), rec);
+    // svängningen: lättkränkta och unga oftare
+    const swing = (young ? GENZ.swing : 0.012) * Math.min(2, volOf(m) / (young ? GENZ.vol : 1));
+    if (r() < swing) {
+      if (r() < 0.55) {
+        const [lo, hi] = young ? GENZ.dip : [5, 15];
+        const k = young ? (r() < 0.35 ? 'krankt' : r() < 0.4 ? 'sur' : r() < 0.5 ? 'arg' : 'ledsen') : pick(BAD_MOODS, r);
+        moodShift(m, -(lo + r() * (hi - lo)) / (young ? GENZ.vol : 1), k, r);   // volOf tar redan med åldern
+      } else m.hum = clamp(m.hum + 10 + r() * 20, 0, 100);
+    }
+    if (moodOf(m) !== before) out.swings.push({ post, m, mood: moodOf(m) });
+    if (!m.kansla && m.hum < 45) m.kansla = 'sur';
+    if (m.hum >= 45) m.kansla = null;              // humöret har vänt — känslan släpper
+    // buset
+    if ((m.off || 0) > 0) continue;
+    const gaffe = traitsOf(m).some((T) => T.gaffe);
+    let p = young ? GENZ.bus * (gaffe ? 1.5 : 1) : gaffe ? 0.0015 : 0;
+    if (BAD_MOODS.includes(moodOf(m))) p *= 1.5;
+    if (day < (m.tamed || 0)) p *= 0.5;
+    if (p && r() < p) {
+      const [t, a, h] = pick(BUS, r);
+      if (h) { if (h < 0) moodShift(m, h, 'krankt', r); else m.hum = clamp(m.hum + h, 0, 100); }
+      out.bus.push({ post, m, approval: a, text: t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv) });
+    }
+  }
+  return out;
+}
+
+// ---------- KABINETTET V2: samtalen ----------
+// Ett samtal per minister var TALK_COOLDOWN:e dag. GE LEDIGT kostar inget men ministern gör ingenting i LEAVE_DAYS.
+export const TALK = {
+  peppa: { name: 'PEPPA', icon: '\u{1F4AA}', pp: 2, desc: 'Beröm och uppmuntran. Humöret upp, lite erfarenhet. Den kaxiga himlar med ögonen ibland.' },
+  skarp: { name: 'TILLRÄTTAVISA', icon: '\u{261D}\u{FE0F}', pp: 2, desc: 'Skärp dig! Mindre bus och fusk i två månader, men humöret sjunker — de unga blir lätt kränkta.' },
+  fika: { name: 'SAMTAL', icon: '\u{2615}', pp: 1, desc: 'En fika på tu man hand. Lojaliteten upp, och ibland berättar hen något du borde veta.' },
+  ledig: { name: 'GE LEDIGT', icon: '\u{1F3D6}\u{FE0F}', pp: 0, desc: 'Tio dagar ledigt: humöret blir bra, men departementet står still.' },
+};
+export const TALK_IDS = Object.keys(TALK);
+export const TALK_COOLDOWN = 12;
+export const LEAVE_DAYS = 10;
+export const LEAVE_COOLDOWN = 45;
+// Kan man prata med ministern nu? → null eller skälet (VERSALER)
+export function talkBlocked(m, kind, day = 0) {
+  if (!m || !TALK[kind]) return 'FINNS INTE';
+  if ((m.off || 0) > 0) return `LEDIG ${m.off} DAGAR TILL`;
+  if (kind === 'ledig' && day - (m.leave ?? -999) < LEAVE_COOLDOWN) return `LEDIG IGEN OM ${LEAVE_COOLDOWN - (day - m.leave)} D`;
+  if (kind !== 'ledig' && day - (m.talk ?? -999) < TALK_COOLDOWN) return `OM ${TALK_COOLDOWN - (day - m.talk)} D`;
+  return null;
+}
+// Samtalet: ändrar ministern och ger { text, good, approval, unrest, xp, reveal } (main.js lägger på opinionen)
+export function talkTo(m, kind, ctx = {}, r = Math.random) {
+  const day = ctx.day || 0, young = isGenz(m), name = (m.first || m.n || 'MINISTERN').toUpperCase();
+  const tr = (t) => m.traits?.includes(t);
+  const out = { text: '', good: true, approval: 0, unrest: 0, xp: 0, reveal: false };
+  if (kind === 'ledig') {
+    m.off = LEAVE_DAYS; m.leave = day;
+    m.hum = clamp((m.hum ?? MOOD_BASE) + 30, 0, 100); m.kansla = null;
+    loyShift(m, young ? 6 : 3);
+    if (young && r() < 0.25) { out.approval = -1; out.good = false; out.text = `${name} ÄR LEDIG \u{2014} OCH LÄGGER UT BADBILDER MITT I KRISEN. FOLK UNDRAR VAD REGERINGEN HÅLLER PÅ MED`; }
+    else out.text = `${name} TAR ${LEAVE_DAYS} DAGARS LEDIGHET OCH KOMMER TILLBAKA PIGG`;
+    return out;
+  }
+  m.talk = day;
+  if (kind === 'peppa') {
+    if (tr('kaxig') && r() < 0.3) { m.hum = clamp((m.hum ?? MOOD_BASE) + 4, 0, 100); out.good = false; out.text = `${name} HIMLAR MED ÖGONEN: «OKEJ, TACK, ANTAR JAG»`; return out; }
+    m.hum = clamp((m.hum ?? MOOD_BASE) + (young ? 30 : 18), 0, 100);
+    if (m.hum >= 45) m.kansla = null;
+    out.xp = young ? 12 : 6; m.xp = (m.xp || 0) + out.xp;
+    loyShift(m, young ? 5 : 2);
+    out.text = young ? `${name} LYSER UPP OCH LÄGGER UT EN STORY: «BÄSTA CHEFEN \u{1F64C}»` : `${name} TACKAR FÖR FÖRTROENDET OCH KAVLAR UPP ÄRMARNA`;
+    return out;
+  }
+  if (kind === 'fika') {
+    loyShift(m, young ? 10 : 6);
+    m.hum = clamp((m.hum ?? MOOD_BASE) + 8, 0, 100);
+    if (((m.corrupt || 0) > 0.15 || m.bought) && !m.exposed && r() < (young ? 0.45 : 0.25)) {
+      out.reveal = true; m.exposed = true; out.good = false;
+      out.text = m.bought ? `${name} BRISTER I GRÅT ÖVER KAFFET OCH ERKÄNNER: ${String(m.bought.by).toUpperCase()} HAR KÖPT HEN` : `${name} ERKÄNNER ÖVER KAFFET ATT HEN HAR TAGIT EMOT PENGAR`;
+      return out;
+    }
+    out.text = young ? `${name} PRATAR I TRE TIMMAR OM ALLT \u{2014} OCH LITAR MER PÅ DIG NU` : `${name} UPPSKATTAR SAMTALET. LOJALITETEN VÄXER`;
+    return out;
+  }
+  // skarp: tillrättavisa
+  m.tamed = day + 60;
+  m.int = clamp((m.int ?? 50) + 5, 0, 100);
+  if ((m.corrupt || 0) > 0 && !m.bought) m.corrupt = Math.max(0, m.corrupt - 0.1);
+  if (young) {
+    const k = tr('lattkrankt') || r() < 0.4 ? 'krankt' : tr('trotsig') || r() < 0.4 ? 'arg' : 'ledsen';
+    moodShift(m, -22, k, r);
+    loyShift(m, (m.loy ?? 60) >= 80 ? -2 : -8);
+    if (r() < 0.3) { out.approval = -1; out.good = false; out.text = `${name} BLIR ${MOODS[k].name} OCH LÄGGER UT EN KRYPTISK STORY: «VISSA FATTAR INTE»`; }
+    else out.text = `${name} TAR DET HÅRT \u{2014} ${MOODS[k].name}, MEN LOVAR ATT SKÄRPA SIG`;
+  } else {
+    moodShift(m, -10, tr('trotsig') ? 'arg' : 'sur', r);
+    loyShift(m, tr('trotsig') ? -6 : 2);
+    out.text = `${name} TAR TILL SIG KRITIKEN. DET BLIR LUGNARE I DEPARTEMENTET`;
+  }
+  return out;
+}
+
+// ---------- KABINETTET V2: händelsevalen efter ideologi ----------
+// Ett val med ideo: ['vanster' | 'mitten' | 'hoger' | 'auktoritar' | ideologi-id …] syns bara när din
+// ideologi (eller dess led, sidogrenarna räknas till förälderns led) finns i listan.
+export const IDEO_GROUPS = { vanster: 0, mitten: 1, hoger: 2, auktoritar: 3 };
+export function ideoMatch(list, ideology) {
+  if (!Array.isArray(list) || !list.length) return true;
+  if (list.includes(ideology)) return true;
+  const t = trackOf(ideology);
+  return !!t && list.some((g) => IDEO_GROUPS[g] === t.track);
 }

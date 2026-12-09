@@ -73,6 +73,8 @@ import { FAITHS, FAITH_KEYS, faithKind, convertRate, sharesOf, compositionOf, ma
 import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates, clashOf, cabinetMods, cabinetRelBonus, loyaltyLevel,
   levelOf, levelMult, xpToNext, xpFor, levelTitle, FIELDS, EDU, TRAITS, competence, integrity, xpRate, cleanMinister, appointCost,
   appointReaction, ministerDay, ministerMonth, rumorOf, ministerCtx, ministerPick, clashEff } from './ministers.js';   // V5.28 KABINETTET
+import { MIN_V, GENS, MOODS, moodOf, isGenz, levelMultOf, ministerMult, ministerMood, moodShift, loyShift, TALK, TALK_IDS, talkTo, talkBlocked,
+  ideoMatch } from './ministers.js';   // KABINETTET V2
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
   IDEO_FLAGS, EMPIRE_FLAGS, flagHtml, nationColors, ideologyFlagFor, FLAG_COLORS } from './blocs.js';
 import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf, hasIdentityData, worldMedianOf, animalEmoji, flagScore, gradeOf, REAL_FLAG_SCORE,
@@ -1884,9 +1886,19 @@ function tickMinisters() {
   for (const [p, m] of Object.entries(n.cabinet)) {
     if (!m) continue;
     if (!POSTS[p]) { delete n.cabinet[p]; continue; }
-    if (m.v !== 2) cleanMinister(m, p);
+    if (m.v !== MIN_V) cleanMinister(m, p);
   }
   const ups = ministerDay(n, YEAR_DAYS);
+  // KABINETTET V2: humöret svänger och de unga busar
+  const md = ministerMood(n, { day: s.clock.day });
+  for (const b of md.bus) {
+    if (b.approval) s.extra.approval = (s.extra.approval || 0) + b.approval;
+    toast(`${b.approval > 0 ? '\u{1F4F1}' : '\u{1F926}'} ${b.text.toUpperCase()}`, b.approval > 0 ? 'amber' : '', 6000);
+    logEvent(`${GENS[b.m.gen]?.icon || '\u{1F9E2}'} ${b.text.toUpperCase()}`, { mine: true });
+    if (Math.random() < 0.5) newsFor(b.approval > 0 ? 'minister_viral' : 'minister_genz', { minister: b.m.n, post: POSTS[b.post].sv });
+  }
+  if (md.bus.length || md.swings.length) recomputeNation();
+  maybeYouthEvent();
   if (ups.length) {
     recomputeNation();
     for (const u of ups) {
@@ -1902,6 +1914,22 @@ function tickMinisters() {
     for (const h of hap) if (pressLevelNow() >= 3 && Math.random() < 0.35) toast(`\u{1F4F0} RYKTEN I PRESSEN OM ${h.m.n.toUpperCase()} \u{2014} NÅGOT ÄR INTE SOM DET SKA`, '', 6000);
     if (hap.length || Object.values(n.cabinet).some((m) => m?.corrupt > 0.05)) recomputeNation();
   }
+}
+
+// KABINETTET V2: de unga ställer till det oftare — utöver den vanliga lottningen kommer en ung_-händelse
+// med chansen 0,8 % per dag och ung minister (högst 4 %), om ingen annan ruta är öppen.
+function maybeYouthEvent() {
+  const s = state.solo;
+  if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
+  const young = Object.values(s.nation?.cabinet || {}).filter((m) => m && isGenz(m)).length;
+  if (!young || Math.random() >= Math.min(0.04, 0.008 * young)) return;
+  const c = eventCtx(), seen = (s.seenEvents ||= {});
+  const pool = EVENTS.filter((e) => e.id.startsWith('ung_') && !e.chain && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
+    && (() => { try { return e.when(c); } catch { return false; } })());
+  if (!pool.length) return;
+  const ev = pool[Math.floor(Math.random() * pool.length)];
+  seen[ev.id] = c.day;
+  openEventDialog(eventInstance(ev, null));
 }
 
 // Ingår landet i ett AI-block? (visas i landsfaktan)
@@ -4550,8 +4578,9 @@ function openEventDialog(ev) {
   box.innerHTML = '';
   const c = eventCtx();
   // V5.28: val med demo: [lo, hi] syns bara när demokratiindexet ligger inom spannet
-  if (ev.choices.some((ch) => ch.demo)) {
-    ev = { ...ev, choices: ev.choices.filter((ch) => !ch.demo || (c.demo >= ch.demo[0] && c.demo <= ch.demo[1])) };
+  // KABINETTET V2: val med ideo: [...] syns bara för de ideologierna (ministers.js ideoMatch)
+  if (ev.choices.some((ch) => ch.demo || ch.ideo)) {
+    ev = { ...ev, choices: ev.choices.filter((ch) => (!ch.demo || (c.demo >= ch.demo[0] && c.demo <= ch.demo[1])) && ideoMatch(ch.ideo, c.ideo)) };
     state.pendingEvent = ev;
   }
   // V5.22: går inget val att välja (tom kassa, ingen kredit) får staten ändå svara — med folkets missnöje som pris
@@ -10347,7 +10376,7 @@ function minCard(m, post, opts = {}) {
   const hon = integrity(m);
   // hedern syns bara ungefär, och bara med en fri press (eller när den redan är avslöjad)
   const honTxt = press >= 3 || m.exposed ? (hon >= 70 ? 'HÖG' : hon >= 40 ? 'MEDEL' : 'LÅG') : '?';
-  const mult = levelMult(lv) * comp * (m.bought ? -0.25 : 1 - 0.35 * (m.corrupt || 0)) * eff;
+  const mult = ministerMult(s.nation, m, post);   // KABINETTET V2: + humör, lojalitet och ledighet
   const mods = {};
   for (const [k, v] of Object.entries(POSTS[post].mods)) { const x = Math.round(v * mult); if (x) mods[k] = x; }
   const traits = (m.traits || []).map((t) => TRAITS[t]).filter(Boolean)
@@ -10357,9 +10386,18 @@ function minCard(m, post, opts = {}) {
     : r === 'corrupt' ? `<br><span style="color:var(--red)">\u{1F4B0} AVSLÖJAD: KORRUPT \u{2014} GÖR ETT SÄMRE JOBB</span>`
     : r === 'rumor' ? `<br><span style="color:var(--amber)">\u{2753} RYKTEN I PRESSEN OM MUTOR</span>` : '';
   const next = xpToNext(m), rate = xpRate(m, post);
+  // KABINETTET V2: generationen, humöret och lojaliteten
+  const G = GENS[m.gen] || null, young = isGenz(m), mk = moodOf(m), M = MOODS[mk];
+  const loy = Math.round(m.loy ?? 60);
+  const moodCol = mk === 'glad' ? '#4ae37a' : mk === 'nojd' ? 'var(--text)' : 'var(--red)';
+  const v2 = `<br>${young ? '<span class="minung">\u{1F9E2} UNG</span> ' : ''}${G ? `${G.icon} ${G.name} \u{2022} ` : ''}`
+    + `<span style="color:${moodCol}">${M.icon} ${M.name}</span> \u{2022} \u{1F91D} LOJAL ${loy}`
+    + ((m.off || 0) > 0 ? ` \u{2022} <span style="color:var(--amber)">\u{1F3D6}\u{FE0F} LEDIG ${m.off} D</span>` : '')
+    + (young ? ` <span style="color:var(--holo-dim)">(XP \u{00D7}${rate.toFixed(1).replace('.', ',')})</span>` : '');
   return `${m.n.toUpperCase()} \u{2022} ${Math.floor(m.age ?? 50)} ÅR \u{2022} ${FIELDS[m.field]?.icon || ''} ${FIELDS[m.field]?.name || ''}${POSTS[post].fields.includes(m.field) ? ' \u{2714}' : ''} \u{2022} \u{1F393} ${EDU[m.edu ?? 2]?.name || ''}`
     + `<br>${I?.icon || ''} ${(I?.name || '?').toUpperCase()} <span style="color:${col}">\u{2022} LOJALITET ${pct(eff)}${clash >= 2 ? ' \u{2022} SKAPAR ORO' : ''}</span>`
-    + `<br><span style="color:var(--amber)">\u{1F396}\u{FE0F} NIVÅ ${lv} ${levelTitle(lv)} \u{2022} \u{00D7}${levelMult(lv).toFixed(1)}</span>`
+    + v2
+    + `<br><span style="color:var(--amber)">\u{1F396}\u{FE0F} NIVÅ ${lv} ${levelTitle(lv)} \u{2022} \u{00D7}${levelMultOf(m).toFixed(1)}</span>`
     + (opts.cand ? '' : ` <span style="color:var(--holo-dim)">(NÄSTA OM ${Math.ceil(next / rate)} DAGAR)</span>`)
     + `<br>KOMPETENS ${pct(comp)} \u{2022} HEDER ${honTxt} \u{2022} KARISMA ${m.cha ?? 50}${traits ? '<br>' + traits : ''}`
     + `<br><span style="color:var(--holo-dim)">${modSummary(mods, 4) || 'INGEN EFFEKT'}</span>${opts.cand ? '' : rum}`;
@@ -10400,6 +10438,22 @@ function fireMinister(pid) {
   logEvent(`\u{1F6AA} ${m.n.toUpperCase()} (${POSTS[pid].name}) AVSKEDAD`, { mine: true });
   newsFor('minister_fired', { minister: m.n, post: POSTS[pid].sv });
 }
+// KABINETTET V2: samtalen med ministern (PEPPA, TILLRÄTTAVISA, SAMTAL, GE LEDIGT)
+function talkMinister(pid, kind) {
+  const s = state.solo, m = s.nation.cabinet[pid], T = TALK[kind];
+  if (!m || !T) return;
+  const why = talkBlocked(m, kind, s.clock.day);
+  if (why) { warn(why); return; }
+  if (s.res.pp < T.pp) { warn(`KRÄVER ${T.pp} \u{2696}\u{FE0F}`); return; }
+  s.res.pp -= T.pp;
+  const o = talkTo(m, kind, { day: s.clock.day });
+  if (o.approval) s.extra.approval = (s.extra.approval || 0) + o.approval;
+  if (o.reveal) newsFor('minister_scandal', { minister: m.n, post: POSTS[pid].sv });
+  else if (!o.good && kind !== 'ledig') newsFor('minister_genz', { minister: m.n, post: POSTS[pid].sv });
+  toast(`${T.icon} ${o.text}`, o.good ? 'amber' : 'red', 6500);
+  logEvent(`${T.icon} ${T.name}: ${o.text}`, { mine: true });
+  recomputeNation(); renderResbar(); renderNationTab();
+}
 function renderCabinetTab(body) {
   const s = state.solo;
   s.nation.cabinet ||= {};
@@ -10416,6 +10470,7 @@ function renderCabinetTab(body) {
     + `${filled.length}/${POST_IDS.length} POSTER BESATTA${filled.length ? ` \u{2022} SNITTNIVÅ ${avg.toFixed(1).replace('.', ',')}` : ''}. `
     + `VÄLJ MINISTER BLAND KANDIDATER (${MINISTER_COST} \u{2696}\u{FE0F} + 6 PER NIVÅ DE REDAN HAR). UTBILDNING, YRKE OCH ÅLDER AVGÖR HUR BRA OCH HUR FORT DE LÄR SIG. `
     + `NIVÅERNA HAR INGET TAK \u{2014} MEN MAKT KORRUMPERAR, OCH ANDRA LÄNDER, BOLAG OCH GÄNG FÖRSÖKER KÖPA DINA MINISTRAR.`
+    + `<br><span style="color:var(--holo)">\u{1F9E2} UNGA MINISTRAR (18\u{2013}29): LÄR SIG OCH VÄXER MYCKET FORTARE OCH ÄR OFTA LOJALA \u{2014} MEN DE ÄR LÄTTKRÄNKTA, LÄTTA ATT MUTA OCH BUSAR. HUMÖRET OCH LOJALITETEN STYR HUR BRA ALLA MINISTRAR JOBBAR.</span>`
     + `<br><span style="color:var(--amber)">${loyTxt}</span><br><span style="color:var(--holo-dim)">${demoTxt}</span></div>`;
   for (const [pid, post] of Object.entries(POSTS)) {
     const m = s.nation.cabinet[pid];
@@ -10423,7 +10478,7 @@ function renderCabinetTab(body) {
     row.className = 'cabrow';
     row.dataset.post = pid;
     row.innerHTML = `<div class="cabname">${post.icon} ${post.name}<small style="display:block;color:var(--holo-dim)">${post.fields.map((f) => FIELDS[f].icon).join(' ')}</small></div>`
-      + (m ? `<div class="cabinfo">${minCard(m, pid)}</div>`
+      + (m ? `<div class="cabinfo">${minCard(m, pid)}<div class="cabtalk"></div></div>`
         : `<div class="cabinfo" style="color:var(--holo-dim)">POSTEN ÄR VAKANT \u{2022} ${modSummary(post.mods, 3)}</div>`);
     const btns = document.createElement('div');
     btns.className = 'cabbtns';
@@ -10441,6 +10496,19 @@ function renderCabinetTab(body) {
       fb.innerHTML = `AVSKEDA<br>${FIRE_COST} \u{2696}\u{FE0F}`;
       fb.addEventListener('click', () => fireMinister(pid));
       btns.appendChild(fb);
+      // KABINETTET V2: samtalen
+      const tk = row.querySelector('.cabtalk');
+      for (const k of TALK_IDS) {
+        const T = TALK[k], why = talkBlocked(m, k, s.clock.day);
+        const tb = document.createElement('button');
+        tb.className = 'lawopt';
+        tb.dataset.talk = k;
+        tb.title = T.desc;
+        tb.innerHTML = `${T.icon} ${T.name}${T.pp ? ` ${T.pp} \u{2696}\u{FE0F}` : ''}${why ? ` <small>${why}</small>` : ''}`;
+        tb.disabled = !!why || s.res.pp < T.pp;
+        tb.addEventListener('click', () => talkMinister(pid, k));
+        tk.appendChild(tb);
+      }
     }
     row.appendChild(btns);
     body.appendChild(row);
@@ -10473,6 +10541,18 @@ function renderCabinetTab(body) {
         renderResbar(); renderNationTab();
       });
       box.appendChild(rr);
+      // KABINETTET V2: bara unga kandidater
+      const yb = document.createElement('button');
+      yb.className = 'lawopt';
+      yb.dataset.young = '1';
+      yb.innerHTML = `\u{1F9E2} BARA UNGA KANDIDATER (18\u{2013}29) \u{2014} ${REROLL_COST} \u{2696}\u{FE0F}`;
+      yb.addEventListener('click', () => {
+        if (s.res.pp < REROLL_COST) { warn(`KRÄVER ${REROLL_COST} \u{2696}\u{FE0F}`); return; }
+        s.res.pp -= REROLL_COST;
+        cabPick.list = makeCandidates(s.nation, pid, 5, { demo, day: s.clock.day, young: true });
+        renderResbar(); renderNationTab();
+      });
+      box.appendChild(yb);
       body.appendChild(box);
     }
   }
@@ -10488,14 +10568,21 @@ function minOf(ch) {
   const v = ch?.vars, m = v?.minPost && state.solo?.nation?.cabinet?.[v.minPost];
   return m && m.id === v.minId ? m : null;
 }
+// KABINETTET V2: + minHumor ±N (med minKansla 'sur'|'krankt'|'ledsen'|'arg'), minLojal ±N, minKorr ±N (procentenheter), minLedig N dagar
+const minChoiceAny = (ch) => ch && (ch.minXp || ch.minAvgang || ch.minRen || ch.minMuta || ch.minHeder || ch.minAvslojad
+  || ch.minHumor || ch.minLojal || ch.minKorr || ch.minLedig);
 function applyMinChoice(ch) {
-  if (!ch || !(ch.minXp || ch.minAvgang || ch.minRen || ch.minMuta || ch.minHeder || ch.minAvslojad)) return;
+  if (!minChoiceAny(ch)) return;
   const s = state.solo, m = minOf(ch);
   if (!m) return;
   const pid = ch.vars.minPost;
   if (ch.minXp) m.xp = Math.max(0, (m.xp || 0) + ch.minXp);
   if (ch.minHeder) m.int = Math.max(0, Math.min(100, (m.int ?? 50) + ch.minHeder));
   if (ch.minMuta) m.corrupt = Math.min(1, (m.corrupt || 0) + 0.3);
+  if (ch.minHumor) { if (ch.minHumor < 0) moodShift(m, ch.minHumor, ch.minKansla); else { m.hum = Math.min(100, (m.hum ?? 62) + ch.minHumor); if (m.hum >= 45) m.kansla = null; } }
+  if (ch.minLojal) loyShift(m, ch.minLojal);
+  if (ch.minKorr && !m.bought) m.corrupt = Math.max(0, Math.min(1, (m.corrupt || 0) + ch.minKorr / 100));
+  if (ch.minLedig) { m.off = Math.max(m.off || 0, ch.minLedig); m.leave = s.clock.day; }
   if (ch.minAvslojad) { m.exposed = true; m.scandals = (m.scandals || 0) + 1; newsFor('minister_scandal', { minister: m.n, post: POSTS[pid].sv }); }
   if (ch.minRen) {
     if (m.bought?.cid) relChange(m.bought.cid, -20);
@@ -10509,7 +10596,7 @@ function applyMinChoice(ch) {
   recomputeNation();
 }
 function minEffectBits(ch) {
-  if (!ch || !(ch.minXp || ch.minAvgang || ch.minRen || ch.minMuta || ch.minHeder || ch.minAvslojad)) return [];
+  if (!minChoiceAny(ch)) return [];
   const who = (ch.vars?.fornamn || 'MINISTERN').toUpperCase();
   const out = [];
   if (ch.minXp) out.push(`<span class="${ch.minXp > 0 ? 'ep' : 'en'}">\u{1F396}\u{FE0F} ${who} ${ch.minXp > 0 ? '+' : ''}${ch.minXp} DAGARS ERFARENHET</span>`);
@@ -10518,6 +10605,10 @@ function minEffectBits(ch) {
   if (ch.minAvslojad) out.push(`<span class="ec">\u{1F4F0} ALLA FÅR VETA</span>`);
   if (ch.minRen) out.push(`<span class="ep">\u{1F9FC} ${who} BÖRJAR OM MED RENT MJÖL</span>`);
   if (ch.minAvgang) out.push(`<span class="ec">\u{1F6AA} ${who} LÄMNAR POSTEN</span>`);
+  if (ch.minHumor) out.push(`<span class="${ch.minHumor > 0 ? 'ep' : 'en'}">${ch.minHumor > 0 ? MOODS.glad.icon : MOODS[ch.minKansla]?.icon || MOODS.sur.icon} ${who} ${ch.minHumor > 0 ? 'GLADARE' : MOODS[ch.minKansla]?.name || 'SURARE'}</span>`);
+  if (ch.minLojal) out.push(`<span class="${ch.minLojal > 0 ? 'ep' : 'en'}">\u{1F91D} LOJALITET ${ch.minLojal > 0 ? '+' : ''}${ch.minLojal}</span>`);
+  if (ch.minKorr) out.push(`<span class="${ch.minKorr < 0 ? 'ep' : 'en'}">\u{1F4B0} KORRUPTION ${ch.minKorr > 0 ? '+' : ''}${ch.minKorr} %</span>`);
+  if (ch.minLedig) out.push(`<span class="ec">\u{1F3D6}\u{FE0F} ${who} LEDIG ${ch.minLedig} DAGAR</span>`);
   return out;
 }
 
