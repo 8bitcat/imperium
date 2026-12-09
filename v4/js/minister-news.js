@@ -148,7 +148,7 @@ export const MINISTER_HEADLINES = {
       '{post}n {minister} i blåsväder efter miss',
     ],
     critical: [
-      'Ännu en tabbe av {minister} — klarar hen jobbet?',
+      'Ännu en tabbe av {minister} — klarar {post}n jobbet?',
       '{minister} gör bort {rike} igen',
       'Pinsamt för regeringen: {post}n {minister} i ny miss',
       'Skrattet fastnar i halsen — {minister} saknar omdöme',
@@ -243,7 +243,7 @@ export const MINISTER_HEADLINES = {
     ],
     critical: [
       'Klick i stället för politik? {minister} viral',
-      '{minister} är viral — men vad har hen gjort?',
+      '{minister} är viral — men vad har egentligen hänt?',
       'Följare är inte reformer, {minister}',
       'Bakom {minister}s klipp: samma gamla politik',
       '{minister} säljer politik som energidryck',

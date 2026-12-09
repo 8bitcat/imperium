@@ -30,7 +30,7 @@
 // Händelserna har c.soc.* och valnycklarna soc / plattform / influencer / verktyg (se events.js).
 import { PLATFORMS, PLATFORM_IDS, STATE_APP_NAMES, TONES, CAMPAIGNS, CAMPAIGN_DAYS, TOOLS, TOOL_IDS, BLOCK_PP, UNBLOCK_PP,
   BLOCK_MAX_DEMO, SHUTDOWN_PP, SHUTDOWN_DAYS, SHUTDOWN_MAX_DEMO, BAN_INFL_MAX_DEMO, POST_PP, POST_COOLDOWN, REPLY_PP,
-  CAMPAIGN_PP, CAMPAIGN_INCOME_DAYS, DEAL_DAYS, FIRST, HANDLE_A, HANDLE_B, BOT_NAMES, INFLUENCERS, OPP_FIRST, OPP_LAST } from './social-data.js';
+  CAMPAIGN_PP, CAMPAIGN_INCOME_DAYS, DEAL_DAYS, FIRST, HANDLE_A, HANDLE_B, BOT_NAMES, INFLUENCERS, INFL_HON, OPP_FIRST, OPP_LAST } from './social-data.js';
 import { TOPIC_GROUP, HOT_GROUPS, POSTS, GENZ_TAIL, GENZ_SELF, AMBIENT, TROLL, FACTCHECK, RUMOR, REMOVED, INFL_POSTS, INFL_PRO,
   INFL_ANTI, GOV_TONE_POSTS, GOV_POLICY_POSTS, REPLY, TAGS, EVERGREEN_TAGS } from './social-news.js';
 
@@ -810,7 +810,7 @@ export const SOC_CTX_KEYS = ['users', 'screen', 'pol', 'desinfo', 'sent', 'shown
 // {plattform} {influencer} {hashtag} — händelsens fält plat ('any' | 'foreign' | 'blocked' | 'chat' | 'video') och infl
 // ('any' | 'critic' | 'friend' | 'deal' | 'banned') väljer vem det gäller
 export function socialEventVars(S, ev, ctx) {
-  if (!S) return { plattform: 'FLIKK', influencer: 'MEMEKUNGEN', hashtag: '#Snackisen' };
+  if (!S) return { plattform: 'FLIKK', influencer: 'MEMEKUNGEN', hashtag: '#Snackisen', han: 'han', hans: 'hans', honom: 'honom' };
   const day = ctx.day || 0;
   const act = activePlats(S);
   const byShare = (l) => [...l].sort((a, b) => S.plat[b].share - S.plat[a].share);
@@ -828,7 +828,8 @@ export function socialEventVars(S, ev, ctx) {
   else if (ev?.infl === 'banned') ilist = S.infl.filter((i) => i.banned);
   const inf = [...(ilist.length ? ilist : live)].sort((a, b) => b.f - a.f)[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * Math.min(3, ilist.length || 1))] || S.infl[0];
   const tag = S.trends[0]?.tag || pick(EVERGREEN_TAGS);
-  return { plattform: pl ? platformName(S, pl, ctx.ideo) : 'FLIKK', platId: pl || null, influencer: inf?.n || 'MEMEKUNGEN', inflId: inf?.id || null, hashtag: tag };
+  return { plattform: pl ? platformName(S, pl, ctx.ideo) : 'FLIKK', platId: pl || null, influencer: inf?.n || 'MEMEKUNGEN', inflId: inf?.id || null, hashtag: tag,
+    ...(INFL_HON.has(inf?.n) ? { han: 'hon', hans: 'hennes', honom: 'henne' } : { han: 'han', hans: 'hans', honom: 'honom' }) };
 }
 // valens nycklar: soc { pol, desinfo, sent, follow, viral, vpn } · plattform 'block' | 'unblock' | 'leave' | 'back'
 // influencer 'deal' | 'ban' | 'unban' | 'friend' | 'foe' | 'party' | 'unparty' · verktyg ['id', ±1] (ett steg, gratis, inom demokratiindexets ram)

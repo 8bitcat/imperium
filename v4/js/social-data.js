@@ -145,6 +145,8 @@ export const INFLUENCERS = [
   ['SKÄMT-SAMIR', 'HUMOR', 'flikk'], ['DEBATT-DORIS', 'POLITIK', 'kvitter'], ['FIXA-FREDRIK', 'HEMMAFIX', 'strommen'],
   ['PLUGG-PIA', 'SKOLA', 'flikk'], ['VILD-VILMA', 'FRILUFTSLIV', 'bildboken'],
 ];
+// Carl 12-09: han eller hon, aldrig hen — influencerna som är kvinnor (övriga är män)
+export const INFL_HON = new Set(['MATMAJA', 'FAKTA-FIA', 'MODE-MIRA', 'MORMOR MAJ', 'PODD-PETRA', 'HUND-HEDDA', 'TEKNIK-TOVE', 'DEBATT-DORIS', 'PLUGG-PIA', 'VILD-VILMA']);
 export const NICHE_ICON = { SPEL: '\u{1F3AE}', MAT: '\u{1F35D}', TRÄNING: '\u{1F4AA}', VETENSKAP: '\u{1F52C}', HUMOR: '\u{1F602}',
   MODE: '\u{1F457}', POLITIK: '\u{1F3DB}\u{FE0F}', PENGAR: '\u{1FA99}', BAKNING: '\u{1F370}', DANS: '\u{1F483}', SAMHÄLLE: '\u{1F399}\u{FE0F}',
   RESOR: '\u{2708}\u{FE0F}', DJUR: '\u{1F436}', TEKNIK: '\u{1F4BB}', LANDSBYGD: '\u{1F69C}', HEMMAFIX: '\u{1F528}', SKOLA: '\u{1F4DA}', FRILUFTSLIV: '\u{1F3D5}\u{FE0F}' };

@@ -1294,13 +1294,17 @@ export function nextEventGap() {
 // I titlar (VERSALER) skrivs de med versaler: {GRANNE}, {STAD} …
 // V5.16: {lag} = lagen som senast ändrats (händelsens slag), t.ex. 'pensionerna'.
 // V5.17: {utopi} {utopilag} {brutal} {brutallag} — se ovan.
+// V5.32: {han} {hans} {honom} (eller {Han} först i en mening) = ministern i händelsen (min), annars influencern (infl).
+//   Carl 12-09: aldrig «hen», bara han eller hon.
 export const PLACEHOLDERS = ['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta'];   // V5.22: + identiteten
 export function fillText(str, vars) {
   if (typeof str !== 'string' || !str.includes('{')) return str;
   return str.replace(/\{(\w+)\}/g, (m, k) => {
     const v = vars?.[k.toLowerCase()];
     if (v == null) return m;
-    return k === k.toUpperCase() ? String(v).toUpperCase() : v;   // {GRANNE} i titlar
+    if (k === k.toUpperCase()) return String(v).toUpperCase();   // {GRANNE} i titlar
+    if (k[0] !== k[0].toLowerCase()) return String(v).charAt(0).toUpperCase() + String(v).slice(1);   // {Han} först i en mening
+    return v;
   });
 }
 

@@ -111,32 +111,32 @@ export const EDU = [
 ];
 // int = heder ± · xp = inlärning × · eff = effekt × · mods = egna nationsvärden · gaffe = klantighet
 export const TRAITS = {
-  karisma: { name: 'KARISMATISK', icon: '\u{2728}', mods: { approval: 2 }, desc: 'Folk lyssnar när hen pratar.' },
+  karisma: { name: 'KARISMATISK', icon: '\u{2728}', mods: { approval: 2 }, desc: 'Folk lyssnar när ministern pratar.' },
   arbets: { name: 'ARBETSNARKOMAN', icon: '\u{23F0}', xp: 1.3, desc: 'Lär sig ämbetet dubbelt så fort som alla andra — nästan.' },
   klantig: { name: 'KLANTIG', icon: '\u{1F926}', gaffe: true, eff: 0.95, desc: 'Säger fel saker i fel mikrofon. Ofta.' },
   hederlig: { name: 'HEDERLIG', icon: '\u{1F607}', int: 30, desc: 'Går nästan inte att muta.' },
   girig: { name: 'GIRIG', icon: '\u{1F911}', int: -30, desc: 'Gillar pengar. Mycket.' },
   folkkar: { name: 'FOLKKÄR', icon: '\u{1F496}', mods: { unrest: -2, approval: 1 }, desc: 'Folkets favorit — svår att sparka.' },
   brakig: { name: 'BRÅKIG', icon: '\u{1F4A5}', eff: 1.1, mods: { unrest: 1 }, desc: 'Får saker gjorda och ovänner på köpet.' },
-  lojal: { name: 'LOJAL', icon: '\u{1F91E}', loyal: true, desc: 'Följer din linje även när hen tycker annat.' },
+  lojal: { name: 'LOJAL', icon: '\u{1F91E}', loyal: true, desc: 'Följer din linje även när ministern tycker annat.' },
   mediavan: { name: 'MEDIEVAN', icon: '\u{1F4FA}', mods: { approval: 1 }, desc: 'Vet exakt vad man säger i tv.' },
   visionar: { name: 'VISIONÄR', icon: '\u{1F52D}', eff: 1.15, xp: 1.1, desc: 'Ser saker som andra inte ser. Ibland saker som inte finns.' },
   lat: { name: 'LAT', icon: '\u{1F634}', eff: 0.85, xp: 0.8, desc: 'Lunchar länge. Mycket länge.' },
-  skandal: { name: 'SKANDALOMSUSAD', icon: '\u{1F4F8}', gaffe: true, int: -10, desc: 'Tidningarna har en egen mapp om hen.' },
+  skandal: { name: 'SKANDALOMSUSAD', icon: '\u{1F4F8}', gaffe: true, int: -10, desc: 'Tidningarna har en egen mapp om ministern.' },
   // KABINETTET V2: personlighetsdrag. vol = hur mycket humöret svänger · loy = lojalitet ± · gz = hur mycket
   // vanligare draget är bland de unga (de äldre får det mer sällan)
   kaxig: { name: 'KAXIG', icon: '\u{1F60F}', eff: 1.08, vol: 1.4, gaffe: true, gz: 3, desc: 'Svarar «ok boomer» på frågor från oppositionen.' },
   trotsig: { name: 'TROTSIG', icon: '\u{1F624}', loy: -15, vol: 1.3, gz: 3, desc: 'Gör tvärtom. Särskilt när du ber snällt.' },
   lattkrankt: { name: 'LÄTTKRÄNKT', icon: '\u{1F97A}', vol: 2, gz: 3, desc: 'En sur emoji i en kommentar förstör hela veckan.' },
-  viral: { name: 'VIRAL', icon: '\u{1F4F1}', mods: { approval: 2 }, gaffe: true, gz: 4, desc: 'Allt hen gör blir ett klipp. Allt.' },
+  viral: { name: 'VIRAL', icon: '\u{1F4F1}', mods: { approval: 2 }, gaffe: true, gz: 4, desc: 'Allt ministern gör blir ett klipp. Allt.' },
   teknik: { name: 'TEKNIKGENI', icon: '\u{1F4BB}', xp: 1.2, eff: 1.05, gz: 2.5, desc: 'Fixar skrivaren och hela statens it på en eftermiddag.' },
   empatisk: { name: 'EMPATISK', icon: '\u{1FAF6}', mods: { unrest: -1 }, gz: 1.5, desc: 'Lyssnar på riktigt. Folk märker det.' },
   perfekt: { name: 'PERFEKTIONIST', icon: '\u{1F4D0}', eff: 1.1, xp: 0.9, desc: 'Allt blir rätt. Allt tar tid.' },
   impulsiv: { name: 'IMPULSIV', icon: '\u{26A1}', xp: 1.15, gaffe: true, vol: 1.3, gz: 2, desc: 'Gör först, tänker sen. Ibland aldrig.' },
-  diplomatisk: { name: 'DIPLOMATISK', icon: '\u{1F54A}\u{FE0F}', vol: 0.6, mods: { stability: 1 }, desc: 'Lugnar alla rum hen går in i.' },
+  diplomatisk: { name: 'DIPLOMATISK', icon: '\u{1F54A}\u{FE0F}', vol: 0.6, mods: { stability: 1 }, desc: 'Lugnar alla rum ministern går in i.' },
   nattuggla: { name: 'NATTUGGLA', icon: '\u{1F989}', xp: 1.1, gz: 2, desc: 'Skickar mejl klockan tre på natten. Sover på morgonmötet.' },
   gamer: { name: 'GAMER', icon: '\u{1F3AE}', xp: 1.15, gz: 3, desc: 'Ser budgeten som ett strategispel. Vinner oftast.' },
-  stadig: { name: 'STADIG', icon: '\u{1FAA8}', vol: 0.5, loy: 10, desc: 'Ingenting rubbar hen. Inte ens oppositionen.' },
+  stadig: { name: 'STADIG', icon: '\u{1FAA8}', vol: 0.5, loy: 10, desc: 'Ingenting rubbar ministern. Inte ens oppositionen.' },
 };
 export const TRAIT_IDS = Object.keys(TRAITS);
 
@@ -156,7 +156,7 @@ export const GENZ = {
   recover: 2.5,        // humörpoäng per dag tillbaka mot det normala (andra: 1)
   vol: 1.6,            // allt som rör humöret slår 1,6 gånger hårdare
   bus: 0.012,          // chans per dag till bus eller en pinsamhet (andra: 0,0015 och bara klantiga)
-  glad: 1.25,          // effekten när hen är glad (andra: 1,15)
+  glad: 1.25,          // effekten när ministern är glad (andra: 1,15)
 };
 export const GENS = {
   genz: { name: 'GEN Z', icon: '\u{1F9E2}' },
@@ -166,7 +166,7 @@ export const GENS = {
 };
 export const genOf = (age) => (age <= GENZ.ageMax ? 'genz' : age <= 44 ? 'millennial' : age <= 60 ? 'genx' : 'boomer');
 export const isGenz = (m) => (m?.gen ? m.gen === 'genz' : (m?.age ?? 50) < 30);
-// humöret: hum ≥ 75 glad, ≥ 45 nöjd, annars det dåliga humör hen senast fick (kansla)
+// humöret: hum ≥ 75 glad, ≥ 45 nöjd, annars det dåliga humör ministern senast fick (kansla)
 export const MOODS = {
   glad: { name: 'GLAD', icon: '\u{1F604}', eff: 1.15 },
   nojd: { name: 'NÖJD', icon: '\u{1F642}', eff: 1 },
@@ -195,7 +195,7 @@ export function volOf(m) {
 }
 // lojaliteten (0–100) → 0,85–1,15 × effekten
 export const loyEff = (m) => 0.85 + 0.3 * clamp(m?.loy ?? 60, 0, 100) / 100;
-// humöret ändras: d < 0 med en känsla (sur/krankt/ledsen/arg), d > 0 gör hen gladare
+// humöret ändras: d < 0 med en känsla (sur/krankt/ledsen/arg), d > 0 gör ministern gladare
 export function moodShift(m, d, kansla, r = Math.random) {
   if (!m || !d) return;
   const x = d < 0 ? d * volOf(m) : d;
@@ -216,6 +216,29 @@ const FIRST = ['Alva', 'Gustav', 'Elsa', 'Nils', 'Signe', 'Otto', 'Vera', 'Hugo'
 const FIRST_YOUNG = ['Ida', 'Elvin', 'Alice', 'Liam', 'Elsa', 'Noah', 'Wilma', 'Melvin', 'Ella', 'Theo', 'Saga', 'Vincent', 'Ebba',
   'Alvin', 'Nova', 'Milo', 'Leia', 'Casper', 'Juni', 'Lucas', 'Tilde', 'Adam', 'Molly', 'Isak', 'Felicia', 'Neo', 'Selma', 'Kevin',
   'Amira', 'Malte', 'Stella', 'Omar', 'Tuva', 'William', 'Nellie', 'Love', 'Meja', 'Jamie', 'Sixten', 'Yara', 'Charlie', 'Aya'];
+// Carl 12-09: «använd inte hen, bara han eller hon». Kvinnonamnen — alla andra är män.
+// (Charlie räknas som hon och Jamie som han, så att samma minister alltid får samma ord.)
+export const HON = new Set(['Alva', 'Elsa', 'Signe', 'Vera', 'Maja', 'Ines', 'Tyra', 'Alma', 'Ester', 'Amanda', 'Sara', 'Leila',
+  'Fatima', 'Linnea', 'Ebba', 'Hanna', 'Sofia', 'Yasmin', 'Ida', 'Agnes', 'Selma', 'Nora', 'Wilma', 'Klara', 'Astrid', 'Mirja',
+  'Greta', 'Hedda', 'Zara', 'Lovisa', 'Birgitta', 'Ylva', 'Alice', 'Ella', 'Saga', 'Nova', 'Leia', 'Juni', 'Tilde', 'Molly',
+  'Felicia', 'Amira', 'Stella', 'Tuva', 'Nellie', 'Meja', 'Yara', 'Charlie', 'Aya', 'Margareta', 'Ulrika', 'Ingrid', 'Cecilia']);
+// 'k' (kvinna) eller 'm' (man), ur förnamnet om m.kon saknas (gamla sparfiler)
+export function konOf(m) {
+  if (m?.kon === 'k' || m?.kon === 'm') return m.kon;
+  const first = m?.first || String(m?.n || '').split(' ')[0];
+  return HON.has(first) ? 'k' : 'm';
+}
+// platshållarna {han} {hans} {honom} (och {Han} …) för en person av könet kon
+export function pronVars(kon) {
+  return kon === 'k' ? { han: 'hon', hans: 'hennes', honom: 'henne' } : { han: 'han', hans: 'hans', honom: 'honom' };
+}
+export function fillPron(str, kon) {
+  const v = pronVars(kon);
+  return String(str).replace(/\{(han|hans|honom)\}/gi, (x, k) => {
+    const w = v[k.toLowerCase()];
+    return k === k.toUpperCase() ? w.toUpperCase() : k[0] === k[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w;
+  });
+}
 const LAST = ['Lindqvist', 'Berg', 'Ahlström', 'Wikner', 'Sandell', 'Rydberg', 'Hallgren', 'Öberg', 'Falk', 'Norling',
   'Ekdahl', 'Stjärna', 'Holm', 'Vinter', 'Andersson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson', 'Olsson', 'Persson',
   'Svensson', 'Gustafsson', 'Pettersson', 'Jonsson', 'Hassan', 'Yilmaz', 'Nowak', 'Korhonen', 'Lundgren', 'Sjöberg',
@@ -312,6 +335,7 @@ export function cleanMinister(m, post, seed = Math.random) {
   const r = seed;
   m.id ||= 'm' + Math.floor(r() * 1e9).toString(36);
   m.first ||= String(m.n).split(' ')[0];
+  if (m.kon !== 'k' && m.kon !== 'm') m.kon = konOf(m);
   m.age ??= 38 + Math.floor(r() * 24);
   m.edu ??= 2 + Math.floor(r() * 3);
   m.field ||= POSTS[post]?.fields?.[0] || 'partibroiler';
@@ -398,7 +422,7 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
     let loy = llo + r() * (lhi - llo);
     for (const t of traits) loy += TRAITS[t].loy || 0;
     const m = {
-      v: MIN_V, id: 'm' + Math.floor(r() * 1e9).toString(36), n: name, first: name.split(' ')[0], ideo, field, edu, age,
+      v: MIN_V, id: 'm' + Math.floor(r() * 1e9).toString(36), n: name, first: name.split(' ')[0], kon: HON.has(name.split(' ')[0]) ? 'k' : 'm', ideo, field, edu, age,
       tal: Math.round((tlo + r() * (thi - tlo)) * 100) / 100,
       int: Math.round(clamp(55 + (r() - 0.5) * 80 - crony * 15, 3, 97)),
       cha: Math.round(clamp(50 + (r() - 0.5) * 90 + (field === 'kandis' || field === 'influencer' ? 30 : 0) + (young ? 10 : 0), 3, 99)),
@@ -412,7 +436,7 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
   }
   return out;
 }
-// priset för att tillsätta: grundpriset + 6 per nivå hen redan har
+// priset för att tillsätta: grundpriset + 6 per nivå ministern redan har
 export function appointCost(m) {
   return MINISTER_COST + 6 * (levelOf(m) - 1);
 }
@@ -623,13 +647,13 @@ export const BUS = [
   ['{fornamn} blev ledsen av en kommentar och la ut en svartvit bild med texten «ok.»', -1, -15],
   ['{fornamn} lovade gratis wifi i hela landet i en story. Det fanns inget beslut', -1, 0],
   ['{fornamn} skrev «slay» under statsbudgeten på regeringens konto', -1, 5],
-  ['{fornamn} kom försent för att hen «tappade bort sina airpods i taxin»', -1, -5],
+  ['{fornamn} kom försent för att {han} «tappade bort sina airpods i taxin»', -1, -5],
   ['{fornamn} fick en hel skolklass att börja läsa nyheter. Rektorn skickade blommor', 1, 10],
   ['{fornamn} döpte om sitt departements wifi till «Fråga inte om budgeten»', -1, 0],
   ['{fornamn} vägrade svara i telefon: «ring inte, sms:a»', -1, 0],
   ['{fornamn} köpte kaffe till hela riksdagen med en rabattkod från sin egen sponsor', -1, 5],
   ['{fornamn} använde en hel presskonferens till att recensera regeringens kantin', -1, 5],
-  ['{fornamn} blev kränkt när ambassadören kallade hen «lilla vännen»', 0, -15],
+  ['{fornamn} blev kränkt när ambassadören kallade {honom} «lilla vännen»', 0, -15],
   ['{fornamn} skrev ett sms om dig till dig själv. Av misstag', -1, -10],
   ['{fornamn} gjorde en meme om oppositionen som blev viral. Oppositionen skrattar inte', 1, 5],
   ['{fornamn} satt med solglasögon inomhus under hela budgetmötet', -1, 0],
@@ -638,7 +662,7 @@ export const BUS = [
   ['{fornamn} fick en ung publik att rösta i ett fyllnadsval. Valdeltagandet sköt i höjden', 2, 10],
 ];
 // En dag: humöret svänger, ledigheten tickar och de unga busar. → { bus: [{ post, m, text, approval }], swings: [{ post, m, mood }] }
-// ctx = { day, tamed }  (tamed: dagar efter TILLRÄTTAVISA busar hen hälften så ofta)
+// ctx = { day, tamed }  (tamed: dagar efter TILLRÄTTAVISA busar ministern hälften så ofta)
 export function ministerMood(nation, ctx = {}, r = Math.random) {
   const out = { bus: [], swings: [] };
   const day = ctx.day || 0;
@@ -671,7 +695,7 @@ export function ministerMood(nation, ctx = {}, r = Math.random) {
     if (p && r() < p) {
       const [t, a, h] = pick(BUS, r);
       if (h) { if (h < 0) moodShift(m, h, 'krankt', r); else m.hum = clamp(m.hum + h, 0, 100); }
-      out.bus.push({ post, m, approval: a, text: t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv) });
+      out.bus.push({ post, m, approval: a, text: fillPron(t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
     }
   }
   return out;
@@ -682,7 +706,7 @@ export function ministerMood(nation, ctx = {}, r = Math.random) {
 export const TALK = {
   peppa: { name: 'PEPPA', icon: '\u{1F4AA}', pp: 2, desc: 'Beröm och uppmuntran. Humöret upp, lite erfarenhet. Den kaxiga himlar med ögonen ibland.' },
   skarp: { name: 'TILLRÄTTAVISA', icon: '\u{261D}\u{FE0F}', pp: 2, desc: 'Skärp dig! Mindre bus och fusk i två månader, men humöret sjunker — de unga blir lätt kränkta.' },
-  fika: { name: 'SAMTAL', icon: '\u{2615}', pp: 1, desc: 'En fika på tu man hand. Lojaliteten upp, och ibland berättar hen något du borde veta.' },
+  fika: { name: 'SAMTAL', icon: '\u{2615}', pp: 1, desc: 'En fika på tu man hand. Lojaliteten upp, och ibland får du höra något du borde veta.' },
   ledig: { name: 'GE LEDIGT', icon: '\u{1F3D6}\u{FE0F}', pp: 0, desc: 'Tio dagar ledigt: humöret blir bra, men departementet står still.' },
 };
 export const TALK_IDS = Object.keys(TALK);
@@ -725,7 +749,7 @@ export function talkTo(m, kind, ctx = {}, r = Math.random) {
     m.hum = clamp((m.hum ?? MOOD_BASE) + 8, 0, 100);
     if (((m.corrupt || 0) > 0.15 || m.bought) && !m.exposed && r() < (young ? 0.45 : 0.25)) {
       out.reveal = true; m.exposed = true; out.good = false;
-      out.text = m.bought ? `${name} BRISTER I GRÅT ÖVER KAFFET OCH ERKÄNNER: ${String(m.bought.by).toUpperCase()} HAR KÖPT HEN` : `${name} ERKÄNNER ÖVER KAFFET ATT HEN HAR TAGIT EMOT PENGAR`;
+      out.text = m.bought ? `${name} BRISTER I GRÅT ÖVER KAFFET OCH ERKÄNNER: ${String(m.bought.by).toUpperCase()} HAR KÖPT ${konOf(m) === 'k' ? 'HENNE' : 'HONOM'}` : `${name} ERKÄNNER ÖVER KAFFET ATT ${konOf(m) === 'k' ? 'HON' : 'HAN'} HAR TAGIT EMOT PENGAR`;
       return out;
     }
     out.text = young ? `${name} PRATAR I TRE TIMMAR OM ALLT \u{2014} OCH LITAR MER PÅ DIG NU` : `${name} UPPSKATTAR SAMTALET. LOJALITETEN VÄXER`;

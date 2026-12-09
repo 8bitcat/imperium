@@ -139,7 +139,7 @@ export const EXTRAS = {
         utopia: true,
         mods: { freedom: 16, approval: 12, corruption: -10, stability: 4, statepower: -6 },
         sting: { stability: -16, statepower: -14, corruption: 12, unrest: 12, polpower: -10, approval: -8 },
-        desc: 'Varje medborgare kan rösta direkt i varje fråga med en app i mobilen, eller när som helst lämna över sin röst till någon hen litar på, en granne, en expert eller en kändis, efter de idéer som Piratpartiet i Tyskland prövade. Partierna och de gamla politikerna blir överflödiga och folkets vilja kan mätas i realtid, dygnet runt. Kritikerna undrar bara vad som händer när ett fåtal flitiga användare och några skickliga hackare samlar miljontals röster i sina händer.' },
+        desc: 'Varje medborgare kan rösta direkt i varje fråga med en app i mobilen, eller när som helst lämna över sin röst till någon han eller hon litar på, en granne, en expert eller en kändis, efter de idéer som Piratpartiet i Tyskland prövade. Partierna och de gamla politikerna blir överflödiga och folkets vilja kan mätas i realtid, dygnet runt. Kritikerna undrar bara vad som händer när ett fåtal flitiga användare och några skickliga hackare samlar miljontals röster i sina händer.' },
       locks: ['communism', 'fascism', 'natsoc', 'theocracy', 'stratocracy', 'monarchism', 'imperialism'] },
     { after: 'no', option: { id: 'pledges', name: 'Public Loyalty Oaths', brutal: true, shame: 9,
         mods: { statepower: 26, polpower: 18, ideopower: 14, freedom: -36, approval: -24, corruption: 16, unrest: 14 },

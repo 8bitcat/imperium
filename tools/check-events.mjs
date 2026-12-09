@@ -61,7 +61,7 @@ const EFFECT_KEYS = ['res', 'temp', 'perm', 'mod', 'unmod', 'rel', 'law', 'undo'
 // KABINETTET V2: ministerns humör, lojalitet, korruption och ledighet + valets ideologi (ideo)
 for (const k of ['minHumor', 'minKansla', 'minLojal', 'minKorr', 'minLedig']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
 CHOICE_KEYS.add('ideo');
-const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'kanal', 'ps', 'myndighet', 'slag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta', 'minister', 'fornamn', 'post', 'kopare']);   // V5.28: + ministern   // V5.22: + identiteten   // V5.21: + myndighet/slag   // V5.20: + kanal/ps   // V5.17: + utopi/brutal
+const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'lag', 'utopi', 'utopilag', 'brutal', 'brutallag', 'kanal', 'ps', 'myndighet', 'slag', 'flagga', 'monument', 'orden', 'ambassadland', 'sang', 'valuta', 'minister', 'fornamn', 'post', 'kopare', 'han', 'hans', 'honom']);   // V5.28: + ministern   // V5.22: + identiteten   // V5.21: + myndighet/slag   // V5.20: + kanal/ps   // V5.17: + utopi/brutal
 // SOCIALA MEDIER: plattform, influencer, verktyg, soc + fälten plat/infl + {hashtag}/{influencer}/{plattform}
 for (const k of ['soc', 'plattform', 'influencer', 'verktyg']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
 EVENT_KEYS.add('plat'); EVENT_KEYS.add('infl');
@@ -374,7 +374,11 @@ function checkEvent(ev, where) {
   if (typeof ev.text !== 'string' || ev.text.length < 40 || ev.text.length > 420) E(`text 40–420 tecken (har ${ev.text?.length})`);
   else if (ev.text === ev.text.toUpperCase()) E('texten ska vara vanlig skrift, inte versaler');
   if (/\bundefined\b|\bNaN\b/.test(JSON.stringify(ev))) E('innehåller undefined/NaN');
-  for (const m of JSON.stringify(ev).matchAll(/\{(\w*)\}/g)) if (!PLACEHOLDERS.has(m[1].toLowerCase()) || (m[1] !== m[1].toLowerCase() && m[1] !== m[1].toUpperCase())) E(`okänd platshållare {${m[1]}} (finns: ${[...PLACEHOLDERS].join(', ')})`);
+  for (const m of JSON.stringify(ev).matchAll(/\{(\w*)\}/g)) if (!PLACEHOLDERS.has(m[1].toLowerCase()) || (m[1] !== m[1].toLowerCase() && m[1] !== m[1].toUpperCase() && m[1] !== m[1][0].toUpperCase() + m[1].slice(1).toLowerCase())) E(`okänd platshållare {${m[1]}} (finns: ${[...PLACEHOLDERS].join(', ')})`);
+  // V5.32 (Carl 12-09): aldrig «hen» — bara han eller hon. {han}/{hans}/{honom} kräver en person (min eller infl).
+  { const js = JSON.stringify(ev);
+    if (/(^|[^\p{L}])(hen|hens|henom)(?![\p{L}])/iu.test(js)) E('«hen» i texten — skriv han/hon, eller {han} {hans} {honom}');
+    if (/\{(han|hans|honom)\}/i.test(js) && !ev.min && !ev.infl) E('{han}/{hans}/{honom} kräver fältet min eller infl'); }
   if (ev.rare != null && ev.rare !== true) E('rare ska vara true eller utelämnas');
   if (ev.react != null && ev.react !== true) E('react ska vara true eller utelämnas');
   if (ev.kind != null && !R.GRIEV_KINDS[ev.kind]) E('kind "' + ev.kind + '" finns inte (' + R.GRIEV_IDS.join(', ') + ')');
@@ -454,7 +458,10 @@ function checkEvent(ev, where) {
     if (crash) E(`when kraschar: ${crash}`);
     for (const u of unknown) E(`okänt namn i when: ${u}`);
     const pct = (hits / SAMPLES.length) * 100;
-    if (pct === 0) E('when slår aldrig till (0 % av lägena)');
+    // V5.32: sällsynta villkor (t.ex. protester.js pro_tackdemo) missade ibland alla 400 lägen — prova 4000 extra innan det blir fel
+    let extra = 0;
+    if (!hits && !crash) for (let i = 0; i < 4000 && !extra; i++) { try { if (ev.when(sampleCtx())) extra++; } catch {} }
+    if (pct === 0 && !extra) E('when slår aldrig till (0 % av 4 400 lägen)');
     else if (pct < 0.5 && !ev.rare) W(`when slår nästan aldrig till (${pct.toFixed(1)} %)`);
     else if (pct > 60) E(`when slår till nästan alltid (${pct.toFixed(0)} %) — snäva in villkoret`);
   }

@@ -264,7 +264,7 @@ export const POSTS = {
   },
   minister: {
     pos: ['{minister} är det bästa som hänt den här regeringen.', 'Följ {minister}! Bästa kontot just nu.'],
-    neg: ['Vem är ens {minister}? Har någon röstat på hen?', '{minister} som {post}… vi får se hur länge det håller.'],
+    neg: ['Vem är ens {minister}? Har någon ens röstat fram den nya {post}n?', '{minister} som {post}… vi får se hur länge det håller.'],
     meme: ['{minister} på sin första dag som {post}: 👶💼', 'Kabinettsbild 2.0 med {minister}: 📸🤵👩‍💼🤵'],
     opp: ['{minister} saknar helt erfarenhet för jobbet som {post}.'],
     foreign: ['Vi ser fram emot att arbeta med {minister}.'],
@@ -326,7 +326,7 @@ export const AMBIENT = [
 // den statliga trollfabrikens inlägg
 export const TROLL = [
   'Bästa ledaren i världen!!! {ledare} 🙌🙌🙌', 'Alla som kritiserar {ledare} är betalda av utlandet. Sanningen!', 'Jag är en helt vanlig medborgare och jag älskar regeringen.',
-  '{rike} har aldrig haft det så bra. Fakta.', 'Sluta lyssna på {opp}. Hen vill förstöra {rike}.', 'Medierna ljuger. Bara regeringen säger sanningen. #{rike}Först',
+  '{rike} har aldrig haft det så bra. Fakta.', 'Sluta lyssna på {opp}. Oppositionen vill förstöra {rike}.', 'Medierna ljuger. Bara regeringen säger sanningen. #{rike}Först',
   'Varför klagar folk? Allt är perfekt. Perfekt!!!', 'Tack {ledare} för allt du gör för oss 🙏🙏', '{opp} är en marionett för {land}. Sprid detta!',
 ];
 // faktagranskarnas lappar på inlägg som sprider rykten

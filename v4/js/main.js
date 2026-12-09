@@ -81,7 +81,7 @@ import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates,
   levelOf, levelMult, xpToNext, xpFor, levelTitle, FIELDS, EDU, TRAITS, competence, integrity, xpRate, cleanMinister, appointCost,
   appointReaction, ministerDay, ministerMonth, rumorOf, ministerCtx, ministerPick, clashEff } from './ministers.js';   // V5.28 KABINETTET
 import { MIN_V, GENS, MOODS, moodOf, isGenz, levelMultOf, ministerMult, ministerMood, moodShift, loyShift, TALK, TALK_IDS, talkTo, talkBlocked,
-  ideoMatch } from './ministers.js';   // KABINETTET V2
+  ideoMatch, konOf, pronVars } from './ministers.js';   // KABINETTET V2 (+ V5.32 han/hon)
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
   IDEO_FLAGS, EMPIRE_FLAGS, flagHtml, nationColors, ideologyFlagFor, FLAG_COLORS } from './blocs.js';
 import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf, hasIdentityData, worldMedianOf, animalEmoji, flagScore, gradeOf, REAL_FLAG_SCORE,
@@ -4513,7 +4513,11 @@ function eventInstance(ev, vars = null) {
   if (ev.myn && !v.mynId) Object.assign(v, agencyEventVars(ev.myn));
   if (ev.min && !v.minId) Object.assign(v, minEventVars(ev.min));   // V5.28: {minister} {fornamn} {post} {kopare}
   if (!v.flagga) Object.assign(v, idnEventVars());   // V5.22: {flagga} {monument} {orden} {ambassadland} {sang} {valuta}
-  if (!v.hashtag) Object.assign(v, socialEventVars(socialStateMain(), ev, socialCtx()));   // SOCIALA MEDIER: {plattform} {influencer} {hashtag}
+  if (!v.hashtag) {   // SOCIALA MEDIER: {plattform} {influencer} {hashtag}
+    const sv = socialEventVars(socialStateMain(), ev, socialCtx());
+    if (ev.min || v.minId) { delete sv.han; delete sv.hans; delete sv.honom; }   // V5.32: {han} = ministern i första hand
+    Object.assign(v, sv);
+  }
   const f = Math.max(1, Math.sqrt(moneyPerDay() / 80)) * (0.8 + Math.random() * 0.45);
   const jit = () => 0.8 + Math.random() * 0.45;
   const scale = (o) => {
@@ -10799,8 +10803,8 @@ function renderCabinetTab(body) {
 function minEventVars(filter) {
   const s = state.solo;
   const p = ministerPick(s.nation, filter, s.clock?.day || 0) || ministerPick(s.nation, 'any', s.clock?.day || 0);
-  if (!p) return { minister: 'ministern', fornamn: 'ministern', post: 'ministern', kopare: 'en okänd köpare' };
-  return { minId: p.m.id, minPost: p.post, minister: p.m.n, fornamn: p.m.first || p.m.n.split(' ')[0], post: POSTS[p.post].sv, kopare: p.m.bought?.by?.toLowerCase?.() || 'en okänd köpare' };
+  if (!p) return { minister: 'ministern', fornamn: 'ministern', post: 'ministern', kopare: 'en okänd köpare', ...pronVars('m') };
+  return { minId: p.m.id, minPost: p.post, minister: p.m.n, fornamn: p.m.first || p.m.n.split(' ')[0], post: POSTS[p.post].sv, kopare: p.m.bought?.by?.toLowerCase?.() || 'en okänd köpare', ...pronVars(konOf(p.m)) };
 }
 function minOf(ch) {
   const v = ch?.vars, m = v?.minPost && state.solo?.nation?.cabinet?.[v.minPost];

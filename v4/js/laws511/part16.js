@@ -35,7 +35,7 @@ export const EXTRAS = {
       locks: ['socialdemocracy', 'socialism', 'communism', 'fascism', 'natsoc', 'technocracy', 'stratocracy', 'nationalism', 'imperialism'] },
     { after: 'tracked', option: { id: 'loyaltymoney', name: 'Loyalty-Scored Money', brutal: true, shame: 14,
         mods: { statepower: 30, income: 16, safety: 10, corruption: -8, freedom: -40, approval: -18, unrest: 12, research: -6 },
-        desc: 'Alla pengar finns bara i statens digitala plånbok, och varje medborgare får ett lojalitetsbetyg som avgör vad hen får köpa, vart hen får resa och om lönen över huvud taget betalas ut, en idé som bygger vidare på Kinas försök med sociala poäng. Staten kan frysa kritikernas pengar på en sekund, tömma kontona för den som fuskar med skatten och belöna de lydiga med rabatter. Ingen vågar längre ge pengar till en insamling, en tidning eller en granne i nöd utan att först tänka på vad staten kommer att tycka.' },
+        desc: 'Alla pengar finns bara i statens digitala plånbok, och varje medborgare får ett lojalitetsbetyg som avgör vad han eller hon får köpa, vart han eller hon får resa och om lönen över huvud taget betalas ut, en idé som bygger vidare på Kinas försök med sociala poäng. Staten kan frysa kritikernas pengar på en sekund, tömma kontona för den som fuskar med skatten och belöna de lydiga med rabatter. Ingen vågar längre ge pengar till en insamling, en tidning eller en granne i nöd utan att först tänka på vad staten kommer att tycka.' },
       locks: ['liberalism', 'conservatism', 'democracy', 'anarchism', 'populism', 'libertarianism', 'christdem', 'socialdemocracy', 'greens'] },
   ],
   price_controls: [

@@ -195,7 +195,7 @@ export const EVENTS = [
       { text: 'CENTRALBANKSCHEFEN GÅR UT I ALLA KANALER', cost: { pp: 4 }, soc: { desinfo: -5, sent: 3 }, temp: { stability: 1 }, tip: 'Ett lugnt ansikte i kostym är svårt att slå.' },
       { text: 'GARANTERA ALLA INSÄTTNINGAR', cost: { money: 500 }, temp: { stability: 3 }, soc: { desinfo: -3 }, tip: 'Dyrt men effektivt. Kön är borta efter lunch.' },
       { text: 'LÅT DET LÖSA SIG', temp: { stability: -3, income: -2 }, soc: { desinfo: 4 }, tip: 'Banken klarar sig nog. Förtroendet tar längre tid.' },
-      { text: 'GRIP DEN SOM SKREV INLÄGGET', demo: [0, 5], cost: { pp: 4 }, soc: { desinfo: -3, sent: -6 }, temp: { freedom: -2 }, tip: 'Det var en sextonåring som ville ha uppmärksamhet. Nu har hen det.' },
+      { text: 'GRIP DEN SOM SKREV INLÄGGET', demo: [0, 5], cost: { pp: 4 }, soc: { desinfo: -3, sent: -6 }, temp: { freedom: -2 }, tip: 'Det var en sextonårig kille som ville ha uppmärksamhet. Nu har han fått det.' },
     ],
   },
   {
@@ -346,7 +346,7 @@ export const EVENTS = [
       { text: 'SVARA MED EN EGEN VIDEO SOM RÄTTAR FELEN', cost: { pp: 4 }, soc: { sent: 4, desinfo: -2, follow: 3 }, tip: 'Rätta felen, erkänn det som är rätt. Svårt men smart.' },
       { text: 'BJUD IN {INFLUENCER} TILL EN DEBATT', demo: [5, 10], risk: { chance: 0.5, win: { text: 'Du vinner debatten på fakta och lugn.', soc: { sent: 8, follow: 6 }, temp: { approval: 2 } }, lose: { text: '{influencer} är roligare än du. Det märks.', soc: { sent: -6, follow: -2 } } }, tip: 'Hög insats. Hela landet tittar.' },
       { text: 'IGNORERA VIDEON', soc: { sent: -4 }, tip: 'Det är bara en video. Tjugo minuter lång.' },
-      { text: 'STÄNG AV {INFLUENCER} FRÅN ALLA PLATTFORMAR', demo: [0, 5], cost: { pp: 5 }, influencer: 'ban', soc: { sent: -12, vpn: 6, viral: 10 }, temp: { freedom: -2 }, rel: -2, tip: 'Hen försvinner från skärmarna. Videon blir legendarisk.' },
+      { text: 'STÄNG AV {INFLUENCER} FRÅN ALLA PLATTFORMAR', demo: [0, 5], cost: { pp: 5 }, influencer: 'ban', soc: { sent: -12, vpn: 6, viral: 10 }, temp: { freedom: -2 }, rel: -2, tip: '{Han} försvinner från skärmarna. Videon blir legendarisk.' },
     ],
   },
   {
@@ -356,19 +356,19 @@ export const EVENTS = [
     when: (c) => c.soc.deals >= 1 && c.demo >= 3,
     choices: [
       { text: 'ERKÄNN OCH MÄRK ALLT SOM REKLAM FRAMÖVER', cost: { pp: 4 }, soc: { sent: 2, follow: -3 }, ind: { trustgov: 1 }, tip: 'Pinsamt men ärligt.' },
-      { text: 'AVSLUTA SAMARBETET', influencer: 'foe', soc: { follow: -4 }, tip: 'Influencern blir arg. Hen vet mycket.' },
+      { text: 'AVSLUTA SAMARBETET', influencer: 'foe', soc: { follow: -4 }, tip: 'Influencern blir arg. {Han} vet mycket.' },
       { text: 'FÖRNEKA ALLT', soc: { sent: -8, desinfo: 3 }, ind: { trustgov: -2 }, tip: 'Kontrakten ligger ju ute.' },
     ],
   },
   {
     id: 'so_infl_avstangd', icon: '\u{1F507}', weight: 2, cooldown: 900, infl: 'banned',
     title: '{INFLUENCER} SÄNDER FRÅN EXIL',
-    text: '{influencer}, som stängdes av, har dykt upp igen. Hen sänder från {granne} varje kväll, och videorna sprids via VPN och vidareskickade länkar. Hen har aldrig haft fler följare än nu. Utländska tidningar skriver om hen som «landets röst».',
+    text: '{influencer}, som stängdes av, har dykt upp igen. {Han} sänder från {granne} varje kväll, och videorna sprids via VPN och vidareskickade länkar. {Han} har aldrig haft fler följare än nu. Utländska tidningar skriver om {honom} som «landets röst».',
     when: (c) => c.soc.banned >= 1 && c.demo < 6,
     choices: [
       { text: 'HÄV AVSTÄNGNINGEN', cost: { pp: 4 }, influencer: 'unban', rel: 3, soc: { sent: 6, vpn: -3 }, temp: { statepower: -1 }, tip: 'Det är svårt att vara exilhjälte på hemmaplan.' },
-      { text: 'LÅT HEN HÅLLA PÅ', soc: { sent: -4, vpn: 3 }, tip: 'Det försvinner kanske med tiden.' },
-      { text: 'BE {GRANNE} UTVISA HEN', demo: [0, 4.5], cost: { pp: 8 }, rel: -4, soc: { sent: -6, viral: 10 }, tip: '{granne} vägrar och publicerar din begäran.' },
+      { text: 'LÅT {HONOM} HÅLLA PÅ', soc: { sent: -4, vpn: 3 }, tip: 'Det försvinner kanske med tiden.' },
+      { text: 'BE {GRANNE} UTVISA {HONOM}', demo: [0, 4.5], cost: { pp: 8 }, rel: -4, soc: { sent: -6, viral: 10 }, tip: '{granne} vägrar och publicerar din begäran.' },
     ],
   },
   {
@@ -385,12 +385,12 @@ export const EVENTS = [
   {
     id: 'so_infl_unga_rostar', icon: '\u{1F5F3}\u{FE0F}', weight: 2, cooldown: 1000, infl: 'any',
     title: '«GÅ OCH RÖSTA!»',
-    text: '{influencer} har startat {hashtag} för att få unga att rösta. Hen förklarar valsystemet med tecknade figurer och sjunger en sång om valsedlar som har blivit en hit. Valmyndigheten säger att anmälningarna till förtidsröstning har fördubblats bland förstagångsväljare.',
+    text: '{influencer} har startat {hashtag} för att få unga att rösta. {Han} förklarar valsystemet med tecknade figurer och sjunger en sång om valsedlar som har blivit en hit. Valmyndigheten säger att anmälningarna till förtidsröstning har fördubblats bland förstagångsväljare.',
     when: (c) => c.demo >= 5 && c.soc.infl >= 3 && c.soc.users > 40 && c.poll < 60,
     choices: [
       { text: 'TACKA {INFLUENCER} OFFENTLIGT', soc: { sent: 5, follow: 2 }, ind: { turnout: 3 }, tip: 'Ett tack räcker. Det är hennes kampanj.' },
       { text: 'GE STÖD TILL KAMPANJEN', cost: { money: 200 }, ind: { turnout: 4 }, soc: { sent: 3 }, tip: 'Fler unga röstar. Inte nödvändigtvis på dig.' },
-      { text: 'KLAGA PÅ ATT HEN «PÅVERKAR VALET»', soc: { sent: -6, pol: 3 }, ind: { turnout: 1 }, tip: 'Att få folk att rösta är ingen påverkan. Alla ser det.' },
+      { text: 'KLAGA PÅ ATT {HAN} «PÅVERKAR VALET»', soc: { sent: -6, pol: 3 }, ind: { turnout: 1 }, tip: 'Att få folk att rösta är ingen påverkan. Alla ser det.' },
     ],
   },
   {
@@ -420,7 +420,7 @@ export const EVENTS = [
   {
     id: 'so_utmaning', icon: '\u{1F9CA}', weight: 2, cooldown: 800, plat: 'video',
     title: 'UTMANINGEN GÅR FÖR LÅNGT',
-    text: 'På {plattform} sprids en utmaning där man ska hoppa i en fontän i kläderna och sedan posta det. Det började roligt, men nu har tre fontäner i {stad} gått sönder, en ungdom fastnade i en och fick hämtas av brandkåren (hen mår bra), och parkförvaltningen har slut på tålamod.',
+    text: 'På {plattform} sprids en utmaning där man ska hoppa i en fontän i kläderna och sedan posta det. Det började roligt, men nu har tre fontäner i {stad} gått sönder, en tonårstjej fastnade i en och fick hämtas av brandkåren (hon mår bra), och parkförvaltningen har slut på tålamod.',
     when: (c) => c.soc.plats >= 1 && c.soc.users > 45 && c.soc.viral > 50 && c.ind.medianage < 42,
     choices: [
       { text: 'STARTA EN SNÄLLARE UTMANING I STÄLLET', cost: { pp: 3 }, soc: { sent: 6, follow: 4 }, tip: 'Plocka skräp och posta det. Det blir faktiskt en trend.' },
@@ -467,7 +467,7 @@ export const EVENTS = [
   {
     id: 'so_mobbning_natet', icon: '\u{1F6E1}\u{FE0F}', weight: 2, cooldown: 800, plat: 'any',
     title: 'NÄTHATET MOT ELEVEN',
-    text: 'En fjortonåring i {stad} har fått ett anonymt konto på {plattform} riktat mot sig, fullt av elaka bilder. Hens mamma har gått ut i en video och berättat, och tusentals har skickat stöd. Nu frågar alla varför {plattform} inte tog bort kontot när det anmäldes för tre veckor sedan.',
+    text: 'En fjortonårig flicka i {stad} har fått ett anonymt konto på {plattform} riktat mot sig, fullt av elaka bilder. Hennes mamma har gått ut i en video och berättat, och tusentals har skickat stöd. Nu frågar alla varför {plattform} inte tog bort kontot när det anmäldes för tre veckor sedan.',
     when: (c) => c.soc.plats >= 2 && c.soc.users > 40 && c.soc.moder < 3 && c.soc.sent < 25,
     choices: [
       { text: 'KRÄV ATT ANMÄLNINGAR HANTERAS INOM ETT DYGN', cost: { pp: 5 }, verktyg: ['moder', 1], soc: { sent: 5 }, ind: { happiness: 0.1 }, tip: 'Plattformarna klagar. Föräldrarna jublar.' },

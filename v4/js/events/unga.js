@@ -4,7 +4,7 @@
 // De blir korrupta mycket lättare och kan ställa till med massa bus, pinsamma saker för de själva men också för
 // dig … däremot kan de vara mycket bra också … Vilka val du får beror på ditt demokratiindex och din ideologi.»
 //
-// Fältet min väljer ministern (ministers.js MIN_FILTERS): genz (18–29 när hen tillsattes), ungsur (ung och på
+// Fältet min väljer ministern (ministers.js MIN_FILTERS): genz (18–29 när ministern tillsattes), ungsur (ung och på
 // dåligt humör), ungglad, ungkorrupt, ungtrogen, krankt, arg, ledsen, glad, sur, trogen, illojal, viral, ledig.
 // when måste fråga c.min.<filter> >= 1. Platshållare som i ministrar.js: {minister} {fornamn} {post}.
 // Valen (utöver ministrar.js): minHumor ±N (+ minKansla 'sur' | 'krankt' | 'ledsen' | 'arg' när N < 0),
@@ -56,10 +56,10 @@ export const EVENTS = [
     when: (c) => c.min.genz >= 1 && c.demo >= 3 && c.st.approval < 40 && c.day > 20,
     choices: [
       { text: 'ÖVERSÄTT DET SJÄLV I TALARSTOLEN', cost: { pp: 2 }, temp: { approval: 2 }, ind: { turnout: 1 }, minHumor: 10, tip: '«Budgeten är bra, på riktigt.» Kammaren skrattar, även oppositionen.' },
-      { text: 'SKICKA {FORNAMN} PÅ EN KURS I KANSLISVENSKA', cost: { money: 5 }, minXp: 20, minHumor: -15, minKansla: 'sur', tip: 'Hen lär sig ordet «därutöver». Och använder det överallt.' },
+      { text: 'SKICKA {FORNAMN} PÅ EN KURS I KANSLISVENSKA', cost: { money: 5 }, minXp: 20, minHumor: -15, minKansla: 'sur', tip: '{Han} lär sig ordet «därutöver». Och använder det överallt.' },
       { text: 'LÅT DET VARA', temp: { approval: -1 }, tip: 'Klippet blir en ljudfil som unga använder i sina videor.' },
       { text: 'GÖR «NO CAP» TILL ETT PARTISLOGAN', demo: [4, 10], ideo: ['mitten', 'vanster'], temp: { approval: 1, ideopower: 1 }, ind: { turnout: 2 }, minLojal: 8, tip: 'De unga röstar. De äldre förstår fortfarande inte.' },
-      { text: 'PARTIETS ÄLDRE TAR {FORNAMN} I ÖRAT', demo: [0, 5], ideo: ['hoger', 'auktoritar'], temp: { stability: 1 }, minHumor: -25, minKansla: 'krankt', minLojal: -5, tip: 'Hen svarar «okej» på allt resten av månaden.' },
+      { text: 'PARTIETS ÄLDRE TAR {FORNAMN} I ÖRAT', demo: [0, 5], ideo: ['hoger', 'auktoritar'], temp: { stability: 1 }, minHumor: -25, minKansla: 'krankt', minLojal: -5, tip: '{Han} svarar «okej» på allt resten av månaden.' },
     ],
   },
   {
@@ -69,7 +69,7 @@ export const EVENTS = [
     when: (c) => c.min.viral >= 1 && c.st.unrest < 30 && c.day > 15,
     choices: [
       { text: 'DELA KLIPPET FRÅN DITT EGET KONTO', temp: { approval: 2 }, ind: { happiness: 0.2 }, minHumor: 20, minLojal: 5, tip: 'Du har nu ett rykte som «den roliga». Det kan bli jobbigt.' },
-      { text: 'BE {FORNAMN} JOBBA I STÄLLET', minXp: 15, minHumor: -20, minKansla: 'ledsen', tip: 'Hen jobbar. Och lägger ut ett klipp om hur tråkigt det är.' },
+      { text: 'BE {FORNAMN} JOBBA I STÄLLET', minXp: 15, minHumor: -20, minKansla: 'ledsen', tip: '{Han} jobbar. Och lägger ut ett klipp om hur tråkigt det är.' },
       { text: 'HÅLL EN TÄVLING: BÄSTA DEPARTEMENTSDANSEN', cost: { money: 15 }, temp: { approval: 3, stability: -1 }, ind: { happiness: 0.3 }, minHumor: 30, tip: 'Försvarsdepartementet vinner. Ingen vet hur.' },
       { text: 'FÖRBJUD DANS I STATENS LOKALER', demo: [0, 4], ideo: ['auktoritar', 'hoger'], temp: { statepower: 1, approval: -2 }, minHumor: -30, minKansla: 'arg', tip: 'Folk dansar utanför i stället. Det blir en hel rörelse.' },
     ],
@@ -77,11 +77,11 @@ export const EVENTS = [
   {
     id: 'ung_fel_sms', icon: '\u{1F4AC}', weight: 2, cooldown: 900, min: 'genz',
     title: 'SMS TILL FEL PERSON',
-    text: 'Din {post} {minister} skulle skicka ett sms till sin bästa vän om dig: «Chefen är så cringe i dag, hen har pratat om tullar i två timmar 💀». Sms:et gick till dig. Det har stått «läst» i tjugo minuter nu, och {fornamn} har slutat skriva.',
+    text: 'Din {post} {minister} skulle skicka ett sms till sin bästa vän om dig: «Chefen är så cringe i dag, har pratat om tullar i två timmar 💀». Sms:et gick till dig. Det har stått «läst» i tjugo minuter nu, och {fornamn} har slutat skriva.',
     when: (c) => c.min.genz >= 1 && c.st.stability < 40 && c.day > 15,
     choices: [
-      { text: 'SVARA: «TULLAR ÄR FAKTISKT SPÄNNANDE»', temp: { approval: 1 }, minHumor: 15, minLojal: 10, tip: 'Hen skickar tre skrattande gubbar. Ni är vänner nu, på något sätt.' },
-      { text: 'KALLA IN {FORNAMN} PÅ ETT ALLVARLIGT SAMTAL', minHumor: -20, minKansla: 'krankt', minLojal: -5, minHeder: 3, tip: 'Hen säger förlåt sju gånger. Och sms:ar vännen om samtalet.' },
+      { text: 'SVARA: «TULLAR ÄR FAKTISKT SPÄNNANDE»', temp: { approval: 1 }, minHumor: 15, minLojal: 10, tip: '{Han} skickar tre skrattande gubbar. Ni är vänner nu, på något sätt.' },
+      { text: 'KALLA IN {FORNAMN} PÅ ETT ALLVARLIGT SAMTAL', minHumor: -20, minKansla: 'krankt', minLojal: -5, minHeder: 3, tip: '{Han} säger förlåt sju gånger. Och sms:ar vännen om samtalet.' },
       { text: 'LÅTSAS ATT DU INTE SÅG DET', minLojal: -5, tip: '«Läst» står kvar. Båda vet. Ingen säger något.' },
       { text: 'TA EN SKÄRMDUMP TILL PARTIETS ARKIV', demo: [0, 4], ideo: ['auktoritar'], temp: { statepower: 1 }, minLojal: -10, minHumor: -15, minKansla: 'sur', tip: 'Arkivet växer. {fornamn} skriver aldrig «cringe» igen.' },
     ],
@@ -93,7 +93,7 @@ export const EVENTS = [
     when: (c) => c.min.genz >= 1 && c.st.approval < 45 && c.res('computing') >= 1 && c.day > 15,
     choices: [
       { text: 'LÅT {FORNAMN} BJUDA ELVAÅRINGEN PÅ PIZZA', cost: { money: 3 }, temp: { approval: 2 }, ind: { happiness: 0.1 }, minHumor: 10, tip: 'De äter pizza och blir överens. Om allt utom ananasen.' },
-      { text: 'STÄNG AV {FORNAMN}S NATTSURFANDE', minXp: 15, minHumor: -20, minKansla: 'sur', tip: 'Telefonen lämnas i en låda klockan tio. Hen sover. Hen jobbar bättre.' },
+      { text: 'STÄNG AV {FORNAMN}S NATTSURFANDE', minXp: 15, minHumor: -20, minKansla: 'sur', tip: 'Telefonen lämnas i en låda klockan tio. {Han} sover. {Han} jobbar bättre.' },
       { text: 'SÄG INGENTING', temp: { approval: -1 }, minHumor: -10, minKansla: 'krankt', tip: 'Gräl nummer två börjar redan i kväll.' },
       { text: 'INFÖR EN «NETTIKETT» FÖR HELA REGERINGEN', demo: [5, 10], ideo: ['mitten', 'vanster'], cost: { pp: 2 }, ind: { trustgov: 1 }, minHumor: -10, minKansla: 'sur', tip: 'Regel ett: gräla inte med barn. Regel två: inte efter midnatt.' },
       { text: 'LÅT TROLLFABRIKEN FÖRSVARA {FORNAMN}', demo: [0, 4], cost: { pp: 3 }, temp: { ideopower: 1, freedom: -1 }, minHumor: 15, tip: 'Tusen konton håller plötsligt med ministern. Ingen blir lurad.' },
@@ -105,11 +105,11 @@ export const EVENTS = [
     text: 'Budgetmötet med alla departement började klockan nio. Din {post} {minister} kom aldrig. Klockan elva dök en bild upp: {fornamn} i regnponcho och glitter i ansiktet, längst fram vid scenen på en festival utanför {stad}. Texten: «när du har ledigt 😌». {fornamn} hade inte ledigt.',
     when: (c) => c.min.genz >= 1 && c.st.income < 40 && c.day > 30,
     choices: [
-      { text: 'RING OCH BE {FORNAMN} KOMMA TILLBAKA', minXp: 10, minHumor: -15, minKansla: 'sur', temp: { stability: 1 }, tip: 'Hen kommer i poncho. Det blir ett märkligt men effektivt möte.' },
+      { text: 'RING OCH BE {FORNAMN} KOMMA TILLBAKA', minXp: 10, minHumor: -15, minKansla: 'sur', temp: { stability: 1 }, tip: '{Han} kommer i poncho. Det blir ett märkligt men effektivt möte.' },
       { text: 'GÖR DEPARTEMENTETS BUDGET UTAN {FORNAMN}', temp: { income: -1 }, minLojal: -5, minXp: -20, tip: 'Budgeten blir klar. {fornamn} har ingen aning om vad som står i den.' },
       { text: 'DRA AV DAGEN FRÅN LÖNEN', ideo: ['hoger', 'mitten'], minHeder: 3, minHumor: -20, minKansla: 'krankt', ind: { trustgov: 1 }, tip: 'Folk gillar det. {fornamn} lägger ut en ledsen bild på sin lönespec.' },
       { text: 'LÅT {FORNAMN} PRESENTERA BUDGETEN PÅ FESTIVALEN', demo: [4, 10], cost: { pp: 3 }, temp: { approval: 2 }, ind: { turnout: 2 }, minHumor: 25, tip: 'Tiotusen unga lyssnar på en budgetdragning. Det har aldrig hänt förut.' },
-      { text: 'ÅTALA {FORNAMN} FÖR TJÄNSTEFEL', demo: [0, 3.5], temp: { statepower: 1, approval: -1 }, minAvgang: true, tip: 'Hen sitter i rätten i poncho. Bilden går jorden runt.' },
+      { text: 'ÅTALA {FORNAMN} FÖR TJÄNSTEFEL', demo: [0, 3.5], temp: { statepower: 1, approval: -1 }, minAvgang: true, tip: '{Han} sitter i rätten i poncho. Bilden går jorden runt.' },
     ],
   },
   {
@@ -119,7 +119,7 @@ export const EVENTS = [
     when: (c) => c.min.genz >= 1 && c.allies + c.claims >= 2 && c.st.stability < 45 && c.day > 40,
     choices: [
       { text: 'RING {LAND} SJÄLV OCH BE OM URSÄKT', cost: { pp: 3 }, rel: 2, minLojal: -3, tip: 'Det blir ett bra samtal. Avtalet blir av.' },
-      { text: 'TVINGA {FORNAMN} ATT SVARA PÅ ALLT I DAG', rel: 1, minXp: 20, minHumor: -20, minKansla: 'sur', tip: '43 mejl på en eftermiddag. Hen skriver «mvh» i alla.' },
+      { text: 'TVINGA {FORNAMN} ATT SVARA PÅ ALLT I DAG', rel: 1, minXp: 20, minHumor: -20, minKansla: 'sur', tip: '43 mejl på en eftermiddag. {Han} skriver «mvh» i alla.' },
       { text: 'SÄG ATT DET VAR EN FÖRHANDLINGSTAKTIK', rel: -2, temp: { ideopower: 1 }, minHumor: 10, tip: '{land} tror inte på det. Andra länder börjar svara fortare.' },
       { text: 'SKICKA EN ERFAREN DIPLOMAT SOM BARNVAKT', demo: [4, 10], cost: { money: 15 }, rel: 2, minXp: 25, minHumor: -10, minKansla: 'krankt', tip: 'Diplomaten är 71 år. De blir oväntat goda vänner.' },
     ],
@@ -132,9 +132,9 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT {FORNAMN} FORTSÄTTA, MEN UTAN SPONSORER', temp: { approval: 2 }, ind: { turnout: 1 }, minHumor: 10, minHeder: 5, tip: 'Morgonvideorna blir regeringens mest sedda kanal.' },
       { text: 'TILLÅT SPONSORERNA', res: { money: 10 }, minKorr: 15, temp: { approval: 1 }, next: ['ung_sponsor_skandal', null], tip: 'En schampoflaska syns i varje video. Och i en budgetproposition.' },
-      { text: 'BE {FORNAMN} VÄLJA: POLITIK ELLER KONTOT', minHumor: -25, minKansla: 'ledsen', minXp: 15, tip: 'Hen väljer politiken. Det sista klippet får tio miljoner visningar.' },
+      { text: 'BE {FORNAMN} VÄLJA: POLITIK ELLER KONTOT', minHumor: -25, minKansla: 'ledsen', minXp: 15, tip: '{Han} väljer politiken. Det sista klippet får tio miljoner visningar.' },
       { text: 'LÅT {FORNAMN} SKÖTA REGERINGENS KANALER', demo: [3, 10], ideo: ['mitten', 'vanster', 'hoger'], cost: { pp: 4 }, temp: { ideopower: 2, approval: 1 }, minLojal: 10, minHumor: 20, tip: 'Regeringens konto blir plötsligt roligt. Det är lite läskigt.' },
-      { text: 'GÖR {FORNAMN} TILL ANSIKTET FÖR PROPAGANDAN', demo: [0, 4], ideo: ['auktoritar'], temp: { ideopower: 3, freedom: -1 }, minHumor: 15, minLojal: 5, tip: 'Hen ler från varje affisch. Ingen kan undvika det leendet.' },
+      { text: 'GÖR {FORNAMN} TILL ANSIKTET FÖR PROPAGANDAN', demo: [0, 4], ideo: ['auktoritar'], temp: { ideopower: 3, freedom: -1 }, minHumor: 15, minLojal: 5, tip: '{Han} ler från varje affisch. Ingen kan undvika det leendet.' },
     ],
   },
   {
@@ -167,10 +167,10 @@ export const EVENTS = [
   {
     id: 'ung_krypto', icon: '\u{1FA99}', weight: 2, cooldown: 1000, min: 'genz',
     title: 'KRYPTO MED FEL KORT',
-    text: 'Revisorerna har hittat ett köp på departementets kort: 40 000 kronor i en kryptovaluta som heter «MoonPanda». Din {post} {minister} säger att det var ett misstag, att kortet låg bredvid hens eget, och att «pandan typ ska gå upp». Pandan har gått ned 96 procent sedan i går.',
+    text: 'Revisorerna har hittat ett köp på departementets kort: 40 000 kronor i en kryptovaluta som heter «MoonPanda». Din {post} {minister} säger att det var ett misstag, att kortet låg bredvid {hans} eget, och att «pandan typ ska gå upp». Pandan har gått ned 96 procent sedan i går.',
     when: (c) => c.min.genz >= 1 && c.st.corruption > -10 && c.res('computing') >= 1 && c.day > 40,
     choices: [
-      { text: 'LÅT {FORNAMN} BETALA TILLBAKA ALLT', minHeder: 5, minHumor: -20, minKansla: 'ledsen', ind: { trustgov: 1 }, tip: 'Det tar hen två år. Pandan står still.' },
+      { text: 'LÅT {FORNAMN} BETALA TILLBAKA ALLT', minHeder: 5, minHumor: -20, minKansla: 'ledsen', ind: { trustgov: 1 }, tip: 'Det tar {han} två år. Pandan står still.' },
       { text: 'VÄNTA OCH SE OM PANDAN STIGER', risk: { chance: 0.3,
         win: { text: 'Pandan går upp 4 000 procent! Staten tjänar en förmögenhet.', res: { money: 80 }, minHumor: 30 },
         lose: { text: 'Pandan försvinner helt. Det gör också pengarna.', temp: { approval: -2 }, minKorr: 10 } }, tip: 'Ett chansval med statens pengar.' },
@@ -182,13 +182,13 @@ export const EVENTS = [
   {
     id: 'ung_sapo_mappen', icon: '\u{1F48C}', rare: true, cooldown: 1200, min: 'genz',
     title: 'MAPPEN TILL SÄKERHETSPOLISEN',
-    text: 'Säkerhetspolisen bad {post}n {minister} skicka över alla dokument om ett handelsavtal. {fornamn} skickade fel mapp. Den hette «privat – TITTA INTE» och innehöll kärleksdikter, hjärtan och sms till någon som inte är hens sambo. Agenterna har tittat. Nu vet de för mycket, och de har bett om ett möte med dig.',
+    text: 'Säkerhetspolisen bad {post}n {minister} skicka över alla dokument om ett handelsavtal. {fornamn} skickade fel mapp. Den hette «privat – TITTA INTE» och innehöll kärleksdikter, hjärtan och sms till någon som inte är {hans} sambo. Agenterna har tittat. Nu vet de för mycket, och de har bett om ett möte med dig.',
     when: (c) => c.min.genz >= 1 && c.demo >= 1 && c.st.statepower > -30 && c.day > 60,
     choices: [
       { text: 'BE SÄKERHETSPOLISEN RADERA MAPPEN', minLojal: 15, minHumor: 10, tip: 'Mappen raderas. Agenterna säger att de har glömt allt. De ler lite.' },
-      { text: 'LÅT {FORNAMN} SJÄLV FÖRKLARA SIG FÖR AGENTERNA', minXp: 15, minHumor: -30, minKansla: 'ledsen', minHeder: 3, tip: 'Det värsta mötet i hens liv. Hen skickar aldrig fel mapp igen.' },
-      { text: 'SPARA MAPPEN «FÖR SÄKERHETS SKULL»', demo: [0, 5], temp: { statepower: 1 }, minLojal: -15, minHeder: -5, tip: 'Nu har du något på {fornamn}. Det vet hen.' },
-      { text: 'ERBJUD {FORNAMN} ATT AVGÅ I TYSTHET', demo: [5, 10], minAvgang: true, temp: { stability: 1 }, tip: 'Hen avgår «av personliga skäl». Det stämmer ju.' },
+      { text: 'LÅT {FORNAMN} SJÄLV FÖRKLARA SIG FÖR AGENTERNA', minXp: 15, minHumor: -30, minKansla: 'ledsen', minHeder: 3, tip: 'Det värsta mötet i {hans} liv. {Han} skickar aldrig fel mapp igen.' },
+      { text: 'SPARA MAPPEN «FÖR SÄKERHETS SKULL»', demo: [0, 5], temp: { statepower: 1 }, minLojal: -15, minHeder: -5, tip: 'Nu har du något på {fornamn}. Det vet {han}.' },
+      { text: 'ERBJUD {FORNAMN} ATT AVGÅ I TYSTHET', demo: [5, 10], minAvgang: true, temp: { stability: 1 }, tip: '{Han} avgår «av personliga skäl». Det stämmer ju.' },
       { text: 'SKRATTA OCH SÄG: «HÄNDER DE BÄSTA»', temp: { approval: 1 }, minHumor: 15, minLojal: 10, tip: 'Det händer inte de bästa. Men det var snällt sagt.' },
     ],
   },
@@ -203,8 +203,8 @@ export const EVENTS = [
       { text: 'LÅTSAS ATT DET VAR EN FÄLLA FÖR SPIONER', cost: { pp: 4 }, risk: { chance: 0.5,
         win: { text: 'Två spioner grips utanför. {fornamn} blir hyllad som geni.', temp: { readiness: 2, approval: 2 }, minHumor: 25 },
         lose: { text: 'Ingen tror på det. Försvaret skäms.', temp: { milpower: -1, approval: -1 } } }, tip: 'Gör ett misstag till en plan.' },
-      { text: 'DEGRADERA {FORNAMN} I SÄKERHETSKLASSNINGEN', demo: [4, 10], minXp: -30, minHumor: -20, minKansla: 'krankt', tip: 'Hen får inte gå på de hemliga mötena längre. Hen säger att det är skönt.' },
-      { text: 'SÄTT {FORNAMN} I HUSARREST EN MÅNAD', demo: [0, 3.5], ideo: ['auktoritar'], minLedig: 30, minHumor: -40, minKansla: 'arg', temp: { statepower: 1 }, tip: 'Hen sitter hemma och spelar tv-spel. Det är nästan en belöning.' },
+      { text: 'DEGRADERA {FORNAMN} I SÄKERHETSKLASSNINGEN', demo: [4, 10], minXp: -30, minHumor: -20, minKansla: 'krankt', tip: '{Han} får inte gå på de hemliga mötena längre. {Han} säger att det är skönt.' },
+      { text: 'SÄTT {FORNAMN} I HUSARREST EN MÅNAD', demo: [0, 3.5], ideo: ['auktoritar'], minLedig: 30, minHumor: -40, minKansla: 'arg', temp: { statepower: 1 }, tip: '{Han} sitter hemma och spelar tv-spel. Det är nästan en belöning.' },
     ],
   },
   {
@@ -228,7 +228,7 @@ export const EVENTS = [
     when: (c) => c.min.genz >= 1 && (c.st.unrest > 20 || c.st.qol < -15) && c.day > 30,
     choices: [
       { text: 'BE {FORNAMN} TA BORT VIDEON OCH BE OM URSÄKT', temp: { approval: 1 }, minHumor: -20, minKansla: 'ledsen', minHeder: 3, tip: 'Ursäkten är ärlig. Den får nästan lika många visningar.' },
-      { text: 'LÅT {FORNAMN} JOBBA EN VECKA I ETT LÅGLÖNEJOBB', cost: { pp: 2 }, minXp: 30, temp: { approval: 2 }, minHumor: -10, minKansla: 'sur', tip: 'Hen diskar på en restaurang i {stad}. Vloggen därifrån blir en succé.' },
+      { text: 'LÅT {FORNAMN} JOBBA EN VECKA I ETT LÅGLÖNEJOBB', cost: { pp: 2 }, minXp: 30, temp: { approval: 2 }, minHumor: -10, minKansla: 'sur', tip: '{Han} diskar på en restaurang i {stad}. Vloggen därifrån blir en succé.' },
       { text: 'SÄG ATT FOLK MÅSTE FÅ HA ETT LIV', temp: { approval: -2, unrest: 1 }, minLojal: 10, minHumor: 10, tip: '{fornamn} älskar dig. Väldigt få andra gör det just nu.' },
       { text: 'STÄNG AV {FORNAMN}S KONTO', demo: [0, 4], temp: { statepower: 1 }, ind: { pressfree: -1 }, minHumor: -30, minKansla: 'arg', tip: 'Kontot är borta. {fornamn} startar ett nytt under falskt namn.' },
       { text: 'LÅT {FORNAMN} ÖVERLÄMNA LÖNEN TILL VÄLGÖRENHET', ideo: ['vanster', 'christdem'], temp: { approval: 2, welfare: 1 }, minHumor: -15, minKansla: 'ledsen', minHeder: 5, tip: 'En månadslön till en soppkök i {stad}. Vloggen därifrån är fin.' },
@@ -242,7 +242,7 @@ export const EVENTS = [
     choices: [
       { text: 'TRYCK OM ALLT', cost: { money: 15 }, minXp: 10, minHumor: -10, minKansla: 'sur', tip: '4 000 nya exemplar. Utan emoji, men med ett stavfel.' },
       { text: 'BEHÅLL EMOJIN, MED EN FOTNOT', temp: { approval: 1 }, minHumor: 15, ind: { happiness: 0.1 }, tip: 'Fotnot 7: «Emojin har ingen rättslig verkan.» En klassiker.' },
-      { text: 'KRÄV ATT {FORNAMN} LÄSER IGENOM ALLT EN GÅNG TILL', minXp: 20, minHumor: -15, minKansla: 'sur', tip: 'Hen hittar fyra emojier till. Och en gammal inköpslista.' },
+      { text: 'KRÄV ATT {FORNAMN} LÄSER IGENOM ALLT EN GÅNG TILL', minXp: 20, minHumor: -15, minKansla: 'sur', tip: '{Han} hittar fyra emojier till. Och en gammal inköpslista.' },
       { text: 'GÖR EMOJIN TILL OFFICIELL SYMBOL FÖR SKATTEVERKET', demo: [0, 4], ideo: ['auktoritar', 'populism'], temp: { approval: -1, ideopower: 1 }, minHumor: 25, minLojal: 5, tip: 'Ledaren tycker att det är roligt. Det betyder att det är roligt.' },
     ],
   },
@@ -273,11 +273,11 @@ export const EVENTS = [
   {
     id: 'ung_pyjamas', icon: '\u{1F97B}', weight: 1, cooldown: 900, min: 'genz',
     title: 'VIDEOMÖTET UTAN BYXOR',
-    text: 'På ett videomöte med EU:s alla ministrar reste sig {post}n {minister} för att hämta en laddare. Kameran visade kavaj, skjorta, slips och pyjamasbyxor med små dinosaurier. Mötet fortsatte, men den tyska ministern skrattade så mycket att hen fick stänga av ljudet.',
+    text: 'På ett videomöte med EU:s alla ministrar reste sig {post}n {minister} för att hämta en laddare. Kameran visade kavaj, skjorta, slips och pyjamasbyxor med små dinosaurier. Mötet fortsatte, men den tyska ministern skrattade så mycket att hon fick stänga av ljudet.',
     when: (c) => c.min.genz >= 1 && c.res('computing') >= 1 && c.st.qol > -40 && c.day > 30,
     choices: [
       { text: 'SKRATTA MED: «DINOSAURIER ÄR DIPLOMATI»', temp: { approval: 1 }, rel: 1, minHumor: 15, tip: 'Dinosaurierna blir en symbol för avspänning i Europa.' },
-      { text: 'BE {FORNAMN} KLÄ SIG ORDENTLIGT I FORTSÄTTNINGEN', minHumor: -10, minKansla: 'krankt', minXp: 5, tip: 'Hen klär sig ordentligt. Strumporna har dinosaurier.' },
+      { text: 'BE {FORNAMN} KLÄ SIG ORDENTLIGT I FORTSÄTTNINGEN', minHumor: -10, minKansla: 'krankt', minXp: 5, tip: '{Han} klär sig ordentligt. Strumporna har dinosaurier.' },
       { text: 'SÄLJ DINOSAURIEBYXOR TILL FÖRMÅN FÖR SKOLAN', ideo: ['vanster', 'mitten', 'hoger'], cost: { money: 5 }, temp: { approval: 2 }, ind: { happiness: 0.2 }, minHumor: 20, tip: 'Byxorna säljer slut på en dag. Skolorna får nya böcker.' },
       { text: 'KLIPP BORT DET UR ALLA INSPELNINGAR', demo: [0, 4.5], temp: { statepower: 1 }, minHumor: -10, minKansla: 'sur', tip: 'Klippet finns kvar hos 27 andra länder.' },
     ],
@@ -289,7 +289,7 @@ export const EVENTS = [
     when: (c) => c.min.genz >= 1 && (c.atWar || c.st.unrest > 25 || c.st.stability < -10) && c.day > 20,
     choices: [
       { text: 'VÄNTA, STREAKEN ÄR VIKTIG FÖR {FORNAMN}', minLojal: 10, minHumor: 15, temp: { stability: -1 }, tip: 'Streaken räddas. Krisen väntar fyra minuter.' },
-      { text: 'SÄG ÅT {FORNAMN} ATT SÄTTA SIG', temp: { stability: 1 }, minHumor: -20, minKansla: 'ledsen', tip: 'Streaken bryts efter 900 dagar. Hen sörjer i en vecka.' },
+      { text: 'SÄG ÅT {FORNAMN} ATT SÄTTA SIG', temp: { stability: 1 }, minHumor: -20, minKansla: 'ledsen', tip: 'Streaken bryts efter 900 dagar. {Han} sörjer i en vecka.' },
       { text: 'LÅT GENERALEN BÖRJA EN EGEN STREAK', temp: { approval: 1, readiness: 1 }, minLojal: 5, minHumor: 10, tip: 'Generalen har nu en streak med {fornamn}. De pratar varje dag.' },
       { text: 'BESLAGTA TELEFONEN FÖR RIKETS SÄKERHET', demo: [0, 4], ideo: ['auktoritar', 'hoger'], temp: { statepower: 1 }, minHumor: -35, minKansla: 'arg', minLojal: -10, tip: 'Telefonen ligger i ett kassaskåp. {fornamn} har gråtit.' },
     ],
@@ -310,19 +310,19 @@ export const EVENTS = [
   {
     id: 'ung_selfie_monument', icon: '\u{1F933}', weight: 1, cooldown: 900, min: 'genz',
     title: 'SELFIEN PÅ MINNESDAGEN',
-    text: 'På den stora minnesdagen för landets stupade stod alla i regeringen tysta vid monumentet. Alla utom {post}n {minister}, som tog en selfie med monumentet med texten «sad vibes 🥀». Veteranförbundet är upprörda. {fornamn} förstår inte vad hen gjorde för fel.',
+    text: 'På den stora minnesdagen för landets stupade stod alla i regeringen tysta vid monumentet. Alla utom {post}n {minister}, som tog en selfie med monumentet med texten «sad vibes 🥀». Veteranförbundet är upprörda. {fornamn} förstår inte vad {han} gjorde för fel.',
     when: (c) => c.min.genz >= 1 && c.st.milpower > -30 && c.st.stability < 50 && c.day > 60,
     choices: [
-      { text: 'LÅT {FORNAMN} TRÄFFA VETERANERNA', minXp: 25, minHumor: -10, minKansla: 'ledsen', temp: { stability: 1 }, tip: 'En hel eftermiddag med historier. Hen förstår nu. Och skäms.' },
+      { text: 'LÅT {FORNAMN} TRÄFFA VETERANERNA', minXp: 25, minHumor: -10, minKansla: 'ledsen', temp: { stability: 1 }, tip: 'En hel eftermiddag med historier. {Han} förstår nu. Och skäms.' },
       { text: 'BE OM URSÄKT TILL VETERANFÖRBUNDET', cost: { pp: 2 }, temp: { approval: 1, milpower: 1 }, tip: 'Ursäkten tas emot. Selfien finns kvar på nätet.' },
       { text: 'FÖRSVARA {FORNAMN}: «UNGA SÖRJER PÅ SITT SÄTT»', temp: { approval: -1 }, minLojal: 10, minHumor: 10, tip: 'Några unga håller med. Veteranerna gör det inte.' },
-      { text: 'SKICKA {FORNAMN} TILL ETT HEDERSLÄGER', demo: [0, 3], ideo: ['auktoritar', 'nationalism'], minLedig: 14, minHumor: -35, minKansla: 'arg', temp: { milpower: 1, approval: -1 }, tip: 'Två veckor av marscher och flaggor. Hen kommer tillbaka mycket tyst.' },
+      { text: 'SKICKA {FORNAMN} TILL ETT HEDERSLÄGER', demo: [0, 3], ideo: ['auktoritar', 'nationalism'], minLedig: 14, minHumor: -35, minKansla: 'arg', temp: { milpower: 1, approval: -1 }, tip: 'Två veckor av marscher och flaggor. {Han} kommer tillbaka mycket tyst.' },
     ],
   },
   {
     id: 'ung_spotify', icon: '\u{1F3B5}', weight: 1, cooldown: 900, min: 'genz',
     title: 'SPELLISTAN I PRESSRUMMET',
-    text: 'Presskonferensen om nya skatter skulle börja. Någon hade kopplat {post}n {minister}s telefon till högtalarna. I tre minuter spelades hens spellista «gråta i duschen 💔» för samlad press. {fornamn} sprang fram, tryckte fel och höjde volymen. Låten ligger nu etta i landet.',
+    text: 'Presskonferensen om nya skatter skulle börja. Någon hade kopplat {post}n {minister}s telefon till högtalarna. I tre minuter spelades {hans} spellista «gråta i duschen 💔» för samlad press. {fornamn} sprang fram, tryckte fel och höjde volymen. Låten ligger nu etta i landet.',
     when: (c) => c.min.genz >= 1 && c.media.channels >= 2 && c.st.approval > -40 && c.day > 20,
     choices: [
       { text: 'HÅLL PRESSKONFERENSEN MED MUSIKEN PÅ', temp: { approval: 2 }, ind: { happiness: 0.1 }, minHumor: 10, tip: 'Den mest känsloladdade skattereformen i historien.' },
@@ -341,29 +341,29 @@ export const EVENTS = [
       { text: 'LÅT DET STÅ', temp: { approval: -1 }, minHumor: 10, ind: { turnout: 1 }, tip: 'De unga skrattar. De äldre röstar mot dig.' },
       { text: 'KRÄV EN URSÄKT I KAMMAREN', minHeder: 5, minHumor: -20, minKansla: 'krankt', temp: { approval: 1 }, tip: 'Ursäkten är lång. Den slutar med «men alltså».' },
       { text: 'STARTA EN DEBATT OM ÄLDRE OCH YNGRE', demo: [6, 10], ideo: ['vanster', 'mitten'], cost: { pp: 3 }, ind: { trustgov: 1, turnout: 1 }, minXp: 20, minHumor: 10, tip: 'Det blir en bra debatt. Den slutar med en gemensam dans.' },
-      { text: 'PARTIET LÅTER {FORNAMN} SKRIVA EN SJÄLVKRITIK', demo: [0, 4], ideo: ['auktoritar', 'communism'], temp: { statepower: 1 }, minHumor: -25, minKansla: 'ledsen', minLojal: 5, tip: 'Tio sidor. Hen kallar sig själv «ok zoomer». Partiet är nöjt.' },
+      { text: 'PARTIET LÅTER {FORNAMN} SKRIVA EN SJÄLVKRITIK', demo: [0, 4], ideo: ['auktoritar', 'communism'], temp: { statepower: 1 }, minHumor: -25, minKansla: 'ledsen', minLojal: 5, tip: 'Tio sidor. {Han} kallar sig själv «ok zoomer». Partiet är nöjt.' },
     ],
   },
   {
     id: 'ung_fanpage', icon: '\u{1F496}', weight: 1, cooldown: 1000, min: 'viral',
     title: 'FANSIDORNA',
-    text: 'Det finns nu 46 fansidor om {post}n {minister}. På en av dem redigeras {fornamn} in i filmer med musik och glittriga hjärtan. En annan säger att hen borde ta över efter dig. Den sidan har fler följare än partiet. {fornamn} gillar alla inlägg.',
+    text: 'Det finns nu 46 fansidor om {post}n {minister}. På en av dem redigeras {fornamn} in i filmer med musik och glittriga hjärtan. En annan säger att {han} borde ta över efter dig. Den sidan har fler följare än partiet. {fornamn} gillar alla inlägg.',
     when: (c) => c.min.viral >= 1 && c.poll < 50 && c.day > 60,
     choices: [
-      { text: 'SKRATTA ÅT DET', minHumor: 10, minLojal: -5, tip: 'Det är roligt. Tills en mätning visar att hen skulle vinna mot dig.' },
-      { text: 'BE {FORNAMN} SLUTA GILLA INLÄGGEN OM ATT TA ÖVER', minLojal: 5, minHumor: -15, minKansla: 'sur', tip: 'Hen slutar gilla. Hen börjar dela i stället, av misstag.' },
-      { text: 'GE {FORNAMN} MER ANSVAR, SÅ DU HAR HEN NÄRA', cost: { pp: 4 }, minXp: 40, minLojal: 15, minHumor: 20, tip: 'Hen jobbar mer och har mindre tid för fansen. Smart.' },
+      { text: 'SKRATTA ÅT DET', minHumor: 10, minLojal: -5, tip: 'Det är roligt. Tills en mätning visar att {han} skulle vinna mot dig.' },
+      { text: 'BE {FORNAMN} SLUTA GILLA INLÄGGEN OM ATT TA ÖVER', minLojal: 5, minHumor: -15, minKansla: 'sur', tip: '{Han} slutar gilla. {Han} börjar dela i stället, av misstag.' },
+      { text: 'GE {FORNAMN} MER ANSVAR, SÅ DU HAR {HONOM} NÄRA', cost: { pp: 4 }, minXp: 40, minLojal: 15, minHumor: 20, tip: '{Han} jobbar mer och har mindre tid för fansen. Smart.' },
       { text: 'LÅT SÄKERHETSTJÄNSTEN KARTLÄGGA FANSEN', demo: [0, 4], ideo: ['auktoritar'], temp: { statepower: 1, freedom: -1 }, minLojal: -10, minHumor: -20, minKansla: 'krankt', tip: 'Fansen är tonåringar. Säkerhetstjänsten skäms lite.' },
     ],
   },
   {
     id: 'ung_tackvideo', icon: '\u{1F64F}', weight: 1, cooldown: 900, min: 'genz',
     title: 'URSÄKTSVIDEON',
-    text: 'Efter en vecka av kritik har {post}n {minister} lagt ut en ursäktsvideo. Grå tröja, ingen smink, dramatiskt piano. «Jag har tagit tid att reflektera», säger {fornamn} och tittar bort. Ingen vet exakt vad hen ber om ursäkt för. Videon har elva miljoner visningar och har blivit en egen meme.',
+    text: 'Efter en vecka av kritik har {post}n {minister} lagt ut en ursäktsvideo. Grå tröja, ingen smink, dramatiskt piano. «Jag har tagit tid att reflektera», säger {fornamn} och tittar bort. Ingen vet exakt vad {han} ber om ursäkt för. Videon har elva miljoner visningar och har blivit en egen meme.',
     when: (c) => c.min.genz >= 1 && c.min.scandals + c.min.exposed >= 1 && c.day > 40,
     choices: [
       { text: 'SÄG ATT URSÄKTEN ÄR GODTAGEN', temp: { approval: 1 }, minHumor: 15, minLojal: 5, tip: 'Pianot tystnar. Folk har redan glömt varför det började.' },
-      { text: 'FRÅGA {FORNAMN} VAD HEN BER OM URSÄKT FÖR', minHumor: -10, minKansla: 'sur', minXp: 10, tip: 'Hen vet inte heller. Ni skriver en lista tillsammans.' },
+      { text: 'FRÅGA {FORNAMN} VAD {HAN} BER OM URSÄKT FÖR', minHumor: -10, minKansla: 'sur', minXp: 10, tip: '{Han} vet inte heller. Ni skriver en lista tillsammans.' },
       { text: 'GÖR EN EGEN PARODI', temp: { approval: 2 }, minHumor: -20, minKansla: 'krankt', minLojal: -8, tip: 'Folk älskar den. {fornamn} har slutat följa dig.' },
       { text: 'LÅT PARTIET SKRIVA OM VIDEON', demo: [0, 4.5], temp: { ideopower: 1 }, minHumor: -15, minKansla: 'sur', ind: { pressfree: -1 }, tip: 'Version två har flaggor och ledarens bild. Pianot är kvar.' },
     ],
@@ -398,26 +398,26 @@ export const EVENTS = [
   {
     id: 'ung_krankt_kommentar', icon: '\u{1F97A}', weight: 2, cooldown: 700, min: 'ungsur',
     title: '{FORNAMN} ÄR KRÄNKT',
-    text: 'På morgonmötet sa du till {post}n {minister} att rapporten «kunde ha varit lite tydligare». Sedan dess har {fornamn} inte sagt ett ord. Hen sitter med hörlurar på, svarar «k» på alla mejl och har lagt ut en svart bild med texten «vissa vet vad de gjort». Departementet står stilla.',
+    text: 'På morgonmötet sa du till {post}n {minister} att rapporten «kunde ha varit lite tydligare». Sedan dess har {fornamn} inte sagt ett ord. {Han} sitter med hörlurar på, svarar «k» på alla mejl och har lagt ut en svart bild med texten «vissa vet vad de gjort». Departementet står stilla.',
     when: (c) => c.min.ungsur >= 1 && c.st.stability < 50 && c.day > 15,
     choices: [
-      { text: 'BE OM URSÄKT, ÄVEN OM DU INTE GJORT FEL', minHumor: 30, minLojal: 10, temp: { polpower: -1 }, tip: 'Hen tar av hörlurarna. Rapporten blir klar samma dag.' },
+      { text: 'BE OM URSÄKT, ÄVEN OM DU INTE GJORT FEL', minHumor: 30, minLojal: 10, temp: { polpower: -1 }, tip: '{Han} tar av hörlurarna. Rapporten blir klar samma dag.' },
       { text: 'VÄNTA UT DET', minHumor: 10, temp: { stability: -1 }, tip: 'Det tar en vecka. Departementet gör ingenting under tiden.' },
-      { text: 'SÄG ATT DET HÄR ÄR ETT JOBB, INTE EN SKOLGÅRD', minHumor: -20, minKansla: 'arg', minLojal: -10, minXp: 10, next: ['ung_krankt_foljd', null], tip: 'Hen jobbar. Med en min som kunde smälta is.' },
-      { text: 'SKICKA EN BUKETT BLOMMOR OCH ETT KORT', cost: { money: 2 }, minHumor: 25, minLojal: 5, tip: '«Du är viktig för laget.» Kortet hamnar på hens story.' },
-      { text: 'ERSÄTT {FORNAMN} MED EN TÅLIGARE MINISTER', demo: [0, 5], minAvgang: true, temp: { stability: 1 }, tip: 'Ett snabbt byte. Hen skriver en lång story om det.' },
+      { text: 'SÄG ATT DET HÄR ÄR ETT JOBB, INTE EN SKOLGÅRD', minHumor: -20, minKansla: 'arg', minLojal: -10, minXp: 10, next: ['ung_krankt_foljd', null], tip: '{Han} jobbar. Med en min som kunde smälta is.' },
+      { text: 'SKICKA EN BUKETT BLOMMOR OCH ETT KORT', cost: { money: 2 }, minHumor: 25, minLojal: 5, tip: '«Du är viktig för laget.» Kortet hamnar på {hans} story.' },
+      { text: 'ERSÄTT {FORNAMN} MED EN TÅLIGARE MINISTER', demo: [0, 5], minAvgang: true, temp: { stability: 1 }, tip: 'Ett snabbt byte. {Han} skriver en lång story om det.' },
     ],
   },
   {
     id: 'ung_sagt_upp_story', icon: '\u{1F6AA}', weight: 1, cooldown: 1000, min: 'ungsur',
     title: 'UPPSÄGNINGEN I EN STORY',
-    text: 'Klockan 23:47 lade {post}n {minister} ut en story: en bild på departementets dörr och texten «jag är klar med det här stället. respektera min frid.» Ingen har sagt upp sig formellt. Ingen vet om hen kommer i morgon. Tidningarna har redan skrivit «REGERINGSKRIS».',
+    text: 'Klockan 23:47 lade {post}n {minister} ut en story: en bild på departementets dörr och texten «jag är klar med det här stället. respektera min frid.» Ingen har sagt upp sig formellt. Ingen vet om {han} kommer i morgon. Tidningarna har redan skrivit «REGERINGSKRIS».',
     when: (c) => c.min.ungsur >= 1 && c.min.count >= 4 && c.day > 30,
     choices: [
-      { text: 'RING {FORNAMN} MITT I NATTEN', minHumor: 25, minLojal: 10, temp: { stability: 1 }, tip: 'Ni pratar till klockan tre. Hen kommer till jobbet i morgon, sent.' },
-      { text: 'TA HEN PÅ ORDET', minAvgang: true, temp: { stability: -1 }, tip: 'Posten är ledig. Storyn försvinner efter 24 timmar, det gör inte du.' },
-      { text: 'LÅTSAS ATT DU INTE SÅG DEN', minHumor: -10, minKansla: 'ledsen', next: ['ung_comeback', null], tip: 'Hen kommer i morgon. Som om ingenting hänt. Det har det ju inte.' },
-      { text: 'GE {FORNAMN} EN VECKAS LEDIGT', minLedig: 7, minHumor: 30, tip: 'En vecka utan mejl. Hen kommer tillbaka glad och pigg.' },
+      { text: 'RING {FORNAMN} MITT I NATTEN', minHumor: 25, minLojal: 10, temp: { stability: 1 }, tip: 'Ni pratar till klockan tre. {Han} kommer till jobbet i morgon, sent.' },
+      { text: 'TA {HONOM} PÅ ORDET', minAvgang: true, temp: { stability: -1 }, tip: 'Posten är ledig. Storyn försvinner efter 24 timmar, det gör inte du.' },
+      { text: 'LÅTSAS ATT DU INTE SÅG DEN', minHumor: -10, minKansla: 'ledsen', next: ['ung_comeback', null], tip: '{Han} kommer i morgon. Som om ingenting hänt. Det har det ju inte.' },
+      { text: 'GE {FORNAMN} EN VECKAS LEDIGT', minLedig: 7, minHumor: 30, tip: 'En vecka utan mejl. {Han} kommer tillbaka glad och pigg.' },
       { text: 'KALLA PÅ PARTIETS DISCIPLINNÄMND', demo: [0, 4], ideo: ['auktoritar', 'communism'], temp: { statepower: 1 }, minLojal: -10, minHumor: -20, minKansla: 'arg', tip: 'Nämnden träffas i tre timmar. Ingen vet vad en story är.' },
     ],
   },
@@ -428,27 +428,27 @@ export const EVENTS = [
     when: (c) => c.min.arg >= 1 && c.st.stability < 45 && c.day > 15,
     choices: [
       { text: 'KALLA TILL ETT MÖTE OM ALLA PUNKTER', cost: { pp: 2 }, minHumor: 25, minLojal: 8, temp: { stability: 1 }, tip: 'Fyra timmar. Kanelbullarna räcker till alla nu.' },
-      { text: 'SVARA KORT: «NOTERAT.»', minHumor: -15, minKansla: 'arg', tip: 'Ett ord. Hen skriver ett nytt mejl på 4 000.' },
+      { text: 'SVARA KORT: «NOTERAT.»', minHumor: -15, minKansla: 'arg', tip: 'Ett ord. {Han} skriver ett nytt mejl på 4 000.' },
       { text: 'KÖP FLER KANELBULLAR', cost: { money: 1 }, minHumor: 15, ind: { happiness: 0.1 }, tip: 'Det löser ungefär en tredjedel av problemen.' },
-      { text: 'TA BORT {FORNAMN}S RÄTT ATT MEJLA ALLA', demo: [0, 6], minHumor: -20, minKansla: 'krankt', minLojal: -8, temp: { statepower: 1 }, tip: 'Nu skickar hen arga brev. Med posten. Till alla.' },
+      { text: 'TA BORT {FORNAMN}S RÄTT ATT MEJLA ALLA', demo: [0, 6], minHumor: -20, minKansla: 'krankt', minLojal: -8, temp: { statepower: 1 }, tip: 'Nu skickar {han} arga brev. Med posten. Till alla.' },
     ],
   },
   {
     id: 'ung_ledsen_rapport', icon: '\u{1F622}', weight: 2, cooldown: 800, min: 'ledsen',
     title: '{FORNAMN} MÅR INTE BRA',
-    text: 'Din {post} {minister} har varit tyst i flera veckor. Hen kommer i tid, gör sitt jobb, men skrattar inte längre. En kollega såg {fornamn} gråta i hissen. Nätet har varit elakt, och jobbet är tungt. Departementets resultat går ner, och oppositionen har märkt det.',
+    text: 'Din {post} {minister} har varit tyst i flera veckor. {Han} kommer i tid, gör sitt jobb, men skrattar inte längre. En kollega såg {fornamn} gråta i hissen. Nätet har varit elakt, och jobbet är tungt. Departementets resultat går ner, och oppositionen har märkt det.',
     when: (c) => c.min.ledsen >= 1 && c.st.qol > -40 && c.day > 30,
     choices: [
-      { text: 'TA ETT LÅNGT SAMTAL MED {FORNAMN}', minHumor: 30, minLojal: 15, tip: 'Det hjälper att någon frågar. Hen ler för första gången på länge.' },
-      { text: 'GE {FORNAMN} TVÅ VECKORS LEDIGHET', minLedig: 14, minHumor: 35, minLojal: 10, tip: 'Departementet väntar. Hen kommer tillbaka som en ny människa.' },
-      { text: 'SÄG ATT HEN FÅR SKÄRPA SIG', minHumor: -15, minKansla: 'ledsen', minLojal: -15, tip: 'Hen skärper sig. Men något har gått sönder.' },
+      { text: 'TA ETT LÅNGT SAMTAL MED {FORNAMN}', minHumor: 30, minLojal: 15, tip: 'Det hjälper att någon frågar. {Han} ler för första gången på länge.' },
+      { text: 'GE {FORNAMN} TVÅ VECKORS LEDIGHET', minLedig: 14, minHumor: 35, minLojal: 10, tip: 'Departementet väntar. {Han} kommer tillbaka som en ny människa.' },
+      { text: 'SÄG ATT {HAN} FÅR SKÄRPA SIG', minHumor: -15, minKansla: 'ledsen', minLojal: -15, tip: '{Han} skärper sig. Men något har gått sönder.' },
       { text: 'ANSTÄLL EN PERSONALCOACH FÖR HELA REGERINGEN', demo: [4, 10], ideo: ['vanster', 'mitten', 'christdem'], cost: { money: 20, pp: 2 }, minHumor: 25, temp: { stability: 1 }, tip: 'Alla mår bättre. Försvarsministern gråter på första mötet.' },
     ],
   },
   {
     id: 'ung_krankt_utlandet', icon: '\u{1F616}', weight: 1, cooldown: 1000, min: 'genz',
     title: '«LILLA VÄNNEN»',
-    text: 'På ett toppmöte klappade {land}s 74-årige minister {post}n {minister} på huvudet och sa: «Och vad gör lilla vännen här, är det praoveckan?» {fornamn} log stelt. Sedan lade hen ut en lång text om ålder och respekt, som nu delats av unga över hela världen. {land} förstår inte vad de gjort.',
+    text: 'På ett toppmöte klappade {land}s 74-årige minister {post}n {minister} på huvudet och sa: «Och vad gör lilla vännen här, är det praoveckan?» {fornamn} log stelt. Sedan lade {han} ut en lång text om ålder och respekt, som nu delats av unga över hela världen. {land} förstår inte vad de gjort.',
     when: (c) => c.min.genz >= 1 && c.allies + c.wars + c.claims >= 2 && c.st.ideopower > -40 && c.day > 40,
     choices: [
       { text: 'STÅ PÅ {FORNAMN}S SIDA OFFENTLIGT', rel: -2, temp: { approval: 2 }, minLojal: 15, minHumor: 20, ind: { turnout: 1 }, tip: 'De unga jublar. {land} skickar ett kyligt brev.' },
@@ -463,35 +463,35 @@ export const EVENTS = [
     text: 'Du bad {post}n {minister} att lägga fram regeringens förslag i riksdagen. {fornamn} svarade: «Nej. Det är inte min energi. Jag har ett eget förslag.» Det egna förslaget är skrivet i en anteckningsapp, är elva sidor långt och har tre emojis. Det är, förvånansvärt nog, inte dåligt.',
     when: (c) => c.min.genz >= 1 && c.min.illojal + c.min.sur >= 1 && c.st.polpower < 45 && c.day > 30,
     choices: [
-      { text: 'LÄS {FORNAMN}S FÖRSLAG ORDENTLIGT', minLojal: 15, minHumor: 20, minXp: 15, temp: { research: 1 }, tip: 'Hälften är bra. Ni slår ihop förslagen. Hen är stolt.' },
-      { text: 'KRÄV ATT {FORNAMN} GÖR SOM DU SÄGER', minLojal: -10, minHumor: -20, minKansla: 'arg', temp: { polpower: 1 }, tip: 'Hen läser upp förslaget med en mycket monoton röst.' },
+      { text: 'LÄS {FORNAMN}S FÖRSLAG ORDENTLIGT', minLojal: 15, minHumor: 20, minXp: 15, temp: { research: 1 }, tip: 'Hälften är bra. Ni slår ihop förslagen. {Han} är stolt.' },
+      { text: 'KRÄV ATT {FORNAMN} GÖR SOM DU SÄGER', minLojal: -10, minHumor: -20, minKansla: 'arg', temp: { polpower: 1 }, tip: '{Han} läser upp förslaget med en mycket monoton röst.' },
       { text: 'LÅT EN ANNAN MINISTER TA DET', minXp: -20, minHumor: -15, minKansla: 'krankt', tip: 'Förslaget går igenom. {fornamn} skriver ett nytt, längre.' },
       { text: 'LÅT RIKSDAGEN RÖSTA OM BÅDA', demo: [6, 10], cost: { pp: 4 }, risk: { chance: 0.5,
         win: { text: 'Ministerns förslag vinner! Unga följer debatten för första gången.', temp: { approval: 2 }, ind: { turnout: 2 }, minHumor: 30, minLojal: 10 },
         lose: { text: 'Regeringens förslag vinner, med en röst. Ministern surar.', temp: { stability: 1 }, minHumor: -15, minKansla: 'sur' } }, tip: 'Låt demokratin avgöra.' },
-      { text: 'PARTIDISCIPLIN: {FORNAMN} FÅR SKRIVA AV RIKTLINJEN', demo: [0, 4], ideo: ['auktoritar', 'communism', 'fascism'], minLojal: -15, minHumor: -30, minKansla: 'arg', temp: { statepower: 2 }, tip: 'Hundra gånger: «Partiet har rätt.» Hen ritar små dödskallar i marginalen.' },
+      { text: 'PARTIDISCIPLIN: {FORNAMN} FÅR SKRIVA AV RIKTLINJEN', demo: [0, 4], ideo: ['auktoritar', 'communism', 'fascism'], minLojal: -15, minHumor: -30, minKansla: 'arg', temp: { statepower: 2 }, tip: 'Hundra gånger: «Partiet har rätt.» {Han} ritar små dödskallar i marginalen.' },
     ],
   },
   {
     id: 'ung_ghostar_dig', icon: '\u{1F47B}', weight: 1, cooldown: 900, min: 'ungsur',
     title: '{FORNAMN} GHOSTAR DIG',
-    text: 'Du har ringt {post}n {minister} sju gånger i dag. Hen svarar inte. Meddelandena står som lästa. Hens story visar en promenad i parken med texten «tar hand om mig själv 🌿». Det är en krisdag och du behöver ett beslut från departementet inom en timme.',
+    text: 'Du har ringt {post}n {minister} sju gånger i dag. {Han} svarar inte. Meddelandena står som lästa. {Hans} story visar en promenad i parken med texten «tar hand om mig själv 🌿». Det är en krisdag och du behöver ett beslut från departementet inom en timme.',
     when: (c) => c.min.ungsur >= 1 && (c.st.unrest > 15 || c.atWar) && c.day > 20,
     choices: [
-      { text: 'SKICKA EN SNÄLL TEXT: «HÖR AV DIG NÄR DU KAN»', minHumor: 15, minLojal: 10, temp: { stability: -1 }, tip: 'Hen hör av sig efter två timmar. Beslutet kommer sent men är bra.' },
+      { text: 'SKICKA EN SNÄLL TEXT: «HÖR AV DIG NÄR DU KAN»', minHumor: 15, minLojal: 10, temp: { stability: -1 }, tip: '{Han} hör av sig efter två timmar. Beslutet kommer sent men är bra.' },
       { text: 'FATTA BESLUTET SJÄLV', cost: { pp: 2 }, temp: { stability: 1 }, minXp: -15, minLojal: -5, tip: 'Det går fort. {fornamn} känner sig överkörd i morgon.' },
-      { text: 'SKICKA EN BIL TILL PARKEN', minHumor: -25, minKansla: 'krankt', minXp: 5, temp: { stability: 1 }, tip: 'Hen hämtas mitt i promenaden. Storyn därifrån är mörk.' },
-      { text: 'LÅT SÄKERHETSTJÄNSTEN SPÅRA TELEFONEN', demo: [0, 4], ideo: ['auktoritar'], temp: { statepower: 1, freedom: -1 }, minLojal: -15, minHumor: -20, minKansla: 'arg', tip: 'Hen hittas på fyra minuter. Litar aldrig mer på dig.' },
+      { text: 'SKICKA EN BIL TILL PARKEN', minHumor: -25, minKansla: 'krankt', minXp: 5, temp: { stability: 1 }, tip: '{Han} hämtas mitt i promenaden. Storyn därifrån är mörk.' },
+      { text: 'LÅT SÄKERHETSTJÄNSTEN SPÅRA TELEFONEN', demo: [0, 4], ideo: ['auktoritar'], temp: { statepower: 1, freedom: -1 }, minLojal: -15, minHumor: -20, minKansla: 'arg', tip: '{Han} hittas på fyra minuter. Litar aldrig mer på dig.' },
     ],
   },
   {
     id: 'ung_glad_energi', icon: '\u{1F604}', weight: 2, cooldown: 700, min: 'ungglad',
     title: '{FORNAMN} HAR ENERGI',
-    text: 'Din {post} {minister} är på strålande humör. Hen kommer klockan sju med frukost till alla, har gjort klart veckans jobb på tisdagen och frågar om det finns fler projekt. Departementet har aldrig jobbat så snabbt. Äldre tjänstemän är oroliga att det ska bli en vana.',
+    text: 'Din {post} {minister} är på strålande humör. {Han} kommer klockan sju med frukost till alla, har gjort klart veckans jobb på tisdagen och frågar om det finns fler projekt. Departementet har aldrig jobbat så snabbt. Äldre tjänstemän är oroliga att det ska bli en vana.',
     when: (c) => c.min.ungglad >= 1 && c.st.stability > -30 && c.day > 15,
     choices: [
-      { text: 'GE {FORNAMN} ETT EXTRA PROJEKT', minXp: 40, minHumor: -5, minKansla: 'sur', temp: { research: 1, gdp: 1 }, tip: 'Hen tar det. Och ett till. Och sedan ett till, utan att fråga.' },
-      { text: 'SÄG ATT HEN FÅR TA DET LUGNT ÄNDÅ', minHumor: 10, minLojal: 8, tip: 'Hen tar det lugnt i exakt en dag.' },
+      { text: 'GE {FORNAMN} ETT EXTRA PROJEKT', minXp: 40, minHumor: -5, minKansla: 'sur', temp: { research: 1, gdp: 1 }, tip: '{Han} tar det. Och ett till. Och sedan ett till, utan att fråga.' },
+      { text: 'SÄG ATT {HAN} FÅR TA DET LUGNT ÄNDÅ', minHumor: 10, minLojal: 8, tip: '{Han} tar det lugnt i exakt en dag.' },
       { text: 'LÅT {FORNAMN} PEPPA HELA REGERINGEN', cost: { pp: 2 }, temp: { stability: 1, approval: 1 }, minXp: 15, tip: 'Morgonmöten med musik. Försvarsministern dansar nästan.' },
     ],
   },
@@ -500,14 +500,14 @@ export const EVENTS = [
   {
     id: 'ung_sponsrade_inlagg', icon: '\u{1F4B8}', weight: 2, cooldown: 900, min: 'ungkorrupt',
     title: 'DE SPONSRADE INLÄGGEN',
-    text: 'En granskning visar att {post}n {minister} har tjänat pengar på «samarbeten» i sina kanaler: energidryck, solglasögon och en mobiloperatör som just fått ett stort statligt kontrakt från hens departement. {fornamn} säger att «alla gör så» och att det stod #ad i alla inlägg. Det stod #ad i hälften.',
+    text: 'En granskning visar att {post}n {minister} har tjänat pengar på «samarbeten» i sina kanaler: energidryck, solglasögon och en mobiloperatör som just fått ett stort statligt kontrakt från {hans} departement. {fornamn} säger att «alla gör så» och att det stod #ad i alla inlägg. Det stod #ad i hälften.',
     when: (c) => c.min.ungkorrupt >= 1 && c.st.corruption > -20 && c.day > 40,
     choices: [
       { text: 'KRÄV ATT {FORNAMN} SÄGER UPP ALLA SAMARBETEN', minKorr: -25, minHumor: -20, minKansla: 'sur', minHeder: 5, tip: 'Kanalerna blir tråkigare. Departementet blir renare.' },
       { text: 'LÅT DET PASSERA', minKorr: 10, temp: { approval: -1 }, perm: { corruption: 1 }, tip: 'Nästa samarbete är med ett byggbolag. Det står #ad i inget.' },
       { text: 'GÖR EN OBEROENDE GRANSKNING', demo: [5.5, 10], cost: { pp: 4 }, minAvslojad: true, minKorr: -40, perm: { corruption: -1 }, ind: { trustgov: 2 }, tip: 'Allt kommer fram. Det gör ont, men förtroendet växer.' },
       { text: 'TA EN DEL AV PENGARNA TILL PARTIKASSAN', demo: [0, 5], res: { money: 25 }, minKorr: 20, minLojal: 10, perm: { corruption: 2 }, tip: 'Partiet tackar. Energidrycken sponsrar nu valkampanjen.' },
-      { text: 'KONFISKERA ALLT OCH SKICKA {FORNAMN} PÅ OMSKOLNING', demo: [0, 3], ideo: ['auktoritar', 'communism'], res: { money: 15 }, minKorr: -40, minHumor: -40, minKansla: 'arg', minLedig: 21, tip: 'Tre veckor i ett omskolningsläger. Hen kommer tillbaka mycket tyst.' },
+      { text: 'KONFISKERA ALLT OCH SKICKA {FORNAMN} PÅ OMSKOLNING', demo: [0, 3], ideo: ['auktoritar', 'communism'], res: { money: 15 }, minKorr: -40, minHumor: -40, minKansla: 'arg', minLedig: 21, tip: 'Tre veckor i ett omskolningsläger. {Han} kommer tillbaka mycket tyst.' },
     ],
   },
   {
@@ -529,7 +529,7 @@ export const EVENTS = [
     when: (c) => c.min.ungkorrupt >= 1 && c.day > 40,
     choices: [
       { text: 'LÅT {FORNAMN} FÖRKLARA ALLT, PUNKT FÖR PUNKT', minHumor: -15, minKansla: 'sur', minXp: 10, minKorr: -10, tip: 'Konsolen är faktiskt i fikarummet. Dejtingappen förklaras aldrig.' },
-      { text: 'DRA IN KORTET', minKorr: -20, minHumor: -20, minKansla: 'krankt', minLojal: -5, tip: 'Hen får lägga ut själv och kvittera. Det blir mycket papper.' },
+      { text: 'DRA IN KORTET', minKorr: -20, minHumor: -20, minKansla: 'krankt', minLojal: -5, tip: '{Han} får lägga ut själv och kvittera. Det blir mycket papper.' },
       { text: 'BETALA I TYSTHET', cost: { money: 10 }, minKorr: 10, minLojal: 10, tip: 'Ingen vet. {fornamn} är tacksam. Och fortsätter.' },
       { text: 'LÄMNA RAPPORTEN TILL PRESSEN', demo: [6, 10], ideo: ['mitten', 'vanster', 'hoger'], minAvslojad: true, minKorr: -30, temp: { approval: 1 }, ind: { trustgov: 2 }, tip: 'Rubriker i en vecka. Ingen minister vågar ens köpa en kaffe nu.' },
       { text: 'GÖR KONSOLEN TILL STATENS EGENDOM', demo: [0, 4], temp: { statepower: 1 }, minKorr: -15, minHumor: -15, minKansla: 'sur', tip: 'Konsolen står nu i ledarens kontor. Ledaren är riktigt bra.' },
@@ -543,7 +543,7 @@ export const EVENTS = [
     choices: [
       { text: 'STRYK PARAGRAFEN', minKorr: -15, minHumor: -15, minKansla: 'sur', tip: 'Den stryks. Blåa hallon blir dyrare. Det klarar landet.' },
       { text: 'SÄG ATT BLÅ HALLON ÄR KULTURARV', temp: { approval: -2 }, minKorr: 10, minHeder: -5, tip: 'Ingen tror på det. Men det blir en rolig debatt.' },
-      { text: 'LÅT {FORNAMN} AVGÅ', demo: [5, 10], minAvgang: true, perm: { corruption: -1 }, temp: { approval: 1 }, tip: 'Hen avgår. Hallonen lever vidare.' },
+      { text: 'LÅT {FORNAMN} AVGÅ', demo: [5, 10], minAvgang: true, perm: { corruption: -1 }, temp: { approval: 1 }, tip: '{Han} avgår. Hallonen lever vidare.' },
       { text: 'LÅT FABRIKEN BETALA EN «AVGIFT» TILL STATEN', demo: [0, 5], ideo: ['auktoritar', 'populism', 'nationalism'], res: { money: 30 }, minKorr: 10, perm: { corruption: 1 }, tip: 'Paragrafen blir kvar, med ett pris. Alla blir lite korruptare.' },
     ],
   },
@@ -555,7 +555,7 @@ export const EVENTS = [
     choices: [
       { text: 'STÄNG BUTIKEN', minHumor: -20, minKansla: 'ledsen', minKorr: -5, tip: 'Sista ordern är 400 klistermärken till ett gymnasium i {stad}.' },
       { text: 'LÅT STATEN TA ÖVER BUTIKEN', res: { money: 15 }, minHumor: -15, minKansla: 'krankt', ind: { tourists: 2 }, tip: 'Statens butik säljer bättre än väntat. Turisterna älskar tröjorna.' },
-      { text: 'LÅT HEN FORTSÄTTA MOT EN LICENSAVGIFT', ideo: ['hoger', 'mitten', 'libertarianism'], res: { money: 8 }, minHumor: 15, minKorr: 5, tip: 'Marknadsekonomi. Ditt ansikte blir ett varumärke.' },
+      { text: 'LÅT {HONOM} FORTSÄTTA MOT EN LICENSAVGIFT', ideo: ['hoger', 'mitten', 'libertarianism'], res: { money: 8 }, minHumor: 15, minKorr: 5, tip: 'Marknadsekonomi. Ditt ansikte blir ett varumärke.' },
       { text: 'KONFISKERA LAGRET', demo: [0, 4], ideo: ['auktoritar', 'communism', 'socialism'], temp: { statepower: 1 }, minHumor: -30, minKansla: 'arg', tip: 'Klistermärkena delas ut på första maj. Alla har ditt ansikte.' },
     ],
   },
@@ -564,11 +564,11 @@ export const EVENTS = [
   {
     id: 'ung_losenord', icon: '\u{1F511}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'LÖSENORDET',
-    text: 'Din {post} {minister} filmade en video från sitt kontor. På väggen bakom hen satt en lapp: «Lösenord till allt: Kexet123!». Videon har setts av två miljoner. Säkerhetstjänsten har haft en mycket lång morgon, och tre länder har försökt logga in sedan frukost.',
+    text: 'Din {post} {minister} filmade en video från sitt kontor. På väggen bakom {honom} satt en lapp: «Lösenord till allt: Kexet123!». Videon har setts av två miljoner. Säkerhetstjänsten har haft en mycket lång morgon, och tre länder har försökt logga in sedan frukost.',
     when: (c) => c.min.genz >= 1 && c.res('computing') >= 1 && (c.coldWar || c.st.readiness < 30) && c.day > 30,
     choices: [
       { text: 'BYT ALLA LÖSENORD I HELA STATEN', cost: { money: 30 }, temp: { readiness: 1 }, minXp: 10, minHumor: -10, minKansla: 'sur', tip: 'Fyrtiotusen nya lösenord. Hälften skrivs på lappar.' },
-      { text: 'LÅT {FORNAMN} GÅ EN KURS I IT-SÄKERHET', minXp: 25, minHumor: -15, minKansla: 'krankt', tip: 'Hen blir bäst i klassen. Lappen hänger kvar, men vänd.' },
+      { text: 'LÅT {FORNAMN} GÅ EN KURS I IT-SÄKERHET', minXp: 25, minHumor: -15, minKansla: 'krankt', tip: '{Han} blir bäst i klassen. Lappen hänger kvar, men vänd.' },
       { text: 'SÄG ATT LAPPEN VAR EN FÄLLA', cost: { pp: 3 }, risk: { chance: 0.4,
         win: { text: 'Inloggningarna spåras. Tre spionnätverk avslöjas.', temp: { readiness: 2, approval: 1 }, minHumor: 25 },
         lose: { text: 'Det var ingen fälla. Ett land läser nu departementets mejl.', temp: { readiness: -2 }, rel: -1 } }, tip: 'Chansa på ett listigt efterhandsknep.' },
@@ -578,7 +578,7 @@ export const EVENTS = [
   {
     id: 'ung_spion_dejt', icon: '\u{1F575}\u{FE0F}', rare: true, cooldown: 1200, min: 'genz',
     title: 'DEJTEN FRÅN {LAND}',
-    text: 'Säkerhetstjänsten varnar: {post}n {minister} har träffat någon via en dejtingapp. Personen säger sig vara student från {land}, frågar mycket om departementet och vill alltid ses nära försvarsdepartementet. {fornamn} är förälskad och vägrar tro något ont. «Hen gillar bara min vibe», säger {fornamn}.',
+    text: 'Säkerhetstjänsten varnar: {post}n {minister} har träffat någon via en dejtingapp. Personen säger sig vara student från {land}, frågar mycket om departementet och vill alltid ses nära försvarsdepartementet. {fornamn} är förälskad och vägrar tro något ont. «Han gillar bara min vibe», säger {fornamn}.',
     when: (c) => c.min.genz >= 1 && (c.coldWar || c.wars >= 1) && c.day > 60,
     choices: [
       { text: 'VISA {FORNAMN} BEVISEN, VARSAMT', minHumor: -30, minKansla: 'ledsen', minLojal: 10, temp: { readiness: 1 }, tip: 'Hjärtat krossas. Men hemligheterna är kvar hemma.' },
@@ -621,13 +621,13 @@ export const EVENTS = [
   {
     id: 'ung_klimat_toppmote', icon: '\u{1F30E}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'TALET PÅ KLIMATMÖTET',
-    text: 'På världens klimatmöte fick {post}n {minister} tre minuter. Hen gick upp, tittade ut över alla presidenter och sa: «Ni har haft femtio år på er. Jag var inte ens född. Hur vågar ni?» Salen är knäpptyst. Hälften av världen hyllar {fornamn}. Den andra hälften är dina handelspartner.',
+    text: 'På världens klimatmöte fick {post}n {minister} tre minuter. {Han} gick upp, tittade ut över alla presidenter och sa: «Ni har haft femtio år på er. Jag var inte ens född. Hur vågar ni?» Salen är knäpptyst. Hälften av världen hyllar {fornamn}. Den andra hälften är dina handelspartner.',
     when: (c) => c.min.genz >= 1 && c.st.factory < 50 && c.st.ideopower > -40 && c.day > 60,
     choices: [
       { text: 'STÅ BAKOM VARJE ORD', temp: { approval: 2, ideopower: 1 }, rel: -1, minLojal: 15, minHumor: 25, ind: { turnout: 1 }, tip: 'De unga i hela världen ser upp till {rike}. Oljeländerna gör det inte.' },
-      { text: 'SÄG ATT DET VAR HENS EGNA ÅSIKTER', rel: 1, minLojal: -10, minHumor: -20, minKansla: 'krankt', tip: 'Handelspartnerna andas ut. {fornamn} känner sig sviken.' },
+      { text: 'SÄG ATT DET VAR {HANS} EGNA ÅSIKTER', rel: 1, minLojal: -10, minHumor: -20, minKansla: 'krankt', tip: 'Handelspartnerna andas ut. {fornamn} känner sig sviken.' },
       { text: 'LOVA EN NY KLIMATPLAN', ideo: ['vanster', 'mitten', 'greens'], cost: { money: 50, pp: 4 }, perm: { qol: 1 }, temp: { factory: -1, approval: 2 }, minHumor: 25, minXp: 20, tip: 'Talet blir en plan. Planen blir verklighet. Långsamt.' },
-      { text: 'KALLA HEM {FORNAMN} DIREKT', demo: [0, 5], ideo: ['auktoritar', 'hoger', 'nationalism'], rel: 1, temp: { statepower: 1 }, minHumor: -30, minKansla: 'arg', tip: 'Hen flyger hem i ekonomiklass. Talet har redan 100 miljoner visningar.' },
+      { text: 'KALLA HEM {FORNAMN} DIREKT', demo: [0, 5], ideo: ['auktoritar', 'hoger', 'nationalism'], rel: 1, temp: { statepower: 1 }, minHumor: -30, minKansla: 'arg', tip: '{Han} flyger hem i ekonomiklass. Talet har redan 100 miljoner visningar.' },
     ],
   },
   {
@@ -638,7 +638,7 @@ export const EVENTS = [
     choices: [
       { text: 'BETALA SKADORNA OCH BE GRANNARNA OM URSÄKT', cost: { money: 15 }, rel: 1, minHumor: -15, minKansla: 'sur', tip: 'Grannarna får blommor och glass. De är nästan glada nu.' },
       { text: 'SKRATTA: «UNGA MÅSTE FÅ HA ROLIGT»', rel: -1, temp: { approval: 1 }, minHumor: 15, minLojal: 8, ind: { tourists: 3 }, tip: 'Unga turister börjar plötsligt boka resor till {rike}.' },
-      { text: 'DRA IN {FORNAMN}S RESERÄTTIGHETER', minHumor: -25, minKansla: 'krankt', minXp: 10, rel: 1, tip: 'Hen får stanna hemma ett år. Hen festar hemma i stället.' },
+      { text: 'DRA IN {FORNAMN}S RESERÄTTIGHETER', minHumor: -25, minKansla: 'krankt', minXp: 10, rel: 1, tip: '{Han} får stanna hemma ett år. {Han} festar hemma i stället.' },
       { text: 'GÖR FESTEN TILL KULTURDIPLOMATI', demo: [5, 10], ideo: ['mitten', 'vanster', 'liberalism'], cost: { pp: 3 }, rel: 2, ind: { tourists: 4 }, minHumor: 20, tip: '«Nordisk kvällskultur» blir en officiell kampanj. Den funkar.' },
     ],
   },
@@ -661,8 +661,8 @@ export const EVENTS = [
     text: 'I en intervju om ett nytt avtal fick {post}n {minister} frågan var {land} ligger. {fornamn} pekade på kartan, säkert och bestämt, på ett helt annat land på en annan kontinent. Reportern sa ingenting. Klippet har nu fått en egen spellista med andra ministrar som pekar fel.',
     when: (c) => c.min.genz >= 1 && c.min.uneducated + c.min.low >= 1 && c.day > 20,
     choices: [
-      { text: 'SKRATTA OCH SKICKA {FORNAMN} EN GLOB', cost: { money: 1 }, temp: { approval: 1 }, minHumor: 10, minXp: 10, tip: 'Hen snurrar på den varje morgon. Kan alla länder om en månad.' },
-      { text: 'KRÄV ATT {FORNAMN} LÄR SIG ALLA HUVUDSTÄDER', minXp: 30, minHumor: -15, minKansla: 'sur', tip: 'Hen gör det till ett spel och slår hela regeringen. Med marginal.' },
+      { text: 'SKRATTA OCH SKICKA {FORNAMN} EN GLOB', cost: { money: 1 }, temp: { approval: 1 }, minHumor: 10, minXp: 10, tip: '{Han} snurrar på den varje morgon. Kan alla länder om en månad.' },
+      { text: 'KRÄV ATT {FORNAMN} LÄR SIG ALLA HUVUDSTÄDER', minXp: 30, minHumor: -15, minKansla: 'sur', tip: '{Han} gör det till ett spel och slår hela regeringen. Med marginal.' },
       { text: 'SÄG ATT KARTAN VAR FEL', temp: { approval: -1 }, minLojal: 10, minHeder: -3, tip: 'Kartan var inte fel. Kartritarna i hela landet är förolämpade.' },
       { text: 'SATSA PÅ GEOGRAFI I SKOLAN', demo: [3, 10], ideo: ['vanster', 'mitten', 'hoger', 'technocracy'], cost: { money: 30 }, perm: { research: 1 }, minHumor: -5, minKansla: 'sur', tip: 'En hel generation lär sig var allt ligger. Tack, {fornamn}.' },
     ],
@@ -670,7 +670,7 @@ export const EVENTS = [
   {
     id: 'ung_lagspel', icon: '\u{26BD}', weight: 1, cooldown: 900, min: 'genz',
     title: 'MATCHEN MOT {GRANNE}',
-    text: 'Regeringarna i {rike} och {granne} spelar en vänskapsmatch i fotboll för att fira ett avtal. Din {post} {minister} är lagets bästa spelare. Hen gör tre mål, firar varje gång med en dans framför {granne}s ministrar och skriker «EZ» mot deras målvakt, som också är deras statsminister.',
+    text: 'Regeringarna i {rike} och {granne} spelar en vänskapsmatch i fotboll för att fira ett avtal. Din {post} {minister} är lagets bästa spelare. {Han} gör tre mål, firar varje gång med en dans framför {granne}s ministrar och skriker «EZ» mot deras målvakt, som också är deras statsminister.',
     when: (c) => c.min.genz >= 1 && c.st.qol > -30 && c.st.unrest < 40 && c.day > 30,
     choices: [
       { text: 'JUBLA MED {FORNAMN}', temp: { approval: 2 }, rel: -1, minHumor: 20, minLojal: 8, ind: { happiness: 0.2 }, tip: 'Hemma jublar alla. Hos {granne} är stämningen lite stel.' },
@@ -694,7 +694,7 @@ export const EVENTS = [
   {
     id: 'ung_kontakt_artist', icon: '\u{1F3A4}', weight: 1, cooldown: 1000, min: 'viral',
     title: 'ARTISTEN I DEPARTEMENTET',
-    text: 'Världens största popstjärna är i {huvudstad} för en konsert och har bett att få träffa {post}n {minister}, som hen följer på nätet. {fornamn} har skrikit i en kudde i tjugo minuter. Mötet kan bli fantastiskt för landets rykte, eller väldigt pinsamt om {fornamn} börjar gråta.',
+    text: 'Världens största popstjärna är i {huvudstad} för en konsert och har bett att få träffa {post}n {minister}, som hon följer på nätet. {fornamn} har skrikit i en kudde i tjugo minuter. Mötet kan bli fantastiskt för landets rykte, eller väldigt pinsamt om {fornamn} börjar gråta.',
     when: (c) => c.min.viral >= 1 && c.st.unrest < 35 && c.media.channels >= 1 && c.day > 30,
     choices: [
       { text: 'LÅT MÖTET BLI AV', risk: { chance: 0.6,
@@ -702,7 +702,7 @@ export const EVENTS = [
         lose: { text: 'Ministern gråter, skakar och ber om en kram. Klippet sprids överallt.', temp: { approval: -1 }, minHumor: 20 } }, tip: 'Ett chansval för landets rykte.' },
       { text: 'TRÄFFA ARTISTEN SJÄLV I STÄLLET', cost: { pp: 2 }, temp: { approval: 1 }, minHumor: -30, minKansla: 'ledsen', minLojal: -10, tip: 'Det blir ett trevligt möte. {fornamn} förlåter dig aldrig.' },
       { text: 'BJUD ARTISTEN TILL EN SKOLA I {STAD}', ideo: ['vanster', 'mitten', 'christdem', 'greens'], cost: { pp: 2 }, temp: { approval: 2 }, ind: { happiness: 0.2 }, minHumor: 15, tip: 'Femhundra elever får se sin idol. {fornamn} får hålla mikrofonen.' },
-      { text: 'SÄG NEJ: MINISTERN HAR ETT JOBB ATT GÖRA', minHumor: -20, minKansla: 'ledsen', minXp: 10, tip: 'Hen jobbar. Med artistens låtar på hög volym, hela dagen.' },
+      { text: 'SÄG NEJ: MINISTERN HAR ETT JOBB ATT GÖRA', minHumor: -20, minKansla: 'ledsen', minXp: 10, tip: '{Han} jobbar. Med artistens låtar på hög volym, hela dagen.' },
     ],
   },
 
@@ -713,7 +713,7 @@ export const EVENTS = [
     text: 'Din {post} {minister} gjorde en tjugo sekunder lång film som förklarar regeringens nya reform med hjälp av en katt, en pizza och en karta. Den har setts av halva landet. Opinionsinstituten mäter för första gången ett stort intresse för politik bland unga, och reformen är plötsligt populär.',
     when: (c) => c.min.viral >= 1 && c.poll < 55 && c.st.approval < 45 && c.day > 20,
     choices: [
-      { text: 'TACKA {FORNAMN} OFFENTLIGT', temp: { approval: 3 }, ind: { turnout: 2 }, minHumor: 20, minLojal: 10, tip: 'Hen blir rörd. Och gör en film till, om skatten.' },
+      { text: 'TACKA {FORNAMN} OFFENTLIGT', temp: { approval: 3 }, ind: { turnout: 2 }, minHumor: 20, minLojal: 10, tip: '{Han} blir rörd. Och gör en film till, om skatten.' },
       { text: 'GE {FORNAMN} ANSVAR FÖR ALL KOMMUNIKATION', cost: { pp: 3 }, temp: { approval: 2, ideopower: 2 }, minXp: 40, minHumor: 15, next: ['ung_kampanj_internationell', null], tip: 'Regeringens alla budskap blir korta, roliga och förstådda.' },
       { text: 'TA ÄRAN SJÄLV', temp: { approval: 2 }, minHumor: -25, minKansla: 'krankt', minLojal: -15, tip: 'Folk tror dig. {fornamn} vet sanningen och säger det till alla.' },
       { text: 'LÅT STATSMEDIERNA SÄNDA FILMEN VARJE TIMME', demo: [0, 4], ideo: ['auktoritar', 'communism'], temp: { ideopower: 3 }, ind: { pressfree: -1 }, minHumor: 10, tip: 'Varje timme. Katten blir landets mest kända ansikte efter ledaren.' },
@@ -725,7 +725,7 @@ export const EVENTS = [
     text: 'Efter månader av videor, poddar och skolbesök från {post}n {minister} har något hänt: förstagångsväljarna har börjat bry sig. Ungdomsförbunden växer, skolornas skolval har rekorddeltagande och unga i {stad} har startat studiecirklar om budgeten. Äldre politiker vet inte vad de ska säga.',
     when: (c) => c.min.genz >= 1 && c.demo >= 4 && c.st.ideopower < 40 && c.day > 90,
     choices: [
-      { text: 'LÅT {FORNAMN} TURNÉA I ALLA SKOLOR', cost: { money: 20 }, temp: { approval: 2 }, ind: { turnout: 4, trustgov: 1 }, minXp: 30, minHumor: 20, next: ['ung_ungdomsparlament', null], tip: 'Hundra skolor på hundra dagar. Hen är slut men lycklig.' },
+      { text: 'LÅT {FORNAMN} TURNÉA I ALLA SKOLOR', cost: { money: 20 }, temp: { approval: 2 }, ind: { turnout: 4, trustgov: 1 }, minXp: 30, minHumor: 20, next: ['ung_ungdomsparlament', null], tip: 'Hundra skolor på hundra dagar. {Han} är slut men lycklig.' },
       { text: 'SÄNK RÖSTÅLDERN TILL 16', demo: [6, 10], ideo: ['vanster', 'mitten', 'greens', 'liberalism'], cost: { pp: 8 }, perm: { approval: 1 }, ind: { turnout: 3 }, minLojal: 15, minHumor: 30, tip: 'Historiskt beslut. Sextonåringarna köar till vallokalerna.' },
       { text: 'TACKA OCH GÅ VIDARE', temp: { approval: 1 }, ind: { turnout: 1 }, minHumor: 5, tip: 'Det är fint. Det varar ett tag.' },
       { text: 'STARTA ETT UNGDOMSFÖRBUND FÖR PARTIET', demo: [0, 5], ideo: ['auktoritar', 'communism', 'nationalism', 'theocracy'], cost: { pp: 4 }, temp: { ideopower: 2, statepower: 1 }, minHumor: 15, minLojal: 10, tip: 'Uniformer, sånger och läger. De unga engagerar sig, på ditt sätt.' },
@@ -740,7 +740,7 @@ export const EVENTS = [
       { text: 'INFÖR APPEN I HELA LANDET', cost: { money: 30 }, perm: { research: 1 }, temp: { approval: 2, qol: 1 }, ind: { trustgov: 2 }, minXp: 40, minHumor: 25, next: ['ung_appen_kraschar', null, null], tip: 'Den fungerar. Myndigheterna skäms lite, och sedan lär de sig.' },
       { text: 'LÅT MYNDIGHETERNA GRANSKA DEN I ETT ÅR', temp: { stability: 1 }, minHumor: -20, minKansla: 'sur', tip: 'Granskningen pågår. Appen används ändå, olagligt, av alla.' },
       { text: 'SÄLJ APPEN TILL ANDRA LÄNDER', ideo: ['hoger', 'mitten', 'libertarianism', 'technocracy'], res: { money: 40 }, rel: 1, minHumor: 20, minKorr: 5, tip: 'Tolv länder köper den. {fornamn} får en procent. Det blir mycket.' },
-      { text: 'GÖR APPEN TILL STATENS ÖVERVAKNINGSVERKTYG', demo: [0, 3.5], ideo: ['auktoritar'], cost: { money: 20 }, temp: { statepower: 2, freedom: -2 }, minHumor: -20, minKansla: 'ledsen', minLojal: -10, tip: 'Den ser allt nu. {fornamn} ångrar att hen byggde den.' },
+      { text: 'GÖR APPEN TILL STATENS ÖVERVAKNINGSVERKTYG', demo: [0, 3.5], ideo: ['auktoritar'], cost: { money: 20 }, temp: { statepower: 2, freedom: -2 }, minHumor: -20, minKansla: 'ledsen', minLojal: -10, tip: 'Den ser allt nu. {fornamn} ångrar att {han} byggde den.' },
     ],
   },
   {
@@ -758,7 +758,7 @@ export const EVENTS = [
   {
     id: 'ung_lojal_varning', icon: '\u{1F6E1}\u{FE0F}', weight: 2, cooldown: 900, min: 'ungtrogen',
     title: '{FORNAMN} VARNAR DIG',
-    text: 'Din {post} {minister} kommer in på ditt kontor sent en kväll och stänger dörren. «Jag vet att jag är ny och ung, men jag har hört saker i gruppchattarna.» Enligt {fornamn} planerar två äldre i regeringen att gå till oppositionen efter nästa budget. Hen har skärmdumpar.',
+    text: 'Din {post} {minister} kommer in på ditt kontor sent en kväll och stänger dörren. «Jag vet att jag är ny och ung, men jag har hört saker i gruppchattarna.» Enligt {fornamn} planerar två äldre i regeringen att gå till oppositionen efter nästa budget. {Han} har skärmdumpar.',
     when: (c) => c.min.ungtrogen >= 1 && c.st.stability < 40 && c.min.count >= 5 && c.day > 60,
     choices: [
       { text: 'TACKA {FORNAMN} OCH AGERA I TYSTHET', cost: { pp: 4 }, temp: { stability: 2, polpower: 1 }, minLojal: 10, minXp: 20, tip: 'Planen dör innan den föds. {fornamn} får ditt fulla förtroende.' },
@@ -772,7 +772,7 @@ export const EVENTS = [
   {
     id: 'ung_unga_arbeten', icon: '\u{1F477}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'SOMMARJOBBEN',
-    text: 'Din {post} {minister} har ett förslag: tiotusen sommarjobb för unga i staten. Hen har själv räknat på det i ett kalkylark med väldigt många färger. Kostnaden är rimlig, och ungdomsarbetslösheten är hög. Äldre i regeringen tycker att förslaget kommer «från fel håll».',
+    text: 'Din {post} {minister} har ett förslag: tiotusen sommarjobb för unga i staten. {Han} har själv räknat på det i ett kalkylark med väldigt många färger. Kostnaden är rimlig, och ungdomsarbetslösheten är hög. Äldre i regeringen tycker att förslaget kommer «från fel håll».',
     when: (c) => c.min.genz >= 1 && c.st.unrest > -10 && c.st.welfare < 50 && c.day > 40,
     choices: [
       { text: 'GENOMFÖR FÖRSLAGET', cost: { money: 50 }, temp: { approval: 2, unrest: -1 }, ind: { youthunemp: -1.5 }, minXp: 30, minHumor: 25, minLojal: 10, tip: 'Tiotusen unga i jobb. Parkerna har aldrig varit så rena.' },
@@ -808,14 +808,14 @@ export const EVENTS = [
   {
     id: 'ung_mentor', icon: '\u{1F9D1}\u{200D}\u{1F3EB}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'MENTORN',
-    text: 'Landets äldsta före detta statsminister, 92 år, har sett {post}n {minister} i tv och vill bli hens mentor. «Hen påminner mig om mig själv, fast med sämre hållning», säger hen. {fornamn} är skeptisk men nyfiken. Det skulle kunna bli en bra sak, eller en mycket lång eftermiddag i veckan.',
+    text: 'Landets äldsta före detta statsminister, 92 år, har sett {post}n {minister} i tv och vill bli {hans} mentor. «{Han} påminner mig om mig själv, fast med sämre hållning», säger den gamla statsministern. {fornamn} är skeptisk men nyfiken. Det skulle kunna bli en bra sak, eller en mycket lång eftermiddag i veckan.',
     when: (c) => c.min.genz >= 1 && c.min.avgLevel < 10 && c.st.stability > -30 && c.day > 60,
     choices: [
-      { text: 'UPPMUNTRA {FORNAMN} ATT TACKA JA', minXp: 60, minHumor: 10, minLojal: 5, tip: 'Varje tisdag, med kaffe och historier. Hen lär sig enormt.' },
+      { text: 'UPPMUNTRA {FORNAMN} ATT TACKA JA', minXp: 60, minHumor: 10, minLojal: 5, tip: 'Varje tisdag, med kaffe och historier. {Han} lär sig enormt.' },
       { text: 'LÅT {FORNAMN} BESTÄMMA SJÄLV', risk: { chance: 0.6,
-        win: { text: 'Hen tackar ja. Det blir en vänskap som förändrar dem båda.', minXp: 50, minHumor: 20 },
-        lose: { text: 'Hen tackar nej. Den gamla statsministern är lite ledsen.', temp: { approval: -1 } } }, tip: 'Ett chansval, och ett fritt val.' },
-      { text: 'TACKA NEJ: {FORNAMN} BEHÖVER INGEN MENTOR', minHumor: 10, minLojal: 5, tip: 'Hen klarar sig själv. Ungefär.' },
+        win: { text: '{Han} tackar ja. Det blir en vänskap som förändrar dem båda.', minXp: 50, minHumor: 20 },
+        lose: { text: '{Han} tackar nej. Den gamla statsministern är lite ledsen.', temp: { approval: -1 } } }, tip: 'Ett chansval, och ett fritt val.' },
+      { text: 'TACKA NEJ: {FORNAMN} BEHÖVER INGEN MENTOR', minHumor: 10, minLojal: 5, tip: '{Han} klarar sig själv. Ungefär.' },
     ],
   },
   {
@@ -835,7 +835,7 @@ export const EVENTS = [
     text: 'På en presskonferens frågade en journalist {post}n {minister} varför en ung människa vill jobba i en regering som så många kritiserar. {fornamn} svarade: «För att jag tror på den här regeringen och på {rike}. Jag är här för att göra det bättre, inte för att ha en titel.» Klippet har delats en miljon gånger.',
     when: (c) => c.min.ungtrogen >= 1 && c.st.approval < 30 && c.day > 40,
     choices: [
-      { text: 'TACKA {FORNAMN} PERSONLIGEN', temp: { approval: 2 }, minLojal: 10, minHumor: 20, tip: 'En kram i korridoren. Hen blir ännu mer lojal.' },
+      { text: 'TACKA {FORNAMN} PERSONLIGEN', temp: { approval: 2 }, minLojal: 10, minHumor: 20, tip: 'En kram i korridoren. {Han} blir ännu mer lojal.' },
       { text: 'LÅT {FORNAMN} LEDA PARTIETS UNGA', cost: { pp: 3 }, temp: { ideopower: 2, approval: 1 }, minXp: 30, minHumor: 15, ind: { turnout: 1 }, tip: 'Ungdomsförbundet fördubblas på ett halvår.' },
       { text: 'ANVÄND KLIPPET I REKLAM', temp: { approval: 2 }, minLojal: -5, minHumor: -5, minKansla: 'sur', tip: 'Det funkar. Men {fornamn} känner sig lite använd.' },
     ],
@@ -843,10 +843,10 @@ export const EVENTS = [
   {
     id: 'ung_kris_lugn', icon: '\u{1F9CA}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'LUGNET I KRISEN',
-    text: 'När strömmen gick i halva {huvudstad} panikade alla i krisgruppen. Utom {post}n {minister}, som stod på ett bord med telefonen och samordnade tusentals frivilliga via en gruppchatt. Inom två timmar hade alla äldre fått besök, ficklampor och varm soppa. Hen har inte sovit på ett dygn.',
+    text: 'När strömmen gick i halva {huvudstad} panikade alla i krisgruppen. Utom {post}n {minister}, som stod på ett bord med telefonen och samordnade tusentals frivilliga via en gruppchatt. Inom två timmar hade alla äldre fått besök, ficklampor och varm soppa. {Han} har inte sovit på ett dygn.',
     when: (c) => c.min.genz >= 1 && (c.st.stability < 10 || c.st.unrest > 25) && c.day > 30,
     choices: [
-      { text: 'GE {FORNAMN} LEDIGT OCH EN MEDALJ', minLedig: 5, minHumor: 30, minLojal: 10, temp: { approval: 2 }, tip: 'Hen sover i två dygn. Medaljen hänger på väggen bredvid en affisch.' },
+      { text: 'GE {FORNAMN} LEDIGT OCH EN MEDALJ', minLedig: 5, minHumor: 30, minLojal: 10, temp: { approval: 2 }, tip: '{Han} sover i två dygn. Medaljen hänger på väggen bredvid en affisch.' },
       { text: 'GÖR {FORNAMN} TILL CHEF FÖR KRISBEREDSKAPEN', cost: { pp: 4 }, perm: { stability: 1 }, minXp: 50, minHumor: 10, tip: 'Gruppchatten blir en riktig organisation. Den funkar.' },
       { text: 'TACKA ALLA FRIVILLIGA', temp: { approval: 1, unrest: -1 }, minHumor: 5, tip: 'Ett fint tal. {fornamn} nämns i en bisats.' },
     ],
@@ -854,12 +854,12 @@ export const EVENTS = [
   {
     id: 'ung_examen', icon: '\u{1F393}', weight: 1, cooldown: 1000, min: 'ungglad',
     title: 'EXAMEN PÅ DISTANS',
-    text: 'Din {post} {minister} har tagit sin examen på distans, på nätterna, samtidigt som hen varit minister. Hen fick högsta betyg på uppsatsen, som handlar om departementets eget arbete. Den är så bra att tjänstemännen har börjat använda den som handbok.',
+    text: 'Din {post} {minister} har tagit sin examen på distans, på nätterna, samtidigt som {han} varit minister. {Han} fick högsta betyg på uppsatsen, som handlar om departementets eget arbete. Den är så bra att tjänstemännen har börjat använda den som handbok.',
     when: (c) => c.min.ungglad >= 1 && c.min.uneducated + c.min.low + c.min.genz >= 2 && c.day > 120,
     choices: [
-      { text: 'FIRA MED HELA DEPARTEMENTET', cost: { money: 3 }, minXp: 40, minHumor: 20, minLojal: 10, tip: 'Tårta, ballonger och en hatt. Hen är rörd.' },
+      { text: 'FIRA MED HELA DEPARTEMENTET', cost: { money: 3 }, minXp: 40, minHumor: 20, minLojal: 10, tip: 'Tårta, ballonger och en hatt. {Han} är rörd.' },
       { text: 'GÖR UPPSATSEN TILL OFFICIELL HANDBOK', cost: { pp: 2 }, temp: { statepower: 1, research: 1 }, minXp: 30, minHumor: 15, tip: 'Statens nya handbok har fotnoter till memes. Den används.' },
-      { text: 'SÄG GRATTIS I ETT KORT SMS', minHumor: 5, tip: '«Grattis!» Hen hade hoppats på lite mer.' },
+      { text: 'SÄG GRATTIS I ETT KORT SMS', minHumor: 5, tip: '«Grattis!» {Han} hade hoppats på lite mer.' },
     ],
   },
 
@@ -870,8 +870,8 @@ export const EVENTS = [
     text: 'Din {post} {minister} är ledig, och det syns. Strand, solnedgång, en drink med paraply och texten «när du äntligen får andas 🌴». Samtidigt har landet problem som departementet borde lösa. Oppositionen har skrivit ut bilderna och visar dem i riksdagen.',
     when: (c) => c.min.ledig >= 1 && (c.st.unrest > 10 || c.st.approval < 20) && c.day > 20,
     choices: [
-      { text: 'LÅT {FORNAMN} VARA LEDIG I FRED', temp: { approval: -1 }, minHumor: 15, minLojal: 10, tip: 'Hen kommer tillbaka utvilad. Oppositionen hittar nya bilder.' },
-      { text: 'KALLA HEM {FORNAMN} DIREKT', minHumor: -30, minKansla: 'arg', minLojal: -10, minXp: 10, temp: { approval: 1 }, tip: 'Hen landar solbränd och mycket sur.' },
+      { text: 'LÅT {FORNAMN} VARA LEDIG I FRED', temp: { approval: -1 }, minHumor: 15, minLojal: 10, tip: '{Han} kommer tillbaka utvilad. Oppositionen hittar nya bilder.' },
+      { text: 'KALLA HEM {FORNAMN} DIREKT', minHumor: -30, minKansla: 'arg', minLojal: -10, minXp: 10, temp: { approval: 1 }, tip: '{Han} landar solbränd och mycket sur.' },
       { text: 'BE {FORNAMN} SLUTA LÄGGA UT BILDER', minHumor: -10, minKansla: 'sur', tip: 'Bilderna slutar. Nu kommer det i stället ljudklipp med vågor.' },
       { text: 'KRÄV ATT LEDIGHETEN DRAS AV FRÅN LÖNEN', demo: [4, 10], ideo: ['hoger', 'mitten'], temp: { approval: 1 }, minHumor: -20, minKansla: 'krankt', ind: { trustgov: 1 }, tip: 'Rättvist, tycker folk. Orättvist, tycker {fornamn}.' },
     ],
@@ -890,12 +890,12 @@ export const EVENTS = [
   {
     id: 'ung_festival_ledig', icon: '\u{1F3AA}', weight: 1, cooldown: 900, min: 'ledig',
     title: 'MINISTERN PÅ SCENEN',
-    text: 'På sin ledighet gick {post}n {minister} på en festival. Artisten bjöd upp hen på scenen, och nu finns ett klipp där {fornamn} sjunger refrängen inför fyrtiotusen. Rösten är inte bra. Energin är fantastisk. Klippet heter «Ministern som blev rockstjärna» och har femton miljoner visningar.',
+    text: 'På sin ledighet gick {post}n {minister} på en festival. Artisten bjöd upp {honom} på scenen, och nu finns ett klipp där {fornamn} sjunger refrängen inför fyrtiotusen. Rösten är inte bra. Energin är fantastisk. Klippet heter «Ministern som blev rockstjärna» och har femton miljoner visningar.',
     when: (c) => c.min.ledig >= 1 && c.st.unrest < 30 && c.day > 20,
     choices: [
       { text: 'DELA KLIPPET MED EN TUMME UPP', temp: { approval: 2 }, ind: { happiness: 0.2 }, minHumor: 15, minLojal: 5, tip: 'Regeringen är plötsligt cool. Åtminstone en dag.' },
       { text: 'SÄG INGENTING', minHumor: 5, tip: 'Klippet lever sitt eget liv. Det gör det alltid.' },
-      { text: 'BE {FORNAMN} TÄNKA PÅ HUR DET SER UT', minHumor: -15, minKansla: 'krankt', minLojal: -5, tip: 'Hen tänker på hur det ser ut. Det ser ut som att hen hade kul.' },
+      { text: 'BE {FORNAMN} TÄNKA PÅ HUR DET SER UT', minHumor: -15, minKansla: 'krankt', minLojal: -5, tip: '{Han} tänker på hur det ser ut. Det ser ut som att {han} hade kul.' },
       { text: 'LÅT STATSTV GÖRA KLIPPET TILL EN LÅT FÖR LEDAREN', demo: [0, 4], ideo: ['auktoritar', 'populism'], temp: { ideopower: 2 }, ind: { pressfree: -1 }, minHumor: -10, minKansla: 'sur', tip: 'Refrängen handlar nu om ledaren. Ingen sjunger med.' },
     ],
   },
@@ -917,12 +917,12 @@ export const EVENTS = [
   {
     id: 'ung_kattfilter', icon: '\u{1F431}', weight: 1, cooldown: 900, min: 'genz',
     title: 'KATTFILTRET',
-    text: 'Videomötet med Världsbanken om landets lån var allvarligt i fyrtio minuter. Sedan slogs ett filter på i {post}n {minister}s kamera och hen blev en liten tecknad katt med stora ögon. {fornamn} hittade inte hur man stänger av. Resten av mötet förhandlade katten om räntan. Räntan blev faktiskt lägre.',
+    text: 'Videomötet med Världsbanken om landets lån var allvarligt i fyrtio minuter. Sedan slogs ett filter på i {post}n {minister}s kamera och {han} blev en liten tecknad katt med stora ögon. {fornamn} hittade inte hur man stänger av. Resten av mötet förhandlade katten om räntan. Räntan blev faktiskt lägre.',
     when: (c) => c.min.genz >= 1 && c.debt > 30 && c.res('computing') >= 1 && c.day > 30,
     choices: [
       { text: 'KÖR PÅ: KATTEN FICK BÄTTRE RÄNTA', temp: { approval: 2 }, ind: { happiness: 0.1 }, minHumor: 20, tip: 'Katten blir en symbol för landets ekonomi. Det är konstigt men kul.' },
       { text: 'BE BANKEN OM URSÄKT', temp: { approval: -1 }, minHumor: -10, minKansla: 'sur', tip: 'Banken tycker inte att det behövs. De har sparat klippet.' },
-      { text: 'SKICKA {FORNAMN} PÅ EN KURS I VIDEOMÖTEN', cost: { money: 2 }, minXp: 15, minHumor: -15, minKansla: 'krankt', tip: 'Kursen är fyra timmar. Hen hittar tre nya filter.' },
+      { text: 'SKICKA {FORNAMN} PÅ EN KURS I VIDEOMÖTEN', cost: { money: 2 }, minXp: 15, minHumor: -15, minKansla: 'krankt', tip: 'Kursen är fyra timmar. {Han} hittar tre nya filter.' },
     ],
   },
   {
@@ -947,18 +947,18 @@ export const EVENTS = [
       { text: 'LÅT DEM FILMA ALLT', risk: { chance: 0.5,
         win: { text: 'Folk ser hur hårt regeringen jobbar. Förtroendet växer.', temp: { approval: 3 }, ind: { trustgov: 2 }, minHumor: 20 },
         lose: { text: 'Serien klipps så att alla ser dumma ut. Mest du.', temp: { approval: -3, stability: -1 }, minHumor: 10 } }, tip: 'Ett chansval inför hela landet.' },
-      { text: 'KRÄV ATT {FORNAMN} SÄGER NEJ', minLojal: -10, minHumor: -25, minKansla: 'arg', tip: 'Hen säger nej. Och berättar varför i en lång video.' },
+      { text: 'KRÄV ATT {FORNAMN} SÄGER NEJ', minLojal: -10, minHumor: -25, minKansla: 'arg', tip: '{Han} säger nej. Och berättar varför i en lång video.' },
       { text: 'STATSTV GÖR EN EGEN, BÄTTRE SERIE', demo: [0, 4.5], ideo: ['auktoritar'], cost: { money: 15 }, temp: { ideopower: 2 }, minHumor: 10, tip: '«Ledaren och hans unga hjälte.» Ingen tittar, alla måste.' },
     ],
   },
   {
     id: 'ung_tatuering', icon: '\u{1F58B}\u{FE0F}', weight: 1, cooldown: 1000, min: 'ungtrogen',
     title: 'TATUERINGEN',
-    text: 'Din {post} {minister} har tatuerat in partiets logga på armen, med texten «lojal for life». Hen visar den stolt i riksdagen och på nätet. Oppositionen tycker att det är läskigt. Partiets äldre tycker att det är rörande. Tatueraren säger att loggan var svårare än hen trodde.',
+    text: 'Din {post} {minister} har tatuerat in partiets logga på armen, med texten «lojal for life». {Han} visar den stolt i riksdagen och på nätet. Oppositionen tycker att det är läskigt. Partiets äldre tycker att det är rörande. Tatueraren säger att loggan var svårare än han trodde.',
     when: (c) => c.min.ungtrogen >= 1 && c.st.ideopower > -30 && c.day > 60,
     choices: [
-      { text: 'TACKA OCH BJUD {FORNAMN} PÅ LUNCH', minLojal: 10, minHumor: 20, tip: 'Ni äter lunch. Hen visar tatueringen för servitören tre gånger.' },
-      { text: 'SÄG ATT DET KANSKE VAR LITE MYCKET', minHumor: -15, minKansla: 'ledsen', minLojal: -5, tip: 'Hen ser ner på armen. Den sitter kvar, förstås.' },
+      { text: 'TACKA OCH BJUD {FORNAMN} PÅ LUNCH', minLojal: 10, minHumor: 20, tip: 'Ni äter lunch. {Han} visar tatueringen för servitören tre gånger.' },
+      { text: 'SÄG ATT DET KANSKE VAR LITE MYCKET', minHumor: -15, minKansla: 'ledsen', minLojal: -5, tip: '{Han} ser ner på armen. Den sitter kvar, förstås.' },
       { text: 'GÖR TATUERINGEN TILL EN PARTITRADITION', demo: [0, 4], ideo: ['auktoritar', 'communism', 'fascism', 'nationalism'], temp: { ideopower: 2, statepower: 1 }, minLojal: 15, tip: 'Hela ungdomsförbundet tatuerar sig. Världen tycker att det är obehagligt.' },
       { text: 'LÅT DET VARA', minHumor: 5, tip: 'Tatueringen blir en egen meme. Loggan ser ut som en potatis.' },
     ],
@@ -971,8 +971,8 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT HÅRET VARA', rel: -1, temp: { approval: 1 }, minHumor: 15, minLojal: 8, tip: 'Delegationen stirrar. Efter en timme frågar en av dem om färgen.' },
       { text: 'BE {FORNAMN} BÄRA EN HATT', minHumor: -15, minKansla: 'krankt', rel: 1, tip: 'Hatten är stor och mörkblå. Grönt syns ändå i kanterna.' },
-      { text: 'HÅLL {FORNAMN} BORTA FRÅN MÖTET', minXp: -10, minHumor: -20, minKansla: 'ledsen', rel: 1, tip: 'Mötet går bra. Hen sitter i rummet bredvid och lyssnar genom väggen.' },
-      { text: 'KRÄV ATT ALLA MINISTRAR SER «ORDENTLIGA» UT', demo: [0, 5], ideo: ['auktoritar', 'theocracy', 'hoger'], temp: { statepower: 1 }, minHumor: -30, minKansla: 'arg', minLojal: -8, tip: 'Hen färgar tillbaka. Och läser upp en lång dikt om frihet.' },
+      { text: 'HÅLL {FORNAMN} BORTA FRÅN MÖTET', minXp: -10, minHumor: -20, minKansla: 'ledsen', rel: 1, tip: 'Mötet går bra. {Han} sitter i rummet bredvid och lyssnar genom väggen.' },
+      { text: 'KRÄV ATT ALLA MINISTRAR SER «ORDENTLIGA» UT', demo: [0, 5], ideo: ['auktoritar', 'theocracy', 'hoger'], temp: { statepower: 1 }, minHumor: -30, minKansla: 'arg', minLojal: -8, tip: '{Han} färgar tillbaka. Och läser upp en lång dikt om frihet.' },
     ],
   },
   {
@@ -982,15 +982,15 @@ export const EVENTS = [
     when: (c) => c.min.genz >= 1 && c.st.research < 55 && c.st.qol > -40 && c.day > 20,
     choices: [
       { text: 'PLOCKA UT DE GENIALA IDÉERNA', cost: { pp: 2 }, temp: { research: 1 }, minXp: 20, minHumor: 10, tip: 'Tre idéer blir verklighet. Pilatesbollarna blir det inte.' },
-      { text: 'BE {FORNAMN} SOVA', minHumor: -10, minKansla: 'sur', minLedig: 2, tip: 'Hen sover i sexton timmar. Vaknar och skickar tjugo mejl.' },
-      { text: 'FÖRBJUD ENERGIDRYCK I DEPARTEMENTET', ideo: ['vanster', 'mitten', 'christdem', 'theocracy'], minHumor: -20, minKansla: 'arg', temp: { qol: 1 }, tip: 'Hen dricker kaffe i stället. Tolv koppar om dagen.' },
+      { text: 'BE {FORNAMN} SOVA', minHumor: -10, minKansla: 'sur', minLedig: 2, tip: '{Han} sover i sexton timmar. Vaknar och skickar tjugo mejl.' },
+      { text: 'FÖRBJUD ENERGIDRYCK I DEPARTEMENTET', ideo: ['vanster', 'mitten', 'christdem', 'theocracy'], minHumor: -20, minKansla: 'arg', temp: { qol: 1 }, tip: '{Han} dricker kaffe i stället. Tolv koppar om dagen.' },
       { text: 'LÅT DET VARA', temp: { stability: -1 }, minHumor: 10, tip: 'Mejlen fortsätter. En tjänsteman har börjat svara klockan fyra.' },
     ],
   },
   {
     id: 'ung_gruppchatten', icon: '\u{1F4F2}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'JOURNALISTEN I GRUPPCHATTEN',
-    text: 'Regeringens hemliga gruppchatt heter «Kabinettet 🏛️». I går lade {post}n {minister} till en ny medlem, som hen trodde var en ny statssekreterare. Det var en politisk journalist. Hon har nu läst allt från de senaste tre månaderna, inklusive omröstningen om vilken pizza som är bäst.',
+    text: 'Regeringens hemliga gruppchatt heter «Kabinettet 🏛️». I går lade {post}n {minister} till en ny medlem, som {han} trodde var en ny statssekreterare. Det var en politisk journalist. Hon har nu läst allt från de senaste tre månaderna, inklusive omröstningen om vilken pizza som är bäst.',
     when: (c) => c.min.genz >= 1 && c.media.pressLevel >= 2 && c.min.count >= 5 && c.day > 60,
     choices: [
       { text: 'BE JOURNALISTEN OM ATT INTE PUBLICERA', cost: { pp: 3 }, risk: { chance: 0.5,
@@ -1018,8 +1018,8 @@ export const EVENTS = [
     text: 'Någon har hittat {post}n {minister} i en dejtingapp. Profilbilden är från riksdagen, och texten lyder: «Minister 🏛️ Gillar långa promenader och korta budgetdebatter. Söker någon som förstår mig OCH inflationen.» Skärmdumpen har delats en miljon gånger. Appen har fått rekordmånga nya användare.',
     when: (c) => c.min.genz >= 1 && c.st.approval > -40 && c.st.stability > -40 && c.day > 30,
     choices: [
-      { text: 'SKRATTA OCH LÅT {FORNAMN} SKÖTA SITT', temp: { approval: 1 }, minHumor: 10, minLojal: 5, tip: 'Hen får fyratusen matchningar. Ingen av dem förstår inflationen.' },
-      { text: 'BE {FORNAMN} TA BORT REGERINGSBILDEN', minHumor: -10, minKansla: 'krankt', tip: 'Ny bild: hen framför en budgetproposition. Det blir inte bättre.' },
+      { text: 'SKRATTA OCH LÅT {FORNAMN} SKÖTA SITT', temp: { approval: 1 }, minHumor: 10, minLojal: 5, tip: '{Han} får fyratusen matchningar. Ingen av dem förstår inflationen.' },
+      { text: 'BE {FORNAMN} TA BORT REGERINGSBILDEN', minHumor: -10, minKansla: 'krankt', tip: 'Ny bild: {han} framför en budgetproposition. Det blir inte bättre.' },
       { text: 'KRÄV SÄKERHETSPRÖVNING AV ALLA MATCHNINGAR', demo: [0, 5], ideo: ['auktoritar', 'hoger'], cost: { pp: 2 }, temp: { readiness: 1 }, minHumor: -25, minKansla: 'arg', tip: 'Säkerhetstjänsten läser fyratusen profiler. De är trötta på hjärtan.' },
     ],
   },
@@ -1038,7 +1038,7 @@ export const EVENTS = [
   {
     id: 'ung_kramdiplomati', icon: '\u{1F917}', weight: 1, cooldown: 1000, min: 'ungglad',
     title: 'KRAMEN I TV',
-    text: 'Under en hätsk tv-debatt gick {post}n {minister} plötsligt fram och kramade oppositionens surast ministerkandidat, mitt i ett argument. «Du verkar ha det jobbigt», sa {fornamn}. Kandidaten blev så förvånad att hen började skratta. Klippet kallas «Kramen som stoppade debatten».',
+    text: 'Under en hätsk tv-debatt gick {post}n {minister} plötsligt fram och kramade oppositionens surast ministerkandidat, mitt i ett argument. «Du verkar ha det jobbigt», sa {fornamn}. Kandidaten blev så förvånad att han började skratta. Klippet kallas «Kramen som stoppade debatten».',
     when: (c) => c.min.ungglad >= 1 && c.demo >= 3 && c.poll < 60 && c.day > 30,
     choices: [
       { text: 'HYLLA {FORNAMN} FÖR VÄRMEN', temp: { approval: 2, unrest: -1 }, ind: { happiness: 0.2 }, minHumor: 15, minLojal: 5, tip: 'Kramdiplomati blir ett ord. Politiken blir lite snällare ett tag.' },
@@ -1052,7 +1052,7 @@ export const EVENTS = [
     text: 'Det har kommit fram att {post}n {minister}s tjänstebil har körts som taxi på kvällarna, av två av {fornamn}s kompisar, via en app. Betyget är 4,9 av 5. Kunderna har varit mycket nöjda med den skottsäkra rutan och de små flaggorna på motorhuven. Pengarna har gått till {fornamn}.',
     when: (c) => c.min.ungkorrupt >= 1 && c.st.corruption > -30 && c.day > 40,
     choices: [
-      { text: 'KRÄV ATT {FORNAMN} BETALAR TILLBAKA ALLT', minKorr: -20, minHumor: -20, minKansla: 'sur', minHeder: 5, tip: 'Hen betalar. Kompisarna får skaffa en egen bil.' },
+      { text: 'KRÄV ATT {FORNAMN} BETALAR TILLBAKA ALLT', minKorr: -20, minHumor: -20, minKansla: 'sur', minHeder: 5, tip: '{Han} betalar. Kompisarna får skaffa en egen bil.' },
       { text: 'LÅTSAS INGENTING', minKorr: 10, perm: { corruption: 1 }, temp: { approval: -1 }, tip: 'Bilen kör vidare. Den har nu en lojalitetsbonus.' },
       { text: 'POLISANMÄL', demo: [5, 10], minAvslojad: true, minKorr: -30, perm: { corruption: -1 }, ind: { trustgov: 1 }, minHumor: -30, minKansla: 'arg', tip: 'Rättegången blir kort. Kunderna vittnar om ett utmärkt bemötande.' },
       { text: 'GÖR TAXIN STATLIG, MED VINSTEN TILL STATEN', demo: [0, 6], ideo: ['vanster', 'auktoritar', 'socialism', 'communism'], res: { money: 10 }, minKorr: -10, minHumor: -10, minKansla: 'sur', tip: 'Statens taxi. Betyget sjunker till 3,2. Flaggorna sitter kvar.' },
@@ -1061,14 +1061,14 @@ export const EVENTS = [
   {
     id: 'ung_mutbud_gang', icon: '\u{1F4B0}', weight: 1, cooldown: 1000, min: 'genz',
     title: 'ERBJUDANDET',
-    text: 'En man i dyr jacka har kontaktat {post}n {minister} via ett anonymt konto. Han erbjuder ny streamingutrustning, en sportbil «att låna» och biljetter till alla konserter i ett år. I gengäld vill han att en viss utredning om hamnen i {stad} ska «ta lite längre tid». {fornamn} har berättat om det för dig. Hen verkar frestad.',
+    text: 'En man i dyr jacka har kontaktat {post}n {minister} via ett anonymt konto. Han erbjuder ny streamingutrustning, en sportbil «att låna» och biljetter till alla konserter i ett år. I gengäld vill han att en viss utredning om hamnen i {stad} ska «ta lite längre tid». {fornamn} har berättat om det för dig. {Han} verkar frestad.',
     when: (c) => c.min.genz >= 1 && c.st.corruption > -20 && c.crimeRise > 0.95 && c.day > 50,
     choices: [
-      { text: 'BERÖM {FORNAMN} FÖR ATT HEN BERÄTTADE', minLojal: 15, minHumor: 15, minHeder: 10, tip: 'Hen känner sig stolt. Och lite besviken över sportbilen.' },
+      { text: 'BERÖM {FORNAMN} FÖR ATT {HAN} BERÄTTADE', minLojal: 15, minHumor: 15, minHeder: 10, tip: '{Han} känner sig stolt. Och lite besviken över sportbilen.' },
       { text: 'LÅT POLISEN SPELA MED I EN FÄLLA', cost: { pp: 3 }, risk: { chance: 0.6,
         win: { text: 'Mannen grips med bilen. Ett helt nätverk kring hamnen rullas upp.', temp: { safety: 2, approval: 2 }, minXp: 30 },
         lose: { text: 'Mannen anar oråd och försvinner. Hamnen är som förut.', temp: { safety: -1 } } }, tip: 'Ett chansval mot brottsligheten.' },
-      { text: 'LÅT {FORNAMN} BESTÄMMA SJÄLV', minMuta: true, minLojal: -5, tip: 'Hen bestämmer sig. Utredningen tar mycket längre tid.' },
+      { text: 'LÅT {FORNAMN} BESTÄMMA SJÄLV', minMuta: true, minLojal: -5, tip: '{Han} bestämmer sig. Utredningen tar mycket längre tid.' },
       { text: 'LÅT SÄKERHETSTJÄNSTEN SKÖTA DET TYST', demo: [0, 4], ideo: ['auktoritar'], temp: { statepower: 1, safety: 1 }, minHumor: -10, minKansla: 'sur', tip: 'Mannen i jackan försvinner från stan. Ingen frågar vart.' },
     ],
   },
@@ -1087,29 +1087,29 @@ export const EVENTS = [
   {
     id: 'ung_illojal_opposition', icon: '\u{1F440}', weight: 1, cooldown: 1000, min: 'illojal',
     title: '{FORNAMN} FLÖRTAR MED OPPOSITIONEN',
-    text: 'Din {post} {minister} har synts på lunch med oppositionsledaren tre gånger på två veckor. På nätet gillar {fornamn} oppositionens inlägg och har slutat gilla regeringens. I korridoren säger folk att hen kan byta sida före nästa omröstning. Hen svarar inte när du frågar.',
+    text: 'Din {post} {minister} har synts på lunch med oppositionsledaren tre gånger på två veckor. På nätet gillar {fornamn} oppositionens inlägg och har slutat gilla regeringens. I korridoren säger folk att {han} kan byta sida före nästa omröstning. {Han} svarar inte när du frågar.',
     when: (c) => c.min.illojal >= 1 && c.demo >= 3 && c.st.stability < 45 && c.day > 40,
     choices: [
-      { text: 'ERBJUD {FORNAMN} MER ANSVAR', cost: { pp: 4 }, minLojal: 20, minHumor: 15, minXp: 20, tip: 'Hen stannar. Hen har förhandlat bättre än du trodde.' },
-      { text: 'LÅT {FORNAMN} GÅ TILL DEM', minAvgang: true, temp: { stability: -1, polpower: -1 }, tip: 'Hen byter sida med en story: «ny kapitel 🦋».' },
+      { text: 'ERBJUD {FORNAMN} MER ANSVAR', cost: { pp: 4 }, minLojal: 20, minHumor: 15, minXp: 20, tip: '{Han} stannar. {Han} har förhandlat bättre än du trodde.' },
+      { text: 'LÅT {FORNAMN} GÅ TILL DEM', minAvgang: true, temp: { stability: -1, polpower: -1 }, tip: '{Han} byter sida med en story: «ny kapitel 🦋».' },
       { text: 'PRATA UT, ÄRLIGT', risk: { chance: 0.55,
-        win: { text: 'Hen känner sig hörd för första gången och stannar.', minLojal: 25, minHumor: 20 },
-        lose: { text: 'Samtalet blir ett gräl. Hen lämnar rummet och dörren slår igen.', minLojal: -10, minHumor: -20, minKansla: 'arg' } }, tip: 'Ett ärligt samtal. Ett chansval.' },
+        win: { text: '{Han} känner sig hörd för första gången och stannar.', minLojal: 25, minHumor: 20 },
+        lose: { text: 'Samtalet blir ett gräl. {Han} lämnar rummet och dörren slår igen.', minLojal: -10, minHumor: -20, minKansla: 'arg' } }, tip: 'Ett ärligt samtal. Ett chansval.' },
       { text: 'LÅT PARTIET STÄNGA DÖRREN FÖR OPPOSITIONEN', demo: [0, 4], ideo: ['auktoritar', 'communism', 'fascism'], temp: { statepower: 2, freedom: -1 }, minLojal: 10, minHumor: -25, minKansla: 'arg', tip: 'Ingen får luncha med oppositionen längre. Oppositionen får knappt finnas.' },
     ],
   },
   {
     id: 'ung_arg_lacka', icon: '\u{1F4E4}', weight: 1, cooldown: 1000, min: 'arg',
     title: '«JAG GÅR TILL PRESSEN»',
-    text: 'Din {post} {minister} är så arg att hen smällde i dörren efter morgonmötet. Nu säger {fornamn} till alla som vill höra att hen tänker «berätta allt» för pressen: om mötena, om budgeten och om varför du alltid sitter vid fönstret. Ingen vet hur mycket hen faktiskt vet.',
+    text: 'Din {post} {minister} är så arg att {han} smällde i dörren efter morgonmötet. Nu säger {fornamn} till alla som vill höra att {han} tänker «berätta allt» för pressen: om mötena, om budgeten och om varför du alltid sitter vid fönstret. Ingen vet hur mycket {han} faktiskt vet.',
     when: (c) => c.min.arg >= 1 && c.media.pressLevel >= 1 && c.st.stability < 50 && c.day > 30,
     choices: [
       { text: 'GÅ OCH PRATA MED {FORNAMN} DIREKT', minHumor: 25, minLojal: 10, tip: 'Det tar två timmar och en påse godis. Pressen får ingenting.' },
-      { text: 'LÅT HEN PRATA, DU HAR INGET ATT DÖLJA', risk: { chance: 0.5,
-        win: { text: 'Det enda hen berättar är att du gillar fönstret. Folk tycker att du verkar mysig.', temp: { approval: 1 }, minHumor: 10 },
-        lose: { text: 'Det kommer fram mer än du trodde. Tre dagars rubriker.', temp: { approval: -2, stability: -1 }, minLojal: -10 } }, tip: 'Ett chansval. Vad vet hen egentligen?' },
-      { text: 'AVSKEDA {FORNAMN} INNAN HEN HINNER', cost: { pp: 3 }, minAvgang: true, temp: { stability: -1 }, tip: 'Hen går till pressen ändå. Nu med en story om avskedet.' },
-      { text: 'PÅMINN {FORNAMN} OM TYSTNADSPLIKTEN', demo: [0, 6], minHumor: -15, minKansla: 'arg', minLojal: -10, temp: { statepower: 1 }, tip: 'Hen tystnar. Ilskan gör det inte.' },
+      { text: 'LÅT {HONOM} PRATA, DU HAR INGET ATT DÖLJA', risk: { chance: 0.5,
+        win: { text: 'Det enda {han} berättar är att du gillar fönstret. Folk tycker att du verkar mysig.', temp: { approval: 1 }, minHumor: 10 },
+        lose: { text: 'Det kommer fram mer än du trodde. Tre dagars rubriker.', temp: { approval: -2, stability: -1 }, minLojal: -10 } }, tip: 'Ett chansval. Vad vet {han} egentligen?' },
+      { text: 'AVSKEDA {FORNAMN} INNAN {HAN} HINNER', cost: { pp: 3 }, minAvgang: true, temp: { stability: -1 }, tip: '{Han} går till pressen ändå. Nu med en story om avskedet.' },
+      { text: 'PÅMINN {FORNAMN} OM TYSTNADSPLIKTEN', demo: [0, 6], minHumor: -15, minKansla: 'arg', minLojal: -10, temp: { statepower: 1 }, tip: '{Han} tystnar. Ilskan gör det inte.' },
     ],
   },
 
@@ -1117,11 +1117,11 @@ export const EVENTS = [
   {
     id: 'ung_tiktok_foljd', icon: '\u{1F408}', chain: true, min: 'genz',
     title: 'PRESIDENTEN BÖRJAR TIKTOKA',
-    text: 'Efter toppmötet har presidenten från {land} skaffat ett konto och lagt upp sin första video: hen själv, med glasögonen på näsan, som säger «katten var faktiskt rolig». Videon taggar {post}n {minister}. Diplomaterna förstår ingenting. Relationerna har aldrig varit bättre.',
+    text: 'Efter toppmötet har presidenten från {land} skaffat ett konto och lagt upp sin första video: han själv, med glasögonen på näsan, som säger «katten var faktiskt rolig». Videon taggar {post}n {minister}. Diplomaterna förstår ingenting. Relationerna har aldrig varit bättre.',
     choices: [
-      { text: 'LÅT {FORNAMN} GÖRA EN VIDEO TILLSAMMANS MED HEN', rel: 3, temp: { approval: 2 }, minHumor: 25, minXp: 20, tip: 'Två länders ministrar som dansar. Fred genom pinsamhet.' },
+      { text: 'LÅT {FORNAMN} GÖRA EN VIDEO TILLSAMMANS MED PRESIDENTEN', rel: 3, temp: { approval: 2 }, minHumor: 25, minXp: 20, tip: 'Två länders ministrar som dansar. Fred genom pinsamhet.' },
       { text: 'GILLA VIDEON OCH GÅ VIDARE', rel: 1, minHumor: 5, tip: 'En liten tumme upp. Presidenten blir glad.' },
-      { text: 'BE {FORNAMN} HÅLLA SIG FRÅN DET', minHumor: -15, minKansla: 'sur', tip: 'Hen håller sig borta. Presidenten taggar hen ändå.' },
+      { text: 'BE {FORNAMN} HÅLLA SIG FRÅN DET', minHumor: -15, minKansla: 'sur', tip: '{Han} håller sig borta. Presidenten taggar {honom} ändå.' },
     ],
   },
   {
@@ -1137,11 +1137,11 @@ export const EVENTS = [
   {
     id: 'ung_comeback', icon: '\u{1F504}', chain: true, min: 'genz',
     title: '{FORNAMN} VILL TILLBAKA',
-    text: 'En vecka efter storyn om att hen var «klar med det här stället» kommer {post}n {minister} tillbaka till departementet med kaffe till alla. «Jag behövde bara en paus från mina tankar», säger {fornamn}. Tjänstemännen tittar på dig. Det är ditt beslut.',
+    text: 'En vecka efter storyn om att {han} var «klar med det här stället» kommer {post}n {minister} tillbaka till departementet med kaffe till alla. «Jag behövde bara en paus från mina tankar», säger {fornamn}. Tjänstemännen tittar på dig. Det är ditt beslut.',
     choices: [
-      { text: 'VÄLKOMNA {FORNAMN} TILLBAKA', minHumor: 25, minLojal: 15, tip: 'Hen jobbar hårdare än någonsin, för att visa att det var rätt.' },
-      { text: 'KRÄV ATT {FORNAMN} SLUTAR LÄGGA UT SÅDANT', minHumor: -10, minKansla: 'sur', minLojal: 5, tip: 'Hen lovar. Storyn därpå handlar om att hålla löften.' },
-      { text: 'TACKA FÖR KAFFET MEN SÄG NEJ', minAvgang: true, temp: { stability: 1 }, tip: 'Hen går, med kaffet. Det var ditt kaffe.' },
+      { text: 'VÄLKOMNA {FORNAMN} TILLBAKA', minHumor: 25, minLojal: 15, tip: '{Han} jobbar hårdare än någonsin, för att visa att det var rätt.' },
+      { text: 'KRÄV ATT {FORNAMN} SLUTAR LÄGGA UT SÅDANT', minHumor: -10, minKansla: 'sur', minLojal: 5, tip: '{Han} lovar. Storyn därpå handlar om att hålla löften.' },
+      { text: 'TACKA FÖR KAFFET MEN SÄG NEJ', minAvgang: true, temp: { stability: 1 }, tip: '{Han} går, med kaffet. Det var ditt kaffe.' },
     ],
   },
   {
@@ -1151,17 +1151,17 @@ export const EVENTS = [
     choices: [
       { text: 'DRA TILLBAKA MOMSSÄNKNINGEN', minKorr: -20, minHumor: -15, minKansla: 'sur', temp: { approval: 1 }, tip: 'Schampot blir dyrare igen. Håret förblir blankt.' },
       { text: 'SÄG ATT ALLA FÖRTJÄNAR RENT HÅR', minKorr: 10, temp: { approval: -1 }, perm: { corruption: 1 }, tip: 'Folk skrattar, men inte på ett bra sätt.' },
-      { text: 'LÅT {FORNAMN} AVGÅ', demo: [5, 10], minAvgang: true, temp: { approval: 1 }, perm: { corruption: -1 }, tip: 'Hen avgår med en sista video. Den är sponsrad.' },
+      { text: 'LÅT {FORNAMN} AVGÅ', demo: [5, 10], minAvgang: true, temp: { approval: 1 }, perm: { corruption: -1 }, tip: '{Han} avgår med en sista video. Den är sponsrad.' },
       { text: 'TYSTA GRANSKNINGEN', demo: [0, 4], temp: { statepower: 1 }, ind: { pressfree: -2 }, minKorr: 10, tip: 'Granskningen försvinner. Schampot blir statens officiella.' },
     ],
   },
   {
     id: 'ung_spion_foljd', icon: '\u{1F4C2}', chain: true, min: 'genz',
     title: 'PAPPREN ÄR BORTA',
-    text: 'Dejten från {land} har försvunnit, liksom tre mappar från försvarsdepartementet. Din {post} {minister} är förkrossad och skäms. «Hen sa att hen gillade mig för den jag är», säger {fornamn} mellan snyftningarna. Säkerhetstjänsten vill veta allt.',
+    text: 'Dejten från {land} har försvunnit, liksom tre mappar från försvarsdepartementet. Din {post} {minister} är förkrossad och skäms. «Han sa att han gillade mig för den jag är», säger {fornamn} mellan snyftningarna. Säkerhetstjänsten vill veta allt.',
     choices: [
-      { text: 'STÖTTA {FORNAMN} OCH SAMARBETA MED UTREDNINGEN', minHumor: 15, minLojal: 20, temp: { readiness: -1 }, minXp: 20, tip: 'Hen berättar allt. Två mappar hittas på en flygplats.' },
-      { text: 'AVSKEDA {FORNAMN}', minAvgang: true, temp: { readiness: 1 }, rel: -1, tip: 'En hård läxa. Hen flyttar hem till sin mamma.' },
+      { text: 'STÖTTA {FORNAMN} OCH SAMARBETA MED UTREDNINGEN', minHumor: 15, minLojal: 20, temp: { readiness: -1 }, minXp: 20, tip: '{Han} berättar allt. Två mappar hittas på en flygplats.' },
+      { text: 'AVSKEDA {FORNAMN}', minAvgang: true, temp: { readiness: 1 }, rel: -1, tip: 'En hård läxa. {Han} flyttar hem till sin mamma.' },
       { text: 'SKYLL PÅ {LAND} OFFENTLIGT', rel: -4, temp: { ideopower: 2, approval: 1 }, minLojal: 10, tip: 'Folket sluter upp bakom {fornamn}. {land} förnekar allt.' },
     ],
   },
@@ -1172,7 +1172,7 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT {FORNAMN} FIXA DET', risk: { chance: 0.65,
         win: { text: 'Fixat på två timmar. Appen är snabbare än någonsin.', temp: { approval: 1 }, minXp: 30, minHumor: 20 },
-        lose: { text: 'Fixen kraschar allt igen. Deklarationen skjuts upp en vecka.', temp: { approval: -3 }, minHumor: -25, minKansla: 'ledsen' } }, tip: 'Ett chansval. Hen byggde den, hen kan den.' },
+        lose: { text: 'Fixen kraschar allt igen. Deklarationen skjuts upp en vecka.', temp: { approval: -3 }, minHumor: -25, minKansla: 'ledsen' } }, tip: 'Ett chansval. {Han} byggde den, {han} kan den.' },
       { text: 'ANLITA ETT STORT KONSULTBOLAG', cost: { money: 40 }, temp: { stability: 1 }, minHumor: -15, minKansla: 'krankt', tip: 'Konsulterna fixar det på en vecka. Fakturan är 200 sidor.' },
       { text: 'FÖRLÄNG DEKLARATIONEN MED EN VECKA', temp: { income: -1 }, minHumor: 5, tip: 'Folk andas ut. Appen startar om. Felmeddelandet blir en meme.' },
     ],
@@ -1180,11 +1180,11 @@ export const EVENTS = [
   {
     id: 'ung_kampanj_internationell', icon: '\u{1F310}', chain: true, min: 'genz',
     title: 'VÄRLDEN VILL HA {FORNAMN}',
-    text: 'Kampanjerna från {post}n {minister} har spridits långt utanför {rike}. Tre länder vill köpa formatet, en stor organisation vill anställa {fornamn} och en tidning har kallat hen «världens mest effektiva kommunikatör». Hen har inte sagt nej till någon ännu.',
+    text: 'Kampanjerna från {post}n {minister} har spridits långt utanför {rike}. Tre länder vill köpa formatet, en stor organisation vill anställa {fornamn} och en tidning har kallat {honom} «världens mest effektiva kommunikatör». {Han} har inte sagt nej till någon ännu.',
     choices: [
       { text: 'SÄLJ FORMATET OCH BEHÅLL {FORNAMN}', res: { money: 30 }, rel: 1, minLojal: 10, minHumor: 15, tip: 'Pengar till staten och en minister som stannar. Bästa affären.' },
-      { text: 'LÅT {FORNAMN} TA JOBBET UTOMLANDS', minAvgang: true, rel: 2, temp: { approval: 1 }, tip: 'Hen flyttar. Och nämner {rike} i varje intervju.' },
-      { text: 'ERBJUD {FORNAMN} HÖGRE LÖN', cost: { money: 10, pp: 2 }, minLojal: 15, minHumor: 25, tip: 'Hen stannar. Ryktet om dig som bra chef sprider sig.' },
+      { text: 'LÅT {FORNAMN} TA JOBBET UTOMLANDS', minAvgang: true, rel: 2, temp: { approval: 1 }, tip: '{Han} flyttar. Och nämner {rike} i varje intervju.' },
+      { text: 'ERBJUD {FORNAMN} HÖGRE LÖN', cost: { money: 10, pp: 2 }, minLojal: 15, minHumor: 25, tip: '{Han} stannar. Ryktet om dig som bra chef sprider sig.' },
     ],
   },
   {
