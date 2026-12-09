@@ -32,6 +32,7 @@ import { realOf, embassiesGuess, START_YEAR } from './identity.js';   // V5.22: 
 import { BR2_INDICATORS, BR2_T, BR2_SUM, BR2_KEYS, BR2_LAW_EFFECTS, br2Model, br2Follow } from './crime2.js';   // V5.24: brott 2
 import { NO_LAG } from './realism.js';   // V5.28: migrationens härledda mått glider inte själva
 import { MIG_GROUP, MIG_INDICATORS, MIG_DERIVED, MIG_LAW_EFFECTS, migModel, migFollow, migDerived } from './statistics-mig.js';   // V5.28
+import { SOC_GROUP, SOC_INDICATORS, SOC_DERIVED, socDerived } from './social-data.js';   // SOCIALA MEDIER
 
 export const IND_GROUPS = [
   { id: 'eko', name: 'EKONOMI', icon: '\u{1F4B0}' },
@@ -48,6 +49,7 @@ export const IND_GROUPS = [
   { id: 'kun', name: 'KUNSKAP & TEKNIK', icon: '\u{1F4DA}' },
   { id: 'dmk', name: 'DEMOKRATI & STYRE', icon: '\u{1F5F3}\u{FE0F}' },   // V5.16
   { id: 'med', name: 'MEDIER', icon: '\u{1F4FA}' },                    // V5.20
+  SOC_GROUP,                                                             // SOCIALA MEDIER
   { id: 'myn', name: 'MYNDIGHETER', icon: '\u{1F3DB}\u{FE0F}' },        // V5.21
   { id: 'idn', name: 'IDENTITET & SYMBOLER', icon: '\u{1F6A9}' },     // V5.22
   { id: 'sam', name: 'SAMHÄLLE & RÄTT', icon: '\u{2696}\u{FE0F}' },
@@ -1973,6 +1975,10 @@ for (const [cat, opts] of Object.entries(LAW_EFFECTS_524)) {
 INDICATORS.push(...MIG_INDICATORS);
 for (const d of MIG_INDICATORS) IND[d.id] = d;
 for (const id of MIG_DERIVED) NO_LAG.add(id);
+// SOCIALA MEDIER (social-data.js): åtta härledda mått — ditt rike ur fliken SOCIALA, övriga skattade (socDerived)
+INDICATORS.push(...SOC_INDICATORS);
+for (const d of SOC_INDICATORS) IND[d.id] = d;
+for (const id of SOC_DERIVED) NO_LAG.add(id);
 for (const [cat, opts] of Object.entries(MIG_LAW_EFFECTS)) {
   if (!LAWS[cat]) continue;
   for (const [opt, fx] of Object.entries(opts)) {
@@ -3152,6 +3158,7 @@ export function refreshDerived(out) {
   if (Number.isFinite(out.migrants) && pop) out.migstock = out.migrants / 100 * pop;
   if (Number.isFinite(out.emig) && Number.isFinite(out.netmig)) out.immig = Math.max(0, out.netmig + out.emig);
   migDerived(out);   // V5.28: arbets-/anhörig-/flyktinginvandrare, avslag, kön, återvandring …
+  socDerived(out);   // SOCIALA MEDIER: skattade för alla utom ditt rike (main.js sätter out._soc)
   if (Number.isFinite(out.gdppc) && pop) out.gdp = out.gdppc * pop;
   const gdp = out.gdp || 0;
   if (Number.isFinite(out.gdppcppp) && pop) out.gdpppp = out.gdppcppp * pop;

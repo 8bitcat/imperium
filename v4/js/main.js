@@ -16,6 +16,11 @@ import { tuneNote } from './tuning.js';   // V5.19 BUFFAR OCH DEBUFFAR
 import { initMedia, mediaSummary, mediaMods, mediaCostPct, mediaIndTargets, pressLevelOf, PRESS_NAMES, PS_BUDGETS, PS_CONTROL,
   PS_FUNDING, PS_FOCUS, PS_FOCUS_MAX, LEANS, OWNERS, TONES, COSTS, stanceOf as mediaStance, channelTone, psTone, psReach, channelTrust,
   activeChannels, headline, filler, applicant, stateChannel, channelInitials } from './media.js';   // V5.20 MEDIERNA
+import { initSocial, cleanSocial, bindSocial, socialSummary, socialMods, socialCostPct, socialIndTargets, tickSocialDay, socialReact,
+  setTool as socialSetTool, setTone as socialSetTone, blockPlatform, shutdownInternet, startCampaign, govPost, govReply, dealInfluencer,
+  banInfluencer, socialEventCtx, socialEventVars, applySocialChoice, socialEffectBits, socialPush, socialPost, socialTrend, socialViral,
+  TOOLS as SOCIAL_TOOLS } from './social.js';   // SOCIALA MEDIER
+import { renderSocialTab } from './social-ui.js';   // SOCIALA MEDIER: fliken
 import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COSTS, KINDS as AG_KINDS, KIND_IDS as AG_KIND_IDS,
   LOGO_STYLES, EMBLEMS, emblemSvg, logoSvg, cleanLogo, defaultLogo, agencyListFor, initAgencies, newAgency, agencyMods,
   agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies } from './agencies.js';   // V5.21 MYNDIGHETERNA
@@ -1599,6 +1604,7 @@ function initNation(countryId) {
   s.lawFxBy = null;   // V5.19: varje lags genomslag för sig
   s.crimeHist = []; s.crimeNews = []; s.crimeStart = 0;   // V5.18
   s.media = null; s.news = [];   // V5.20: medierna skapas när de först behövs (mediaState)
+  s.social = null;               // SOCIALA MEDIER: skapas när statistiken finns (socialStateMain)
   s.agencies = null;             // V5.21: myndigheterna likaså (agencyState)
   s.budget = null;               // BUDGETEN: skapas ur landets verkliga nivåer när statistiken finns (budgetState)
   s.sentencing = null;           // STRAFFEN: skapas ur landets verkliga straff när statistiken finns (sentState)
@@ -1639,6 +1645,7 @@ function recomputeNation() {
     identity: idnSourceMods(),                   // V5.22: stoltheten, flaggan, passet och symbolerna
     budget: budgetMods(state.solo.budget),       // BUDGETEN: skatter, anslag och regleringar mot startläget
     sentencing: sentMods(state.solo.sentencing), // STRAFFEN: straffen för brotten mot startläget
+    social: socialSourceMods(),                  // SOCIALA MEDIER: plattformarna och regeringens verktyg mot startläget
   };
   s.stats = computeStats(s.nation, s.nationSources);
   syncFaith();
@@ -2301,6 +2308,7 @@ function applyGameToIndicators(out, target = false) {
     }
   }
   applyBudgetToIndicators(out);   // BUDGETEN: skattesatserna, anslagen och regleringarnas utfall
+  applySocialFx(out);             // SOCIALA MEDIER: psykisk hälsa, förtroende, valdeltagande, pressfrihet …
   applySentToIndicators(out, target);   // STRAFFEN: brotten, fångarna, strafftiden och återfallen
   applyIdnToIndicators(out);   // V5.22: turismen, utvandringen, förfalskningarna och helgdagarnas BNP
   if (s?.bank && hasIndicatorData()) {
@@ -2319,6 +2327,7 @@ function applyGameToIndicators(out, target = false) {
       critmedia: ms.critical, channels: ms.channels, censored: ms.censored });
   }
   if (s?.identity) applyIdnSummary(out);   // V5.22
+  if (s?.social) applySocialSummary(out);  // SOCIALA MEDIER: gruppen SOCIALA MEDIER för ditt rike
   if (ag) {
     const as = agencySummary(ag);
     out._myn = true;
@@ -3999,6 +4008,7 @@ function tickDay() {
   tickIndHist();  // V5.16: bilder av statistiken för trenderna
   tickCrime();    // V5.18: brottskurvan och brottskrönikan
   tickMedia();    // V5.20: medierna, deras kostnad och nyhetsbandet
+  tickSocial();   // SOCIALA MEDIER: måtten, flödet och kostnaden
   tickAgencies(); // V5.21: myndigheternas budget och vart de drar statistiken
   tickBudget();   // BUDGETEN: saldot mot startläget, effekterna glider in, överskottet amorterar
   tickSentencing();   // STRAFFEN: fängelsernas kostnad, effekterna glider in
@@ -4307,6 +4317,7 @@ function eventCtx() {
     idn: idnCtx(),      // V5.22
     sent: sentEventCtx(),   // STRAFFEN
     min: ministerCtx(s.nation, s.clock?.day || 0),   // V5.28 KABINETTET
+    soc: socialEvCtx(),   // SOCIALA MEDIER
     poll: state.solo.poll?.gov ?? 50,   // V5.22: regeringens stöd i opinionen
   };
 }
@@ -4467,6 +4478,7 @@ function eventInstance(ev, vars = null) {
   if (ev.myn && !v.mynId) Object.assign(v, agencyEventVars(ev.myn));
   if (ev.min && !v.minId) Object.assign(v, minEventVars(ev.min));   // V5.28: {minister} {fornamn} {post} {kopare}
   if (!v.flagga) Object.assign(v, idnEventVars());   // V5.22: {flagga} {monument} {orden} {ambassadland} {sang} {valuta}
+  if (!v.hashtag) Object.assign(v, socialEventVars(socialStateMain(), ev, socialCtx()));   // SOCIALA MEDIER: {plattform} {influencer} {hashtag}
   const f = Math.max(1, Math.sqrt(moneyPerDay() / 80)) * (0.8 + Math.random() * 0.45);
   const jit = () => 0.8 + Math.random() * 0.45;
   const scale = (o) => {
@@ -4526,6 +4538,7 @@ function effectHtml(ch) {
   bits.push(...agencyEffectBits(ch));  // V5.21
   bits.push(...sentEffectBits(ch));    // STRAFFEN
   bits.push(...minEffectBits(ch));     // V5.28 KABINETTET
+  bits.push(...socialEffectBits(ch).map(([c, t]) => `<span class="${c}">${escHtml(t)}</span>`));   // SOCIALA MEDIER
   // V5.15: chansval (egen rad) och följder
   if (ch.next) bits.push('<span class="enext">\u{23F3} DET HÄR KAN FÅ FÖLJDER…</span>');
   let risk = '';
@@ -4650,6 +4663,7 @@ function applyChoice(ch) {
   applyIdnChoice(ch);     // V5.22: stoltheten, flaggan, monumenten, passen
   applySentChoice(ch);    // STRAFFEN: straff: [brott, 'skarp' | 'mildra'] · V5.28: metod, radsla
   applyMinChoice(ch);     // V5.28 KABINETTET: minXp, minAvgang, minRen, minMuta, minHeder, minAvslojad
+  for (const t of applySocialChoice(socialStateMain(), ch, socialCtx())) toast(t, 'amber', 6000);   // SOCIALA MEDIER: soc, plattform, influencer, verktyg
   // V5.15: följdhändelse om 10–45 dagar (kanske — next kan innehålla null)
   const nx = rollNext(ch.next);
   if (nx) (s.eventQueue ||= []).push({ id: nx, day: s.clock.day + 10 + Math.floor(Math.random() * 36), vars: ch.vars || null });
@@ -6212,6 +6226,7 @@ function renderNationTab() {
   if (natTab === 'brott') return renderCrimeTab(body);   // V5.18
   if (natTab === 'landet') return renderLandTab(body);   // V5.12
   if (natTab === 'media') return renderMediaTab(body);   // V5.20
+  if (natTab === 'sociala') return renderSocialTab(body, socialUiApi());   // SOCIALA MEDIER
   if (natTab === 'myndigheter') return renderAgencyTab(body);   // V5.21
   if (natTab === 'budget') return renderBudgetTab(body, budgetApi());   // BUDGETEN
   if (natTab === 'banken') return renderBankTab(body);   // V5.13
@@ -6970,6 +6985,7 @@ $('#dzReal').addEventListener('click', () => {
 let landSub = 'oversikt';
 import('./identity-news.js').then((m) => import('./media-news.js').then((mn) => Object.assign(mn.HEADLINES, m.IDN_HEADLINES))).catch(() => {});
 import('./minister-news.js').then((m) => import('./media-news.js').then((mn) => Object.assign(mn.HEADLINES, m.MINISTER_HEADLINES))).catch(() => {});   // V5.28
+import('./social-news.js').then((m) => import('./media-news.js').then((mn) => Object.assign(mn.HEADLINES, m.SOCIAL_HEADLINES))).catch(() => {});   // SOCIALA MEDIER
 import('./identity-data.js').then((m) => { setIdentityData(m.IDENTITY); }).catch((e) => console.warn('identitetsdatan saknas', e));
 
 const usdToMoney = (usd) => usd / 1e8;   // real.js: 1 💰 = 100 miljoner dollar
@@ -8944,6 +8960,7 @@ function newsFor(topic, vars = {}, n = 0) {
   voices.sort((a, b) => b.w - a.w);
   const count = n || (['war_start', 'war_lost', 'war_won', 'bankrupt', 'law_brutal', 'law_utopia', 'empire', 'utopia_crack', 'election_won', 'election_lost'].includes(topic) ? 3 : 1 + (Math.random() < 0.5 ? 1 : 0));
   const all = { ...mediaVars(), ledare: s.leader?.n || 'ledaren', ps: m.ps.name, ...vars };
+  if (s.social) socialReact(socialStateMain(), topic, all, socialCtx());   // SOCIALA MEDIER: nätet reagerar på nyheten
   const used = new Set();
   for (const v of voices.slice(0, count)) {
     const other = voices.find((x) => x.name !== v.name);
@@ -9268,6 +9285,162 @@ function mediaEffectBits(ch) {
   if (ch.nykanal) bits.push('<span class="ep">\u{1F4E1} EN NY KANAL FÅR SÄNDA</span>');
   if (ch.fortroende) bits.push(`<span class="${ch.fortroende > 0 ? 'ep' : 'en'}">${ch.fortroende > 0 ? '+' : ''}${ch.fortroende} FÖRTROENDE FÖR MEDIERNA</span>`);
   return bits;
+}
+
+// ---------- SOCIALA MEDIER (social.js, social-ui.js, fliken SOCIALA) ----------
+// state.solo.social skapas ur landets statistik (internet, ålder, demokrati, pressfrihet) första gången den
+// behövs. Allt räknas mot startläget. Källan `social` i computeStats, statistiken via S.fx (glider i
+// tickSocial) och gruppen SOCIALA MEDIER (applySocialSummary). Flödet reagerar på varje nyhet (newsFor).
+let socInd = null, socIndDay = -99;
+function socialCtx(fresh = false) {
+  const s = state.solo;
+  const day = s?.clock?.day || 0;
+  // statistiken läses högst var femte dag — myIndicators frågar själv efter det sociala läget
+  if ((fresh || !socInd || day - socIndDay >= 5) && !socialCtx.busy && hasIndicatorData() && s?.stats) {
+    socialCtx.busy = true;
+    try { socInd = myIndicators() || socInd; socIndDay = day; } finally { socialCtx.busy = false; }
+  }
+  const ind = socInd || {};
+  const owned = Object.keys(s?.claims || {});
+  if (!owned.length && s?.home) owned.push(s.home);
+  const cities = owned.flatMap((cid) => (state.cities[cid] || []).map((x) => x.n)).filter(Boolean).slice(0, 40);
+  const cap = (state.cities[s?.home] || []).find((x) => x.c)?.n || cities[0] || realmName();
+  const last = lastLawChange();
+  const ax = s?.nation ? axesOf(s.nation) : { econ: 0, auth: 40 };
+  return {
+    day, seed: (s?.home || '') + ':' + (s?.saveId || ''), rike: realmName(), cities, huvudstad: cap, ledare: s?.leader?.n || 'ledaren',
+    land: () => {
+      const f = globe.countries.filter((c) => !s?.claims?.[c.id] && c.id !== s?.home);
+      return f.length ? f[Math.floor(Math.random() * f.length)].name : 'grannlandet';
+    },
+    demo: ind.demo ?? 5, auth: ax.auth ?? 40, econ: ax.econ ?? 0, ideo: s?.nation?.ideology, approval: s?.stats?.approval?.total || 0,
+    griev: grievTotal(s?.griev), atWar: Object.values(s?.wars || {}).some((w) => w.status === 'ready') || !!state.battle,
+    internet: ind.internet ?? 60, medianAge: ind.medianage ?? 32, pop: ind.pop || (state.facts[s?.home]?.p || 1000) * 1000,
+    gini: ind.gini ?? 34, pressfree: ind.pressfree ?? 50, moneyPerDay: s?.res ? moneyPerDay() : 10,
+    cabinet: Object.entries(s?.nation?.cabinet || {}).filter(([, m]) => m?.n).map(([p, m]) => ({ n: m.n, first: m.first, post: p, sv: POSTS[p]?.sv || 'minister', age: m.age ?? 45, cha: m.cha ?? 50 })),
+    lastLaw: last ? { lag: LAW_SV[last.cat] || last.cat, val: lawOption(last.cat, last.to)?.name || last.to } : null,
+  };
+}
+function socialStateMain() {
+  const s = state.solo;
+  if (!s?.nation || !s.home) return null;
+  if (!s.social) {
+    if (!hasIndicatorData() || !s.stats) return null;
+    s.social = initSocial(socialCtx(true));
+  } else if (!s.social.m || !s.social.feed) s.social = cleanSocial(s.social, socialCtx(true));
+  return bindSocial(s.social);
+}
+function socialSum() {
+  const S = socialStateMain();
+  return S ? socialSummary(S, socialCtx()) : null;
+}
+function socialSourceMods() {
+  const S = state.solo?.social;
+  if (!S?.m) return {};
+  const ctx = socialCtx();
+  return socialMods(S, socialSummary(S, ctx), ctx);
+}
+function applySocialFx(out) {
+  const fx = state.solo?.social?.fx;
+  if (!fx) return;
+  for (const [k, v] of Object.entries(fx)) {
+    if (!Number.isFinite(out[k]) || !v) continue;
+    const d = IND[k];
+    out[k] = Math.max(d?.min ?? (k === 'pressfree' ? 0 : -1e9), Math.min(d?.max ?? (k === 'pressfree' ? 100 : 1e9), out[k] + v));
+  }
+}
+function applySocialSummary(out) {
+  const S = state.solo?.social;
+  if (!S?.m) return;
+  const ctx = socialCtx(), sm = socialSummary(S, ctx);
+  out._soc = true;
+  Object.assign(out, { socusers: sm.users, screentime: sm.screen, polarization: sm.pol, disinfo: sm.desinfo, onlinemood: Math.round(sm.shown),
+    govfollowers: sm.followers, vpnuse: sm.vpn, netfree: sm.netfree });
+}
+function socialEvCtx() {
+  const S = state.solo?.social;
+  return S?.m ? socialEventCtx(S, socialSummary(S, socialCtx())) : null;
+}
+function tickSocial() {
+  const s = state.solo;
+  const S = socialStateMain();
+  if (!S) return;
+  const ctx = socialCtx();
+  const r = tickSocialDay(S, ctx);
+  for (const m of r.msgs) toast(m.t, m.cls, 6000);
+  for (const n of r.news) newsFor(n.topic, n.vars || {});
+  s.res.money -= Math.round(socialCostPct(S) / 100 * moneyPerDay());
+  // statistiken glider mot nätets läge (ungefär en månad)
+  const tg = socialIndTargets(S, socialSummary(S, ctx), ctx);
+  for (const [k, v] of Object.entries(tg)) S.fx[k] = (S.fx[k] || 0) + (v - (S.fx[k] || 0)) * 0.035;
+  if ($('#nation').classList.contains('show') && natTab === 'sociala' && s.clock.day % 3 === 0) renderNationTab();
+}
+// ett beslut i fliken: betala, missnöje, relationer, notis och nyhet
+function socialDo(res) {
+  const s = state.solo;
+  if (!res) return false;
+  if (!res.ok) { if (res.err) toast(res.err, 'red', 4500); return false; }
+  socialCommit(res);
+  return true;
+}
+function socialCommit(res) {
+  const s = state.solo;
+  s.res.pp = Math.max(0, (s.res.pp || 0) - (res.pp || 0));
+  s.res.money -= res.money || 0;
+  for (const [k, n] of res.griev || []) if (n) addGriev(k, n);
+  if (res.rel) worldRelChange(res.rel);
+  if (res.ideoCost) s.extra.ideopower = (s.extra.ideopower || 0) - 2 * res.ideoCost;
+  if (res.msg) { toast(res.msg, res.cls || 'amber', 7000); logEvent(res.msg, { mine: true }); }
+  if (res.news?.topic) newsFor(res.news.topic, res.news.vars || {}, 1);
+  recomputeNation();
+  renderResbar();
+  if ($('#nation').classList.contains('show') && natTab === 'sociala') renderNationTab();
+}
+// först kontrollera ⚖️ och pengar, sedan göra ändringen (social.js ändrar direkt när ok)
+function socialAct(fn, needPP = 0, needMoney = 0) {
+  const s = state.solo;
+  if ((s.res.pp || 0) < needPP) { toast(`DET KOSTAR ${needPP} \u{2696}\u{FE0F} — DU HAR ${s.res.pp}`, 'red', 4000); return false; }
+  if (needMoney && !canAfford(needMoney)) { toast(`DET KOSTAR ${money(needMoney)} — DET HAR DU INTE`, 'red', 4000); return false; }
+  return socialDo(fn());
+}
+const socialActions = {
+  tool: (id, lvl) => {
+    const S = socialStateMain(), ctx = socialCtx();
+    const T = SOCIAL_TOOLS[id];
+    if (!S || !T) return false;
+    const pp = toolPPMain(id, ctx) * Math.abs(lvl - (S.tools[id] || 0));
+    const mon = id === 'riksapp' && lvl > (S.tools[id] || 0) ? Math.round((T.startDays || 40) * ctx.moneyPerDay) : 0;
+    return socialAct(() => socialSetTool(S, id, lvl, ctx), pp, mon);
+  },
+  tone: (i) => { const S = socialStateMain(); return S && socialAct(() => socialSetTone(S, i, socialCtx()), 4); },
+  block: (id, on) => { const S = socialStateMain(); return S && socialAct(() => blockPlatform(S, id, on, socialCtx()), on ? 20 : 6); },
+  shutdown: () => { const S = socialStateMain(); return S && socialAct(() => shutdownInternet(S, socialCtx()), 30); },
+  campaign: (id) => { const S = socialStateMain(), ctx = socialCtx(); return S && socialAct(() => startCampaign(S, id, ctx), 8, Math.round(6 * ctx.moneyPerDay)); },
+  post: () => { const S = socialStateMain(); return S && socialAct(() => govPost(S, socialCtx()), 2); },
+  reply: (style) => { const S = socialStateMain(); return S && socialAct(() => govReply(S, socialCtx(), style), 1); },
+  deal: (id) => {
+    const S = socialStateMain(), ctx = socialCtx();
+    const i = S?.infl.find((x) => x.id === id);
+    if (!i) return false;
+    const cost = Math.round(ctx.moneyPerDay * (1.5 + (i.f || 0) / Math.max(1, ctx.pop) * 100 * 0.8));
+    return socialAct(() => dealInfluencer(S, id, ctx), 0, cost);
+  },
+  ban: (id, on) => { const S = socialStateMain(); return S && socialAct(() => banInfluencer(S, id, on, socialCtx()), on ? 10 : 4); },
+};
+function toolPPMain(id, ctx) {
+  const T = SOCIAL_TOOLS[id];
+  const auth = ctx.auth ?? 40;
+  const f = T.auth ? 0.5 + (100 - auth) / 100 : T.good ? 0.6 + auth / 100 : 1;
+  return Math.max(1, Math.round(T.pp * f));
+}
+function socialUiApi() {
+  const S = socialStateMain();
+  const ctx = socialCtx(true);
+  const sum = S ? socialSummary(S, ctx) : null;
+  return {
+    S, sum, ctx, mods: S ? socialMods(S, sum, ctx) : {}, costPerDay: S ? Math.round(socialCostPct(S) / 100 * moneyPerDay()) : 0,
+    money, people: (n) => people((n || 0) / PEOPLE_PER_MAN), deltaHtml, setPreview, toast, esc: escHtml, act: socialActions,
+  };
 }
 
 // ----- fliken MEDIA -----
@@ -12653,7 +12826,7 @@ function gamePayload() {
         // V5.16: lagar som slår igenom, missnöjet, lagändringarna och statistikens historik
         lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],
         lawFxBy: s.lawFxBy || null,   // V5.19
-        lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
+        lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
         fisc: s.fisc || null,   // V5.24: budgetens saldo (skulden växer bara i underskott)
         budget: s.budget || null,   // BUDGETEN
@@ -12735,7 +12908,7 @@ function saveSession() {
       eventQueue: s.eventQueue || [],   // V5.15
       lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],   // V5.16
       lawFxBy: s.lawFxBy || null,   // V5.19
-      lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
+      lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
       fisc: s.fisc || null,   // V5.24
       budget: s.budget || null,   // BUDGETEN
@@ -12802,6 +12975,7 @@ function restoreSession(snap, home) {
   // V5.20: sprickan är en risk — ett äldre parti fortsätter spricka där det var
   s.crackAt = snap.crackAt || null; s.expelled = snap.expelled || 0;
   s.media = snap.media || null; s.news = snap.news || [];   // V5.20
+  s.social = snap.social || null;   // SOCIALA MEDIER (gamla partier: skapas med standardvärden i socialStateMain)
   s.agencies = snap.agencies || null;   // V5.21
   s.budget = snap.budget || null;   // BUDGETEN (saknas i äldre partier — budgetState skapar startläget)
   s.sentencing = snap.sentencing || null;   // STRAFFEN (saknas i äldre partier — sentState skapar startläget)
@@ -13360,6 +13534,9 @@ window.__imperium = {
   renderTicker, newsFor, mediaState, mediaSum, tickMedia, tickExtremes, closeChannel, censorChannel, setPs, grantChannel,   // V5.20
   agencyState, setAgencyBudget, newBoss, foundAgency, tickAgencies, agencyCtx, renderAgencyTab, openDesigner,   // V5.21
 };
+// SOCIALA MEDIER: testkrokar
+window.__imperium.social = { state: () => socialStateMain(), ctx: () => socialCtx(true), sum: () => socialSum(), mods: () => socialSourceMods(), tick: () => tickSocial(),
+  ev: () => socialEvCtx(), api: () => socialUiApi(), act: socialActions, push: socialPush, post: socialPost, trend: socialTrend, viral: socialViral };
 // BUDGETEN: testkrokar
 window.__imperium.budget = { budgetState, budgetCtx, applyBudget, tickBudget, budgetEffects, budgetDraft, setBudgetDraft, budgetApi,
   budgetEcon, carry: () => budgetCarry(), startProject: startBudgetProject, cancelProject: cancelBudgetProject, projects: BUDGET_PROJECTS,
