@@ -41,6 +41,10 @@
   // vad som är nytt i varje version (visas en gång, första gången versionen öppnas)
   const NYHETER = {
     '1.4': [
+      '\u{1F91D} VÄNNER: DEN DU BJUDER IN BLIR DIN VÄN OCH FÅR EN NOTIS NÄR DU ÖPPNAR ETT RUM',
+      '\u{1F4B0} FYLL PÅ: RÄCKER INTE PENGARNA ELLER MAKTEN FINNS EN KNAPP DIREKT UNDER VARNINGEN',
+    ],
+    '1.3': [
       '\u{1F9ED} NYA MENYER: FASTA KNAPPAR TILL VÄNSTER, ATT GÖRA OCH RIKET I FEM GRUPPER',
       '\u{1F525} DIN SVIT: ÖPPNA IMPERIUM VARJE DAG OCH FÅ EN BELÖNING – DAG 7 ÄR KISTAN',
       '\u{1F4E8} BJUD IN EN KOMPIS TILL DITT RUM MED ETT TRYCK',
@@ -49,8 +53,7 @@
       '\u{1F4F1} SOCIALA MEDIER, STRAFFEN OCH TRE NYA LAGAR',
     ],
   };
-  // 1.3 drogs tillbaka ur granskningen och fick samma innehåll som 1.4 (12-09) – samma lista oavsett vilket nummer som släpps
-  NYHETER['1.3'] = NYHETER['1.4'];
+  // (1.3 fick menyerna, sviten och slagfälten, som först var tänkta till 1.4 – 12-10 fick 1.4 en egen lista)
 
   // ---------- sparat ----------
   const las = () => {
