@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Nieuwe menu's en nieuwe manieren om te spelen:
+De ruimte en het geluid:
 
-- NIEUWE MENU'S: vaste knoppen links, de TE DOEN-lijst en je rijk in vijf groepen
-- JE REEKS: open Imperium elke dag voor een beloning – dag 7 is de schatkist
-- NODIG EEN VRIEND UIT in je kamer met één tik
-- SLAGVELDEN: vecht in steden, op heuvels en in moerassen, plus vier nieuwe landschappen
-- Sociale media, nieuwe straffen, jonge ministers en drie nieuwe wetten
-
-Elke factie heeft nu eigen voertuigen, en de oorlog kent drie nieuwe eenheidstypen:
-
-- LICHT GEMECHANISEERD, HELIKOPTER en GEVECHTSVLIEGTUIG zijn aparte eenheden met eigen prijzen en sterktes
-- 28 nieuwe, gedetailleerde 3D-voertuigen: elke factie heeft een eigen pantserwagen, tank, helikopter en gevechtsvliegtuig
-- HET KABINET: benoem ministers die je land vormen
-
-Drie nieuwe facties met eigen, gedetailleerde 3D-soldaten:
-
-- SCHADUWKORPS – speciale eenheden met nachtkijkers en gedempte wapens
-- ZONNELEGIOEN – pretorianen in goud en keramiek
-- WOLVENHORDE – stoottroepen in wolfsvacht
-
-Koop er één, of alle drie voordeliger. Ze zijn in balans met de vier gratis facties.
+- DE RUIMTE: onderzoek de maanlanding en de Mars-expeditie – 656 echte gebieden uit de kaarten van NASA en IAU
+- Twee buitenaardse soorten die sterker zijn dan wij – één heeft Mars al ingenomen
+- Nieuwe slagvelden op de maan en op Mars
+- HET GELUID: epische muziek op de wereldbol, gevechtsmuziek en echte oorlogsgeluiden – zet ze uit met MUZIEK en GELUID
+- VRIENDEN: wie je uitnodigt wordt je vriend en krijgt een melding als je een kamer opent
+- AANVULLEN: te weinig geld of macht? Direct onder de waarschuwing staat een knop
 ```

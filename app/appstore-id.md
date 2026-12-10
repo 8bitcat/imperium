@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Menu baru dan cara bermain baru:
+Angkasa dan suara:
 
-- MENU BARU: tombol tetap di kiri, daftar TUGAS dan kerajaanmu dalam lima grup
-- RUNTUTANMU: buka Imperium setiap hari dan dapatkan hadiah – hari ke-7 adalah peti harta
-- UNDANG TEMAN ke ruanganmu dengan satu ketukan
-- MEDAN PERANG: bertempur di kota, di bukit dan di rawa, plus empat bentang alam baru
-- Media sosial, hukuman baru, menteri muda dan tiga undang-undang baru
-
-Setiap faksi kini punya kendaraan sendiri, dan perang punya tiga jenis pasukan baru:
-
-- MEKANIS RINGAN, HELIKOPTER, dan JET TEMPUR adalah pasukan tersendiri dengan harga dan kekuatan masing-masing
-- 28 kendaraan 3D baru yang detail: setiap faksi punya kendaraan lapis baja, tank, helikopter, dan jet tempur sendiri
-- KABINET: angkat menteri yang membentuk negaramu
-
-Tiga faksi baru dengan prajurit 3D detail milik sendiri:
-
-- KORPS BAYANGAN – pasukan khusus dengan kacamata malam dan senjata peredam
-- LEGIUN MATAHARI – praetorian berbaju zirah emas dan keramik
-- GEROMBOLAN SERIGALA – pasukan serbu berbulu serigala
-
-Beli satu, atau ketiganya lebih murah. Semuanya seimbang dengan empat faksi gratis.
+- ANGKASA: teliti pendaratan di Bulan dan ekspedisi Mars – 656 wilayah nyata dari peta NASA dan IAU
+- Dua spesies alien yang lebih kuat dari kita – salah satunya sudah merebut Mars
+- Medan perang baru di Bulan dan Mars
+- SUARA: musik epik di bola dunia, musik pertempuran, dan suara perang sungguhan – matikan dengan MUSIK dan SUARA
+- TEMAN: orang yang kamu undang menjadi temanmu dan mendapat notifikasi saat kamu membuka ruang
+- ISI ULANG: jika uang atau kekuasaan kurang, tombol muncul tepat di bawah peringatan
 ```

@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Nowe menu i nowe sposoby gry:
+Kosmos i dźwięk:
 
-- NOWE MENU: stałe przyciski po lewej, lista DO ZROBIENIA i imperium w pięciu grupach
-- TWOJA SERIA: otwieraj Imperium codziennie i odbieraj nagrodę – 7. dzień to skrzynia
-- ZAPROŚ ZNAJOMEGO do swojego pokoju jednym dotknięciem
-- POLA BITEW: walki w miastach, na wzgórzach i bagnach oraz cztery nowe krajobrazy
-- Media społecznościowe, nowe kary, młodzi ministrowie i trzy nowe ustawy
-
-Każda frakcja ma teraz własne pojazdy, a wojna zyskała trzy nowe typy jednostek:
-
-- LEKKA ZMECHANIZOWANA, ŚMIGŁOWIEC i MYŚLIWIEC to osobne jednostki z własnymi cenami i siłą
-- 28 nowych, szczegółowych pojazdów 3D: każda frakcja ma własny transporter, czołg, śmigłowiec i myśliwiec
-- GABINET: mianuj ministrów, którzy kształtują twój kraj
-
-Trzy nowe frakcje z własnymi, szczegółowymi żołnierzami 3D:
-
-- KORPUS CIENIA – siły specjalne z noktowizorami i bronią z tłumikiem
-- LEGION SŁOŃCA – pretorianie w złoto-ceramicznych zbrojach
-- WILCZA HORDA – szturmowcy w wilczych skórach
-
-Kup jedną albo wszystkie trzy taniej. Są zrównoważone z czterema darmowymi frakcjami.
+- KOSMOS: zbadaj lądowanie na Księżycu i wyprawę na Marsa – 656 prawdziwych terytoriów z map NASA i IAU
+- Dwa obce gatunki silniejsze od nas – jeden już zajął Marsa
+- Nowe pola bitew na Księżycu i Marsie
+- DŹWIĘK: epicka muzyka na globie, muzyka bitewna i prawdziwe odgłosy walki – wyłączysz je przyciskami MUZYKA i DŹWIĘK
+- ZNAJOMI: zaproszona osoba zostaje twoim znajomym i dostaje powiadomienie, gdy otwierasz pokój
+- DOŁADUJ: gdy brakuje pieniędzy lub władzy, tuż pod ostrzeżeniem pojawia się przycisk
 ```

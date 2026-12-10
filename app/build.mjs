@@ -231,7 +231,8 @@ for (const f of fs.existsSync(path.join(I18N, 'ut')) ? fs.readdirSync(path.join(
   const id = f.slice(0, -5);
   const ut = JSON.parse(fs.readFileSync(path.join(I18N, 'ut', f), 'utf8'));
   const d = {};
-  for (const k of Object.keys(nycklar)) if (ut[k] != null && ut[k] !== k) d[k] = ut[k];
+  // HTTP-metoderna (vanner.js fetch method: 'POST') ser ut som ord men får aldrig översättas
+  for (const k of Object.keys(nycklar)) if (ut[k] != null && ut[k] !== k && !/^(GET|POST|PUT|PATCH|DELETE)$/.test(k)) d[k] = ut[k];
   fs.writeFileSync(path.join(WWW, 'i18n', id + '.js'), `window.__I18N(${JSON.stringify(d)});\n`);
   sprakRapport.push(`${id} ${Math.round(100 * Object.keys(d).length / Object.keys(nycklar).length)}%`);
 }

@@ -66,27 +66,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Nya menyer och nya sätt att spela:
+Rymden och ljudet:
 
-- NYA MENYER: fasta knappar till vänster, ATT GÖRA-listan och riket i fem grupper
-- DIN SVIT: öppna Imperium varje dag och få en belöning – dag 7 är kistan
-- BJUD IN EN KOMPIS till ditt rum med ett tryck
-- SLAGFÄLTEN: strider i städer, på kullar och i träsk, och fyra nya naturtyper
-- Sociala medier, nya straff, unga ministrar och tre nya lagar
-
-Varje fraktion har nu egna fordon, och kriget har fått tre nya förbandstyper:
-
-- LÄTT MEKANISERAT, HELIKOPTER och STRIDSFLYGPLAN är egna förband med egna priser och styrkor
-- 28 nya detaljrika 3D-fordon: varje fraktion har sin egen pansarbil, stridsvagn, helikopter och sitt eget stridsflygplan
-- KABINETTET: utse ministrar som formar landet
-
-Tre nya faktioner med egna, detaljrika 3D-soldater:
-
-- SKUGGKÅREN – specialförbandet med mörkerkikare och ljuddämpade vapen
-- SOLLEGIONEN – pretorianer i guld och keramik
-- VARGHÄREN – stormtruppen i vargpäls
-
-Köp en för sig eller alla tre billigare tillsammans. De är balanserade mot de fyra fria faktionerna.
+- RYMDEN: forska fram månlandningen och Marsexpeditionen – 656 riktiga territorier från NASA:s och IAU:s kartor
+- Två främmande arter som är starkare än vi – den ena har redan tagit Mars
+- Nya slagfält på månen och Mars
+- LJUDET: episk musik på jordgloben, stridsmusik och riktiga stridsljud – stäng av med MUSIK och LJUD
+- VÄNNER: den du bjuder in blir din vän och får en notis när du öppnar ett rum
+- FYLL PÅ: räcker inte pengarna eller makten finns en knapp direkt under varningen
 ```

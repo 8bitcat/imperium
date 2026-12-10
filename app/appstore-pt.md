@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Novos menus e novas formas de jogar:
+O espaço e o som:
 
-- NOVOS MENUS: botões fixos à esquerda, a lista A FAZER e seu império em cinco grupos
-- SUA SEQUÊNCIA: abra o Imperium todo dia e ganhe uma recompensa – o dia 7 é o baú
-- CONVIDE UM AMIGO para a sua sala com um toque
-- CAMPOS DE BATALHA: lute em cidades, colinas e pântanos, e quatro novas paisagens
-- Redes sociais, novas punições, ministros jovens e três novas leis
-
-Cada facção agora tem seus próprios veículos, e a guerra ganhou três novos tipos de unidade:
-
-- MECANIZADA LEVE, HELICÓPTERO e CAÇA são unidades próprias, com preços e forças próprios
-- 28 novos veículos 3D detalhados: cada facção tem seu próprio blindado, tanque, helicóptero e caça
-- O GABINETE: nomeie ministros que moldam o seu país
-
-Três novas facções com seus próprios soldados 3D detalhados:
-
-- CORPO SOMBRA – forças especiais com visão noturna e armas silenciadas
-- LEGIÃO DO SOL – pretorianos em armadura de ouro e cerâmica
-- HORDA DO LOBO – tropas de choque em peles de lobo
-
-Compre uma, ou as três por menos. Elas são equilibradas com as quatro facções gratuitas.
+- O ESPAÇO: pesquise o pouso na Lua e a expedição a Marte – 656 territórios reais dos mapas da NASA e da IAU
+- Duas espécies alienígenas mais fortes que nós – uma já tomou Marte
+- Novos campos de batalha na Lua e em Marte
+- O SOM: música épica no globo, música de combate e sons de batalha reais – desligue com MÚSICA e SOM
+- AMIGOS: quem você convida vira seu amigo e recebe uma notificação quando você abre uma sala
+- RECARREGAR: se faltar dinheiro ou poder, aparece um botão logo abaixo do aviso
 ```

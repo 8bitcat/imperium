@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Menu mới và cách chơi mới:
+Không gian và âm thanh:
 
-- MENU MỚI: nút cố định bên trái, danh sách VIỆC CẦN LÀM và đế chế chia thành năm nhóm
-- CHUỖI NGÀY: mở Imperium mỗi ngày để nhận thưởng – ngày thứ 7 là rương báu
-- MỜI BẠN BÈ vào phòng của bạn chỉ với một chạm
-- CHIẾN TRƯỜNG: chiến đấu trong thành phố, trên đồi và trong đầm lầy, thêm bốn loại địa hình mới
-- Mạng xã hội, hình phạt mới, bộ trưởng trẻ và ba đạo luật mới
-
-Mỗi phe giờ có xe cộ riêng, và chiến tranh có ba loại binh chủng mới:
-
-- CƠ GIỚI HẠNG NHẸ, TRỰC THĂNG và TIÊM KÍCH là các đơn vị riêng với giá và sức mạnh riêng
-- 28 phương tiện 3D mới, chi tiết: mỗi phe có xe bọc thép, xe tăng, trực thăng và máy bay tiêm kích riêng
-- NỘI CÁC: bổ nhiệm các bộ trưởng định hình đất nước của bạn
-
-Ba phe mới với lính 3D chi tiết của riêng mình:
-
-- QUÂN ĐOÀN BÓNG TỐI – đặc nhiệm với kính nhìn đêm và vũ khí giảm thanh
-- QUÂN ĐOÀN MẶT TRỜI – quân cận vệ giáp vàng và gốm
-- BẦY SÓI – quân xung kích khoác da sói
-
-Mua một phe, hoặc cả ba với giá rẻ hơn. Các phe được cân bằng với bốn phe miễn phí.
+- KHÔNG GIAN: nghiên cứu cuộc đổ bộ Mặt Trăng và chuyến thám hiểm Sao Hỏa – 656 vùng lãnh thổ thật từ bản đồ của NASA và IAU
+- Hai loài ngoài hành tinh mạnh hơn chúng ta – một loài đã chiếm Sao Hỏa
+- Chiến trường mới trên Mặt Trăng và Sao Hỏa
+- ÂM THANH: nhạc hùng tráng trên quả địa cầu, nhạc chiến đấu và âm thanh chiến trận thật – tắt bằng NHẠC và ÂM THANH
+- BẠN BÈ: người bạn mời sẽ thành bạn bè và nhận thông báo khi bạn mở phòng
+- NẠP THÊM: thiếu tiền hoặc quyền lực sẽ có nút ngay dưới cảnh báo
 ```

@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Nye menuer og nye måder at spille på:
+Rummet og lyden:
 
-- NYE MENUER: faste knapper til venstre, AT GØRE-listen og riget i fem grupper
-- DIN STRIBE: åbn Imperium hver dag og få en belønning – dag 7 er kisten
-- INVITER EN VEN til dit rum med ét tryk
-- SLAGMARKERNE: kamp i byer, på bakker og i sumpe, og fire nye landskaber
-- Sociale medier, nye straffe, unge ministre og tre nye love
-
-Hver fraktion har nu sine egne køretøjer, og krigen har fået tre nye enhedstyper:
-
-- LET MEKANISERET, HELIKOPTER og KAMPFLY er selvstændige enheder med egne priser og styrker
-- 28 nye detaljerede 3D-køretøjer: hver fraktion har sin egen pansret mandskabsvogn, kampvogn, helikopter og sit eget kampfly
-- KABINETTET: udnævn ministre, der former landet
-
-Tre nye fraktioner med egne, detaljerede 3D-soldater:
-
-- SKYGGEKORPSET – specialstyrker med natkikkerter og lyddæmpede våben
-- SOLLEGIONEN – prætorianere i guld og keramik
-- ULVEHÆREN – stormtropper i ulveskind
-
-Køb én, eller alle tre billigere. De er afbalanceret mod de fire gratis fraktioner.
+- RUMMET: forsk dig frem til månelandingen og Mars-ekspeditionen – 656 ægte territorier fra NASA's og IAU's kort
+- To fremmede arter, der er stærkere end os – den ene har allerede taget Mars
+- Nye slagmarker på Månen og Mars
+- LYDEN: episk musik på jordkloden, kampmusik og ægte kamplyde – slå fra med MUSIK og LYD
+- VENNER: den, du inviterer, bliver din ven og får en notifikation, når du åbner et rum
+- FYLD OP: mangler du penge eller magt, kommer der en knap lige under advarslen
 ```

@@ -67,29 +67,16 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-New menus and new ways to play:
+Space and sound:
 
-- NEW MENUS: fixed buttons on the left, a TO DO list and your realm in five groups
-- YOUR STREAK: open Imperium every day for a reward – day 7 is the chest
-- INVITE A FRIEND to your room with one tap
-- BATTLEFIELDS: fight in cities, on hills and in swamps, plus four new landscapes
-- Social media, new punishments, young ministers and three new laws
-
-Every faction now has its own vehicles, and war has three new unit types:
-
-- LIGHT MECHANIZED, HELICOPTER and FIGHTER JET are separate units with their own prices and strengths
-- 28 new detailed 3D vehicles: each faction has its own armored car, tank, helicopter and fighter jet
-- THE CABINET: appoint ministers who shape your country
-
-Three new factions with their own detailed 3D soldiers:
-
-- SHADOW CORPS – special forces with night-vision goggles and suppressed weapons
-- SUN LEGION – praetorians in gold and ceramic armor
-- WOLF HORDE – shock troops in wolf pelts
-
-Buy one, or all three for less. They are balanced against the four free factions.
+- SPACE: research the Moon landing and the Mars expedition – 656 real territories from NASA and IAU maps
+- Two alien species stronger than us – one of them has already taken Mars
+- New battlefields on the Moon and Mars
+- SOUND: epic music on the globe, battle music and real battle sounds – turn them off with MUSIC and SOUND
+- FRIENDS: the people you invite become your friends and get a notification when you open a room
+- TOP UP: short on money or power? A button appears right under the warning
 ```
 
 **Notes** (App Review, English)

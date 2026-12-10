@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Neue Menüs und neue Spielweisen:
+Weltraum und Ton:
 
-- NEUE MENÜS: feste Knöpfe links, die ZU-TUN-Liste und dein Reich in fünf Gruppen
-- DEINE SERIE: Öffne Imperium jeden Tag und hol dir eine Belohnung – Tag 7 ist die Truhe
-- LADE EINEN FREUND mit einem Tipp in deinen Raum ein
-- SCHLACHTFELDER: Kämpfe in Städten, auf Hügeln und in Sümpfen, dazu vier neue Landschaften
-- Soziale Medien, neue Strafen, junge Minister und drei neue Gesetze
-
-Jede Fraktion hat jetzt eigene Fahrzeuge, und der Krieg hat drei neue Truppentypen:
-
-- LEICHT MECHANISIERT, HUBSCHRAUBER und KAMPFJET sind eigene Einheiten mit eigenen Preisen und Stärken
-- 28 neue, detaillierte 3D-Fahrzeuge: Jede Fraktion hat ihren eigenen Radpanzer, Kampfpanzer, Hubschrauber und Kampfjet
-- DAS KABINETT: Ernenne Minister, die dein Land prägen
-
-Drei neue Fraktionen mit eigenen, detaillierten 3D-Soldaten:
-
-- SCHATTENKORPS – Spezialkräfte mit Nachtsichtgeräten und schallgedämpften Waffen
-- SONNENLEGION – Prätorianer in Gold- und Keramikrüstung
-- WOLFSHORDE – Sturmtruppen im Wolfspelz
-
-Kaufe eine einzeln oder alle drei günstiger. Sie sind gegen die vier kostenlosen Fraktionen ausbalanciert.
+- WELTRAUM: Erforsche die Mondlandung und die Marsexpedition – 656 echte Territorien aus den Karten von NASA und IAU
+- Zwei außerirdische Spezies, stärker als wir – eine hat den Mars schon erobert
+- Neue Schlachtfelder auf Mond und Mars
+- TON: epische Musik auf dem Globus, Kampfmusik und echte Gefechtsgeräusche – abschaltbar mit MUSIK und TON
+- FREUNDE: Wen du einlädst, wird dein Freund und bekommt eine Mitteilung, wenn du einen Raum öffnest
+- AUFFÜLLEN: Fehlt Geld oder Macht, erscheint direkt unter der Warnung ein Knopf
 ```

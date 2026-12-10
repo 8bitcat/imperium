@@ -64,27 +64,14 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.3)
+**What's New** (1.4)
 ```
-Yeni menüler ve yeni oynama yolları:
+Uzay ve ses:
 
-- YENİ MENÜLER: solda sabit düğmeler, YAPILACAKLAR listesi ve beş gruba ayrılmış imparatorluğun
-- SERİN: Imperium'u her gün aç ve ödül kazan – 7. gün sandık seni bekliyor
-- BİR ARKADAŞINI tek dokunuşla odana DAVET ET
-- SAVAŞ ALANLARI: şehirlerde, tepelerde ve bataklıklarda savaş, dört yeni arazi türü
-- Sosyal medya, yeni cezalar, genç bakanlar ve üç yeni yasa
-
-Her fraksiyonun artık kendi araçları var ve savaşa üç yeni birlik türü eklendi:
-
-- HAFİF MEKANİZE, HELİKOPTER ve SAVAŞ UÇAĞI kendi fiyatları ve güçleri olan ayrı birlikler
-- 28 yeni ayrıntılı 3D araç: her fraksiyonun kendi zırhlı aracı, tankı, helikopteri ve savaş uçağı var
-- KABİNE: ülkeni şekillendiren bakanları ata
-
-Kendi ayrıntılı 3D askerleriyle üç yeni fraksiyon:
-
-- GÖLGE KOLORDUSU – gece görüş gözlüklü ve susturuculu silahlı özel kuvvetler
-- GÜNEŞ LEJYONU – altın ve seramik zırhlı pretoryenler
-- KURT SÜRÜSÜ – kurt postlu akıncılar
-
-Birini ya da üçünü birden daha ucuza al. Dört ücretsiz fraksiyonla dengelidirler.
+- UZAY: Ay'a iniş ve Mars seferini araştır – NASA ve IAU haritalarından 656 gerçek bölge
+- Bizden güçlü iki uzaylı tür – biri Mars'ı çoktan ele geçirdi
+- Ay'da ve Mars'ta yeni savaş alanları
+- SES: dünya küresinde epik müzik, savaş müziği ve gerçek savaş sesleri – MÜZİK ve SES ile kapatabilirsin
+- ARKADAŞLAR: davet ettiğin kişi arkadaşın olur ve bir oda açtığında bildirim alır
+- DOLDUR: para ya da güç yetmezse uyarının hemen altında bir düğme çıkar
 ```
