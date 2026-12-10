@@ -7,6 +7,7 @@ import { STARTER_ARMY, defenderArmy, compOf, autoResolve, biomeFor, BIOMES, mkUn
 import { UNIT_ORDER, UNIT_W, compText, migrateUnits, isAir } from './unittypes.js';
 import { BattleA } from './battleA.js';
 import { BattleB } from './battleB.js';
+import { ljud } from './ljud.js';   // V5.34 musiken och stridsljuden
 import { STATS, STAT_GROUPS, computeStats, statGoodness, UNCAPPED } from './stats.js';
 import { LAWS, defaultLaws, lawMods, lawChangeCost, lawOption } from './laws.js';
 import { IDEOLOGIES, countryIdeology, ideologyMods, lawLockedBy, enforceRequirements, IDEOLOGY_COST, DOCTRINE_COST, IDEOLOGY_TRACKS, trackOf, switchBlockedBy, branchesOf,
@@ -42,7 +43,10 @@ import { BUILDINGS, CITY_SLOTS, UNIT_NEEDS_BUILDING, TRADE_PRICES, TRADE_DEFAULT
 import { countryIncomeOf, armySizeOf, econOf, WEALTH_TIER } from './economy.js';
 import { CASUS_BELLI, justifyDays, seizeAmount, FEDERATION_FORMS, HISTORICAL_EMPIRES, DYNAMIC_GOALS, formableEmpires, empireProgress, empireComplete } from './war.js';
 import { FACTIONS } from './factions.js';
-import { applyFaction } from './units.js';
+import { applyFaction, setEnemySkin, setOwnSkin } from './units.js';
+import { initSpaceUI, openSpace, refreshSpace, spaceIsOpen, spaceDebug } from './space-ui.js';   // V5.33 RYMDEN
+import { tickSpace, spaceState, BODIES as SPACE_BODIES, ALIENS } from './space.js';
+import { alienTile, alienBig } from './aliens-art.js';
 import { pickLeader, leaderDesc } from './leaders.js';
 import { RELIGIONS, religionOf, startPercent, PHASES, phaseOf, phaseIndex, pushCost, dailyRate, garrisonNeeded } from './integration.js';
 import { STANCES, stanceOf, setStance } from './stance.js';
@@ -118,9 +122,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.32.0';
-export const VERSION_DATE = '2026-12-09';
-export const VERSION_NAME = 'ALGORITMEN';
+export const VERSION = '5.34.0';
+export const VERSION_DATE = '2026-12-10';
+export const VERSION_NAME = 'RYMDEN OCH LJUDET';
 
 const globe = new Globe($('#globe'));
 
@@ -180,7 +184,9 @@ loadWarSprites();
 
 // ---------- hjälpare ----------
 function show(el, on = true) { el.style.display = on ? 'block' : 'none'; }
-function overlay(id, on) { $(id).classList.toggle('show', on); }
+function overlay(id, on) {
+  $(id).classList.toggle('show', on);
+}
 
 function toast(msg, cls = '', ms = 3500) {
   const el = document.createElement('div');
@@ -4292,8 +4298,101 @@ function tickDay() {
 
   // AI-världen körs lokalt i solo; i multiplayer sköter TV:n den
   if (state.mode === 'solo' && s.clock.day % 4 === 0) aiWorldTick();
+  spaceDay();   // V5.33 RYMDEN: resorna, utposterna, de främmande och avkastningen från månen och Mars
   noteFiscalDay(money0);   // V5.24: överskott eller underskott — avgör om skulden växer
 }
+
+// ---------- V5.33 RYMDEN (space.js, space-ui.js) ----------
+// Månen och Mars är egna klot med riktiga territorier. Rymdforskningen öppnar dem (nivå V månen, nivå VII Mars).
+function spaceCtx() {
+  const s = state.solo;
+  return {
+    s, day: s.clock.day, mpd: moneyPerDay(), research: s.nation?.research || {},
+    hasUnlock: (k) => hasUnlock(s.nation, k), canAfford, money,
+    toast, news: (t) => logEvent(t, { mine: true }), autoResolve, myBoost: spaceBoost(),
+  };
+}
+// stridsbonusen i rymden: samma som på jorden, och de sena rymdnivåerna ger mer (asteroidindustrin, interplanetär nation)
+function spaceBoost() {
+  const b = battleBoost();
+  const lvl = state.solo?.nation?.research?.space || 0;
+  const extra = lvl >= 9 ? 2 : lvl >= 8 ? 1 : 0;
+  if (extra) for (const T of UNIT_ORDER) b[T] = (b[T] || 0) + extra;
+  return b;
+}
+function spaceDay() {
+  const s = state.solo;
+  if (!s?.space) return;
+  tickSpace(spaceCtx());
+  if (spaceIsOpen()) refreshSpace();
+}
+// en strid i rymden: taktisk (BattleA på månens eller Mars slagfält, mot de främmandes egna förband) eller snabb
+function fightSpace(setup, tactic, done) {
+  const A = ALIENS[setup.alien];
+  const boost = spaceBoost();
+  if (!tactic) {
+    const r = autoResolve(setup.atk, setup.def, boost, setup.defBoost);
+    done({ winner: r.winner, survivors: r.survivorsA, defSurvivors: r.survivorsD, auto: true });
+    return;
+  }
+  setEnemySkin({ tile: (t, f) => alienTile(setup.alien, t, f), big: (t, f) => alienBig(setup.alien, t, f) });
+  $('#battle').classList.add('show');
+  $('#btitle').textContent = `${SPACE_BODIES[setup.key].icon} ${setup.landing ? 'LANDNINGEN' : 'ANFALLET'} • ${setup.name.toUpperCase()} • ${A.name}`;
+  show($('#bEndTurn'), true);
+  show($('#bSelAll'), false);
+  show($('#bRetreat'), true);
+  state.battle = new BattleA({
+    canvas: $('#bcanvas'), klinchCanvas: $('#kcanvas'), klinchEl: $('#klinch'),
+    biome: setup.biome, mapId: setup.mapId, atk: setup.atk, def: setup.def, seed: setup.seed,
+    atkBoost: boost, defBoost: setup.defBoost, enemyNames: A.unitNames,
+    kenneyRow: FACTIONS[state.solo.faction]?.kenneyRow ?? 8,
+    setStatus: (t) => { $('#bstatus').textContent = t; },
+    setTerrain: (t) => renderTerrBadge(t, setup.biome),
+    onEnd: (result) => {
+      state.battle?.destroy?.();
+      state.battle = null;
+      $('#battle').classList.remove('show');
+      $('#klinch').style.display = 'none';
+      $('#terrbadge').style.display = 'none';
+      setEnemySkin(null);
+      done(result);
+    },
+  });
+  if (state.battle.mapName) $('#btitle').textContent += ` • ${state.battle.mapName}`;
+}
+// de besegrade arternas faktion (factions.js, alien: true) — byts i rymdpanelen
+function setAlienSkin(fid) {
+  const art = FACTIONS[fid]?.art;
+  setOwnSkin(art ? { tile: (t, f) => alienTile(art, t, f), big: (t, f) => alienBig(art, t, f) } : null);
+}
+function takeAlienFaction(fid) {
+  const s = state.solo, f = FACTIONS[fid];
+  if (!f || !spaceState(s).unlocked.includes(fid)) return;
+  s.faction = fid;
+  s.factionMods = { ...f.mods };
+  applyFaction(f);
+  setAlienSkin(fid);
+  recomputeNation();
+  renderResbar();
+  toast(`${f.icon} ${f.name} — DIN ARMÉ BYGGS NU AV DERAS TEKNIK`, 'amber', 8000);
+}
+initSpaceUI({
+  s: () => state.solo,
+  ctx: spaceCtx,
+  money,
+  toast,
+  news: (t) => logEvent(t, { mine: true }),
+  myColor: soloColor,
+  renderRes: renderResbar,
+  hasTanks: () => (state.solo?.nation?.research?.tanks || 0) >= 1,
+  setEarthSleeping: (on) => { if (!SERVER) { globe.sleeping = on; if (!on) globe.sceneDirty = true; } },
+  fight: fightSpace,
+  setFaction: takeAlienFaction,
+});
+$('#spacebtn').addEventListener('click', () => {
+  if (!state.solo?.nation) { toast('STARTA ETT PARTI FÖRST', 'red'); return; }
+  openSpace();
+});
 
 // ---------- V5: MODIFIERARE & HÄNDELSER ----------
 // Villkorsobjektet som både modifierare och händelser läser. Allt en händelse
@@ -11117,6 +11216,7 @@ function openFactionPick() {
   // { locked(fid) → bool, open(fid, done) } och öppnar köpet när en låst faktion väljs.
   const gate = window.__imperiumFactionGate;
   for (const [fid, f] of Object.entries(FACTIONS)) {
+    if (f.alien) continue;   // V5.33: de främmande arterna tas över i rymden, de väljs inte vid start
     const card = document.createElement('div');
     card.className = 'cbcard';
     card.dataset.fid = fid;
@@ -11281,8 +11381,13 @@ const TERR_META = {
   12: { icon: '\u{26F2}', name: 'TORG / PARK', def: 0 },
 };
 
-function renderTerrBadge(t) {
-  const m = TERR_META[t];
+const TERR_META_SPACE = {   // V5.33: samma regler, månens och Mars namn
+  MANE: { 0: ['\u{1F311}', 'REGOLIT'], 1: ['\u{1F48E}', 'KRISTALLER'], 2: ['\u{26F0}\u{FE0F}', 'MASSIV'], 3: ['\u{1F6DE}', 'ROVERSPÅR'], 4: ['\u{1F573}\u{FE0F}', 'RIMA (KLYFTA)'], 5: ['\u{1F309}', 'BRYGGA'], 6: ['\u{1F3E0}', 'BAS'], 7: ['\u{1F30B}', 'KRATERRAND'], 8: ['\u{1F32B}\u{FE0F}', 'STOFTGROP'], 9: ['\u{1F6F0}\u{FE0F}', 'VRAKDELAR'], 10: ['\u{1F9CA}', 'IS'], 12: ['\u{1F6EC}', 'LANDNINGSPLATTA'] },
+  MARS: { 0: ['\u{1F7E4}', 'STOFTSLÄTT'], 1: ['\u{1FAA8}', 'BASALTPELARE'], 2: ['\u{26F0}\u{FE0F}', 'KLIPPOR'], 3: ['\u{1F6DE}', 'ROVERSPÅR'], 4: ['\u{1F573}\u{FE0F}', 'RAVIN'], 5: ['\u{1F309}', 'BRYGGA'], 6: ['\u{1F3E0}', 'BAS'], 7: ['\u{1F30B}', 'SLUTTNING'], 8: ['\u{1F32B}\u{FE0F}', 'LÖST STOFT'], 9: ['\u{1FAA8}', 'LAVABLOCK'], 10: ['\u{1F9CA}', 'KOLDIOXIDIS'], 12: ['\u{1F6EC}', 'LANDNINGSPLATTA'] },
+};
+function renderTerrBadge(t, biome = null) {
+  const sp = biome && TERR_META_SPACE[biome]?.[t];
+  const m = sp && TERR_META[t] ? { ...TERR_META[t], icon: sp[0], name: sp[1], note: t === 4 ? 'ENDAST FLYG' : TERR_META[t].note } : TERR_META[t];
   const el = $('#terrbadge');
   if (!m) { el.style.display = 'none'; return; }
   el.innerHTML = `<div style="font-size:14px;text-align:center">${m.icon}</div>
@@ -11724,6 +11829,7 @@ $('#nukebtn').addEventListener('click', () => {
   const s = state.solo;
   if (!selectedCountry || !s?.nation) return;
   if (!canAfford(500)) { warn(`KRÄVER ${money(500)}`); return; }
+  ljud.sfx('karnvapen_avfyrning', { gap: 1 }); ljud.sfx('karnvapen_detonation', { om: 2.4, gap: 1 });   // V5.34
   state.pendingTarget = selectedCountry;
   s.prevAt = s.army?.at;
   s.res.money -= 500;
@@ -11960,6 +12066,29 @@ function wireToggles() {
     if (!SERVER && localStorage.getItem('imperium.mode3d') === '1' && globe.setMode3D(true) === true) tg3.classList.add('on');
   } catch (e) { /* privat läge */ }
   // jorden kan snurra av sig själv — eller stå helt stilla
+  // V5.34: MUSIK och LJUD (sparas i localStorage, ljud.js)
+  for (const [id, nyckel, set, pa, av] of [['#tgMusik', 'musik', 'setMusik', '\u{1F3B5} MUSIKEN PÅ', '\u{1F3B5} MUSIKEN AV'],
+    ['#tgLjud', 'ljud', 'setLjud', '\u{1F50A} LJUDEN PÅ', '\u{1F507} LJUDEN AV']]) {
+    const b = $(id);
+    if (!b) continue;
+    b.classList.toggle('on', ljud[nyckel]);
+    b.addEventListener('click', () => { ljud[set](!ljud[nyckel]); visaLjud(); toast(ljud[nyckel] ? pa : av, '', 2500); });
+  }
+  // i striden (där knapparna ovan ligger bakom): en knapp för båda
+  function visaLjud() {
+    $('#tgMusik')?.classList.toggle('on', ljud.musik);
+    $('#tgLjud')?.classList.toggle('on', ljud.ljud);
+    const bl = $('#bLjud');
+    if (bl) { bl.classList.toggle('on', ljud.musik || ljud.ljud); bl.innerHTML = ljud.musik || ljud.ljud ? '&#128266;' : '&#128263;'; }
+  }
+  $('#bLjud')?.addEventListener('click', () => { const pa = !(ljud.musik || ljud.ljud); ljud.setMusik(pa); ljud.setLjud(pa); visaLjud(); });
+  visaLjud();
+  ljud.start(() => {
+    if ($('#menu').classList.contains('show')) return { scen: 'meny' };
+    const b = state.battle;
+    if (b && !b.done) return { scen: 'strid', klinch: !!(b.klinch || b.tracers?.length) };
+    return { scen: 'glob' };
+  });
   const tgS = $('#tgSpin');
   tgS.classList.toggle('on', !!globe.autoRotate);
   tgS.addEventListener('click', () => {
@@ -13023,6 +13152,7 @@ function gamePayload() {
         budget: s.budget || null,   // BUDGETEN
         sentencing: s.sentencing || null,   // STRAFFEN
         ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
+        space: s.space || null,   // V5.33 RYMDEN
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -13105,6 +13235,7 @@ function saveSession() {
       budget: s.budget || null,   // BUDGETEN
       sentencing: s.sentencing || null,   // STRAFFEN
       ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
+      space: s.space || null,   // V5.33 RYMDEN
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
 }
@@ -13161,6 +13292,7 @@ function restoreSession(snap, home) {
   s.lawFx = snap.lawFx || null; s.ideoFx = snap.ideoFx || null;   // V5.16
   s.lawFxBy = snap.lawFxBy || null;   // V5.19
   s.ideoShift = snap.ideoShift || null; s.ideoCooldown = snap.ideoCooldown || 0;   // HISTORIENS ÄRR
+  s.space = snap.space || null;   // V5.33 RYMDEN
   s.griev = snap.griev || {}; s.lawLog = snap.lawLog || []; s.indHist = snap.indHist || [];
   s.lawSince = snap.lawSince || {}; s.utopiaWarned = snap.utopiaWarned || {};   // V5.17
   // V5.20: sprickan är en risk — ett äldre parti fortsätter spricka där det var
@@ -13344,6 +13476,7 @@ function resumeGame(g, id = null, meta = null) {
       if (s.nation) s.nation.laws = { ...defaultLaws(), ...(s.nation.laws || {}) };
       s.crackAt = g.solo.crackAt || null; migrateCrack(s);   // V5.20
       if (s.faction) applyFaction(FACTIONS[s.faction]);
+      setAlienSkin(s.faction);   // V5.33
       recomputeNation();
       $('#resbar').style.display = 'flex';
       renderResbar();
@@ -13725,6 +13858,8 @@ window.__imperium = {
   renderTicker, newsFor, mediaState, mediaSum, tickMedia, tickExtremes, closeChannel, censorChannel, setPs, grantChannel,   // V5.20
   agencyState, setAgencyBudget, newBoss, foundAgency, tickAgencies, agencyCtx, renderAgencyTab, openDesigner,   // V5.21
 };
+// V5.33 RYMDEN: testkrokar
+window.__imperium.space = { ctx: () => spaceCtx(), state: () => spaceState(state.solo), open: openSpace, refresh: refreshSpace, ui: spaceDebug, gamePayload: () => gamePayload() };
 // SOCIALA MEDIER: testkrokar
 window.__imperium.social = { state: () => socialStateMain(), ctx: () => socialCtx(true), sum: () => socialSum(), mods: () => socialSourceMods(), tick: () => tickSocial(),
   ev: () => socialEvCtx(), api: () => socialUiApi(), act: socialActions, push: socialPush, post: socialPost, trend: socialTrend, viral: socialViral };

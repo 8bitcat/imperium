@@ -473,6 +473,109 @@ export const MALLAR = {
 };
 
 // storstaden: kvarter med höghus, gator i rutnät, torg och parker — ritas i biomets färger
+// ---------------------------------------------------------------- V5.33 RYMDEN: månen och Mars
+// Samma terrängkoder, annan betydelse (namnen i TERR_NAME_BY_BIOME): kullen är en kraterrand, floden en rimadal
+// eller kanjon, träsket en stoftgrop, skogen kristaller (månen) eller basaltpelare (Mars), staden en bas.
+const krater = (k, cx, cy, r, { topp = true, golv = 0 } = {}) => {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const d = Math.hypot((x - cx) / 1.15, y - cy);
+    if (d <= r + 0.35 && d >= r - 0.65) { if (k.get(x, y) === 0) k.set(x, y, k.p(0.12) ? 2 : 7); }
+    else if (d < r - 0.65 && golv && k.get(x, y) === 0 && k.p(0.7)) k.set(x, y, golv);
+  }
+  if (topp && r >= 1.8) k.set(Math.round(cx), Math.round(cy), 2);   // centralberget
+};
+const kratrar = (k, n, { min = 1.1, max = 2.2, golv = 0 } = {}) => {
+  for (let i = 0; i < n; i++) krater(k, k.int(3, 9) + k.r() - 0.5, k.int(1, 6) + k.r() - 0.5, min + k.r() * (max - min), { golv: k.p(0.35) ? golv || 8 : 0 });
+};
+// en åsrygg (dorsum) som slingrar sig över havet
+const ryggen = (k, kod = 7) => {
+  let y = k.int(1, 6);
+  for (let x = 2; x <= 10; x++) { if (k.p(0.85)) k.set(x, y, kod); if (k.p(0.4)) y = Math.max(0, Math.min(ROWS - 1, y + (k.p(0.5) ? -1 : 1))); }
+};
+MALLAR.MANE = [
+  { id: 'kraterfaltet', namn: 'KRATERFÄLTET', gen: (k) => {
+    kratrar(k, k.int(3, 4));
+    k.stro(8, 0.03); k.stro(1, 0.025);
+    k.vagH(k.int(2, 5), { drift: 0.25 });
+  } },
+  { id: 'mare_slatten', namn: 'DET STILLA HAVET', gen: (k) => {
+    ryggen(k);
+    if (k.p(0.6)) ryggen(k);
+    kratrar(k, 2, { min: 0.9, max: 1.4 });
+    k.stro(9, 0.025);
+    const y = k.vagH(k.int(2, 5), { drift: 0.2 });
+    k.hus(k.int(1, 3), { x0: 4, x1: 8, y0: Math.max(0, y - 1), y1: Math.min(ROWS - 1, y + 1) });
+  } },
+  { id: 'rimadalen', namn: 'RIMADALEN', gen: (k) => {
+    k.flodV(k.int(5, 7), { drift: 0.5 });
+    k.kant(7, 0.35, { nara: [4], pa: [0] });
+    kratrar(k, 2, { min: 0.9, max: 1.5 });
+    k.vagH(k.int(1, 3), { drift: 0.1 });
+    if (k.p(0.6)) k.vagH(k.int(4, 6), { drift: 0.1 });
+  } },
+  { id: 'hoglandet', namn: 'HÖGLANDET', gen: (k) => {
+    k.massor(4, 8, { djup: [1, 2], slant: 0.7 });
+    kratrar(k, 2, { min: 1, max: 1.6 });
+    k.stro(1, 0.03, { x0: 1, x1: 11 });
+    k.vagH(k.int(3, 4), { drift: 0.2, lo: 2, hi: 5 });
+  } },
+  { id: 'polkratern', namn: 'POLKRATERN', gen: (k) => {
+    const cy = k.int(3, 4);
+    k.blob(6, cy, 2.6, 1.9, 10);
+    krater(k, 6, cy, 3.1, { topp: false });
+    k.stro(7, 0.06); k.stro(2, 0.03);
+    k.vagH(k.val([0, 7]), { drift: 0 });
+  } },
+];
+MALLAR.MARS = [
+  { id: 'kanjonen', namn: 'KANJONEN', gen: (k) => {
+    const a = k.int(1, 2), b = a + k.int(4, 5);
+    for (let x = 2; x <= 10; x++) {
+      for (let y = 0; y <= a - 1; y++) k.set(x, y, k.p(0.7) ? 2 : 7);
+      for (let y = b + 1; y < ROWS; y++) k.set(x, y, k.p(0.7) ? 2 : 7);
+      if (k.p(0.45)) k.set(x, a, 7);
+      if (k.p(0.45)) k.set(x, b, 7);
+    }
+    k.stro(9, 0.08, { y0: a + 1, y1: b - 1 });   // ras från kanjonväggarna
+    k.stro(1, 0.04, { y0: a + 1, y1: b - 1 });
+    k.vagH(Math.round((a + b) / 2), { drift: 0.25, lo: a + 1, hi: b - 1 });
+  } },
+  { id: 'vulkanen', namn: 'VULKANSLUTTNINGEN', gen: (k) => {
+    const cx = k.int(5, 7), cy = k.int(2, 5);
+    k.blob(cx, cy, 3.2, 2.4, 7, { pa: [0] });
+    krater(k, cx, cy, 1.2, { topp: false, golv: 8 });
+    for (let i = 0; i < 3; i++) { let x = cx + k.int(-1, 1), y = cy; for (let n = 0; n < 4; n++) { y += k.p(0.5) ? 1 : -1; x += k.int(-1, 1); if (k.get(x, y) === 0 || k.get(x, y) === 7) k.set(x, y, 9); } }   // lavaströmmar
+    k.vagH(k.val([0, 1, 6, 7]), { drift: 0.2 });
+  } },
+  { id: 'dynfaltet', namn: 'DYNFÄLTET', gen: (k) => {
+    const fas = k.r() * 6.3, lut = 0.7 + k.r() * 0.9;
+    for (let y = 0; y < ROWS; y++) for (let x = 1; x <= 11; x++) if (Math.sin(x * 0.9 + y * lut + fas) > 0.5) k.set(x, y, 7);
+    k.stro(8, 0.05); k.stro(1, 0.03);
+    if (k.p(0.5)) k.vagH(k.int(1, 6), { drift: 0.3 });
+  } },
+  { id: 'polarkappan', namn: 'POLARKAPPAN', gen: (k) => {
+    for (let i = 0; i < 3; i++) k.blob(k.int(3, 9), k.int(1, 6), 1.4 + k.r(), 0.9 + k.r() * 0.6, 10, { pa: [0] });
+    for (let y = 0; y < ROWS; y++) if (k.p(0.35)) for (let x = 2; x <= 10; x++) if (k.get(x, y) === 0 && k.p(0.5)) k.set(x, y, 7);   // lagren
+    k.vagH(k.int(2, 5), { drift: 0.2 });
+  } },
+  { id: 'kraterfaltet_mars', namn: 'NEDSLAGSFÄLTET', gen: (k) => {
+    kratrar(k, k.int(2, 4), { min: 1.1, max: 2.4 });
+    k.stro(1, 0.03); k.stro(9, 0.03);
+    k.vagH(k.int(2, 5), { drift: 0.25 });
+  } },
+  { id: 'hoglandet_mars', namn: 'HÖGLANDET', gen: (k) => {
+    k.massor(3, 9, { djup: [1, 2], slant: 0.6 });
+    kratrar(k, 1, { min: 1, max: 1.5 });
+    k.stro(1, 0.05, { x0: 1, x1: 11 });
+    const y = k.vagH(k.int(3, 4), { drift: 0.25, lo: 2, hi: 5 });
+    k.hus(k.int(1, 2), { x0: 5, x1: 7, y0: y - 1, y1: y + 1 });
+  } },
+];
+export const TERR_NAME_BY_BIOME = {
+  MANE: { 0: 'REGOLIT', 1: 'KRISTALLER', 2: 'MASSIV', 3: 'ROVERSPÅR', 4: 'RIMA (KLYFTA)', 5: 'BRYGGA', 6: 'BAS', 7: 'KRATERRAND', 8: 'STOFTGROP', 9: 'VRAKDELAR', 10: 'IS', 11: 'BAS', 12: 'LANDNINGSPLATTA' },
+  MARS: { 0: 'STOFTSLÄTT', 1: 'BASALTPELARE', 2: 'KLIPPOR', 3: 'ROVERSPÅR', 4: 'RAVIN', 5: 'BRYGGA', 6: 'BAS', 7: 'SLUTTNING', 8: 'LÖST STOFT', 9: 'LAVABLOCK', 10: 'KOLDIOXIDIS', 11: 'BAS', 12: 'LANDNINGSPLATTA' },
+};
+
 const gator = (k, rader, kolumner, { flod = false } = {}) => {
   k.rect(0, 0, COLS - 1, ROWS - 1, 11);
   if (flod) { k.flodV(6, { drift: 0, lo: 6, hi: 6 }); kolumner = kolumner.filter((x) => Math.abs(x - 6) > 1); }

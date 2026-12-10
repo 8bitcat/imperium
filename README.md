@@ -61,6 +61,12 @@ Fordonssprites i stridsvyerna (v3): **BerkleyToreno** (berkleytoreno.newgrounds.
 licens CC BY-NC-SA 3.0. Faktionssprites (v4): **umrex** (umrex.newgrounds.com),
 CC BY-NC-SA 3.0 — inofficiellt W40k-fanverk, se `D:\Sprites\umrex-w40k\README.md`.
 Taktikkartans tiles (v4): **Kenney "Tiny Battle"** (kenney.nl), CC0.
+Månen och Mars (v4): texturer och höjder från **NASA** (LRO LROC/LOLA via SVS CGI Moon Kit,
+Viking, MGS MOLA via Mars Trek), namnen från **IAU/USGS Gazetteer of Planetary Nomenclature**
+— public domain.
+Ljudet (v4, `v4/assets/ljud/`): stridsljuden gjorda med **Stable Audio Open 1.0** (Powered by Stability AI,
+Stability AI Community License), fem globlåtar med **ACE-Step** (Apache 2.0) och resten av musiken syntetiserad
+i ImperiumUE/tools/make_audio.py. Byggs med `tools/ljudpaket.py`.
 Icke-kommersiellt projekt; full licensinfo i respektive sprite-mapp.
 
 ## Utveckling

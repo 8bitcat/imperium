@@ -3,8 +3,9 @@
 // (försvarsbonus), klinch-skärm där antalet sprites speglar HP.
 // V5.30 SLAGFÄLTEN: kartan kommer ur mallarna i battlemaps.js (biomets slagfält eller storstaden), med kullar
 // (höjdfördel), träsk, ruiner, is, höghus och torg.
-import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, drawMountain, tint, lighten, warSprite, consolidate, isAir, UNIT_W } from './units.js';
-import { COLS, ROWS, DEF_BONUS, TERR_NAME, moveCost as terrMoveCost, terrDefOf, edgeMul, coverOf, canStand, genBattleMap } from './battlemaps.js';
+import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, drawMountain, tint, lighten, warSprite, consolidate, isAir, UNIT_W, enemySkin, ownSkin } from './units.js';
+import { COLS, ROWS, DEF_BONUS, TERR_NAME, TERR_NAME_BY_BIOME, moveCost as terrMoveCost, terrDefOf, edgeMul, coverOf, canStand, genBattleMap } from './battlemaps.js';
+import { ljud } from './ljud.js';   // V5.34
 
 const TILE = 32;
 const P_COL = '#ff4f4f', E_COL = '#4fa8ff';
@@ -32,7 +33,8 @@ export class BattleA {
   // V5.30: urban = striden står i en storstad (stadsmallarna i biomets färger), mapId = tvinga en mall (test),
   // quick = inga pauser i AI:ns drag och ingen klinch (test)
   constructor(opts) {
-    this.o = opts;
+    // V5.34: fanfaren när striden avgörs (min sida vann eller förlorade; ingen vid reträtt)
+    this.o = { ...opts, onEnd: (r) => { if (!r.retreat && !opts.quick) ljud.fanfar(r.winner === (this.mySide < 0 ? 0 : this.mySide) ? 'seger' : 'nederlag'); opts.onEnd?.(r); } };
     this.canvas = opts.canvas;
     this.ctx = this.canvas.getContext('2d');
     this.kcv = opts.klinchCanvas;
@@ -322,12 +324,12 @@ export class BattleA {
   }
 
   _selStatus(u) {
-    const tt = this.terr[u.ty][u.tx], t = TERR_NAME[tt];
+    const tt = this.terr[u.ty][u.tx], t = TERR_NAME_BY_BIOME[this.biomeKey]?.[tt] || TERR_NAME[tt];   // V5.33: månens och Mars namn
     const d = this.terrDef(u);
     const R = this.rangeOf(u);   // V5.15
     // V5.30: kullens höjdfördel och skottläget i höghusen
     const extra = isAir(u.type) ? '' : tt === 7 ? ' • HÖJDFÖRDEL +25 %' : tt === 11 && u.type === 'INF' ? ' • SKOTTLÄGE +15 %' : '';
-    this._status(`${UNIT_TYPES[u.type].name} HP ${u.hp} • ${t}${d ? ` (FÖRSVAR ${d > 0 ? '+' : ''}${d})` : ''}${extra}${R > 1 ? ` • RÄCKVIDD ${R}` : ''} — VÄLJ RUTA/FIENDE`);
+    this._status(`${u.side === 1 && this.o.enemyNames?.[u.type] ? this.o.enemyNames[u.type] : UNIT_TYPES[u.type].name} HP ${u.hp} • ${t}${d ? ` (FÖRSVAR ${d > 0 ? '+' : ''}${d})` : ''}${extra}${R > 1 ? ` • RÄCKVIDD ${R}` : ''} — VÄLJ RUTA/FIENDE`);
   }
 
   _deselect() { this.sel = null; this.reach.clear(); this.attackFrom.clear(); if (this.turn === this.mySide) this._status('DIN TUR'); }
@@ -510,6 +512,17 @@ export class BattleA {
   // ---------- klinch-skärmen ----------
   _playKlinch(att, def, dA, dD) {
     if (this.o.quick) return Promise.resolve();
+    // V5.34: skotten och träffarna i takt med klinchen (samma tider i appens 3D-vy): anfallaren skjuter vid 0,5 s,
+    // försvararen svarar vid 1,9 s. Egna förband låter från vänster, fiendens från höger.
+    const mine = this.mySide < 0 ? 0 : this.mySide;
+    const panA = att.side === mine ? -0.45 : 0.45;
+    const ljudOm = (ms, f) => setTimeout(() => { if (!this.done || ms < 2000) f(); }, ms);
+    ljudOm(520, () => ljud.skott(att.type, { pan: panA }));
+    ljudOm(1250, () => ljud.traff(def.type, dA >= def.hp, { pan: -panA }));
+    if (dD) {
+      ljudOm(1920, () => ljud.skott(def.type, { pan: -panA }));
+      ljudOm(2650, () => ljud.traff(att.type, dD >= att.hp, { pan: panA }));
+    }
     return new Promise((resolve) => {
       this.o.klinchEl.style.display = 'flex';
       this.klinch = { att, def, dA, dD, t0: null, dur: dD ? 3000 : 2100, resolve };
@@ -588,7 +601,7 @@ export class BattleA {
       c.fillText(String(Math.max(0, hpShown)), x0 + (facing === 1 ? 10 : 192) + 2, 12 + 2);
       c.fillStyle = hpShown > 6 ? '#fff' : hpShown > 3 ? '#ffd24f' : '#ff6b5e';
       c.fillText(String(Math.max(0, hpShown)), x0 + (facing === 1 ? 10 : 192), 12);
-      const uLabel = u.side === 0 ? UNIT_TYPES[u.type].name : UNIT_TYPES[u.type].baseName;
+      const uLabel = u.side === 0 ? UNIT_TYPES[u.type].name : (this.o.enemyNames?.[u.type] || UNIT_TYPES[u.type].baseName);   // V5.33: de främmandes namn
       c.font = '7px "Press Start 2P", monospace';
       c.fillStyle = '#0a0f16';
       c.fillText(uLabel, x0 + (facing === 1 ? 10 : 192) + 1, 35);
@@ -783,7 +796,79 @@ export class BattleA {
     }
   }
 
+  // V5.33 RYMDEN: månens regolit och Mars stoft — egna rutor i samma pixelstil, inga Kenney-gräsrutor
+  _drawTileSpace(c, x, y, t) {
+    const B = this.biome;
+    const px = x * TILE, py = y * TILE;
+    const h = tileHash(x, y);
+    const R = (ax, ay, w, hh, col) => { c.fillStyle = col; c.fillRect(px + ax, py + ay, w, hh); };
+    const ell = (cx, cy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px + cx, py + cy, rx, ry, 0, 0, Math.PI * 2); c.fill(); };
+    const mars = this.biomeKey === 'MARS';
+    if (t === 4 || t === 5) {
+      // klyftan: svart djup med ljusa kanter (rimadalen på månen, ravinen på Mars)
+      R(0, 0, TILE, TILE, B.water);
+      R(3 + h % 7, 8 + h % 9, 9, 2, B.water2); R(16 - h % 5, 20 + h % 5, 10, 2, B.water2);
+      c.fillStyle = lighten(B.ground, 0.15);
+      const open = (xx, yy) => xx < 0 || yy < 0 || xx >= COLS || yy >= ROWS || this.terr[yy][xx] === 4 || this.terr[yy][xx] === 5;
+      if (!open(x - 1, y)) c.fillRect(px, py, 3, TILE);
+      if (!open(x + 1, y)) c.fillRect(px + TILE - 3, py, 3, TILE);
+      if (!open(x, y - 1)) c.fillRect(px, py, TILE, 3);
+      if (!open(x, y + 1)) c.fillRect(px, py + TILE - 3, TILE, 3);
+    } else {
+      R(0, 0, TILE, TILE, (x + y) % 2 ? B.ground : B.ground2);
+      // regolitens små kratrar och stenar
+      for (let i = 0; i < 5; i++) R((h * (i + 3) * 7) % 29 + 1, (h * (i + 5) * 11) % 29 + 1, 1 + (i % 2), 1, i % 2 ? B.speck : B.tuft);
+      if (h % 5 === 0) { ell(10 + h % 11, 9 + h % 13, 4, 3, B.tuft); ell(10 + h % 11, 8 + h % 13, 3, 2, B.pit); }
+      if (mars && h % 4 === 1) R(4 + h % 9, 22 + h % 5, 14, 1, B.speck);   // vindstrimmor i stoftet
+    }
+    if (t === 1) {
+      if (mars) {
+        // basaltpelare: sexkantiga stenstoder
+        for (const [ox, oy, hh] of [[5, 10, 16], [13, 6, 20], [21, 12, 14]]) {
+          R(ox, oy, 6, hh, B.tree1); R(ox, oy, 6, 2, lighten(B.tree1, 0.35)); R(ox + 4, oy + 2, 2, hh - 2, B.tree3);
+        }
+      } else {
+        // Xhols kristaller som vuxit upp ur regoliten
+        for (const [ox, oy, hh] of [[6, 8, 18], [15, 4, 22], [23, 12, 14]]) {
+          c.fillStyle = B.tree2;
+          c.beginPath(); c.moveTo(px + ox, py + oy + hh); c.lineTo(px + ox + 3, py + oy); c.lineTo(px + ox + 6, py + oy + hh); c.fill();
+          c.fillStyle = B.tree1; c.fillRect(px + ox + 2, py + oy + 4, 1, hh - 6);
+        }
+      }
+    } else if (t === 2) {
+      drawMountain(c, B, px + 2, py + 2, 1.8);
+    } else if (t === 3 || t === 5) {
+      // roverspår: två hjulspår, och bryggan över klyftan är ett gallerverk
+      const E = this._roadish(x + 1, y), Wn = this._roadish(x - 1, y);
+      const N = this._roadish(x, y - 1), S = this._roadish(x, y + 1);
+      const horiz = E || Wn || (!N && !S), vert = N || S;
+      if (t === 5) {
+        R(horiz ? 0 : 9, horiz ? 9 : 0, horiz ? TILE : 14, horiz ? 14 : TILE, '#5f6b78');
+        c.fillStyle = '#3a434d';
+        for (let i = 0; i < 6; i++) horiz ? c.fillRect(px + i * 6, py + 9, 1, 14) : c.fillRect(px + 9, py + i * 6, 14, 1);
+      }
+      c.fillStyle = B.roadEdge;
+      if (horiz) { c.fillRect(px, py + 11, TILE, 2); c.fillRect(px, py + 19, TILE, 2); }
+      if (vert) { c.fillRect(px + 11, py, 2, TILE); c.fillRect(px + 19, py, 2, TILE); }
+    } else if (t === 6 || t === 11) {
+      // basen: en kupol med luftsluss och solpanel
+      ell(16, 24, 13, 4, 'rgba(0,0,0,0.35)');
+      c.fillStyle = B.wall; c.beginPath(); c.ellipse(px + 15, py + 22, 11, 11, 0, Math.PI, 0); c.fill();
+      c.fillStyle = lighten(B.wall, 0.4); c.fillRect(px + 8, py + 14, 5, 2);
+      R(5, 21, 21, 2, B.roof); R(13, 17, 4, 5, '#2a323c'); R(14, 18, 2, 2, '#ffe08a');
+      R(25, 6, 6, 4, '#2c4e7a'); R(27, 10, 2, 8, '#8a96a6');
+    } else if (t === 7 || t === 9 || t === 10) {
+      this._drawExtra(c, x, y, t, false);
+    } else if (t === 8) {
+      // stoftgrop: mjukt, djupt stoft som fordonen fastnar i
+      ell(16, 17, 12, 8, B.pit); ell(15, 15, 9, 5, tint(B.ground, 0.8)); ell(13, 13, 4, 2, B.speck);
+    } else if (t === 12) {
+      R(3, 3, 26, 26, '#5a626b'); R(5, 5, 22, 22, '#6e7781'); R(14, 6, 4, 20, '#e8c84a'); R(6, 14, 20, 4, '#e8c84a');
+    }
+  }
+
   _drawTile(c, x, y, t) {
+    if (this.biome.space) { this._drawTileSpace(c, x, y, t); return; }   // V5.33
     if (TILEIMG.complete && TILEIMG.naturalWidth) { this._drawTileKenney(c, x, y, t); return; }
     const B = this.biome;
     const px = x * TILE, py = y * TILE;
@@ -880,7 +965,10 @@ export class BattleA {
     for (const u of this.units) {
       const px = u.tx * TILE, py = u.ty * TILE + 2;
       if (u.side === this.mySide && u.moved && this.turn === this.mySide) c.globalAlpha = 0.5;
-      if (TILEIMG.complete && TILEIMG.naturalWidth) {
+      const skin = u.side === 1 ? enemySkin() : ownSkin();   // V5.33: de främmande arternas egna förband
+      if (skin?.tile) {
+        c.drawImage(skin.tile(u.type, u.side === 1 ? -1 : 1), u.tx * TILE, u.ty * TILE, TILE, TILE);
+      } else if (TILEIMG.complete && TILEIMG.naturalWidth) {
         // Kenney-enheter: spelaren röd (rad 8), fienden blå (rad 7, speglad)
         const col = KENNEY_UNIT[u.type], row = u.side === 0 ? (this.o.kenneyRow ?? 8) : 7;
         if (u.side === 1) {

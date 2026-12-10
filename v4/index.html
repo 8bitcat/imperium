@@ -591,9 +591,66 @@
     white-space: nowrap;
   }
   #resbar span b { color: var(--amber); font-weight: normal; }
-  #pausebtn, #savebtn, #tickerbtn {
+  #pausebtn, #savebtn, #tickerbtn, #spacebtn {
     font-family: inherit; font-size: 8px; color: var(--holo);
     background: none; border: 1px solid var(--holo-dim); padding: 3px 8px; cursor: pointer;
+  }
+
+
+  /* ---- V5.33 RYMDEN ---- */
+  #spaceview { position: fixed; inset: 0; z-index: 51; display: none; background: #020409; }
+  #spaceview.show { display: block; }
+  body:has(#spaceview.show) #toggles, body:has(#spaceview.show) #buildcorner, body:has(#spaceview.show) #infopanel { display: none !important; }
+  #spacestage canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+  #spacestage canvas.spaceglobe { image-rendering: pixelated; cursor: grab; z-index: 1; }
+  #spacestage canvas.spaceglobe3d { pointer-events: none; z-index: 0; }
+  #spacetabs { position: absolute; top: 84px; left: 10px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: 46vw; }
+  #spacetabs button { font-family: inherit; font-size: 8px; color: var(--holo); background: var(--panel); border: 2px solid var(--holo-dim); padding: 7px 10px; cursor: pointer; }
+  #spacetabs button.on { color: var(--amber); border-color: var(--amber); }
+  #spacepanel { top: 84px; right: 10px; width: min(380px, 44vw); max-height: calc(100vh - 110px); overflow-y: auto; z-index: 3; font-size: 8px; line-height: 1.9; }
+  #spacecredit { position: absolute; left: 10px; bottom: 22px; z-index: 3; font-size: 6px; color: var(--holo-dim); }
+  .sptabs2 { display: flex; gap: 4px; margin-bottom: 8px; }
+  .sptabs2 button { flex: 1; font-family: inherit; font-size: 7px; color: var(--holo); background: rgba(20,60,80,0.5); border: 1px solid var(--holo-dim); padding: 6px 4px; cursor: pointer; }
+  .sptabs2 button.on { color: var(--amber); border-color: var(--amber); }
+  .spstat { border-bottom: 1px solid var(--holo-faint); padding-bottom: 6px; margin-bottom: 6px; }
+  .spstat b { color: var(--amber); font-weight: normal; }
+  .spdim { color: var(--holo-dim); }
+  .spamber { color: var(--amber); }
+  .spred { color: #ff7a6a; }
+  .spok { color: #5fe08a; margin: 6px 0; }
+  .spintro { color: var(--text); margin: 6px 0; font-size: 8px; line-height: 2; }
+  .splock { color: var(--amber); border: 1px dashed rgba(255,176,46,0.5); padding: 8px; margin: 8px 0; }
+  .spalert { color: #ffd0c8; border: 2px solid #ff5a4a; background: rgba(90,10,10,0.45); padding: 8px; margin: 8px 0; }
+  .sph { color: var(--holo); margin: 10px 0 4px; letter-spacing: 1px; }
+  .sppacks { display: flex; flex-direction: column; gap: 5px; }
+  .sppack { border: 1px solid var(--holo-dim); padding: 6px 8px; cursor: pointer; display: flex; flex-direction: column; background: rgba(10,30,45,0.6); }
+  .sppack.on { border-color: var(--amber); background: rgba(60,40,10,0.45); }
+  .sppack b { color: var(--amber); font-weight: normal; }
+  .sppack i { color: var(--holo-dim); font-style: normal; }
+  .spbtn { font-size: 8px; padding: 9px 10px; margin: 6px 0; }
+  .spbtn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .spwhy { display: block; font-size: 6px; color: #ffb4a8; margin-top: 4px; letter-spacing: 0; }
+  .spterr { border: 1px solid var(--holo-faint); padding: 8px; margin: 8px 0; background: rgba(5,20,30,0.6); }
+  .spth { color: var(--amber); font-size: 9px; margin-bottom: 3px; }
+  .spterr b { color: var(--amber); font-weight: normal; }
+  .spinfo { margin: 8px 0; }
+  .sploading { color: var(--holo); padding: 20px 4px; }
+  .spalien { border: 2px solid var(--ac); padding: 8px; margin: 8px 0; background: rgba(5,15,25,0.7); }
+  .spah { color: var(--ac); font-size: 10px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .spah span { font-size: 7px; color: var(--holo-dim); }
+  .spad { margin-bottom: 4px; line-height: 2; }
+  .spak { color: var(--holo-dim); margin: 3px 0; }
+  .spunits { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+  .spu { display: flex; gap: 8px; align-items: center; }
+  .spu img { width: 48px; height: 48px; image-rendering: pixelated; flex: none; background: rgba(255,255,255,0.04); }
+  .spu b { color: var(--ac); font-weight: normal; }
+  .spu i { color: var(--amber); font-style: normal; font-size: 7px; }
+  .spalien details { margin-top: 6px; color: var(--text); }
+  .spalien summary { cursor: pointer; color: var(--holo); }
+  .spalien p { margin: 4px 0; line-height: 2; }
+  @media (max-width: 700px) {
+    #spacepanel { top: auto; bottom: 22px; right: 6px; left: 6px; width: auto; max-height: 46vh; }
+    #spacetabs { top: 120px; max-width: 96vw; }
   }
 
   /* ---- lag-flikens pillrar ---- */
@@ -1356,6 +1413,22 @@
   <button id="pausebtn">&#9208; PAUS</button>
   <button id="savebtn" title="SPARADE SPEL">&#128190;</button>
   <button id="tickerbtn" title="NYHETSBANDET">&#128250;</button>
+  <button id="spacebtn" title="RYMDEN: MÅNEN OCH MARS">&#128640;</button>
+</div>
+
+<!-- V5.33 RYMDEN: månen och Mars som egna klot (space-ui.js) -->
+<div id="spaceview">
+  <div id="spacestage"></div>
+  <div id="spacetabs">
+    <button data-body="earth">&#127757; JORDEN</button>
+    <button data-body="moon">&#127765; MÅNEN</button>
+    <button data-body="mars">&#128308; MARS</button>
+    <button id="space3d" title="3D ELLER PIXLAR">3D</button>
+    <button id="spacezoomin" title="ZOOMA IN">+</button>
+    <button id="spacezoomout" title="ZOOMA UT">&minus;</button>
+  </div>
+  <div id="spacepanel" class="panel"></div>
+  <div id="spacecredit">KARTOR: NASA LRO/LOLA · VIKING · MGS MOLA · NAMN: IAU/USGS</div>
 </div>
 
 <div id="roster" class="panel">
@@ -1452,6 +1525,8 @@
   <button class="tbtn" id="tgInfra">&#128647; INFRASTRUKTUR</button>
   <button class="tbtn" id="tg3d">&#127760; 3D</button>
   <button class="tbtn" id="tgSpin">&#128260; SNURR</button>
+  <button class="tbtn on" id="tgMusik">&#127925; MUSIK</button>
+  <button class="tbtn on" id="tgLjud">&#128266; LJUD</button>
   <button class="tbtn on" id="tgTrade">&#128230; HANDEL</button>
   <button class="tbtn" id="tgLegend">&#128220; TILLGÅNGAR</button>
 </div>
@@ -1497,7 +1572,7 @@
     <a id="btnAppStore" class="btn" href="https://apps.apple.com/app/id6840295031?pt=129555837&amp;ct=imperium-webb&amp;mt=8" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">&#128241; HÄMTA I APP STORE</a>
     <div class="err" id="menuerr"></div>
     <a class="v1link" href="../v3/">&#8592; V3 — ARMÉER &amp; STRID</a>
-    <div style="font-size:6px; color:var(--holo-dim); margin-top:10px; line-height:1.8">SPRITES: BERKLEYTORENO &amp; UMREX (NEWGROUNDS) — CC BY-NC-SA 3.0<br>TILES: KENNEY.NL — CC0 &nbsp;&#8226;&nbsp; INOFFICIELLT FANVERK</div>
+    <div style="font-size:6px; color:var(--holo-dim); margin-top:10px; line-height:1.8">SPRITES: BERKLEYTORENO &amp; UMREX (NEWGROUNDS) — CC BY-NC-SA 3.0<br>TILES: KENNEY.NL — CC0 &nbsp;&#8226;&nbsp; INOFFICIELLT FANVERK<br>AUDIO: STABLE AUDIO OPEN — POWERED BY STABILITY AI &nbsp;&#8226;&nbsp; ACE-STEP</div>
   </div>
 </div>
 
@@ -1621,6 +1696,7 @@
     <button id="bEndTurn" class="tbtn on">AVSLUTA DRAG</button>
     <button id="bSelAll" class="tbtn on">VÄLJ ALLA</button>
     <button id="bRetreat" class="tbtn">RETRÄTT</button>
+    <button id="bLjud" class="tbtn on" title="LJUD OCH MUSIK">&#128266;</button>
     <button id="bClose" class="tbtn" style="display:none">&#10005; DÖLJ STRIDEN</button>
   </div>
   <canvas id="bcanvas"></canvas>

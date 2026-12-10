@@ -74,4 +74,25 @@ export const FACTIONS = {
     cost: { INF: 0.7, MEK: 0.8, TANK: 1.0, HELI: 1.3, JAKT: 1.3 },
     unitNames: { INF: 'VARGKRIGARE', MEK: 'VARGVAGN', TANK: 'ISBRYTARE', HELI: 'STORMKRÅKA', JAKT: 'NORDANVIND' },
   },
+  // ---- V5.33 RYMDEN: de främmande arterna (space-data.js ALIENS). De går inte att välja när partiet börjar: först när
+  // du har tagit artens huvudstad (modersskeppet på månen, Det sovande rådets sal på Mars) kan du ta över tekniken och
+  // byta faktion i 🚀 RYMDEN. Starka i strid och dyra att bygga. Förbanden ritas av aliens-art.js (`art`).
+  xhol: {
+    name: 'XHOLSVÄRMEN', icon: '\u{1F48E}', alien: true, art: 'xhol',
+    desc: 'Svärmens kristaller lyder nu dig. Läker själva, slår på långt håll — men varje kristall kostar mycket att odla.',
+    color: '#7af0ff', kenneyRow: 9,
+    mods: { research: 10, manpower: -10 },
+    combat: { INF: 2, MEK: 2, TANK: 3, HELI: 2, JAKT: 2 },
+    cost: { INF: 1.8, MEK: 1.6, TANK: 1.8, HELI: 1.6, JAKT: 1.6 },
+    unitNames: { INF: 'SKÄRVDRÖNARE', MEK: 'GLASLÖPARE', TANK: 'MONOLITEN', HELI: 'PRISMASVÄRMEN', JAKT: 'SPEGELSKEPPET' },
+  },
+  karmin: {
+    name: 'KARMINVÄLDET', icon: '\u{1F98E}', alien: true, art: 'karmin',
+    desc: 'Rödvakterna och basaltkolosserna har svurit dig trohet. Sega och svåra att döda — men svaga i luften.',
+    color: '#ff6a3d', kenneyRow: 8,
+    mods: { stability: 8, manpower: -6 },
+    combat: { INF: 3, MEK: 2, TANK: 3, HELI: 0, JAKT: 1 },
+    cost: { INF: 1.7, MEK: 1.5, TANK: 1.8, HELI: 1.3, JAKT: 1.5 },
+    unitNames: { INF: 'RÖDVAKTEN', MEK: 'DAMMKRYPAREN', TANK: 'BASALTKOLOSSEN', HELI: 'STORMSEGLAREN', JAKT: 'SANDSKÄRAN' },
+  },
 };

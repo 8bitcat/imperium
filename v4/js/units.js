@@ -325,6 +325,25 @@ export const BIOMES = {
     water: '#4380b4', water2: '#69a0cc',
     wall: '#ece2cc', roof: '#a24a3a', pine: false,
   },
+  // V5.33 RYMDEN: månens regolit och Mars stoft (space: battleA ritar egna rutor, inte Kenneys gräs)
+  MANE: {
+    name: 'MÅNEN', sky: '#05070c', space: true,
+    ground: '#8d8d88', ground2: '#84847f', tuft: '#6f6f6a', speck: '#b4b4ae', pit: '#4a4a47',
+    tree1: '#7af0ff', tree2: '#3fd4ee', tree3: '#127c94', trunk: '#06222a',
+    mount: '#77777a', mount2: '#a4a4a6', mountShade: '#4c4c50', snowcap: '#c4c4c2',
+    road: '#6a6a66', roadEdge: '#5a5a57',
+    water: '#141518', water2: '#24262b',
+    wall: '#dfe4ea', roof: '#9aa6b4', pine: false,
+  },
+  MARS: {
+    name: 'MARS', sky: '#c98a5a', space: true,
+    ground: '#b5603a', ground2: '#ab5835', tuft: '#8e4527', speck: '#d48a5c', pit: '#6e2e18',
+    tree1: '#4a3a36', tree2: '#3a2c29', tree3: '#2a1f1d', trunk: '#1c1412',
+    mount: '#8e4a2e', mount2: '#b06842', mountShade: '#5e2e1c', snowcap: '#c47a50',
+    road: '#8a4a2c', roadEdge: '#723c24',
+    water: '#2a120a', water2: '#40200f',
+    wall: '#e6ddd0', roof: '#b0b8c0', pine: false,
+  },
 };
 
 // ---------- detaljerade pixelsprites (16×14-rutnät, skala s) ----------
@@ -465,8 +484,19 @@ export function applyFaction(faction, base = 'assets/sprites/') {
   loadWarSprites(base);
 }
 
+// V5.33 RYMDEN: i striderna mot de främmande arterna ritas fiendens förband av aliens-art.js (setEnemySkin)
+let ENEMY_SKIN = null;
+export function setEnemySkin(fn) { ENEMY_SKIN = fn || null; }
+export function enemySkin() { return ENEMY_SKIN; }
+// och spelarens egna förband när du har tagit över en främmande arts faktion
+let OWN_SKIN = null;
+export function setOwnSkin(fn) { OWN_SKIN = fn || null; }
+export function ownSkin() { return OWN_SKIN; }
+
 export function warSprite(type, side, facing) {
   type = normType(type);
+  if (side === 1 && ENEMY_SKIN?.big) return ENEMY_SKIN.big(type, facing);
+  if (side !== 1 && OWN_SKIN?.big) return OWN_SKIN.big(type, facing);
   const def = SPRITE_DEFS[type];
   if (!def) return null;
   const imgKey = type + '_' + (side === 1 ? 'E' : 'P');

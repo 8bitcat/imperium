@@ -1,0 +1,195 @@
+{
+ "v": 1,
+ "musik": {
+  "krigsrum": {
+   "f": "musik/krigsrum.mp3",
+   "sek": 96.0
+  },
+  "strid": {
+   "f": "musik/strid.mp3",
+   "sek": 96.0
+  },
+  "klinch": {
+   "f": "musik/klinch.mp3",
+   "sek": 96.0
+  },
+  "glob": [
+   {
+    "f": "musik/glob_1.mp3",
+    "titel": "MARSCHEN",
+    "sek": 96.0
+   },
+   {
+    "f": "musik/glob_2.mp3",
+    "titel": "UPPGÅNGEN",
+    "sek": 105.6
+   },
+   {
+    "f": "musik/glob_3.mp3",
+    "titel": "VÄRLDSHERRAVÄLDET",
+    "sek": 87.2
+   },
+   {
+    "f": "musik/glob_4.mp3",
+    "titel": "JÄRNHANDEN",
+    "sek": 100.8
+   },
+   {
+    "f": "musik/glob_5.mp3",
+    "titel": "KRONAN",
+    "sek": 91.2
+   },
+   {
+    "f": "musik/glob_ai_marschen.mp3",
+    "titel": "MARSCHEN II",
+    "sek": 119.908
+   },
+   {
+    "f": "musik/glob_ai_uppgangen.mp3",
+    "titel": "UPPGÅNGEN II",
+    "sek": 119.908
+   },
+   {
+    "f": "musik/glob_ai_varldsherravaldet.mp3",
+    "titel": "VÄRLDSHERRAVÄLDET II",
+    "sek": 119.908
+   },
+   {
+    "f": "musik/glob_ai_jarnhanden.mp3",
+    "titel": "JÄRNHANDEN II",
+    "sek": 119.908
+   },
+   {
+    "f": "musik/glob_ai_kronan.mp3",
+    "titel": "KRONAN II",
+    "sek": 119.908
+   }
+  ]
+ },
+ "fx": {
+  "seger": "fx/seger.mp3",
+  "nederlag": "fx/nederlag.mp3"
+ },
+ "sfx": {
+  "gevar_skur": [
+   "sfx/gevar_skur_1.mp3",
+   "sfx/gevar_skur_2.mp3",
+   "sfx/gevar_skur_3.mp3",
+   "sfx/gevar_skur_4.mp3",
+   "sfx/gevar_skur_5.mp3",
+   "sfx/gevar_skur_6.mp3"
+  ],
+  "kulspruta": [
+   "sfx/kulspruta_1.mp3",
+   "sfx/kulspruta_2.mp3",
+   "sfx/kulspruta_3.mp3",
+   "sfx/kulspruta_4.mp3",
+   "sfx/kulspruta_5.mp3",
+   "sfx/kulspruta_6.mp3"
+  ],
+  "handgranat": [
+   "sfx/handgranat_1.mp3",
+   "sfx/handgranat_2.mp3",
+   "sfx/handgranat_3.mp3",
+   "sfx/handgranat_4.mp3",
+   "sfx/handgranat_5.mp3",
+   "sfx/handgranat_6.mp3"
+  ],
+  "kanon_vagn": [
+   "sfx/kanon_vagn_1.mp3",
+   "sfx/kanon_vagn_2.mp3",
+   "sfx/kanon_vagn_3.mp3",
+   "sfx/kanon_vagn_4.mp3",
+   "sfx/kanon_vagn_5.mp3",
+   "sfx/kanon_vagn_6.mp3"
+  ],
+  "explosion_stor": [
+   "sfx/explosion_stor_1.mp3",
+   "sfx/explosion_stor_2.mp3",
+   "sfx/explosion_stor_3.mp3",
+   "sfx/explosion_stor_4.mp3",
+   "sfx/explosion_stor_5.mp3",
+   "sfx/explosion_stor_6.mp3"
+  ],
+  "explosion_liten": [
+   "sfx/explosion_liten_1.mp3",
+   "sfx/explosion_liten_2.mp3",
+   "sfx/explosion_liten_3.mp3",
+   "sfx/explosion_liten_4.mp3",
+   "sfx/explosion_liten_5.mp3",
+   "sfx/explosion_liten_6.mp3"
+  ],
+  "nedslag_kula": [
+   "sfx/nedslag_kula_1.mp3",
+   "sfx/nedslag_kula_2.mp3",
+   "sfx/nedslag_kula_3.mp3",
+   "sfx/nedslag_kula_4.mp3",
+   "sfx/nedslag_kula_5.mp3",
+   "sfx/nedslag_kula_6.mp3"
+  ],
+  "robot_flyg": [
+   "sfx/robot_flyg_1.mp3",
+   "sfx/robot_flyg_2.mp3",
+   "sfx/robot_flyg_3.mp3",
+   "sfx/robot_flyg_4.mp3",
+   "sfx/robot_flyg_5.mp3",
+   "sfx/robot_flyg_6.mp3"
+  ],
+  "helikopter_rotor": [
+   "sfx/helikopter_rotor_1.mp3",
+   "sfx/helikopter_rotor_2.mp3",
+   "sfx/helikopter_rotor_3.mp3",
+   "sfx/helikopter_rotor_4.mp3",
+   "sfx/helikopter_rotor_5.mp3",
+   "sfx/helikopter_rotor_6.mp3"
+  ],
+  "vagn_motor": [
+   "sfx/vagn_motor_1.mp3",
+   "sfx/vagn_motor_2.mp3",
+   "sfx/vagn_motor_3.mp3",
+   "sfx/vagn_motor_4.mp3",
+   "sfx/vagn_motor_5.mp3",
+   "sfx/vagn_motor_6.mp3"
+  ],
+  "fotsteg": [
+   "sfx/fotsteg_1.mp3",
+   "sfx/fotsteg_2.mp3",
+   "sfx/fotsteg_3.mp3",
+   "sfx/fotsteg_4.mp3",
+   "sfx/fotsteg_5.mp3",
+   "sfx/fotsteg_6.mp3"
+  ],
+  "jet_forbi": [
+   "sfx/jet_forbi_1.mp3",
+   "sfx/jet_forbi_2.mp3",
+   "sfx/jet_forbi_3.mp3",
+   "sfx/jet_forbi_4.mp3",
+   "sfx/jet_forbi_5.mp3",
+   "sfx/jet_forbi_6.mp3"
+  ],
+  "flyglarm": [
+   "sfx/flyglarm_1.mp3",
+   "sfx/flyglarm_2.mp3",
+   "sfx/flyglarm_3.mp3",
+   "sfx/flyglarm_4.mp3",
+   "sfx/flyglarm_5.mp3",
+   "sfx/flyglarm_6.mp3"
+  ],
+  "karnvapen_avfyrning": [
+   "sfx/karnvapen_avfyrning_1.mp3",
+   "sfx/karnvapen_avfyrning_2.mp3",
+   "sfx/karnvapen_avfyrning_3.mp3",
+   "sfx/karnvapen_avfyrning_4.mp3",
+   "sfx/karnvapen_avfyrning_5.mp3",
+   "sfx/karnvapen_avfyrning_6.mp3"
+  ],
+  "karnvapen_detonation": [
+   "sfx/karnvapen_detonation_1.mp3",
+   "sfx/karnvapen_detonation_2.mp3",
+   "sfx/karnvapen_detonation_3.mp3",
+   "sfx/karnvapen_detonation_4.mp3",
+   "sfx/karnvapen_detonation_5.mp3",
+   "sfx/karnvapen_detonation_6.mp3"
+  ]
+ }
+}

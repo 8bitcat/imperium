@@ -604,8 +604,8 @@ export class Globe {
       if (this._sun) this.g3.setSun(this._sun);
       this._updateSelTex();
       this.g3.setSelAlpha(this.selectedId ? 0.55 + 0.35 * Math.sin(t / 180) : 0);
-      this.g3.setLayers({ cities: this.showCities, aurora: this.dayFloat != null });
-      this._fx3D(t);
+      this.g3.setLayers({ cities: this.showCities && !this.bodyMode, aurora: this.dayFloat != null && !this.bodyMode });
+      if (!this.bodyMode) this._fx3D(t);   // V5.33: månen och Mars har inga rutter, satelliter eller städer
       this.g3.render(t);
       this._computeOverlay(null, this.buf.width, this.buf.height);
       this._computeLabels();
@@ -613,6 +613,7 @@ export class Globe {
       b.drawImage(this.scene, 0, 0);
       // hela världslagret ritas som pixlar bara i pixelläget — i 3D ligger
       // samma effekter i rummet i stället (se _fx3D)
+      if (this.bodyMode) { this._drawBodyFx?.(b, t); } else {
       this._drawWarSmoke(b, t);
       this._drawClouds(b, t);
       this._drawNight(b);
@@ -627,6 +628,7 @@ export class Globe {
       if (this.showTrade && this.routes.length) this._drawTrade(b, t);
       if (this.showCities) this._drawCityLife(b, t);
       this._drawSatellites(b, t);
+      }
     }
 
     this._drawPen(b);

@@ -93,6 +93,8 @@ uniform vec3 uSun;
 uniform vec3 uEye;
 uniform float uSelA;
 uniform float uTime;
+uniform float uEarth;
+uniform vec3 uRim;
 varying vec2 vUV; varying vec3 vN; varying vec3 vP; varying float vH;
 void main() {
   vec3 N = normalize(vN);
@@ -108,12 +110,13 @@ void main() {
   col += vec3(0.30, 0.13, 0.04) * dusk * 0.5;
   // bergen fångar dagsljuset
   // bergen: ljusfångande sluttningar och snö på de högsta topparna
-  col += vec3(0.58, 0.60, 0.64) * vH * (0.25 + 0.75 * day) * 0.40;
-  float snow = smoothstep(0.62, 0.98, vH);
+  // (V5.33: månen och Mars har sina riktiga höjder i texturen — där lyser inga snötoppar, uEarth = 0)
+  col += vec3(0.58, 0.60, 0.64) * vH * (0.25 + 0.75 * day) * 0.40 * uEarth;
+  float snow = smoothstep(0.62, 0.98, vH) * uEarth;
   col = mix(col, vec3(0.90, 0.95, 1.0) * (0.30 + 0.70 * day), snow * 0.55);
-  // holografisk kantglöd — geoscape-känslan
+  // holografisk kantglöd — geoscape-känslan (rymdkropparna: sin egen färg)
   float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-  col += vec3(0.18, 0.70, 1.0) * fres * (0.30 + 0.50 * day);
+  col += uRim * fres * (0.30 + 0.50 * day);
   // svaga scanlines
   col *= 0.968 + 0.032 * sin(vUV.y * 820.0 + uTime * 0.5);
   // markerat land pulserar bärnstensgult
@@ -138,6 +141,7 @@ void main() {
 const FS_ATMO = `
 precision mediump float;
 uniform vec3 uSun; uniform vec3 uEye;
+uniform vec3 uAtmoLo; uniform vec3 uAtmoHi;
 varying vec2 vUV; varying vec3 vN; varying vec3 vP;
 void main() {
   vec3 N = normalize(vN);
@@ -145,7 +149,7 @@ void main() {
   // starkast där skalet ses kant-i-kant, dvs precis utanför planetranden
   float rim = pow(1.0 - abs(dot(N, V)), 3.2);
   float sun = clamp(dot(N, uSun) + 0.42, 0.0, 1.0);
-  vec3 col = mix(vec3(0.05, 0.35, 0.75), vec3(0.35, 0.85, 1.0), sun);
+  vec3 col = mix(uAtmoLo, uAtmoHi, sun);
   gl_FragColor = vec4(col * rim * (0.30 + 0.85 * sun), 1.0);
 }`;
 
@@ -369,6 +373,14 @@ export class Globe3D {
     this.dist = 3;
     this.center = [0, 0];
     this.bufW = 1; this.bufH = 1;
+    // V5.33 RYMDEN: samma motor ritar månen och Mars — utan moln, snö och jordens blå luft
+    this.body = { earth: 1, clouds: true, atmo: [[0.05, 0.35, 0.75], [0.35, 0.85, 1.0]], rim: [0.18, 0.70, 1.0] };
+  }
+
+  // body = { clouds, atmo: [låg, hög] | null, rim: [r,g,b], relief } (jorden har standardvärdena ovan)
+  setBody(b) {
+    this.body = { earth: 0, clouds: false, atmo: null, rim: [0.5, 0.6, 0.7], ...b };
+    if (b.relief != null) this.relief = b.relief;
   }
 
   // ---------- uppsättning ----------
@@ -807,6 +819,8 @@ export class Globe3D {
     gl.uniform3fv(this.progGlobe.u.uEye, this.eye);
     gl.uniform1f(this.progGlobe.u.uSelA, this.selAlpha);
     gl.uniform1f(this.progGlobe.u.uTime, t);
+    gl.uniform1f(this.progGlobe.u.uEarth, this.body.earth);
+    gl.uniform3fv(this.progGlobe.u.uRim, this.body.rim);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.dayTex);
     gl.uniform1i(this.progGlobe.u.uDay, 0);
@@ -871,6 +885,7 @@ export class Globe3D {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
+    if (this.body.clouds) {
     gl.useProgram(this.progCloud);
     this._bindAttribs(this.progCloud, false);
     gl.uniformMatrix4fv(this.progCloud.u.uMVP, false, mvp);
@@ -881,17 +896,22 @@ export class Globe3D {
     gl.bindTexture(gl.TEXTURE_2D, this.cloudTex);
     gl.uniform1i(this.progCloud.u.uTex, 0);
     gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_SHORT, 0);
+    }
 
-    // 6) atmosfären: skalets baksida, additivt → glödande rand
+    // 6) atmosfären: skalets baksida, additivt → glödande rand (månen har ingen, Mars en tunn rostfärgad)
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     gl.cullFace(gl.FRONT);
-    gl.useProgram(this.progAtmo);
-    this._bindAttribs(this.progAtmo, false);
-    gl.uniformMatrix4fv(this.progAtmo.u.uMVP, false, mvp);
-    gl.uniform1f(this.progAtmo.u.uScale, R_ATMO);
-    gl.uniform3fv(this.progAtmo.u.uSun, this.sun);
-    gl.uniform3fv(this.progAtmo.u.uEye, this.eye);
-    gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_SHORT, 0);
+    if (this.body.atmo) {
+      gl.useProgram(this.progAtmo);
+      this._bindAttribs(this.progAtmo, false);
+      gl.uniformMatrix4fv(this.progAtmo.u.uMVP, false, mvp);
+      gl.uniform1f(this.progAtmo.u.uScale, this.body.atmoScale || R_ATMO);
+      gl.uniform3fv(this.progAtmo.u.uSun, this.sun);
+      gl.uniform3fv(this.progAtmo.u.uEye, this.eye);
+      gl.uniform3fv(this.progAtmo.u.uAtmoLo, this.body.atmo[0]);
+      gl.uniform3fv(this.progAtmo.u.uAtmoHi, this.body.atmo[1]);
+      gl.drawElements(gl.TRIANGLES, this.nIdx, gl.UNSIGNED_SHORT, 0);
+    }
 
     // 7) effekterna: handel, satelliter, raketer, månen, rök — allt i rummet
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);

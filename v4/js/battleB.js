@@ -2,6 +2,7 @@
 // Slagfält i landets biom med väg, skogsdungar (sänker farten), stenar och hus.
 // Markera enheter (tryck/dragruta), tryck på mark = flytta, på fiende = anfall.
 import { UNIT_TYPES, attackDamage, drawUnit, drawHpBadge, BIOMES, drawTree, drawHouse, tint, lighten, isAir } from './units.js';
+import { ljud } from './ljud.js';   // V5.34
 
 const W = 480, H = 270;
 const P_COL = '#ff4f4f', E_COL = '#4fa8ff';
@@ -19,7 +20,7 @@ function mulberry(seed) {
 export class BattleB {
   // opts: {canvas, biome, atk, def, seed, onEnd, setStatus}
   constructor(opts) {
-    this.o = opts;
+    this.o = { ...opts, onEnd: (r) => { if (!r.retreat && !opts.quick) ljud.fanfar(r.winner === 0 ? 'seger' : 'nederlag'); opts.onEnd?.(r); } };   // V5.34
     this.canvas = opts.canvas;
     this.ctx = this.canvas.getContext('2d');
     this.canvas.width = W;
@@ -202,7 +203,9 @@ export class BattleB {
             const loss = (attackDamage(u, u.target, this._inForest(u.target) ? 1 : 0) + boost) / 2.4;
             u.target.hp -= loss;
             this.tracers.push({ x0: u.x + u.face * 12, y0: u.y - 4, x1: u.target.x, y1: u.target.y - 3, ttl: 120 });
+            if (!this.o.quick) ljud.skott(u.type, { pan: (u.x / W) * 1.4 - 0.7, vol: 0.55, gap: 0.12 });   // V5.34
             if (u.target.hp <= 0) {
+              if (!this.o.quick) ljud.traff(u.target.type, true, { pan: (u.target.x / W) * 1.4 - 0.7 });
               this.booms.push({ x: u.target.x, y: u.target.y, ttl: 500 });
               u.target = null;
             }
