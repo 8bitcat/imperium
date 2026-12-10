@@ -330,7 +330,10 @@
 
   // ---------- bjud in en kompis ----------
   async function bjudIn(kod) {
-    const url = RUM_URL + encodeURIComponent(kod);
+    // (vanner.js: länken får ditt vän-id, så att den som går in blir din vän och får en notis när du öppnar ett rum)
+    const V = window.__vanner;
+    const url = RUM_URL + encodeURIComponent(kod) + (V?.vid ? '&v=' + V.vid() : '');
+    V?.bjudIn?.();
     const text = `\u{2694}\u{FE0F} SPELA IMPERIUM MED MIG! MITT RUM HAR KODEN ${kod}. TRYCK PÅ LÄNKEN SÅ HAMNAR DU I RUMMET:`;
     const P = plug('Share');
     try {

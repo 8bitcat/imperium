@@ -7,13 +7,16 @@
 # Deklarationen följer Googles vägledning för Google Mobile Ads SDK (developers.google.com/admob/ios/privacy/data-disclosure):
 # annons-ID, ungefärlig plats, produktinteraktion och annonsdata till tredjepartsreklam och analys (spårning när
 # användaren tillåter det i ATT), kraschdata, prestandadata och övrig diagnostik till analys. Inget kopplas till
-# användarens identitet – spelet har inga konton. Spelet självt samlar inget (sparning lokalt, rummen är peer-to-peer).
+# användarens identitet – spelet har inga konton. Spelet självt sparar allt lokalt och rummen är peer-to-peer, men
+# vänservern (server/, imperium.8bitcat.io, från 1.4) sparar ett slumpat vän-id med smeknamnet man skriver i rummet och
+# vännerna (USER_ID, kopplat till dig) och telefonens pushkod (DEVICE_ID, för notisen «kompis väntar»).
 require 'spaceship'
 
 BUNDLE = 'io.eightbitcat.imperium'
 REKLAM = %w[THIRD_PARTY_ADVERTISING ANALYTICS]
 DEKLARATION = [
-  { 'category' => 'DEVICE_ID',             'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
+  { 'category' => 'DEVICE_ID',             'purposes' => REKLAM + %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
+  { 'category' => 'USER_ID',               'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_LINKED_TO_YOU] },
   { 'category' => 'COARSE_LOCATION',       'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'PRODUCT_INTERACTION',   'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'ADVERTISING_DATA',      'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
@@ -62,15 +65,33 @@ case ARGV[0] || 'visa'
 when 'visa'
   visa(app)
 when 'satt'
-  Spaceship::ConnectAPI::AppDataUsage.all(app_id: app.id, includes: 'category,grouping,purpose,dataProtection', limit: 500).each(&:delete!)
+  # Lägger till de rader som saknas och tar bort de som inte står i deklarationen. Allt raderas INTE först: när bygget
+  # visar att appen spårar (ATT) vägrar Apple ta bort spårningsraderna («Your binary indicates that your app tracks
+  # users»), och 12-10 stannade skriptet då halvvägs med de flesta raderna borta.
+  nyckel = ->(c, pu, pr) { [c, pu, pr].join('|') }
+  onskat = []
   DEKLARATION.each do |d|
     d['data_protections'].each do |skydd|
       # spårning hör till datatypen, inte till syftet – Apple sparar den utan syfte, så en rad räcker
-      syften = skydd == 'DATA_USED_TO_TRACK_YOU' ? [nil] : d['purposes']
-      syften.each do |purpose|
-        Spaceship::ConnectAPI::AppDataUsage.create(app_id: app.id, app_data_usage_category_id: d['category'],
-                                                   app_data_usage_protection_id: skydd, app_data_usage_purpose_id: purpose)
-      end
+      (skydd == 'DATA_USED_TO_TRACK_YOU' ? [nil] : d['purposes']).each { |purpose| onskat << [d['category'], purpose, skydd] }
+    end
+  end
+  finns = Spaceship::ConnectAPI::AppDataUsage.all(app_id: app.id, includes: 'category,grouping,purpose,dataProtection', limit: 500)
+  har = finns.map { |u| nyckel.(u.category&.id, u.purpose&.id, u.data_protection&.id) }
+  onskat.each do |c, purpose, skydd|
+    next if har.include?(nyckel.(c, purpose, skydd))
+    Spaceship::ConnectAPI::AppDataUsage.create(app_id: app.id, app_data_usage_category_id: c,
+                                               app_data_usage_protection_id: skydd, app_data_usage_purpose_id: purpose)
+    puts "  + #{[c, purpose, skydd].compact.join(' · ')}"
+  end
+  vill = onskat.map { |c, pu, pr| nyckel.(c, pu, pr) }
+  finns.each do |u|
+    next if u.category.nil? || vill.include?(nyckel.(u.category&.id, u.purpose&.id, u.data_protection&.id))
+    begin
+      u.delete!
+      puts "  - #{[u.category&.id, u.purpose&.id, u.data_protection&.id].compact.join(' · ')}"
+    rescue StandardError => e
+      puts "  (kvar: #{u.category&.id}: #{e.message[0, 80]})"
     end
   end
   state = Spaceship::ConnectAPI::AppDataUsagesPublishState.get(app_id: app.id)

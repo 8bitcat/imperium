@@ -1,0 +1,193 @@
+// IMPERIUM – vänservern (imperium.8bitcat.io). Carl 12-10: «sätt upp en server» för «kompis väntar».
+// Spelet har ingen egen spelserver: rummen går över PeerJS. Den här lilla servern håller bara reda på vilka som är
+// vänner och telefonernas pushkoder, och skickar en notis när en vän öppnar ett rum: «⚔️ CARL VÄNTAR PÅ DIG – RUM ABCD».
+// Ett tryck på notisen öppnar appen och går in i rummet (app/www-app/vanner.js).
+//
+// Varje telefon har ett vän-id (vid, 16 hex) och en hemlig nyckel (32 hex) som aldrig lämnar telefonen utom hit.
+// Servern sparar bara nyckelns sha256. Vänner blir man genom inbjudningslänken (rum/?k=KOD&v=VID): den som öppnar den
+// blir vän med den som bjöd in, åt båda hållen.
+//
+//   GET  /                                       { ok, spelare, vanskap }
+//   POST /registrera  {vid, hemlig, namn, token?, lang}   skapar spelaren första gången, sedan namn/pushkod/språk
+//   POST /avregistrera {vid, hemlig}                      tar bort pushkoden (notiserna av)
+//   POST /bli-vanner  {vid, hemlig, med}                  vän med spelaren `med` åt båda hållen → { ok, namn }
+//   POST /vanner      {vid, hemlig}                       → { ok, vanner: [{ vid, namn, push }] }
+//   POST /ta-bort     {vid, hemlig, med}                  vänskapen tas bort åt båda hållen
+//   POST /vantar      {vid, hemlig, namn, kod}            rummet är öppet → notis till alla vänner med pushkod
+//                                                         (högst en gång per 10 min per rum och en var
+//                                                         5:e min per spelare) → { ok, skickade }
+//   POST /admin/radera {vid}  (huvudet x-admin = hemligheten ADMIN) raderar spelaren och vänskaperna direkt – för den
+//                     som mejlar och ber om det (integritet.html). Nyckeln: C:\Users\palss\.secrets\imperium-admin.txt
+// Sparar: vid, sha256(hemlig), namnet man skrev i rummet (högst 16 tecken), pushkoden, språket, vänskaperna.
+// Spelare som inte hörts av på 180 dagar raderas.
+// Hemlighet: APNS_KEY (Apples .p8, teamnyckeln LSUKCX663J). Variabler: TEAM_ID, APNS_KEY_ID, TOPIC, APNS_HOST (test).
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
+const svar = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
+const ren = (v, n = 16) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
+const VID = /^[0-9a-f]{16}$/, HEMLIG = /^[0-9a-f]{32}$/, KOD = /^[A-Z0-9]{4}$/, TOKEN = /^[0-9a-f]{64,200}$/i;
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const MAX_VANNER = 100, VANTA_MS = 10 * 60 * 1000, PAUS_MS = 5 * 60 * 1000, GLOM_MS = 180 * 864e5;
+
+// notisens text på telefonens språk (engelska för övriga)
+const TEXT = {
+  sv: (n, k) => [`⚔️ ${n} VÄNTAR PÅ DIG`, `RUM ${k} ÄR ÖPPET – TRYCK FÖR ATT GÅ IN`],
+  en: (n, k) => [`⚔️ ${n} IS WAITING FOR YOU`, `ROOM ${k} IS OPEN – TAP TO JOIN`],
+  da: (n, k) => [`⚔️ ${n} VENTER PÅ DIG`, `RUM ${k} ER ÅBENT – TRYK FOR AT GÅ IND`],
+  nb: (n, k) => [`⚔️ ${n} VENTER PÅ DEG`, `ROM ${k} ER ÅPENT – TRYKK FOR Å BLI MED`],
+  de: (n, k) => [`⚔️ ${n} WARTET AUF DICH`, `RAUM ${k} IST OFFEN – TIPPEN ZUM BEITRETEN`],
+  fr: (n, k) => [`⚔️ ${n} T'ATTEND`, `LA SALLE ${k} EST OUVERTE – TOUCHE POUR REJOINDRE`],
+  es: (n, k) => [`⚔️ ${n} TE ESPERA`, `LA SALA ${k} ESTÁ ABIERTA – TOCA PARA ENTRAR`],
+  it: (n, k) => [`⚔️ ${n} TI ASPETTA`, `LA STANZA ${k} È APERTA – TOCCA PER ENTRARE`],
+  pt: (n, k) => [`⚔️ ${n} ESTÁ ESPERANDO VOCÊ`, `A SALA ${k} ESTÁ ABERTA – TOQUE PARA ENTRAR`],
+  nl: (n, k) => [`⚔️ ${n} WACHT OP JE`, `KAMER ${k} IS OPEN – TIK OM MEE TE DOEN`],
+  pl: (n, k) => [`⚔️ ${n} CZEKA NA CIEBIE`, `POKÓJ ${k} JEST OTWARTY – DOTKNIJ, ABY DOŁĄCZYĆ`],
+  tr: (n, k) => [`⚔️ ${n} SENİ BEKLİYOR`, `${k} ODASI AÇIK – KATILMAK İÇİN DOKUN`],
+  id: (n, k) => [`⚔️ ${n} MENUNGGUMU`, `RUANG ${k} TERBUKA – KETUK UNTUK BERGABUNG`],
+  vi: (n, k) => [`⚔️ ${n} ĐANG CHỜ BẠN`, `PHÒNG ${k} ĐANG MỞ – CHẠM ĐỂ VÀO`],
+  ar: (n, k) => [`⚔️ ${n} ينتظرك`, `الغرفة ${k} مفتوحة – اضغط للانضمام`],
+};
+const text = (lang, namn, kod) => (TEXT[String(lang || '').slice(0, 2).toLowerCase()] || TEXT.en)(namn, kod);
+
+// ---------- APNs (som Earn Your Time) ----------
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let jwt = null, jwtT = 0;
+async function apnsJwt(env) {
+  const s = Math.floor(Date.now() / 1000);
+  if (jwt && s - jwtT < 50 * 60) return jwt;
+  const pem = String(env.APNS_KEY || '').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+  const h = enc({ alg: 'ES256', kid: env.APNS_KEY_ID }), k = enc({ iss: env.TEAM_ID, iat: s });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(`${h}.${k}`));
+  jwt = `${h}.${k}.${b64u(sig)}`; jwtT = s;
+  return jwt;
+}
+async function skickaPush(env, token, title, body, data) {
+  if (!env.APNS_KEY || !token) return { status: 0 };
+  const host = env.APNS_HOST || 'https://api.push.apple.com';
+  const r = await fetch(`${host}/3/device/${token}`, {
+    method: 'POST',
+    headers: {
+      authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': `rum-${data.kod}`, 'content-type': 'application/json',
+    },
+    body: JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...data }),
+  });
+  if (r.status === 200) return { status: 200 };
+  const f = await r.json().catch(() => ({}));
+  return { status: r.status, reason: f.reason || '' };
+}
+
+// ---------- Vännerna: en enda SQLite-Durable Object ----------
+export class Vanner {
+  constructor(ctx, env) {
+    this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS spelare (vid TEXT PRIMARY KEY, h TEXT NOT NULL, namn TEXT, token TEXT, lang TEXT, t INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS van (a TEXT NOT NULL, b TEXT NOT NULL, t INTEGER, PRIMARY KEY (a, b))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS vantat (vid TEXT NOT NULL, kod TEXT NOT NULL, t INTEGER, PRIMARY KEY (vid, kod))`);
+  }
+  rad(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
+  rader(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
+
+  // vem är det? (första gången skapas spelaren, sedan måste nyckeln stämma)
+  async jag(d, skapa = false) {
+    const vid = String(d.vid || ''), hemlig = String(d.hemlig || '');
+    if (!VID.test(vid) || !HEMLIG.test(hemlig)) return null;
+    const h = await sha(hemlig), p = this.rad('SELECT * FROM spelare WHERE vid = ?', vid);
+    if (p) return p.h === h ? p : null;
+    if (!skapa) return null;
+    this.sql.exec('INSERT INTO spelare (vid, h, namn, token, lang, t) VALUES (?, ?, ?, NULL, ?, ?)', vid, h, ren(d.namn) || null, ren(d.lang, 8) || null, Date.now());
+    return this.rad('SELECT * FROM spelare WHERE vid = ?', vid);
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url), nu = Date.now();
+    if (req.method === 'GET') {
+      if (Math.random() < 0.05) this.stada(nu);
+      return svar({ ok: true, spelare: this.rad('SELECT COUNT(*) AS n FROM spelare').n, vanskap: this.rad('SELECT COUNT(*) AS n FROM van').n / 2 });
+    }
+    const d = await req.json().catch(() => ({}));
+    if (url.pathname === '/admin/radera') {
+      // (nyckeln kontrolleras av Workern nedan innan anropet når hit)
+      const v = String(d.vid || '').toLowerCase();
+      const fanns = !!this.rad('SELECT 1 AS j FROM spelare WHERE vid = ?', v);
+      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
+      return svar({ ok: true, fanns });
+    }
+    const jag = await this.jag(d, url.pathname === '/registrera' || url.pathname === '/bli-vanner');
+    if (!jag) return svar({ ok: false, fel: 'okänd spelare' }, 403);
+    const vid = jag.vid;
+    this.sql.exec('UPDATE spelare SET t = ? WHERE vid = ?', nu, vid);
+
+    if (url.pathname === '/registrera') {
+      const namn = ren(d.namn) || jag.namn, lang = ren(d.lang, 8) || jag.lang;
+      const token = d.token === undefined ? jag.token : (TOKEN.test(String(d.token)) ? String(d.token) : null);
+      if (token) this.sql.exec('UPDATE spelare SET token = NULL WHERE token = ? AND vid != ?', token, vid);   // (en telefon = en spelare)
+      this.sql.exec('UPDATE spelare SET namn = ?, token = ?, lang = ? WHERE vid = ?', namn, token, lang, vid);
+      return svar({ ok: true, push: !!token });
+    }
+    if (url.pathname === '/avregistrera') { this.sql.exec('UPDATE spelare SET token = NULL WHERE vid = ?', vid); return svar({ ok: true }); }
+    if (url.pathname === '/bli-vanner') {
+      const med = String(d.med || '');
+      if (!VID.test(med) || med === vid) return svar({ ok: false, fel: 'fel vän-id' }, 400);
+      const v = this.rad('SELECT vid, namn FROM spelare WHERE vid = ?', med);
+      if (!v) return svar({ ok: false, fel: 'okänd vän' }, 404);
+      const antal = (x) => this.rad('SELECT COUNT(*) AS n FROM van WHERE a = ?', x).n;
+      if (!this.rad('SELECT 1 AS j FROM van WHERE a = ? AND b = ?', vid, med) && (antal(vid) >= MAX_VANNER || antal(med) >= MAX_VANNER)) return svar({ ok: false, fel: 'för många vänner' }, 409);
+      this.sql.exec('INSERT OR IGNORE INTO van (a, b, t) VALUES (?, ?, ?)', vid, med, nu);
+      this.sql.exec('INSERT OR IGNORE INTO van (a, b, t) VALUES (?, ?, ?)', med, vid, nu);
+      return svar({ ok: true, namn: v.namn || '' });
+    }
+    if (url.pathname === '/vanner') {
+      const l = this.rader('SELECT s.vid, s.namn, s.token IS NOT NULL AS push FROM van v JOIN spelare s ON s.vid = v.b WHERE v.a = ? ORDER BY v.t', vid);
+      return svar({ ok: true, vanner: l.map((x) => ({ vid: x.vid, namn: x.namn || '', push: !!x.push })) });
+    }
+    if (url.pathname === '/ta-bort') {
+      const med = String(d.med || '');
+      this.sql.exec('DELETE FROM van WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)', vid, med, med, vid);
+      return svar({ ok: true });
+    }
+    if (url.pathname === '/vantar') {
+      const kod = String(d.kod || '').toUpperCase(), namn = ren(d.namn) || jag.namn || '?';
+      if (!KOD.test(kod)) return svar({ ok: false, fel: 'fel rumskod' }, 400);
+      if (ren(d.namn) && ren(d.namn) !== jag.namn) this.sql.exec('UPDATE spelare SET namn = ? WHERE vid = ?', ren(d.namn), vid);
+      const sist = this.rad('SELECT t FROM vantat WHERE vid = ? AND kod = ?', vid, kod);
+      if (sist && nu - sist.t < VANTA_MS) return svar({ ok: true, skickade: 0, redan: true });
+      const senast = this.rad('SELECT MAX(t) AS t FROM vantat WHERE vid = ?', vid);
+      if (senast?.t && nu - senast.t < PAUS_MS) return svar({ ok: true, skickade: 0, redan: true });   // (nytt rum direkt efter)
+      const till = this.rader('SELECT s.vid, s.token, s.lang FROM van v JOIN spelare s ON s.vid = v.b WHERE v.a = ? AND s.token IS NOT NULL', vid);
+      if (!till.length) return svar({ ok: true, skickade: 0 });   // (inga vänner med notiser – spärren rörs inte)
+      this.sql.exec('INSERT OR REPLACE INTO vantat (vid, kod, t) VALUES (?, ?, ?)', vid, kod, nu);
+      const jobb = Promise.allSettled(till.map((t) => { const [ti, bo] = text(t.lang, namn.toUpperCase(), kod); return skickaPush(this.env, t.token, ti, bo, { kod, fran: namn }); }))
+        .then((res) => {
+          res.forEach((r, i) => { if (r.status === 'fulfilled' && (r.value.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(r.value.reason || ''))) this.sql.exec('UPDATE spelare SET token = NULL WHERE vid = ?', till[i].vid); });
+          return res.map((r) => (r.status === 'fulfilled' ? r.value : { status: -1 }));
+        });
+      if (d.vanta) return svar({ ok: true, skickade: till.length, svar: await jobb });   // (testet väntar in svaren)
+      this.ctx.waitUntil(jobb);
+      return svar({ ok: true, skickade: till.length });
+    }
+    return svar({ ok: false, fel: 'okänd adress' }, 404);
+  }
+
+  stada(nu) {
+    const gamla = this.rader('SELECT vid FROM spelare WHERE t < ?', nu - GLOM_MS).map((x) => x.vid);
+    for (const v of gamla) { this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v); }
+    this.sql.exec('DELETE FROM vantat WHERE t < ?', nu - 864e5);
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (req.method !== 'GET' && req.method !== 'POST') return svar({ ok: false }, 405);
+    const url = new URL(req.url);
+    if (req.method === 'GET' && url.pathname !== '/') return svar({ ok: false, fel: 'okänd adress' }, 404);
+    if (req.method === 'POST' && Number(req.headers.get('content-length') || 0) > 4096) return svar({ ok: false, fel: 'för stort' }, 413);
+    if (url.pathname === '/admin/radera' && (!env.ADMIN || req.headers.get('x-admin') !== env.ADMIN)) return svar({ ok: false }, 403);
+    return env.VANNER.get(env.VANNER.idFromName('alla')).fetch(req);
+  },
+};

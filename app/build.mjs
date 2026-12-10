@@ -116,7 +116,8 @@ byt('<script type="module" src="js/main.js"></script>',
 <script type="module" src="app/taktik3d.js"></script>
 <script src="app/flerspel/data.js"></script>
 <script src="app/app.js"></script>
-<script src="app/notiser.js"></script>`);
+<script src="app/notiser.js"></script>
+<script src="app/vanner.js"></script>`);
 fs.writeFileSync(idx, html);
 fs.cpSync(path.join(APP, 'www-app'), path.join(WWW, 'app'), { recursive: true });
 // three.js till striderna i 3D (www-app/strid3d.js), låst i package.json

@@ -33,7 +33,9 @@
 <script>
   // Inbjudan från appen (notiser.js bjudIn): ?k=ABCD → imperium://rum/ABCD
   const k = (new URLSearchParams(location.search).get('k') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-  if (k.length === 4) { document.getElementById('kod').textContent = k; document.getElementById('oppna').href = 'imperium://rum/' + k; }
+  // ?v=<vän-id> (app/www-app/vanner.js): den som går in blir vän med den som bjöd in
+  const v = (new URLSearchParams(location.search).get('v') || '').toLowerCase();
+  if (k.length === 4) { document.getElementById('kod').textContent = k; document.getElementById('oppna').href = 'imperium://rum/' + k + (/^[0-9a-f]{16}$/.test(v) ? '?v=' + v : ''); }
   if (!/^sv/i.test(navigator.language || '')) {
     const T = { t1: 'Your friend wants to play with you!', t2: 'Room code', t3: 'JOIN THE ROOM', t4: 'GET IMPERIUM (FREE)', t5: "Don't have the app? Get it, open PLAY WITH FRIENDS and enter the code. Everyone needs the same version." };
     for (const [id, t] of Object.entries(T)) document.getElementById(id).textContent = t;

@@ -1,0 +1,20 @@
+# IMPERIUM – vänservern (vänner + notisen «kompis väntar»). Driftsätt: bash tools/server-deploy.sh (första gången --secrets)
+# Hemlighet: APNS_KEY = Apples .p8 (teamnyckeln LSUKCX663J, samma som Pixelcity och Earn Your Time).
+name = "imperium"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+routes = [{ pattern = "imperium.8bitcat.io", custom_domain = true }]
+
+[vars]
+TEAM_ID = "GYTVJ3CTBJ"
+TOPIC = "io.eightbitcat.imperium"
+APNS_KEY_ID = "LSUKCX663J"
+
+[[durable_objects.bindings]]
+name = "VANNER"
+class_name = "Vanner"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Vanner"]
