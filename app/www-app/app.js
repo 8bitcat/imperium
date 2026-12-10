@@ -247,9 +247,12 @@
     $('#abpriv').style.display = integritetsval ? '' : 'none';   // .btn sätter display, så inte [hidden]
     const pr = (await hamtaPriser()) || {};
     lista.innerHTML = '';
-    for (const p of PRODUKTER) {
+    // öppnad från FYLL PÅ: det som saknas först (och startpaketet, som har lite av allt), markerat
+    const tips = (p) => !!butikTyp && (p.typ === butikTyp || p.id === 'start');
+    const ordning = butikTyp ? [...PRODUKTER.filter(tips), ...PRODUKTER.filter((p) => !tips(p))] : PRODUKTER;
+    for (const p of ordning) {
       const b = document.createElement('button');
-      b.className = 'btn' + (p.typ === 'ingenreklam' || p.id === 'fx-alla' ? ' amber' : '') + (p.id === 'fx-alla' ? ' fxalla' : '');
+      b.className = 'btn' + (p.typ === 'ingenreklam' || p.id === 'fx-alla' || (tips(p) && p.id !== 'start') ? ' amber' : '') + (p.id === 'fx-alla' ? ' fxalla' : '') + (tips(p) ? ' abtips' : '');
       const har = agd(p);
       const v = vardeFor(p);
       const mer = v.length ? ` (+${belopp(v)})` : '';
@@ -301,7 +304,57 @@
   }
   window.__imperiumFactionGate = { locked: (fid) => !agerFaktion(fid), open: faktionsKop };
 
-  function oppnaButik() { $('#appbutik').classList.add('show'); $('#abmsg').textContent = ''; ritaButik(); }
+  // oppnaButik('pengar'|'pp'|'man'|'rp') visar det som saknas först; från en knapp kommer ett Event, och då visas allt som vanligt
+  let butikTyp = null;
+  function oppnaButik(typ) {
+    butikTyp = typeof typ === 'string' ? typ : null;
+    $('#appbutik').classList.add('show'); $('#abmsg').textContent = ''; ritaButik();
+    $('#ablist').scrollTop = 0;
+  }
+
+  // ---------- FYLL PÅ (Carl 12-09: «se till att det är lätt att handla») ----------
+  // När spelet varnar att pengarna, makten eller rekryterna inte räcker visas en knapp under varningen som öppnar
+  // butiken med just det överst. Bara i solospelet i appen – i rummen kommer förbrukningsköpen inte fram förrän sen.
+  const BRIST = [['FÖR LITE PENGAR', 'pengar'], ['DU HAR INTE RÅD', 'pengar'], ['FÖR LITE POLITICAL POWER', 'pp'], ['FÖR LITE MANPOWER', 'man']];
+  function bristAv(text) {
+    for (const [k, typ] of BRIST) if (text.startsWith(window.__t ? window.__t(k) : k)) return typ;
+    return null;
+  }
+  function visaFyllPa(typ, varning) {
+    let k = $('#appfyll');
+    if (!k) {
+      k = document.createElement('button');
+      k.id = 'appfyll';
+      k.className = 'btn amber';
+      k.textContent = '\u{1F6D2} FYLL PÅ';
+      k.addEventListener('click', () => { k.classList.remove('show'); oppnaButik(k.dataset.typ); });
+      document.body.appendChild(k);
+    }
+    k.dataset.typ = typ;
+    k.classList.add('show');
+    // under varningen, mitt för den, men alltid helt på skärmen
+    const r = varning?.getBoundingClientRect?.();
+    if (r && r.width) {
+      const b = k.offsetWidth || 120, kant = 8;
+      const mitt = Math.min(Math.max(r.left + r.width / 2, kant + b / 2), innerWidth - kant - b / 2);
+      k.style.left = mitt + 'px';
+      k.style.top = Math.min(r.bottom + 6, innerHeight - 50) + 'px';
+    }
+    clearTimeout(visaFyllPa.t);
+    visaFyllPa.t = setTimeout(() => k.classList.remove('show'), 6000);
+  }
+  function vaktaBrist() {
+    const t = $('#toasts');
+    if (!t) { setTimeout(vaktaBrist, 1000); return; }
+    new MutationObserver((ml) => {
+      if (!native() || !solo()) return;
+      for (const m of ml) for (const n of m.addedNodes) {
+        const typ = n.nodeType === 1 && n.classList.contains('red') ? bristAv(n.textContent || '') : null;
+        if (typ) requestAnimationFrame(() => visaFyllPa(typ, n));   // efter att varningen fått sin plats
+      }
+    }).observe(t, { childList: true });
+  }
+  vaktaBrist();
 
   // ---------- reklamen ----------
   const ANNONS_MELLAN = 180_000, ANNONS_FORST = 120_000;
