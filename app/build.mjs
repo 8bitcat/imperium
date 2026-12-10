@@ -107,6 +107,7 @@ const appCfg = { bundle: CFG.bundle, admob: CFG.admob || {} };
 byt('<script type="module" src="js/main.js"></script>',
   `<script>
   window.IM_APP = ${JSON.stringify(appCfg)};
+  window.IM_LJUD = { bas: 'https://8bitcat.github.io/imperium/v4/assets/ljud/' };   // nya ljud via push, appens kopia som reserv
   try { if (localStorage.getItem('imperium.mode3d') === null) localStorage.setItem('imperium.mode3d', '1'); } catch (e) { /* privat läge */ }
 </script>
 <script src="app/meny.js"></script>
