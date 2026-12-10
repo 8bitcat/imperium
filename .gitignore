@@ -10,3 +10,6 @@ Thumbs.db
 app/tools/i18n/svar/
 app/tools/i18n/del/
 app/tools/i18n/nycklar.json
+
+# vänservern: wranglers lokala lagring (wrangler dev)
+server/.wrangler/
