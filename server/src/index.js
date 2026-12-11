@@ -16,6 +16,8 @@
 //   POST /vantar      {vid, hemlig, namn, kod}            rummet är öppet → notis till alla vänner med pushkod
 //                                                         (högst en gång per 10 min per rum och en var
 //                                                         5:e min per spelare) → { ok, skickade }
+//   POST /admin/nyhet {id, texter: {sv: [titel, text], en, …}, torr?}  (x-admin) en nyhet som push till alla med
+//                     pushkod, på deras språk (torr = bara räkna). Skickas med server/nyhet.mjs <nyhets-id> [--skicka]
 //   POST /admin/radera {vid}  (huvudet x-admin = hemligheten ADMIN) raderar spelaren och vänskaperna direkt – för den
 //                     som mejlar och ber om det (integritet.html). Nyckeln: C:\Users\palss\.secrets\imperium-admin.txt
 // Sparar: vid, sha256(hemlig), namnet man skrev i rummet (högst 16 tecken), pushkoden, språket, vänskaperna.
@@ -72,7 +74,7 @@ async function skickaPush(env, token, title, body, data) {
     method: 'POST',
     headers: {
       authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
-      'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': `rum-${data.kod}`, 'content-type': 'application/json',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': data.kod ? `rum-${data.kod}` : `nyhet-${data.nyhet || 'x'}`, 'content-type': 'application/json',
     },
     body: JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...data }),
   });
@@ -116,6 +118,26 @@ export class Vanner {
       const fanns = !!this.rad('SELECT 1 AS j FROM spelare WHERE vid = ?', v);
       this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
       return svar({ ok: true, fanns });
+    }
+    if (url.pathname === '/admin/nyhet') {
+      // en nyhet till alla med pushkod, på var och ens språk: {id, texter: {sv: [titel, text], en: […], …}, torr?}
+      // (de har sagt ja till «när det kommit nytt i Imperium»; den som stängt av notiserna har ingen pushkod)
+      const id = ren(d.id, 32), T = d.texter && typeof d.texter === 'object' ? d.texter : {};
+      const till = this.rader('SELECT vid, token, lang FROM spelare WHERE token IS NOT NULL');
+      const per = {};
+      for (const t of till) per[t.lang || '?'] = (per[t.lang || '?'] || 0) + 1;
+      if (!id || !T.en) return svar({ ok: false, fel: 'id och texter.en krävs' }, 400);
+      if (d.torr) return svar({ ok: true, torr: true, mottagare: till.length, per });
+      const res = await Promise.allSettled(till.map((t) => {
+        const [ti, bo] = (T[t.lang] || T.en).map((x) => String(x).slice(0, 400));
+        return skickaPush(this.env, t.token, ti, bo, { nyhet: id });
+      }));
+      let ok = 0;
+      res.forEach((r, i) => {
+        if (r.status === 'fulfilled' && r.value.status === 200) ok++;
+        else if (r.status === 'fulfilled' && (r.value.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(r.value.reason || ''))) this.sql.exec('UPDATE spelare SET token = NULL WHERE vid = ?', till[i].vid);
+      });
+      return svar({ ok: true, mottagare: till.length, skickade: ok, per, fel: res.filter((r) => r.status !== 'fulfilled' || r.value.status !== 200).map((r) => r.value?.reason || r.value?.status || 'fel').slice(0, 10) });
     }
     const jag = await this.jag(d, url.pathname === '/registrera' || url.pathname === '/bli-vanner');
     if (!jag) return svar({ ok: false, fel: 'okänd spelare' }, 403);
@@ -186,8 +208,9 @@ export default {
     if (req.method !== 'GET' && req.method !== 'POST') return svar({ ok: false }, 405);
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname !== '/') return svar({ ok: false, fel: 'okänd adress' }, 404);
-    if (req.method === 'POST' && Number(req.headers.get('content-length') || 0) > 4096) return svar({ ok: false, fel: 'för stort' }, 413);
-    if (url.pathname === '/admin/radera' && (!env.ADMIN || req.headers.get('x-admin') !== env.ADMIN)) return svar({ ok: false }, 403);
+    const admin = url.pathname.startsWith('/admin/');
+    if (req.method === 'POST' && Number(req.headers.get('content-length') || 0) > (admin ? 32768 : 4096)) return svar({ ok: false, fel: 'för stort' }, 413);
+    if (admin && (!env.ADMIN || req.headers.get('x-admin') !== env.ADMIN)) return svar({ ok: false }, 403);
     return env.VANNER.get(env.VANNER.idFromName('alla')).fetch(req);
   },
 };
