@@ -1,0 +1,123 @@
+{
+  "name": "mek_karmin",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "mek_karmin_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 6088,
+      "materials": [
+        "Karmin_Skin",
+        "Karmin_Clay",
+        "Karmin_Glaze",
+        "Karmin_Bone",
+        "Glow_Karmin",
+        "Karmin_ClayDark",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.966,
+          -2.16,
+          0.03
+        ],
+        "max": [
+          2.41,
+          2.16,
+          2.3
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "torn",
+      "file": "mek_karmin_torn.glb",
+      "pivot_model": [
+        1.55,
+        0.0,
+        1.15
+      ],
+      "tris": 620,
+      "materials": [
+        "Karmin_Skin",
+        "Karmin_Clay",
+        "Glow_Karmin",
+        "Karmin_Bone"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.2,
+          -0.46,
+          -0.361
+        ],
+        "max": [
+          1.208,
+          0.46,
+          0.489
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "kanon",
+      "file": "mek_karmin_kanon.glb",
+      "pivot_model": [
+        1.7,
+        0.0,
+        1.62
+      ],
+      "tris": 488,
+      "materials": [
+        "Karmin_ClayDark",
+        "Glow_Magma",
+        "Karmin_Bronze",
+        "Karmin_Bone"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.357,
+          -0.13,
+          -0.154
+        ],
+        "max": [
+          1.34,
+          0.13,
+          0.13
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 7196,
+  "bounds_model": {
+    "min": [
+      -3.966,
+      -2.16,
+      0.03
+    ],
+    "max": [
+      3.04,
+      2.16,
+      2.3
+    ]
+  },
+  "torn_pivot": [
+    1.5499999523162842,
+    0.0,
+    1.149999976158142
+  ],
+  "kanon_pivot": [
+    1.7000000476837158,
+    0.0,
+    1.6200000047683716
+  ],
+  "mynning_x": 3.0,
+  "svav": false,
+  "fakta": "DAMMKRYPAREN (Karminv\u00e4ldet): \u00e5ttabent bioformad krypare med lerskal som simmar genom stoftet.",
+  "fraktion": "karmin",
+  "art": "karmin"
+}

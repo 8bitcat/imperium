@@ -1,0 +1,49 @@
+{
+  "name": "bas_mane_1",
+  "file": "bas_mane_1.glb",
+  "glb": "bas_mane_1.glb",
+  "mass": 0,
+  "size_model": [
+    9.85,
+    9.75,
+    9.0
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.55,
+      -6.2,
+      -0.18
+    ],
+    "max": [
+      6.3,
+      3.55,
+      8.82
+    ]
+  },
+  "size": [
+    9.75,
+    9.0,
+    9.85
+  ],
+  "sockets": {},
+  "tris": 496,
+  "materials": [
+    "Bas_Tak",
+    "Bas_Vagg",
+    "Glow_Xhol"
+  ],
+  "islands": 13,
+  "bounds": {
+    "min": [
+      -3.55,
+      -0.18,
+      -3.55
+    ],
+    "max": [
+      6.2,
+      8.82,
+      6.3
+    ]
+  }
+}

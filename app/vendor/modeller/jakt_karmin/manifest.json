@@ -1,0 +1,57 @@
+{
+  "name": "jakt_karmin",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_karmin_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 1566,
+      "materials": [
+        "Karmin_Clay",
+        "Karmin_Glaze",
+        "Karmin_Bone",
+        "Glow_Karmin",
+        "Team",
+        "Karmin_ClayDark",
+        "Glow_Magma"
+      ],
+      "bounds_model": {
+        "min": [
+          -4.92,
+          -1.45,
+          0.75
+        ],
+        "max": [
+          5.2,
+          1.45,
+          5.037
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 1566,
+  "bounds_model": {
+    "min": [
+      -4.92,
+      -1.45,
+      0.75
+    ],
+    "max": [
+      5.2,
+      1.45,
+      5.037
+    ]
+  },
+  "mittlinje_z": 2.0,
+  "skala": 1.0,
+  "svav": false,
+  "snurr": [],
+  "fakta": "SANDSK\u00c4RAN (Karminv\u00e4ldet): ett smalt skepp under en st\u00e5ende sk\u00e4ra av ben som sk\u00e4r genom den tunna luften.",
+  "fraktion": "karmin",
+  "art": "karmin"
+}

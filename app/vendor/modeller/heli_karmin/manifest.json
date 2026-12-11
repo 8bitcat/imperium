@@ -1,0 +1,100 @@
+{
+  "name": "heli_karmin",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_karmin_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 1380,
+      "materials": [
+        "Karmin_Sail",
+        "Karmin_Bone",
+        "Team",
+        "Karmin_Clay",
+        "Karmin_Glaze",
+        "Karmin_Skin",
+        "Glow_Karmin",
+        "Karmin_Bronze"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.402,
+          -5.072,
+          1.89
+        ],
+        "max": [
+          2.75,
+          5.072,
+          3.615
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "virvel",
+      "file": "heli_karmin_virvel.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        1.3
+      ],
+      "tris": 5040,
+      "materials": [
+        "Karmin_Dust",
+        "Karmin_Sail"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.044,
+          -1.807,
+          -1.083
+        ],
+        "max": [
+          2.016,
+          1.836,
+          0.679
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 6420,
+  "bounds_model": {
+    "min": [
+      -3.402,
+      -5.072,
+      0.217
+    ],
+    "max": [
+      2.75,
+      5.072,
+      3.615
+    ]
+  },
+  "mittlinje_z": 2.4,
+  "skala": 1.0,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "virvel",
+      "pos": [
+        0.0,
+        0.0,
+        1.2999999523162842
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 1.6
+    }
+  ],
+  "fakta": "STORMSEGLAREN (Karminv\u00e4ldet): ett segel av hud p\u00e5 benspr\u00f6t som rider p\u00e5 dammstormarna.",
+  "fraktion": "karmin",
+  "art": "karmin"
+}

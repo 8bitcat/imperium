@@ -1,0 +1,47 @@
+{
+  "name": "sten_mars_1",
+  "file": "sten_mars_1.glb",
+  "glb": "sten_mars_1.glb",
+  "mass": 0,
+  "size_model": [
+    1.026,
+    1.06,
+    0.457
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.431,
+      -0.592,
+      -0.062
+    ],
+    "max": [
+      0.595,
+      0.467,
+      0.396
+    ]
+  },
+  "size": [
+    1.06,
+    0.457,
+    1.026
+  ],
+  "sockets": {},
+  "tris": 24,
+  "materials": [
+    "Marssten"
+  ],
+  "islands": 1,
+  "bounds": {
+    "min": [
+      -0.467,
+      -0.062,
+      -0.431
+    ],
+    "max": [
+      0.592,
+      0.396,
+      0.595
+    ]
+  }
+}

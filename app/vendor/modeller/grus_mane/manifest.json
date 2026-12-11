@@ -1,0 +1,48 @@
+{
+  "name": "grus_mane",
+  "file": "grus_mane.glb",
+  "glb": "grus_mane.glb",
+  "mass": 0,
+  "size_model": [
+    0.609,
+    0.43,
+    0.065
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.319,
+      -0.081,
+      -0.007
+    ],
+    "max": [
+      0.29,
+      0.349,
+      0.058
+    ]
+  },
+  "size": [
+    0.43,
+    0.065,
+    0.609
+  ],
+  "sockets": {},
+  "tris": 56,
+  "materials": [
+    "Regolit",
+    "Regolit_Mork"
+  ],
+  "islands": 5,
+  "bounds": {
+    "min": [
+      -0.349,
+      -0.007,
+      -0.319
+    ],
+    "max": [
+      0.081,
+      0.058,
+      0.29
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "name": "jakt_xhol",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_xhol_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 192,
+      "materials": [
+        "Xhol_Mirror",
+        "Glow_Xhol",
+        "Xhol_Crystal",
+        "Xhol_Violet",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -4.3,
+          -2.492,
+          0.561
+        ],
+        "max": [
+          4.6,
+          2.492,
+          3.781
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "krans",
+      "file": "jakt_xhol_krans.glb",
+      "pivot_model": [
+        -1.4,
+        0.0,
+        2.0
+      ],
+      "tris": 80,
+      "materials": [
+        "Glow_Xhol",
+        "Xhol_Pale"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.079,
+          -1.28,
+          -1.312
+        ],
+        "max": [
+          0.079,
+          1.283,
+          1.297
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 272,
+  "bounds_model": {
+    "min": [
+      -4.3,
+      -2.492,
+      0.561
+    ],
+    "max": [
+      4.6,
+      2.492,
+      3.781
+    ]
+  },
+  "mittlinje_z": 2.0,
+  "skala": 1.0,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "krans",
+      "pos": [
+        -1.399999976158142,
+        0.0,
+        2.0
+      ],
+      "axel": [
+        1,
+        0,
+        0
+      ],
+      "varv": 0.8
+    }
+  ],
+  "fakta": "SPEGELSKEPPET (Xholsv\u00e4rmen): en spegelblank spjutspets med tre klingor. Syns f\u00f6rst n\u00e4r det skjuter.",
+  "fraktion": "xhol",
+  "art": "xhol"
+}

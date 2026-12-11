@@ -1,0 +1,120 @@
+{
+  "name": "mek_xhol",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "mek_xhol_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 1172,
+      "materials": [
+        "Xhol_Dark",
+        "Xhol_Crystal",
+        "Glow_Xhol",
+        "Xhol_Pale",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.0,
+          -2.25,
+          0.0
+        ],
+        "max": [
+          2.55,
+          2.25,
+          2.62
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "torn",
+      "file": "mek_xhol_torn.glb",
+      "pivot_model": [
+        1.45,
+        0.0,
+        1.7
+      ],
+      "tris": 258,
+      "materials": [
+        "Xhol_Crystal",
+        "Glow_Xhol",
+        "Xhol_Pale",
+        "Xhol_Dark"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.3,
+          -0.32,
+          -0.4
+        ],
+        "max": [
+          1.15,
+          0.32,
+          0.75
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "kanon",
+      "file": "mek_xhol_kanon.glb",
+      "pivot_model": [
+        1.95,
+        0.0,
+        1.52
+      ],
+      "tris": 144,
+      "materials": [
+        "Xhol_Pale",
+        "Glow_Xhol",
+        "Xhol_Crystal"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.2,
+          -0.14,
+          -0.121
+        ],
+        "max": [
+          1.35,
+          0.14,
+          0.121
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 1574,
+  "bounds_model": {
+    "min": [
+      -3.0,
+      -2.25,
+      0.0
+    ],
+    "max": [
+      3.3,
+      2.25,
+      2.62
+    ]
+  },
+  "torn_pivot": [
+    1.4500000476837158,
+    0.0,
+    1.7000000476837158
+  ],
+  "kanon_pivot": [
+    1.9500000476837158,
+    0.0,
+    1.5199999809265137
+  ],
+  "mynning_x": 3.3,
+  "svav": false,
+  "fakta": "GLASL\u00d6PAREN (Xholsv\u00e4rmen): sexbent springare av r\u00f6kglas med ett kristallhuvud som skjuter en ljusstr\u00e5le.",
+  "fraktion": "xhol",
+  "art": "xhol"
+}

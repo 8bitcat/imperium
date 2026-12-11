@@ -1,0 +1,118 @@
+{
+  "name": "vagn_xhol",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "vagn_xhol_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 1250,
+      "materials": [
+        "Xhol_Black",
+        "Glow_Xhol",
+        "Xhol_Pale"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.7,
+          -1.23,
+          0.26
+        ],
+        "max": [
+          2.7,
+          1.069,
+          2.993
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "torn",
+      "file": "vagn_xhol_torn.glb",
+      "pivot_model": [
+        -0.2,
+        0.0,
+        2.87
+      ],
+      "tris": 258,
+      "materials": [
+        "Xhol_Black",
+        "Glow_Xhol",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.924,
+          -0.823,
+          -0.25
+        ],
+        "max": [
+          0.936,
+          0.823,
+          1.176
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "kanon",
+      "file": "vagn_xhol_kanon.glb",
+      "pivot_model": [
+        0.45,
+        0.0,
+        3.27
+      ],
+      "tris": 210,
+      "materials": [
+        "Xhol_Black",
+        "Glow_Xhol",
+        "Xhol_Pale"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.3,
+          -0.23,
+          -0.199
+        ],
+        "max": [
+          3.1,
+          0.23,
+          0.199
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 1718,
+  "bounds_model": {
+    "min": [
+      -2.7,
+      -1.23,
+      0.26
+    ],
+    "max": [
+      3.55,
+      1.069,
+      4.046
+    ]
+  },
+  "torn_pivot": [
+    -0.20000000298023224,
+    0.0,
+    2.869999885559082
+  ],
+  "kanon_pivot": [
+    0.44999998807907104,
+    0.0,
+    3.2699999809265137
+  ],
+  "mynning_x": 3.55,
+  "svav": true,
+  "svav_hojd": 0.3,
+  "fakta": "MONOLITEN (Xholsv\u00e4rmen): ett sv\u00e4vande block av svart kristall. Str\u00e5len r\u00e4cker l\u00e4ngre \u00e4n m\u00e4nniskornas kanoner.",
+  "fraktion": "xhol",
+  "art": "xhol"
+}

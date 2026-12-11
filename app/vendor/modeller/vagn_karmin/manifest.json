@@ -1,0 +1,118 @@
+{
+  "name": "vagn_karmin",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "vagn_karmin_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 3540,
+      "materials": [
+        "Karmin_Basalt",
+        "Glow_Magma",
+        "Karmin_Clay",
+        "Team",
+        "Karmin_Glaze"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.525,
+          -1.875,
+          -0.161
+        ],
+        "max": [
+          1.85,
+          1.873,
+          3.104
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "torn",
+      "file": "vagn_karmin_torn.glb",
+      "pivot_model": [
+        0.55,
+        0.0,
+        2.55
+      ],
+      "tris": 276,
+      "materials": [
+        "Karmin_Basalt",
+        "Glow_Magma",
+        "Karmin_Bone"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.463,
+          -0.95,
+          -0.618
+        ],
+        "max": [
+          0.956,
+          0.95,
+          1.05
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "kanon",
+      "file": "vagn_karmin_kanon.glb",
+      "pivot_model": [
+        1.05,
+        0.0,
+        2.05
+      ],
+      "tris": 210,
+      "materials": [
+        "Karmin_Basalt",
+        "Glow_Magma"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.35,
+          -0.3,
+          -0.26
+        ],
+        "max": [
+          1.6,
+          0.3,
+          0.26
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 4026,
+  "bounds_model": {
+    "min": [
+      -1.525,
+      -1.875,
+      -0.161
+    ],
+    "max": [
+      2.65,
+      1.873,
+      3.6
+    ]
+  },
+  "torn_pivot": [
+    0.550000011920929,
+    0.0,
+    2.549999952316284
+  ],
+  "kanon_pivot": [
+    1.0499999523162842,
+    0.0,
+    2.049999952316284
+  ],
+  "mynning_x": 2.65,
+  "svav": false,
+  "fakta": "BASALTKOLOSSEN (Karminv\u00e4ldet): en levande koloss av basalt som skjuter sm\u00e4lt sten och l\u00e4ker n\u00e4r den vilar.",
+  "fraktion": "karmin",
+  "art": "karmin"
+}

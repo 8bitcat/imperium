@@ -1,6 +1,9 @@
-// IMPERIUM V5.33 RYMDEN — de främmande arternas förband som pixelgrafik (16×16, ritas ×2 på kartan och ×4 i
-// klinchen). Varje bild är en teckenkarta: . = genomskinligt, d = kontur, b = mörk, a = grundfärg, c = ljus,
-// e = glöd/ögon, f = andrafärg. Paletterna per art ligger i PAL. Allt ritas en gång och sparas.
+// IMPERIUM V5.33 RYMDEN — de främmande arternas förband.
+// V5.34 (Carl 2026-12-11: «visa upp utomjordiska faktionernas enheter.. ska vara egna blendermodeller»): bilderna är
+// renderingar av arternas egna Blender-modeller (ImperiumUE: soldat_fx_xhol/karmin.py, alien_fordon.py → tools/
+// render_aliens.py → tools/aliens_bilder.py) i assets/aliens/<art>-<TYP>.png, nosen åt vänster. Pixelgrafiken nedan
+// (16×16 teckenkartor: . = genomskinligt, d = kontur, b = mörk, a = grundfärg, c = ljus, e = glöd/ögon, f = andrafärg)
+// ritas medan bilden laddas och om den inte går att ladda.
 
 const PAL = {
   xhol: { d: '#06222a', b: '#127c94', a: '#3fd4ee', c: '#c8fbff', e: '#ffffff', f: '#a98cff' },
@@ -205,16 +208,27 @@ const ART = {
 };
 
 const cache = new Map();
+const TYPER = ['INF', 'MEK', 'TANK', 'HELI', 'JAKT'];
+const typAv = (type) => (type === 'FLYG' ? 'JAKT' : type);
+const url = (faction, type, ikon) => new URL(`../assets/aliens/${faction}-${typAv(type)}${ikon ? '-ikon' : ''}.png`, import.meta.url).href;
 
-function draw(faction, type, scale, facing) {
-  const map = ART[faction]?.[type === 'FLYG' ? 'JAKT' : type];
+// renderingarna: en bild per art och typ, laddas en gång; dukarna som väntar ritas om när den kommer
+const bilder = new Map();
+function bild(faction, type) {
+  const k = faction + '-' + typAv(type);
+  if (!bilder.has(k)) {
+    const b = { img: new Image(), ok: false, vantar: [] };
+    b.img.onload = () => { b.ok = true; for (const f of b.vantar.splice(0)) f(); };
+    b.img.onerror = () => { b.vantar.length = 0; };
+    b.img.src = url(faction, type);
+    bilder.set(k, b);
+  }
+  return bilder.get(k);
+}
+
+function pixlar(c, faction, type, scale, facing, off = 0) {
+  const map = ART[faction]?.[typAv(type)];
   const pal = PAL[faction];
-  if (!map || !pal) return null;
-  const key = faction + type + scale + facing;
-  if (cache.has(key)) return cache.get(key);
-  const cv = document.createElement('canvas');
-  cv.width = 16 * scale; cv.height = 16 * scale;
-  const c = cv.getContext('2d');
   for (let y = 0; y < 16; y++) {
     const row = map[y] || '';
     for (let x = 0; x < 16; x++) {
@@ -222,17 +236,66 @@ function draw(faction, type, scale, facing) {
       if (!ch || ch === '.') continue;
       c.fillStyle = pal[ch] || pal.a;
       const xx = facing === 1 ? x : 15 - x;
-      c.fillRect(xx * scale, y * scale, scale, scale);
+      c.fillRect(off + xx * scale, off + y * scale, scale, scale);
     }
+  }
+}
+
+// renderingen i duken: hela bilden ryms, markförbanden står på nederkanten, flygarna i mitten; vänd mot höger när
+// facing === 1 (bilderna tittar åt vänster)
+function rita(cv, img, type, facing) {
+  const c = cv.getContext('2d');
+  const S = cv.width, pad = Math.round(S * 0.04);
+  const k = Math.min((S - pad * 2) / img.naturalWidth, (S - pad * 2) / img.naturalHeight);
+  const w = img.naturalWidth * k, h = img.naturalHeight * k;
+  const luft = type === 'HELI' || type === 'JAKT';
+  const y = luft ? (S - h) / 2 : S - pad - h;
+  // först bilden i en egen duk, sedan dess siluett som mörk kontur runt om (annars försvinner Rödvakten i Mars
+  // röda stoft på kartan), sist bilden ovanpå
+  const tmp = document.createElement('canvas');
+  tmp.width = tmp.height = S;
+  const t = tmp.getContext('2d');
+  t.imageSmoothingEnabled = true;
+  t.imageSmoothingQuality = 'high';
+  if (facing === 1) { t.translate(S, 0); t.scale(-1, 1); }
+  t.drawImage(img, (S - w) / 2, y, w, h);
+  const sil = document.createElement('canvas');
+  sil.width = sil.height = S;
+  const s = sil.getContext('2d');
+  s.drawImage(tmp, 0, 0);
+  s.globalCompositeOperation = 'source-in';
+  s.fillStyle = '#05070c';
+  s.fillRect(0, 0, S, S);
+  c.clearRect(0, 0, S, S);
+  const r = S <= 48 ? 1 : 1.5;
+  c.globalAlpha = 0.75;
+  for (const [dx, dy] of [[-r, 0], [r, 0], [0, -r], [0, r], [-r, -r], [r, -r], [-r, r], [r, r]]) c.drawImage(sil, dx, dy);
+  c.globalAlpha = 1;
+  c.drawImage(tmp, 0, 0);
+}
+
+function draw(faction, type, size, facing) {
+  const t = typAv(type);
+  if (!ART[faction]?.[t] || !PAL[faction]) return null;
+  const key = faction + t + size + facing;
+  if (cache.has(key)) return cache.get(key);
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  const b = bild(faction, t);
+  if (b.ok) rita(cv, b.img, t, facing);
+  else {
+    const sc = Math.floor(size / 16);
+    pixlar(cv.getContext('2d'), faction, t, sc, facing, Math.floor((size - sc * 16) / 2));
+    b.vantar.push(() => rita(cv, b.img, t, facing));
   }
   cache.set(key, cv);
   return cv;
 }
 
 // på kartan: 32×32, vänd mot vänster (fienden står till höger)
-export function alienTile(faction, type, facing = -1) { return draw(faction, type, 2, facing); }
-// i klinchen: 64×64
-export function alienBig(faction, type, facing = -1) { return draw(faction, type, 4, facing); }
-// till panelerna: en liten bild som data-URL
-export function alienIcon(faction, type, scale = 2) { return draw(faction, type, scale, 1)?.toDataURL() || ''; }
-export const ALIEN_ART_TYPES = ['INF', 'MEK', 'TANK', 'HELI', 'JAKT'];
+export function alienTile(faction, type, facing = -1) { return draw(faction, type, 32, facing); }
+// i klinchen: 96×96 (som jordens krigsbilder, 80–120 bildpunkter breda)
+export function alienBig(faction, type, facing = -1) { return draw(faction, type, 96, facing); }
+// till panelerna: ikonens adress (96 × 96 PNG); scale finns kvar för de gamla anropen
+export function alienIcon(faction, type, scale = 2) { return ART[faction] ? url(faction, type, true) : ''; }
+export const ALIEN_ART_TYPES = TYPER;

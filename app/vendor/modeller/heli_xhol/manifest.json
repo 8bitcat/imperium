@@ -1,0 +1,138 @@
+{
+  "name": "heli_xhol",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_xhol_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 1112,
+      "materials": [
+        "Xhol_Pale",
+        "Glow_Xhol",
+        "Xhol_Crystal",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.389,
+          -1.402,
+          0.848
+        ],
+        "max": [
+          1.426,
+          1.491,
+          3.389
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "svarm_inre",
+      "file": "heli_xhol_svarm_inre.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "tris": 1500,
+      "materials": [
+        "Xhol_Crystal",
+        "Glow_Xhol"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.311,
+          -2.419,
+          -1.289
+        ],
+        "max": [
+          2.475,
+          2.121,
+          1.255
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "svarm_yttre",
+      "file": "heli_xhol_svarm_yttre.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "tris": 2400,
+      "materials": [
+        "Xhol_Dark",
+        "Glow_Xhol_Violet",
+        "Xhol_Pale"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.327,
+          -3.262,
+          -1.191
+        ],
+        "max": [
+          3.193,
+          3.186,
+          1.148
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 5012,
+  "bounds_model": {
+    "min": [
+      -3.327,
+      -3.262,
+      0.711
+    ],
+    "max": [
+      3.193,
+      3.186,
+      3.389
+    ]
+  },
+  "mittlinje_z": 2.0,
+  "skala": 1.0,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "svarm_inre",
+      "pos": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 0.45
+    },
+    {
+      "del": "svarm_yttre",
+      "pos": [
+        0.0,
+        0.0,
+        2.0
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": -0.28
+    }
+  ],
+  "fakta": "PRISMASV\u00c4RMEN (Xholsv\u00e4rmen): en lysande k\u00e4rna i ett moln av tusentals sk\u00e4rvor som sk\u00e4r genom pansar.",
+  "fraktion": "xhol",
+  "art": "xhol"
+}

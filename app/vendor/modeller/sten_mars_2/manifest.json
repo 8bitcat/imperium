@@ -1,0 +1,48 @@
+{
+  "name": "sten_mars_2",
+  "file": "sten_mars_2.glb",
+  "glb": "sten_mars_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.365,
+    1.2,
+    0.375
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.789,
+      -0.582,
+      -0.121
+    ],
+    "max": [
+      0.576,
+      0.618,
+      0.253
+    ]
+  },
+  "size": [
+    1.2,
+    0.375,
+    1.365
+  ],
+  "sockets": {},
+  "tris": 46,
+  "materials": [
+    "Marssten",
+    "Marssten_Mork"
+  ],
+  "islands": 2,
+  "bounds": {
+    "min": [
+      -0.618,
+      -0.121,
+      -0.789
+    ],
+    "max": [
+      0.582,
+      0.253,
+      0.576
+    ]
+  }
+}

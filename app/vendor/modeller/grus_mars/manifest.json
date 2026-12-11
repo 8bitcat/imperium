@@ -1,0 +1,48 @@
+{
+  "name": "grus_mars",
+  "file": "grus_mars.glb",
+  "glb": "grus_mars.glb",
+  "mass": 0,
+  "size_model": [
+    0.628,
+    0.597,
+    0.088
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.284,
+      -0.319,
+      -0.016
+    ],
+    "max": [
+      0.344,
+      0.278,
+      0.073
+    ]
+  },
+  "size": [
+    0.597,
+    0.088,
+    0.628
+  ],
+  "sockets": {},
+  "tris": 60,
+  "materials": [
+    "Marssten",
+    "Marssten_Mork"
+  ],
+  "islands": 5,
+  "bounds": {
+    "min": [
+      -0.278,
+      -0.016,
+      -0.284
+    ],
+    "max": [
+      0.319,
+      0.073,
+      0.344
+    ]
+  }
+}

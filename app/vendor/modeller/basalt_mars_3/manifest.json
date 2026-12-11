@@ -1,0 +1,48 @@
+{
+  "name": "basalt_mars_3",
+  "file": "basalt_mars_3.glb",
+  "glb": "basalt_mars_3.glb",
+  "mass": 0,
+  "size_model": [
+    1.796,
+    2.104,
+    1.94
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.795,
+      -0.669,
+      -0.361
+    ],
+    "max": [
+      1.001,
+      1.435,
+      1.579
+    ]
+  },
+  "size": [
+    2.104,
+    1.94,
+    1.796
+  ],
+  "sockets": {},
+  "tris": 198,
+  "materials": [
+    "Karmin_Basalt",
+    "Karmin_Dust"
+  ],
+  "islands": 5,
+  "bounds": {
+    "min": [
+      -1.435,
+      -0.361,
+      -0.795
+    ],
+    "max": [
+      0.669,
+      1.579,
+      1.001
+    ]
+  }
+}

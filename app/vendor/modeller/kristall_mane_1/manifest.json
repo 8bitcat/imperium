@@ -1,0 +1,50 @@
+{
+  "name": "kristall_mane_1",
+  "file": "kristall_mane_1.glb",
+  "glb": "kristall_mane_1.glb",
+  "mass": 0,
+  "size_model": [
+    8.214,
+    11.281,
+    9.452
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -4.201,
+      -5.684,
+      -1.233
+    ],
+    "max": [
+      4.013,
+      5.597,
+      8.219
+    ]
+  },
+  "size": [
+    11.281,
+    9.452,
+    8.214
+  ],
+  "sockets": {},
+  "tris": 244,
+  "materials": [
+    "Glow_Xhol",
+    "Regolit_Mork",
+    "Xhol_Crystal",
+    "Xhol_Pale"
+  ],
+  "islands": 10,
+  "bounds": {
+    "min": [
+      -5.597,
+      -1.233,
+      -4.201
+    ],
+    "max": [
+      5.684,
+      8.219,
+      4.013
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "sten_mane_2",
+  "file": "sten_mane_2.glb",
+  "glb": "sten_mane_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.345,
+    0.957,
+    0.232
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.44,
+      -0.398,
+      0.0
+    ],
+    "max": [
+      0.905,
+      0.559,
+      0.232
+    ]
+  },
+  "size": [
+    0.957,
+    0.232,
+    1.345
+  ],
+  "sockets": {},
+  "tris": 50,
+  "materials": [
+    "Regolit",
+    "Regolit_Mork"
+  ],
+  "islands": 2,
+  "bounds": {
+    "min": [
+      -0.559,
+      0.0,
+      -0.44
+    ],
+    "max": [
+      0.398,
+      0.232,
+      0.905
+    ]
+  }
+}

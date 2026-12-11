@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { BattleA } from '../js/battleA.js';
 import { BIOMES, drawHpBadge, isAir, normType } from '../js/units.js';
-import { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall, SOLDAT, mallFor, fiendeKort, naturMall } from './strid3d.js';
+import { Vy, NATUR, FARG, slump, instanser, mx, duk, brusTextur, vanta, soldatMall, vagnMall, luftMall, SOLDAT, mallFor, fiendeKort, artFor, naturMall } from './strid3d.js';
 
 const COLS = 13, ROWS = 8, AW = COLS * 32, AH = ROWS * 32;   // BattleA:s duk: 416 × 256
 const T = 5;                                                 // meter per ruta: fältet blir 65 × 40 m
@@ -80,7 +80,9 @@ function markTextur(b, B) {
     if (t === 1) ell(0.62, 0.55, B.ground2, 0.55);                      // skogen lite mörkare
     else if (t === 2) ell(0.62, 0.55, B.roadEdge, 0.55);                // bergen stenigare
     else if (t === 7) { ell(0.6, 0.6, B.ground2, 0.3); ell(0.3, 0.26, B.tuft, 0.18); }
-    else if (t === 8) {                                                  // träsket: gyttja och pölar
+    else if (B.space && (t === 8 || t === 9)) {                         // månen och Mars: stoftgropen, vraket/lavan
+      ell(0.62, 0.55, B.pit, 0.35); ell(0.34, 0.3, B.pit, 0.25);
+    } else if (t === 8) {                                                  // träsket: gyttja och pölar
       // mjuk kant, så att grannrutornas träsk flyter ihop i stället för att bli runda fläckar
       const gr = g.createRadialGradient(cx, cy, k * 0.2, cx, cy, k * 0.78);
       gr.addColorStop(0, 'rgba(61,66,34,0.6)'); gr.addColorStop(0.6, 'rgba(61,66,34,0.45)'); gr.addColorStop(1, 'rgba(61,66,34,0)');
@@ -282,6 +284,7 @@ class VyA extends Vy {
     const vantar = [];   // modeller som byggs en och en (höghusen, ruinerna i staden)
     this.torn = [];      // det som tonas bort när ett förband står i eller bakom det
     const stad = b.urban;
+    const rymd = !!B.space;   // månen och Mars (V5.34): inget träsk och inga husruiner, bara stoft, sten och kristall/basalt
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       const t = b.terr[y][x], p = ruta(x, y), h = hash(x, y);
       const o = () => (r() - 0.5) * T * 0.55;
@@ -310,6 +313,12 @@ class VyA extends Vy {
         for (let i = 0; i < 6; i++) { const gx = p.x + (r() - 0.5) * T * 1.1, gz = p.z + (r() - 0.5) * T * 1.1; gras.push(mx(gx, hv(gx, gz), gz, r() * 6.3, 0.7 + r() * 0.5)); }
         if (N.klippa && r() < 0.25) { const [kn, ks] = val(N.klippa), gx = p.x + o() * 0.6, gz = p.z - T * 0.18; lagg(kn, p3(gx, gz, r() * 6.3, ks * 0.45)); }
         else if (r() < 0.6) { const gx = p.x + o() * 0.8, gz = p.z + o() * 0.8; lagg(r() < 0.5 ? val(N.buske) : val(N.sten), p3(gx, gz, r() * 6.3, 0.6 + r() * 0.3)); }
+      } else if (rymd && (t === 8 || t === 9)) {
+        // STOFTGROPEN / LÖST STOFT: grus och några stenar; VRAKDELAR / LAVABLOCK: en stenklunga och biomets småblock
+        for (let i = 0; i < 8; i++) gras.push(mx(p.x + (r() - 0.5) * T, 0, p.z + (r() - 0.5) * T, r() * 6.3, 0.8 + r() * 0.6));
+        const n = t === 9 ? 3 : 1;
+        for (let i = 0; i < n; i++) lagg(val(N.sten), p3(p.x + o(), p.z + o(), r() * 6.3, t === 9 ? 1.1 + r() * 0.6 : 0.6 + r() * 0.3));
+        if (t === 9) lagg(val(N.buske), p3(p.x + o() * 0.6, p.z + o() * 0.6, r() * 6.3, 0.6 + r() * 0.2));
       } else if (t === 8) {
         // träsket: blanka pölar, vass och någon buske
         for (let i = 0; i < 3; i++) {
@@ -394,7 +403,7 @@ class VyA extends Vy {
 
     const min = SOLDAT[window.IMPERIUM?.solo?.faction] || 'soldat';
     this.soldat = [min, nyckel === 'SNO' ? 'soldat_vinter' : (min === 'soldat' ? 'soldat_stjarn' : 'soldat')];
-    this.fiende = fiendeKort(nyckel);
+    this.fiende = artFor(b.o, nyckel) || fiendeKort(nyckel);   // de främmande arterna i rymden (Carl 12-11)
     const behov = new Set(b.units.map((u) => `${normType(u.type)}:${this.modell(u.type, u.side)}`));
     await Promise.all([...behov].map((k) => { const [typ, n] = k.split(':'); return mallFor(typ)(n); }));
     for (const u of b.units) await this.skapa(u);

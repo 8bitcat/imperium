@@ -1,0 +1,49 @@
+{
+  "name": "basalt_mars_1",
+  "file": "basalt_mars_1.glb",
+  "glb": "basalt_mars_1.glb",
+  "mass": 0,
+  "size_model": [
+    5.473,
+    5.021,
+    9.16
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.789,
+      -2.646,
+      -0.383
+    ],
+    "max": [
+      2.683,
+      2.375,
+      8.777
+    ]
+  },
+  "size": [
+    5.021,
+    9.16,
+    5.473
+  ],
+  "sockets": {},
+  "tris": 622,
+  "materials": [
+    "Glow_Magma",
+    "Karmin_Basalt",
+    "Karmin_Dust"
+  ],
+  "islands": 19,
+  "bounds": {
+    "min": [
+      -2.375,
+      -0.383,
+      -2.789
+    ],
+    "max": [
+      2.646,
+      8.777,
+      2.683
+    ]
+  }
+}

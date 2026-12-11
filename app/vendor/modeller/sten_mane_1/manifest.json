@@ -1,0 +1,47 @@
+{
+  "name": "sten_mane_1",
+  "file": "sten_mane_1.glb",
+  "glb": "sten_mane_1.glb",
+  "mass": 0,
+  "size_model": [
+    1.134,
+    0.899,
+    0.354
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.618,
+      -0.401,
+      -0.004
+    ],
+    "max": [
+      0.516,
+      0.498,
+      0.35
+    ]
+  },
+  "size": [
+    0.899,
+    0.354,
+    1.134
+  ],
+  "sockets": {},
+  "tris": 24,
+  "materials": [
+    "Regolit"
+  ],
+  "islands": 1,
+  "bounds": {
+    "min": [
+      -0.498,
+      -0.004,
+      -0.618
+    ],
+    "max": [
+      0.401,
+      0.35,
+      0.516
+    ]
+  }
+}
