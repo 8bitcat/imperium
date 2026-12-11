@@ -1,0 +1,46 @@
+// «Uppdatera appen» överst i nyheterna för de gamla apparna (Carl 12-11). Körs när en ny version är ute i App Store:
+//   node app/tools/uppdatera-nyhet.mjs 1.4.1        lägger två nyheter först i nyheter.json (sedan commit + push)
+// 1.3 och 1.4 läser nyheter.json men inte «sprak», så grundtexten är engelska med en svensk rad. «tillVersion» gör
+// att den nya versionen och senare hoppar över nyheten (notiser.js, 1.4.1). 1.0–1.2.1 hämtar inga nyheter alls.
+//   • nu:            rutan visas i appen nästa gång spelet öppnas
+//   • om två dagar:  en notis 18:00 (för den som har notiserna på och öppnat appen före dess) och rutan igen
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const ver = process.argv[2];
+if (!/^\d+\.\d+(\.\d+)?$/.test(ver || '')) { console.error('ange versionen, t.ex. 1.4.1'); process.exit(1); }
+const pad = (x) => String(x).padStart(2, '0');
+const tid = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const nu = new Date(), sen = new Date(nu.getTime() + 2 * 864e5); sen.setHours(18, 0, 0, 0);
+
+const SPRAK = {
+  sv: ['⬆️ UPPDATERA IMPERIUM', `VERSION ${ver} FINNS I APP STORE: RYMDEN, DE FRÄMMANDE ARTERNA I 3D OCH RÄTTNINGAR. ÖPPNA APP STORE OCH TRYCK PÅ UPPDATERA.`],
+  de: ['⬆️ IMPERIUM AKTUALISIEREN', `VERSION ${ver} IST IM APP STORE: DER WELTRAUM, DIE AUSSERIRDISCHEN IN 3D UND KORREKTUREN. ÖFFNE DEN APP STORE UND TIPPE AUF AKTUALISIEREN.`],
+  es: ['⬆️ ACTUALIZA IMPERIUM', `LA VERSIÓN ${ver} YA ESTÁ EN LA APP STORE: EL ESPACIO, LOS ALIENÍGENAS EN 3D Y CORRECCIONES. ABRE LA APP STORE Y TOCA ACTUALIZAR.`],
+  fr: ['⬆️ METTEZ IMPERIUM À JOUR', `LA VERSION ${ver} EST SUR L'APP STORE : L'ESPACE, LES EXTRATERRESTRES EN 3D ET DES CORRECTIONS. OUVREZ L'APP STORE ET TOUCHEZ METTRE À JOUR.`],
+  it: ['⬆️ AGGIORNA IMPERIUM', `LA VERSIONE ${ver} È NELL'APP STORE: LO SPAZIO, GLI ALIENI IN 3D E CORREZIONI. APRI L'APP STORE E TOCCA AGGIORNA.`],
+  pt: ['⬆️ ATUALIZE O IMPERIUM', `A VERSÃO ${ver} ESTÁ NA APP STORE: O ESPAÇO, OS ALIENÍGENAS EM 3D E CORREÇÕES. ABRA A APP STORE E TOQUE EM ATUALIZAR.`],
+  pl: ['⬆️ ZAKTUALIZUJ IMPERIUM', `WERSJA ${ver} JEST W APP STORE: KOSMOS, OBCY W 3D I POPRAWKI. OTWÓRZ APP STORE I STUKNIJ UAKTUALNIJ.`],
+  nl: ['⬆️ WERK IMPERIUM BIJ', `VERSIE ${ver} STAAT IN DE APP STORE: DE RUIMTE, DE BUITENAARDSEN IN 3D EN VERBETERINGEN. OPEN DE APP STORE EN TIK OP WERK BIJ.`],
+  nb: ['⬆️ OPPDATER IMPERIUM', `VERSJON ${ver} ER I APP STORE: VERDENSROMMET, ROMVESENENE I 3D OG RETTELSER. ÅPNE APP STORE OG TRYKK PÅ OPPDATER.`],
+  da: ['⬆️ OPDATER IMPERIUM', `VERSION ${ver} ER I APP STORE: RUMMET, RUMVÆSNERNE I 3D OG RETTELSER. ÅBN APP STORE OG TRYK PÅ OPDATER.`],
+  tr: ['⬆️ IMPERIUM\'U GÜNCELLE', `${ver} SÜRÜMÜ APP STORE'DA: UZAY, 3D UZAYLILAR VE DÜZELTMELER. APP STORE'U AÇ VE GÜNCELLE'YE DOKUN.`],
+  id: ['⬆️ PERBARUI IMPERIUM', `VERSI ${ver} SUDAH ADA DI APP STORE: ANGKASA, ALIEN DALAM 3D, DAN PERBAIKAN. BUKA APP STORE DAN KETUK PERBARUI.`],
+  vi: ['⬆️ CẬP NHẬT IMPERIUM', `PHIÊN BẢN ${ver} ĐÃ CÓ TRÊN APP STORE: KHÔNG GIAN, NGƯỜI NGOÀI HÀNH TINH 3D VÀ CÁC BẢN SỬA LỖI. MỞ APP STORE VÀ CHẠM CẬP NHẬT.`],
+  ar: ['⬆️ حدّث إمبريوم', `الإصدار ${ver} متاح في App Store: الفضاء، والكائنات الفضائية ثلاثية الأبعاد، وإصلاحات. افتح App Store واضغط تحديث.`],
+};
+const EN = `VERSION ${ver} IS IN THE APP STORE: SPACE, THE ALIENS IN 3D AND FIXES. OPEN THE APP STORE AND TAP UPDATE.`;
+const bas = (id, datum) => ({
+  id, datum, tillVersion: ver,
+  titel: '⬆️ UPDATE IMPERIUM · UPPDATERA',
+  text: EN,
+  rader: [`SVENSKA: ${SPRAK.sv[1]}`],
+  sprak: Object.fromEntries(Object.entries(SPRAK).map(([k, [titel, text]]) => [k, { titel, text, rader: [] }])),
+});
+const fil = path.join(ROT, 'nyheter.json');
+const lista = JSON.parse(fs.readFileSync(fil, 'utf8')).filter((n) => !String(n.id).startsWith(`uppdatera-${ver}`));
+lista.unshift(bas(`uppdatera-${ver}-a`, tid(nu)), bas(`uppdatera-${ver}-b`, tid(sen)));
+fs.writeFileSync(fil, JSON.stringify(lista, null, 1) + '\n');
+console.log(`✓ nyheter.json: «uppdatera till ${ver}» först – nu (${tid(nu)}) och som notis ${tid(sen)}. Committa och pusha.`);

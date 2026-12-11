@@ -315,9 +315,13 @@
     const framtid = [];
     // 1.4.1: {sprak: {sv: {titel, text, rader}, …}} ger nyheten på spelarens språk; äldre appar visar titel/text
     const pasprak = (n) => ({ ...n, ...(n.sprak?.[window.IM_LANG] || {}) });
+    // {tillVersion: "1.4.1"}: bara för äldre appar (t.ex. «uppdatera appen»); 1.4.1 och senare hoppar över den
+    const v = version || await hamtaVersion();
+    const aldre = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
     for (const n0 of lista.slice(0, 20)) {
       const n = n0 && pasprak(n0);
       if (!n?.id || !n.titel || !n.datum) continue;
+      if (n.tillVersion && v && !aldre(v, n.tillVersion)) continue;
       const t = new Date(n.datum).getTime();
       if (!Number.isFinite(t)) continue;
       if (t <= nu && nu - t < 5 * 864e5 && !st.sett.includes(n.id)) { st.sett.push(n.id); nyttKo.push(n); }
