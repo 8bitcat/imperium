@@ -70,6 +70,8 @@ Verdensrommet og lyden:
 
 - VERDENSROMMET: forsk frem månelandingen og Mars-ekspedisjonen – 656 ekte territorier fra NASAs og IAUs kart
 - To fremmede arter som er sterkere enn oss – den ene har allerede tatt Mars
+- Beseir en fremmed art én gang, så kan du starte som den i alle nye spill
+- Verdensrommet låses opp med et kjøp i appen, og knappen 🚀 KOSMOS er nå i menyen
 - Nye slagmarker på månen og Mars
 - LYDEN: episk musikk på jordkloden, kampmusikk og ekte kamplyder – slå av med MUSIKK og LYD
 - VENNER: den du inviterer blir vennen din og får et varsel når du åpner et rom

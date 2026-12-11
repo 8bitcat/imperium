@@ -70,6 +70,8 @@ Kosmos i dźwięk:
 
 - KOSMOS: zbadaj lądowanie na Księżycu i wyprawę na Marsa – 656 prawdziwych terytoriów z map NASA i IAU
 - Dwa obce gatunki silniejsze od nas – jeden już zajął Marsa
+- Pokonaj raz obcy gatunek, a w każdej nowej grze możesz zacząć jako on
+- Kosmos odblokowuje zakup w aplikacji, a przycisk 🚀 KOSMOS jest teraz w menu
 - Nowe pola bitew na Księżycu i Marsie
 - DŹWIĘK: epicka muzyka na globie, muzyka bitewna i prawdziwe odgłosy walki – wyłączysz je przyciskami MUZYKA i DŹWIĘK
 - ZNAJOMI: zaproszona osoba zostaje twoim znajomym i dostaje powiadomienie, gdy otwierasz pokój

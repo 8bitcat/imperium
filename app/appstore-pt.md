@@ -70,6 +70,8 @@ O espaço e o som:
 
 - O ESPAÇO: pesquise o pouso na Lua e a expedição a Marte – 656 territórios reais dos mapas da NASA e da IAU
 - Duas espécies alienígenas mais fortes que nós – uma já tomou Marte
+- Derrote uma espécie alienígena uma vez e comece como ela em todo jogo novo
+- O espaço é liberado com uma compra no app, e o botão 🚀 O ESPAÇO agora está no menu
 - Novos campos de batalha na Lua e em Marte
 - O SOM: música épica no globo, música de combate e sons de batalha reais – desligue com MÚSICA e SOM
 - AMIGOS: quem você convida vira seu amigo e recebe uma notificação quando você abre uma sala

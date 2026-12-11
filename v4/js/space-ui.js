@@ -249,6 +249,7 @@ function markersFor(key) {
 
 export function refreshSpace() {
   if (!cur || !$('#spaceview').classList.contains('show')) return;
+  placeTabs();
   const g = globes[cur];
   if (g) {
     g.setClaims(claimsFor(cur));
@@ -285,8 +286,29 @@ export function openSpace(key = null) {
   spaceState(s);
   $('#spaceview').classList.add('show');
   API.setEarthSleeping(true);
+  placeTabs();
   openBody(key || cur || 'moon');
 }
+// V5.34.1 (Carl 12-11): på telefonen låg resursraden över flikarna MÅNEN och MARS, så Mars gick inte att nå.
+// Flikarna läggs alltid strax under resursraden, och en låst himlakropp får ett lås på sin flik.
+function placeTabs() {
+  const tabs = $('#spacetabs'), rb = $('#resbar')?.getBoundingClientRect();
+  if (tabs) tabs.style.top = rb && rb.height ? Math.round(rb.bottom + 8) + 'px' : '';
+  const ctx = API.ctx?.();
+  for (const b of document.querySelectorAll('#spacetabs [data-body]')) {
+    const k = b.dataset.body;
+    b.classList.toggle('splocked', k !== 'earth' && !!ctx && (!isUnlocked(ctx, k) || spaceGateLocked()));
+  }
+}
+addEventListener('resize', () => { if ($('#spaceview')?.classList.contains('show')) placeTabs(); });
+// V5.34.1 KÖPET (Carl 12-11: «lägg det som ett ingame köp, att öppna upp dem för 1.99$»): i iPhone-appen öppnas
+// rymden med ett engångsköp (app/www-app/app.js sätter window.__imperiumSpaceGate). På webben finns inget lås.
+const spaceGateLocked = () => { try { return !!window.__imperiumSpaceGate?.locked(); } catch { return false; } };
+// V5.34.1 (Carl 12-11: «vinner man mot dem ska man kunna börja som dem i framtida spel»): en besegrad art sparas
+// utanför sparfilerna och kan väljas i faktionsvalet i alla nya spel (main.js openFactionPick).
+export const ARTER_KEY = 'imperium.arter';
+export function beatenAliens() { try { const a = JSON.parse(localStorage.getItem(ARTER_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => ALIENS[x]) : []; } catch { return []; } }
+function rememberBeaten(akey) { const a = beatenAliens(); if (!a.includes(akey)) { a.push(akey); try { localStorage.setItem(ARTER_KEY, JSON.stringify(a)); } catch { /* fullt */ } } }
 export function closeSpace() {
   $('#spaceview').classList.remove('show');
   for (const g of Object.values(globes)) g.sleeping = true;
@@ -312,6 +334,7 @@ function alienCard(akey, ctx) {
     <details><summary>VAD VI VET OM DEM</summary>${A.lore.map((l) => `<p>${esc(l)}</p>`).join('')}</details>
     ${unlocked ? (isMine ? '<div class="spok">DIN ARMÉ ÄR NU ' + A.name + '</div>' : btn(`${A.icon} TA ÖVER ${A.name}S TEKNIK — BYT FAKTION`, null, 'faction:' + akey, 'amber'))
       : `<div class="spak">BESEGRA ${A.capitalName} FÖR ATT KUNNA TA ÖVER DERAS FAKTION.</div>`}
+    ${beatenAliens().includes(akey) ? `<div class="spok">${A.icon} KAN VÄLJAS SOM FAKTION I NYA SPEL</div>` : `<div class="spak">BESEGRA DEM EN GÅNG SÅ KAN DU BÖRJA SOM ${A.name} I ALLA NYA SPEL.</div>`}
   </div>`;
 }
 
@@ -345,6 +368,7 @@ function renderPanel() {
 
   if (!unlocked) {
     h += `<div class="spintro">${esc(B.blurb)}</div><div class="splock">\u{1F512} ${B.needText}<br><span class="spdim">DIN RYMDFORSKNING: NIVÅ ${ctx.research?.space || 0}</span></div>`;
+    if (spaceGateLocked()) h += btn('\u{1F512} \u{1F680} ÖPPNA RYMDEN: MÅNEN OCH MARS', null, 'buyspace', 'amber');
   } else if (b.pending) {
     const t = D.byId.get(b.pending.tid);
     const o = ownerOf(s, key, b.pending.tid);
@@ -357,8 +381,8 @@ function renderPanel() {
       return `<div class="sppack ${pack === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><span>${comp(lc.units)}</span><span>${money(lc.money)} · ${lc.man} \u{1F9CD}</span><i>${esc(p.desc)}</i></div>`;
     }).join('')}</div>`;
     h += `<div class="sph">2. VÄLJ LANDNINGSPLATS PÅ KLOTET</div>`;
-    const why = whyNotLaunch(ctx, key, sel, pack);
-    h += btn(`\u{1F680} SKJUT UPP — RESAN TAR ${B.travel} DAGAR`, why, 'launch', 'amber');
+    if (spaceGateLocked()) h += btn('\u{1F512} \u{1F680} ÖPPNA RYMDEN: MÅNEN OCH MARS', null, 'buyspace', 'amber');
+    else h += btn(`\u{1F680} SKJUT UPP — RESAN TAR ${B.travel} DAGAR`, whyNotLaunch(ctx, key, sel, pack), 'launch', 'amber');
   }
 
   // det valda territoriet
@@ -432,7 +456,12 @@ function act(a) {
   const s = API.s(), ctx = API.ctx(), key = cur, B = BODIES[key];
   const fail = (why) => { if (why) API.toast(why, 'red'); };
   const [verb, arg] = a.split(':');
+  if (verb === 'buyspace') {
+    window.__imperiumSpaceGate?.open(() => { placeTabs(); refreshSpace(); });
+    return;
+  }
   if (verb === 'launch') {
+    if (spaceGateLocked()) return act('buyspace');
     const why = launch(ctx, key, sel, pack);
     if (why) return fail(why);
     API.toast(`\u{1F680} ${B.name}: UPPSKJUTNINGEN LYCKADES — LANDNING OM ${B.travel} DAGAR`, 'amber', 7000);
@@ -459,6 +488,8 @@ function act(a) {
         if (out.defeated) {
           API.toast(`${A.icon} ${A.defeated}`, 'amber', 14000);
           API.toast(`${A.icon} DU KAN NU TA ÖVER ${A.name}S TEKNIK — SE \u{1F47D} DE FRÄMMANDE`, 'amber', 12000);
+          rememberBeaten(setup.alien);
+          API.toast(`${A.icon} ${A.name} KAN NU VÄLJAS SOM FAKTION I ALLA NYA SPEL`, 'amber', 12000);
           API.news?.(`${A.icon} ${A.name} ÄR BESEGRAT`);
         }
       } else {

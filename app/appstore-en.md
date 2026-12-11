@@ -73,6 +73,8 @@ Space and sound:
 
 - SPACE: research the Moon landing and the Mars expedition – 656 real territories from NASA and IAU maps
 - Two alien species stronger than us – one of them has already taken Mars
+- Defeat an alien species once and you can start as it in every new game
+- Space is unlocked with an in-app purchase, and the 🚀 SPACE button is now in the menu
 - New battlefields on the Moon and Mars
 - SOUND: epic music on the globe, battle music and real battle sounds – turn them off with MUSIC and SOUND
 - FRIENDS: the people you invite become your friends and get a notification when you open a room

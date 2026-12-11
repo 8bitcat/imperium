@@ -70,6 +70,8 @@ L'espace et le son :
 
 - L'ESPACE : recherche l'alunissage et l'expédition martienne – 656 territoires réels issus des cartes de la NASA et de l'UAI
 - Deux espèces extraterrestres plus fortes que nous – l'une a déjà pris Mars
+- Bats une espèce extraterrestre une fois et commence en tant qu'elle dans chaque nouvelle partie
+- L'espace se débloque par un achat intégré, et le bouton 🚀 L'ESPACE est maintenant dans le menu
 - De nouveaux champs de bataille sur la Lune et sur Mars
 - LE SON : musique épique sur le globe, musique de combat et vrais bruits de bataille – à couper avec MUSIQUE et SON
 - AMIS : ceux que tu invites deviennent tes amis et sont notifiés quand tu ouvres un salon

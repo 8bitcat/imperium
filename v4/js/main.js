@@ -44,7 +44,7 @@ import { countryIncomeOf, armySizeOf, econOf, WEALTH_TIER } from './economy.js';
 import { CASUS_BELLI, justifyDays, seizeAmount, FEDERATION_FORMS, HISTORICAL_EMPIRES, DYNAMIC_GOALS, formableEmpires, empireProgress, empireComplete } from './war.js';
 import { FACTIONS } from './factions.js';
 import { applyFaction, setEnemySkin, setOwnSkin } from './units.js';
-import { initSpaceUI, openSpace, refreshSpace, spaceIsOpen, spaceDebug } from './space-ui.js';   // V5.33 RYMDEN
+import { initSpaceUI, openSpace, refreshSpace, spaceIsOpen, spaceDebug, beatenAliens } from './space-ui.js';   // V5.33 RYMDEN
 import { tickSpace, spaceState, BODIES as SPACE_BODIES, ALIENS } from './space.js';
 import { alienTile, alienBig } from './aliens-art.js';
 import { pickLeader, leaderDesc } from './leaders.js';
@@ -122,7 +122,7 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.34.0';
+export const VERSION = '5.34.1';
 export const VERSION_DATE = '2026-12-10';
 export const VERSION_NAME = 'RYMDEN OCH LJUDET';
 
@@ -11216,14 +11216,16 @@ function openFactionPick() {
   // { locked(fid) → bool, open(fid, done) } och öppnar köpet när en låst faktion väljs.
   const gate = window.__imperiumFactionGate;
   for (const [fid, f] of Object.entries(FACTIONS)) {
-    if (f.alien) continue;   // V5.33: de främmande arterna tas över i rymden, de väljs inte vid start
+    // V5.33: de främmande arterna tas över i rymden. V5.34.1 (Carl 12-11): den som en gång har besegrat en art kan
+    // börja som den i alla nya spel (space-ui.js beatenAliens, sparat utanför sparfilerna).
+    if (f.alien && !beatenAliens().includes(fid)) continue;
     const card = document.createElement('div');
     card.className = 'cbcard';
     card.dataset.fid = fid;
     const mods = Object.entries(f.mods).map(([k, v]) => `${STATS[k]?.name || k} ${v > 0 ? '+' : ''}${v}`).join(', ');
     // webben (ingen gate): köpfaktionerna finns bara i iPhone-appen – de visas låsta, så att de inte ges bort gratis här
     const locked = !!(f.premium && (gate ? gate.locked?.(fid) : true));
-    card.innerHTML = `<div class="cbn">${f.icon} ${f.name}${f.premium ? ' <span class="cbnew">★</span>' : ''}${locked ? ' \u{1F512}' : ''}</div>
+    card.innerHTML = `<div class="cbn">${f.icon} ${f.name}${f.premium ? ' <span class="cbnew">★</span>' : ''}${f.alien ? ' <span class="cbnew">\u{1F47D}</span>' : ''}${locked ? ' \u{1F512}' : ''}</div>
       <div>${f.desc}</div>
       <div class="cbu">ENHETER: ${Object.values(f.unitNames).join(' · ')}</div>
       <div class="cbu">BONUS: ${mods}</div>`;

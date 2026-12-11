@@ -33,6 +33,7 @@ const tyst404 = (p) => p.catch((e) => { if (e.status === 404) return null; throw
 const REVIEW = 'Open the main menu → SHOP (or the cart button 🛒 in the toolbar during a game). NO ADS (non-consumable) removes the interstitial ads shown after in-game events. All other products are consumables that add in-game resources to the solo game in progress, scaled to the nation’s own daily output: STATE TREASURY / BIG STATE TREASURY / CENTRAL BANK add money (half a year / three years / ten years of income); RESEARCH GRANT / BIG RESEARCH GRANT add research points (half a year / three years); POLITICAL CAPITAL adds political power (half a year); MOBILIZATION adds recruits to the reserve (half a year); STARTER PACK adds half a year of all four. Amounts are shown in the shop before purchase. Consumables only apply to the solo game (not to multiplayer rooms). RESTORE PURCHASES restores NO ADS. Nothing is random.';
 const SKU = BUNDLE + '.';
 const REVIEW_FX = 'Non-consumable faction unlock. Start a solo game: main menu → CONQUER THE WORLD → tap any country → MAKE HOME COUNTRY. The faction list shows SHADOW CORPS, SUN LEGION and WOLF HORDE with a lock; tapping one opens the purchase (that faction alone, or ALL THREE FACTIONS as a bundle). After purchase the faction can be chosen; its soldiers have their own 3D models in battles and its stats are balanced against the four free factions (no gameplay advantage overall). Also listed in the SHOP. RESTORE PURCHASES restores it.';
+const REVIEW_RYMD = 'Non-consumable unlock of SPACE (the Moon and Mars, 656 territories and two alien species). In a solo game (main menu → CONQUER THE WORLD → tap a country → MAKE HOME COUNTRY → pick a faction), tap 🚀 SPACE in the left menu (or 🚀 in the resource bar at the top). The MOON tab shows the button UNLOCK SPACE: THE MOON AND MARS, which opens the purchase. Launching an expedition also needs in-game research (Space tier V for the Moon, tier VII for Mars), so the purchase unlocks the expansion and the research decides when you can fly. Also listed in the SHOP. RESTORE PURCHASES restores it. The web version of the game stays free.';
 const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no',
   da: 'da', tr: 'tr', id: 'id', vi: 'vi', ar: 'ar-SA' };
 // namn ≤ 30, beskrivning ≤ 45 tecken. Priser i SEK (Sverige är basland), Apple väljer närmaste prispunkt.
@@ -66,6 +67,9 @@ const PRODUKTER = [
     sv: ['Sollegionen', 'Ny faktion: pretorianer i 3D.'], en: ['Sun Legion', 'New faction: praetorian legion in 3D.'] } },
   { namn: 'Varghären', sku: SKU + 'faktion.varg', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'faktion', review: REVIEW_FX, loc: {
     sv: ['Varghären', 'Ny faktion: stormtrupp i vargpäls i 3D.'], en: ['Wolf Horde', 'New faction: wolf-pelt shock troops in 3D.'] } },
+  // Carl 12-11: «lägg det som ett ingame köp, att öppna upp dem för 1.99$» – rymden (månen och Mars) i appen
+  { namn: 'Rymden', sku: SKU + 'rymden', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 1.99, bild: 'rymden', review: REVIEW_RYMD, loc: {
+    sv: ['Rymden: månen och Mars', 'Två nya världar och två främmande arter.'], en: ['Space: the Moon and Mars', 'Two new worlds and two alien species.'] } },
 ];
 // de 13 andra språken (1.1): app/iap-sprak.json {"<sku-slut>": {"es": [namn, beskrivning], …}}
 {

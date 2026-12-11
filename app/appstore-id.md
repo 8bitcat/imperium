@@ -70,6 +70,8 @@ Angkasa dan suara:
 
 - ANGKASA: teliti pendaratan di Bulan dan ekspedisi Mars – 656 wilayah nyata dari peta NASA dan IAU
 - Dua spesies alien yang lebih kuat dari kita – salah satunya sudah merebut Mars
+- Kalahkan spesies alien sekali dan kamu bisa mulai sebagai mereka di setiap permainan baru
+- Luar angkasa dibuka dengan pembelian dalam aplikasi, dan tombol 🚀 LUAR ANGKASA kini ada di menu
 - Medan perang baru di Bulan dan Mars
 - SUARA: musik epik di bola dunia, musik pertempuran, dan suara perang sungguhan – matikan dengan MUSIK dan SUARA
 - TEMAN: orang yang kamu undang menjadi temanmu dan mendapat notifikasi saat kamu membuka ruang

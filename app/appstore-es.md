@@ -70,6 +70,8 @@ El espacio y el sonido:
 
 - EL ESPACIO: investiga el alunizaje y la expedición a Marte – 656 territorios reales de los mapas de la NASA y la IAU
 - Dos especies alienígenas más fuertes que nosotros – una ya ha conquistado Marte
+- Vence una vez a una especie alienígena y podrás empezar como ella en cada partida nueva
+- El espacio se desbloquea con una compra en la app, y el botón 🚀 EL ESPACIO ya está en el menú
 - Nuevos campos de batalla en la Luna y en Marte
 - EL SONIDO: música épica en el globo, música de combate y sonidos de batalla reales – desactívalos con MÚSICA y SONIDO
 - AMIGOS: a quien invites se convierte en tu amigo y recibe un aviso cuando abres una sala

@@ -41,6 +41,11 @@
       text: 'NY FAKTION: PRETORIANER I GULD OCH KERAMIK – EGNA 3D-SOLDATER' },
     { id: 'fx-varg', sku: SKU + 'faktion.varg', typ: 'faktion', fids: ['vargharen'], namn: '\u{1F43A} VARGHÄREN',
       text: 'NY FAKTION: STORMTRUPPEN I VARGPÄLS – EGNA 3D-SOLDATER' },
+    // RYMDEN (Carl 12-11: «lägg det som ett ingame köp, att öppna upp dem för 1.99$»): månen och Mars öppnas med ett
+    // engångsköp. Forskningen (Space V och VII) krävs fortfarande; köpet släpper bara fram uppskjutningen. Det hanteras
+    // som en faktion (fids) så att återställning och återkallade köp fungerar likadant.
+    { id: 'rymden', sku: SKU + 'rymden', typ: 'faktion', fids: ['rymden'], namn: '\u{1F680} RYMDEN: MÅNEN OCH MARS',
+      text: '656 RIKTIGA TERRITORIER OCH TVÅ FRÄMMANDE ARTER – FÖR ALLTID' },
     { id: 'kassa-liten', sku: SKU + 'kassa.liten', typ: 'pengar', dagar: 60, namn: 'STATSKASSAN', text: 'ETT HALVÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-stor', sku: SKU + 'kassa.stor', typ: 'pengar', dagar: 360, namn: 'STORA STATSKASSAN', text: 'TRE ÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-riks', sku: SKU + 'kassa.riks', typ: 'pengar', dagar: 1200, namn: 'RIKSBANKEN', text: 'TIO ÅRS INKOMST RAKT I KASSAN' },
@@ -161,6 +166,7 @@
         : `${REAL?.people ? REAL.people(v) : tal(v)} \u{1FA96}`;
   const belopp = (delar) => delar.map(del).join(' + ');
   const tack = ({ p, v }) => p.typ === 'ingenreklam' ? 'TACK! INGA FLER ANNONSER.'
+    : p.id === 'rymden' ? 'TACK! RYMDEN ÄR ÖPPEN – SKJUT UPP MOT MÅNEN.'
     : p.typ === 'faktion' ? 'TACK! FAKTIONEN ÄR DIN – VÄLJ DEN NÄR DU GÖR ETT LAND TILL DITT HEMLAND.'
     : v.length ? `TACK! +${belopp(v)}`
       : 'TACK! KÖPET KOMMER IN NÄR DU SPELAR ETT SOLOSPEL.';
@@ -303,6 +309,37 @@
     }
   }
   window.__imperiumFactionGate = { locked: (fid) => !agerFaktion(fid), open: faktionsKop };
+
+  // ---------- rymden (space-ui.js: uppskjutningen och flikarnas lås) ----------
+  function rymdKop(klar) {
+    let ov = $('#apprymd');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'apprymd';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    const p = PRODUKTER.find((x) => x.id === 'rymden');
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">${p.namn}</div>
+      <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
+      <button class="btn amber" id="arkop">${p.namn}<span style="float:right" id="arpris"></span></button>
+      <div class="err" id="armsg"></div>
+      <button class="btn" id="arstang">STÄNG</button>
+    </div>`;
+    ov.classList.add('show');
+    const stang = () => ov.classList.remove('show');
+    $('#arstang').addEventListener('click', stang);
+    hamtaPriser().then((pr) => { if (pr) $('#arpris').textContent = pr[p.sku] || ''; });
+    $('#arkop').addEventListener('click', async () => {
+      $('#armsg').textContent = '…';
+      const svar = await kopa(p);
+      $('#armsg').textContent = svar;
+      if (agerFaktion('rymden')) { setTimeout(() => { stang(); klar?.(); }, 1200); meddela(svar); }
+    });
+  }
+  // utanför iPhone-appen (webbläsaren under utveckling) finns inget att köpa – då är rymden öppen
+  window.__imperiumSpaceGate = { locked: () => native() && !agerFaktion('rymden'), open: rymdKop };
 
   // oppnaButik('pengar'|'pp'|'man'|'rp') visar det som saknas först; från en knapp kommer ett Event, och då visas allt som vanligt
   let butikTyp = null;

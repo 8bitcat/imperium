@@ -160,6 +160,7 @@
       <button data-v="riket"><span class="mi">\u{1F3DB}\u{FE0F}</span><span class="ml">RIKET</span></button>
       <button data-v="forsk"><span class="mi">\u{1F52C}</span><span class="ml">FORSKNING</span><span class="mb" hidden></span></button>
       <button data-v="armen"><span class="mi">\u{2694}\u{FE0F}</span><span class="ml">ARMÉN</span></button>
+      <button data-v="rymden"><span class="mi">\u{1F680}</span><span class="ml">RYMDEN</span></button>
       <button data-v="mer"><span class="mi">\u{2630}</span><span class="ml">MER</span></button>`;
     document.body.appendChild(r);
     r.addEventListener('click', (e) => {
@@ -178,6 +179,8 @@
       }
       else if (v === 'forsk') oppnaFlik('forskning');
       else if (v === 'armen') oppnaArmen();
+      // RYMDEN (Carl 12-11: «en enkel väg med ett tryck till månen och mars»): samma som 🚀 i resursraden
+      else if (v === 'rymden') { stangGora(); stangRiket(); $('#spacebtn')?.click(); }
       else if (v === 'mer') {
         const m = $('#appmeny');
         if (!m) return;

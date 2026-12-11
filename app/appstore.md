@@ -72,6 +72,8 @@ Rymden och ljudet:
 
 - RYMDEN: forska fram månlandningen och Marsexpeditionen – 656 riktiga territorier från NASA:s och IAU:s kartor
 - Två främmande arter som är starkare än vi – den ena har redan tagit Mars
+- Besegra en främmande art en gång så kan du börja som den i alla nya spel
+- Rymden öppnas med ett köp i appen, och knappen 🚀 RYMDEN finns nu i menyn
 - Nya slagfält på månen och Mars
 - LJUDET: episk musik på jordgloben, stridsmusik och riktiga stridsljud – stäng av med MUSIK och LJUD
 - VÄNNER: den du bjuder in blir din vän och får en notis när du öppnar ett rum

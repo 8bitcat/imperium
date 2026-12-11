@@ -70,6 +70,8 @@ Weltraum und Ton:
 
 - WELTRAUM: Erforsche die Mondlandung und die Marsexpedition – 656 echte Territorien aus den Karten von NASA und IAU
 - Zwei außerirdische Spezies, stärker als wir – eine hat den Mars schon erobert
+- Besiege eine außerirdische Spezies einmal und starte in jedem neuen Spiel als sie
+- Der Weltraum wird mit einem In-App-Kauf freigeschaltet, die Taste 🚀 WELTRAUM ist jetzt im Menü
 - Neue Schlachtfelder auf Mond und Mars
 - TON: epische Musik auf dem Globus, Kampfmusik und echte Gefechtsgeräusche – abschaltbar mit MUSIK und TON
 - FREUNDE: Wen du einlädst, wird dein Freund und bekommt eine Mitteilung, wenn du einen Raum öffnest

@@ -607,6 +607,7 @@
   #spacetabs { position: absolute; top: 84px; left: 10px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: 46vw; }
   #spacetabs button { font-family: inherit; font-size: 8px; color: var(--holo); background: var(--panel); border: 2px solid var(--holo-dim); padding: 7px 10px; cursor: pointer; }
   #spacetabs button.on { color: var(--amber); border-color: var(--amber); }
+  #spacetabs button.splocked::after { content: ' \1F512'; }
   #spacepanel { top: 84px; right: 10px; width: min(380px, 44vw); max-height: calc(100vh - 110px); overflow-y: auto; z-index: 3; font-size: 8px; line-height: 1.9; }
   #spacecredit { position: absolute; left: 10px; bottom: 22px; z-index: 3; font-size: 6px; color: var(--holo-dim); }
   .sptabs2 { display: flex; gap: 4px; margin-bottom: 8px; }

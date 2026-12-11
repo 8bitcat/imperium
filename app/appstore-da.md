@@ -70,6 +70,8 @@ Rummet og lyden:
 
 - RUMMET: forsk dig frem til månelandingen og Mars-ekspeditionen – 656 ægte territorier fra NASA's og IAU's kort
 - To fremmede arter, der er stærkere end os – den ene har allerede taget Mars
+- Besejr en fremmed art én gang, så kan du starte som den i alle nye spil
+- Rummet låses op med et køb i appen, og knappen 🚀 RUMMET er nu i menuen
 - Nye slagmarker på Månen og Mars
 - LYDEN: episk musik på jordkloden, kampmusik og ægte kamplyde – slå fra med MUSIK og LYD
 - VENNER: den, du inviterer, bliver din ven og får en notifikation, når du åbner et rum

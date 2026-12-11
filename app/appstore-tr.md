@@ -70,6 +70,8 @@ Uzay ve ses:
 
 - UZAY: Ay'a iniş ve Mars seferini araştır – NASA ve IAU haritalarından 656 gerçek bölge
 - Bizden güçlü iki uzaylı tür – biri Mars'ı çoktan ele geçirdi
+- Uzaylı bir türü bir kez yen, her yeni oyuna o tür olarak başla
+- Uzay bir uygulama içi satın alımla açılır ve 🚀 UZAY düğmesi artık menüde
 - Ay'da ve Mars'ta yeni savaş alanları
 - SES: dünya küresinde epik müzik, savaş müziği ve gerçek savaş sesleri – MÜZİK ve SES ile kapatabilirsin
 - ARKADAŞLAR: davet ettiğin kişi arkadaşın olur ve bir oda açtığında bildirim alır

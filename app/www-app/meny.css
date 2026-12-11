@@ -19,6 +19,8 @@
   background: var(--red); color: #fff; font-size: 7px; line-height: 1; text-align: center;
 }
 #mrail .mb[hidden] { display: none; }
+/* rymdvyn har egna flikar (JORDEN tar dig tillbaka) – knapparna skymde panelen och flikarna (Carl 12-11) */
+body:has(#spaceview.show) #mrail { display: none; }
 @media (max-height: 360px) { #mrail button { padding: 4px 0 3px; } #mrail .mi { font-size: 14px; } }
 
 /* allt annat flyttar undan för knapparna */
