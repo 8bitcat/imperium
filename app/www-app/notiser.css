@@ -16,3 +16,6 @@
 #appnytt .nyrader { text-align: left; font-size: 7px; line-height: 2; color: var(--text); margin: 8px 0 12px; padding-left: 4px; list-style: none; }
 #appnytt .nyrader li { margin-bottom: 4px; }
 #appbjudin { margin-top: 8px; }
+/* raden överst i startmenyn: en nyare version finns i App Store */
+#appuppd { margin: 0 0 12px; font-size: 9px; line-height: 1.8; white-space: normal; animation: uppdpuls 1.6s ease-in-out infinite; }
+@keyframes uppdpuls { 50% { box-shadow: 0 0 14px rgba(255, 176, 46, 0.65); } }

@@ -302,6 +302,32 @@
     st.version = v;
     spara();
   }
+  // 1.4.1: {sprak: {sv: {titel, text, rader, rad}, …}} ger nyheten på spelarens språk; äldre appar visar titel/text
+  const pasprak = (n) => ({ ...n, ...(n.sprak?.[window.IM_LANG] || {}) });
+  const aldre = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
+  // RADEN ÖVERST I STARTMENYN (Carl 12-11: «på startmenyn»): finns en nyare version i App Store står en knapp högst upp
+  // i startmenyn tills appen är uppdaterad, och den öppnar App Store. Styrs från nyheter.json med
+  // {id: "senaste", senaste: "1.4.2", rad: "⬆️ …", sprak: {sv: {rad}, …}} (utan titel, så att 1.3/1.4 hoppar över den).
+  // Sparas i telefonen, så att raden syns direkt när spelet startar, även utan nät.
+  function ritaSenaste() {
+    const card = $('#menu .card');
+    if (!card) return;
+    const s = st.senaste ? pasprak(st.senaste) : null;
+    let el = $('#appuppd');
+    if (!s || !version || !aldre(version, s.senaste)) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'appuppd';
+      el.className = 'btn amber';
+      el.addEventListener('click', () => {
+        const url = APPSTORE + '?mt=8';
+        if (window.__uppdTest) return void window.__uppdTest(url);
+        try { window.open(url, '_blank'); } catch { location.href = url; }
+      });
+      card.prepend(el);
+    }
+    el.textContent = s.rad || `\u{2B06}\u{FE0F} ${s.senaste}`;
+  }
   // nyheter.json: [{id, datum: "YYYY-MM-DDTHH:MM" (svensk tid, lokal i telefonen), titel, text, rader?, minVersion?}]
   async function hamtaNyheter() {
     let lista = null;
@@ -313,11 +339,8 @@
     st.sett ||= [];
     const nu = Date.now();
     const framtid = [];
-    // 1.4.1: {sprak: {sv: {titel, text, rader}, …}} ger nyheten på spelarens språk; äldre appar visar titel/text
-    const pasprak = (n) => ({ ...n, ...(n.sprak?.[window.IM_LANG] || {}) });
     // {tillVersion: "1.4.1"}: bara för äldre appar (t.ex. «uppdatera appen»); 1.4.1 och senare hoppar över den
     const v = version || await hamtaVersion();
-    const aldre = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
     for (const n0 of lista.slice(0, 20)) {
       const n = n0 && pasprak(n0);
       if (!n?.id || !n.titel || !n.datum) continue;
@@ -328,7 +351,9 @@
       else if (t > nu && t - nu < 60 * 864e5) framtid.push({ n, t });
     }
     st.sett = st.sett.slice(-50);
+    st.senaste = lista.find((x) => x?.id === 'senaste' && x.senaste) || null;
     spara();
+    ritaSenaste();
     // kommande nyheter blir notiser den dagen (id 9100…)
     const P = LN();
     if (!P || st.notiser !== true) return;
@@ -450,6 +475,7 @@
   }
   function koppla() {
     if (!$('#menu') || !$('#appmeny') || !window.__appBelon) return setTimeout(koppla, 250);
+    hamtaVersion().then(ritaSenaste);
     kopplaRum();
     kopplaMeny();
     const A = plug('App');
