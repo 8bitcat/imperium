@@ -295,7 +295,10 @@
   async function kollaVersion() {
     const v = await hamtaVersion();
     if (!v) return;
-    if (st.version && st.version !== v && NYHETER[v]) nyttKo.push({ titel: `NYTT I IMPERIUM ${v}`, rader: NYHETER[v] });
+    // en rättelse (1.4.1) visar sin huvudversions lista för den som inte redan sett den (1.3 → 1.4.1 ja, 1.4 → 1.4.1 nej)
+    const huvud = (x) => String(x || '').split('.').slice(0, 2).join('.');
+    const rader = NYHETER[v] || (huvud(st.version) !== huvud(v) ? NYHETER[huvud(v)] : null);
+    if (st.version && st.version !== v && rader) nyttKo.push({ titel: `NYTT I IMPERIUM ${v}`, rader });
     st.version = v;
     spara();
   }
@@ -310,7 +313,10 @@
     st.sett ||= [];
     const nu = Date.now();
     const framtid = [];
-    for (const n of lista.slice(0, 20)) {
+    // 1.4.1: {sprak: {sv: {titel, text, rader}, …}} ger nyheten på spelarens språk; äldre appar visar titel/text
+    const pasprak = (n) => ({ ...n, ...(n.sprak?.[window.IM_LANG] || {}) });
+    for (const n0 of lista.slice(0, 20)) {
+      const n = n0 && pasprak(n0);
       if (!n?.id || !n.titel || !n.datum) continue;
       const t = new Date(n.datum).getTime();
       if (!Number.isFinite(t)) continue;

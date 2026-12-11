@@ -67,16 +67,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-El espacio y el sonido:
+Las especies alienígenas:
 
-- EL ESPACIO: investiga el alunizaje y la expedición a Marte – 656 territorios reales de los mapas de la NASA y la IAU
-- Dos especies alienígenas más fuertes que nosotros – una ya conquistó Marte
+- Las dos especies alienígenas tienen sus propios modelos 3D: diez unidades que no se parecen a nada de la Tierra
+- La Luna y Marte tienen su propia naturaleza en los campos de batalla: cristales, regolito y basalto
+- La pestaña MARTE ya se puede tocar en el teléfono
+- El espacio se desbloquea con una compra dentro de la app; si ya fuiste al espacio en la 1.4, lo conservas
 - Vence una vez a una especie alienígena y podrás empezar como ella en cada partida nueva
-- El espacio se desbloquea con una compra en la app, y el botón 🚀 EL ESPACIO ya está en el menú
-- Nuevos campos de batalla en la Luna y en Marte
-- EL SONIDO: música épica en el globo, música de combate y sonidos de batalla reales – desactívalos con MÚSICA y SONIDO
-- AMIGOS: a quien invites se vuelve tu amigo y recibe un aviso cuando abres una sala
-- RECARGAR: si te falta dinero o poder, aparece un botón justo debajo del aviso
 ```

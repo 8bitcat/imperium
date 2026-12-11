@@ -67,18 +67,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Space and sound:
+The alien species:
 
-- SPACE: research the Moon landing and the Mars expedition – 656 real territories from NASA and IAU maps
-- Two alien species stronger than us – one of them has already taken Mars
+- Both alien species have their own 3D models – ten units unlike anything on Earth
+- The Moon and Mars have their own battlefield nature: crystals, regolith and basalt
+- The MARS tab can now be tapped on the phone
+- Space is unlocked with an in-app purchase – if you already went to space in 1.4, you keep it
 - Defeat an alien species once and you can start as it in every new game
-- Space is unlocked with an in-app purchase, and the 🚀 SPACE button is now in the menu
-- New battlefields on the Moon and Mars
-- SOUND: epic music on the globe, battle music and real battle sounds – turn them off with MUSIC and SOUND
-- FRIENDS: the people you invite become your friends and get a notification when you open a room
-- TOP UP: short on money or power? A button appears right under the warning
 ```
 
 **Notes** (App Review, English)

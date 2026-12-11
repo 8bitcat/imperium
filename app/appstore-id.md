@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Angkasa dan suara:
+Spesies alien:
 
-- ANGKASA: teliti pendaratan di Bulan dan ekspedisi Mars – 656 wilayah nyata dari peta NASA dan IAU
-- Dua spesies alien yang lebih kuat dari kita – salah satunya sudah merebut Mars
+- Kedua spesies alien kini punya model 3D sendiri – sepuluh unit yang tak mirip apa pun di Bumi
+- Bulan dan Mars punya alam sendiri di medan perang: kristal, regolit, dan basal
+- Tab MARS kini bisa diketuk di ponsel
+- Angkasa dibuka dengan pembelian dalam aplikasi – jika kamu sudah ke angkasa di 1.4, angkasa tetap milikmu
 - Kalahkan spesies alien sekali dan kamu bisa mulai sebagai mereka di setiap permainan baru
-- Luar angkasa dibuka dengan pembelian dalam aplikasi, dan tombol 🚀 LUAR ANGKASA kini ada di menu
-- Medan perang baru di Bulan dan Mars
-- SUARA: musik epik di bola dunia, musik pertempuran, dan suara perang sungguhan – matikan dengan MUSIK dan SUARA
-- TEMAN: orang yang kamu undang menjadi temanmu dan mendapat notifikasi saat kamu membuka ruang
-- ISI ULANG: jika uang atau kekuasaan kurang, tombol muncul tepat di bawah peringatan
 ```

@@ -66,16 +66,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Rymden och ljudet:
+De främmande arterna:
 
-- RYMDEN: forska fram månlandningen och Marsexpeditionen – 656 riktiga territorier från NASA:s och IAU:s kartor
-- Två främmande arter som är starkare än vi – den ena har redan tagit Mars
+- Båda de främmande arterna har fått egna 3D-modeller – tio förband som inte liknar något på jorden
+- Månen och Mars har fått egen natur på slagfälten: kristaller, regolit och basalt
+- MARS-fliken går nu att trycka på i telefonen
+- Rymden öppnas med ett köp i appen – har du redan varit i rymden i 1.4 behåller du den
 - Besegra en främmande art en gång så kan du börja som den i alla nya spel
-- Rymden öppnas med ett köp i appen, och knappen 🚀 RYMDEN finns nu i menyn
-- Nya slagfält på månen och Mars
-- LJUDET: episk musik på jordgloben, stridsmusik och riktiga stridsljud – stäng av med MUSIK och LJUD
-- VÄNNER: den du bjuder in blir din vän och får en notis när du öppnar ett rum
-- FYLL PÅ: räcker inte pengarna eller makten finns en knapp direkt under varningen
 ```

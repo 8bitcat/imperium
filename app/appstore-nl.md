@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-De ruimte en het geluid:
+De buitenaardse soorten:
 
-- DE RUIMTE: onderzoek de maanlanding en de Mars-expeditie – 656 echte gebieden uit de kaarten van NASA en IAU
-- Twee buitenaardse soorten die sterker zijn dan wij – één heeft Mars al ingenomen
+- Beide buitenaardse soorten hebben eigen 3D-modellen – tien eenheden die op niets op aarde lijken
+- De maan en Mars hebben eigen natuur op de slagvelden: kristallen, regoliet en basalt
+- Het tabblad MARS kun je nu aantikken op de telefoon
+- De ruimte ontgrendel je met een in-app-aankoop – was je in 1.4 al in de ruimte, dan houd je die
 - Versla een buitenaardse soort één keer en begin in elk nieuw spel als die soort
-- De ruimte wordt ontgrendeld met een in-app-aankoop, en de knop 🚀 RUIMTEVAART staat nu in het menu
-- Nieuwe slagvelden op de maan en op Mars
-- HET GELUID: epische muziek op de wereldbol, gevechtsmuziek en echte oorlogsgeluiden – zet ze uit met MUZIEK en GELUID
-- VRIENDEN: wie je uitnodigt wordt je vriend en krijgt een melding als je een kamer opent
-- AANVULLEN: te weinig geld of macht? Direct onder de waarschuwing staat een knop
 ```

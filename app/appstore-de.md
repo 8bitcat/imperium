@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Weltraum und Ton:
+Die außerirdischen Spezies:
 
-- WELTRAUM: Erforsche die Mondlandung und die Marsexpedition – 656 echte Territorien aus den Karten von NASA und IAU
-- Zwei außerirdische Spezies, stärker als wir – eine hat den Mars schon erobert
+- Beide außerirdischen Spezies haben eigene 3D-Modelle – zehn Einheiten, die nichts auf der Erde ähneln
+- Mond und Mars haben eigene Natur auf den Schlachtfeldern: Kristalle, Regolith und Basalt
+- Der MARS-Tab lässt sich jetzt auf dem Handy antippen
+- Der Weltraum wird mit einem In-App-Kauf freigeschaltet – warst du in 1.4 schon im All, behältst du ihn
 - Besiege eine außerirdische Spezies einmal und starte in jedem neuen Spiel als sie
-- Der Weltraum wird mit einem In-App-Kauf freigeschaltet, die Taste 🚀 WELTRAUM ist jetzt im Menü
-- Neue Schlachtfelder auf Mond und Mars
-- TON: epische Musik auf dem Globus, Kampfmusik und echte Gefechtsgeräusche – abschaltbar mit MUSIK und TON
-- FREUNDE: Wen du einlädst, wird dein Freund und bekommt eine Mitteilung, wenn du einen Raum öffnest
-- AUFFÜLLEN: Fehlt Geld oder Macht, erscheint direkt unter der Warnung ein Knopf
 ```

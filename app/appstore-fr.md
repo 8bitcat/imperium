@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-L'espace et le son :
+Les espèces extraterrestres :
 
-- L'ESPACE : recherche l'alunissage et l'expédition martienne – 656 territoires réels issus des cartes de la NASA et de l'UAI
-- Deux espèces extraterrestres plus fortes que nous – l'une a déjà pris Mars
+- Les deux espèces extraterrestres ont leurs propres modèles 3D : dix unités qui ne ressemblent à rien sur Terre
+- La Lune et Mars ont leur propre nature sur les champs de bataille : cristaux, régolithe et basalte
+- L'onglet MARS peut maintenant être touché sur le téléphone
+- L'espace se débloque par un achat intégré – si vous êtes déjà allé dans l'espace en 1.4, vous le gardez
 - Bats une espèce extraterrestre une fois et commence en tant qu'elle dans chaque nouvelle partie
-- L'espace se débloque par un achat intégré, et le bouton 🚀 L'ESPACE est maintenant dans le menu
-- De nouveaux champs de bataille sur la Lune et sur Mars
-- LE SON : musique épique sur le globe, musique de combat et vrais bruits de bataille – à couper avec MUSIQUE et SON
-- AMIS : ceux que tu invites deviennent tes amis et sont notifiés quand tu ouvres un salon
-- RECHARGER : s'il manque de l'argent ou du pouvoir, un bouton apparaît juste sous l'alerte
 ```

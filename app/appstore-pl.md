@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Kosmos i dźwięk:
+Obce gatunki:
 
-- KOSMOS: zbadaj lądowanie na Księżycu i wyprawę na Marsa – 656 prawdziwych terytoriów z map NASA i IAU
-- Dwa obce gatunki silniejsze od nas – jeden już zajął Marsa
+- Oba obce gatunki mają własne modele 3D – dziesięć jednostek niepodobnych do niczego na Ziemi
+- Księżyc i Mars mają własną przyrodę na polach bitew: kryształy, regolit i bazalt
+- Zakładkę MARS można teraz dotknąć na telefonie
+- Kosmos odblokowuje się zakupem w aplikacji – jeśli byłeś już w kosmosie w 1.4, zachowujesz go
 - Pokonaj raz obcy gatunek, a w każdej nowej grze możesz zacząć jako on
-- Kosmos odblokowuje zakup w aplikacji, a przycisk 🚀 KOSMOS jest teraz w menu
-- Nowe pola bitew na Księżycu i Marsie
-- DŹWIĘK: epicka muzyka na globie, muzyka bitewna i prawdziwe odgłosy walki – wyłączysz je przyciskami MUZYKA i DŹWIĘK
-- ZNAJOMI: zaproszona osoba zostaje twoim znajomym i dostaje powiadomienie, gdy otwierasz pokój
-- DOŁADUJ: gdy brakuje pieniędzy lub władzy, tuż pod ostrzeżeniem pojawia się przycisk
 ```

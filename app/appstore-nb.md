@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Verdensrommet og lyden:
+De fremmede artene:
 
-- VERDENSROMMET: forsk frem månelandingen og Mars-ekspedisjonen – 656 ekte territorier fra NASAs og IAUs kart
-- To fremmede arter som er sterkere enn oss – den ene har allerede tatt Mars
+- Begge de fremmede artene har fått egne 3D-modeller – ti avdelinger som ikke ligner noe på jorden
+- Månen og Mars har fått egen natur på slagmarkene: krystaller, regolitt og basalt
+- MARS-fanen kan nå trykkes på i telefonen
+- Verdensrommet åpnes med et kjøp i appen – har du allerede vært i rommet i 1.4, beholder du det
 - Beseir en fremmed art én gang, så kan du starte som den i alle nye spill
-- Verdensrommet låses opp med et kjøp i appen, og knappen 🚀 KOSMOS er nå i menyen
-- Nye slagmarker på månen og Mars
-- LYDEN: episk musikk på jordkloden, kampmusikk og ekte kamplyder – slå av med MUSIKK og LYD
-- VENNER: den du inviterer blir vennen din og får et varsel når du åpner et rom
-- FYLL PÅ: mangler du penger eller makt, kommer det en knapp rett under varselet
 ```

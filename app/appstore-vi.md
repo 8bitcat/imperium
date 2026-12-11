@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Không gian và âm thanh:
+Các loài ngoài hành tinh:
 
-- KHÔNG GIAN: nghiên cứu cuộc đổ bộ Mặt Trăng và chuyến thám hiểm Sao Hỏa – 656 vùng lãnh thổ thật từ bản đồ của NASA và IAU
-- Hai loài ngoài hành tinh mạnh hơn chúng ta – một loài đã chiếm Sao Hỏa
+- Cả hai loài ngoài hành tinh đều có mô hình 3D riêng – mười đơn vị không giống bất cứ thứ gì trên Trái Đất
+- Mặt Trăng và Sao Hỏa có thiên nhiên riêng trên chiến trường: pha lê, đất đá và bazan
+- Giờ có thể chạm vào thẻ SAO HỎA trên điện thoại
+- Không gian được mở bằng giao dịch mua trong ứng dụng – nếu bạn đã lên không gian ở bản 1.4, bạn vẫn giữ nó
 - Đánh bại một loài ngoài hành tinh một lần để bắt đầu là loài đó trong mọi ván mới
-- Vũ trụ được mở bằng một giao dịch mua trong ứng dụng, và nút 🚀 VŨ TRỤ giờ nằm trong menu
-- Chiến trường mới trên Mặt Trăng và Sao Hỏa
-- ÂM THANH: nhạc hùng tráng trên quả địa cầu, nhạc chiến đấu và âm thanh chiến trận thật – tắt bằng NHẠC và ÂM THANH
-- BẠN BÈ: người bạn mời sẽ thành bạn bè và nhận thông báo khi bạn mở phòng
-- NẠP THÊM: thiếu tiền hoặc quyền lực sẽ có nút ngay dưới cảnh báo
 ```

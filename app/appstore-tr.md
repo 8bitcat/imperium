@@ -64,16 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4)
+**What's New** (1.4.1)
 ```
-Uzay ve ses:
+Uzaylı türler:
 
-- UZAY: Ay'a iniş ve Mars seferini araştır – NASA ve IAU haritalarından 656 gerçek bölge
-- Bizden güçlü iki uzaylı tür – biri Mars'ı çoktan ele geçirdi
+- İki uzaylı türün de kendi 3D modelleri var – Dünya'daki hiçbir şeye benzemeyen on birlik
+- Ay ve Mars'ın savaş alanlarında kendi doğası var: kristaller, regolit ve bazalt
+- MARS sekmesine artık telefonda dokunulabiliyor
+- Uzay, uygulama içi satın alımla açılır – 1.4'te uzaya zaten çıktıysan, sende kalır
 - Uzaylı bir türü bir kez yen, her yeni oyuna o tür olarak başla
-- Uzay bir uygulama içi satın alımla açılır ve 🚀 UZAY düğmesi artık menüde
-- Ay'da ve Mars'ta yeni savaş alanları
-- SES: dünya küresinde epik müzik, savaş müziği ve gerçek savaş sesleri – MÜZİK ve SES ile kapatabilirsin
-- ARKADAŞLAR: davet ettiğin kişi arkadaşın olur ve bir oda açtığında bildirim alır
-- DOLDUR: para ya da güç yetmezse uyarının hemen altında bir düğme çıkar
 ```

@@ -339,7 +339,20 @@
     });
   }
   // utanför iPhone-appen (webbläsaren under utveckling) finns inget att köpa – då är rymden öppen
-  window.__imperiumSpaceGate = { locked: () => native() && !agerFaktion('rymden'), open: rymdKop };
+  // 1.4 hade rymden gratis: den som redan skjutit upp, landat eller besegrat en art där behåller den utan köp
+  // (märks första gången rymden öppnas med det partiet, och gäller sedan för alltid i telefonen)
+  const TIDIG = 'imperium.rymden.tidig';
+  const tidigRymd = () => {
+    try {
+      if (localStorage.getItem(TIDIG) === '1') return true;
+      const kl = Object.values(window.IMPERIUM?.solo?.space?.bodies || {});
+      const ja = kl.some((b) => b && (b.landed || b.trips?.length || Object.values(b.owner || {}).includes('me')))
+        || (JSON.parse(localStorage.getItem('imperium.arter') || '[]') || []).length > 0;
+      if (ja) localStorage.setItem(TIDIG, '1');
+      return ja;
+    } catch { return false; }
+  };
+  window.__imperiumSpaceGate = { locked: () => native() && !agerFaktion('rymden') && !tidigRymd(), open: rymdKop };
 
   // oppnaButik('pengar'|'pp'|'man'|'rp') visar det som saknas först; från en knapp kommer ett Event, och då visas allt som vanligt
   let butikTyp = null;
