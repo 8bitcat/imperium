@@ -46,7 +46,7 @@ peerjs@1.5.4, qrcode-generator@1.4.4). `file://` funkar inte.
 | `war.js` · `integration.js` · `stance.js` | casus belli/krav/historiska riken (32 st — BARA grundlandet `core` kan utropa sitt rike, och ALLA `lands` krävs helt annekterade: lydstater och delvis tagna länder räknas inte, se `empireOwnedIds` i main.js) · integration av erövrat land · ländernas hållning |
 | `geopolitics.js` | V5.8: VÄRLDSLÄGET — kalla krig (spänning 0–100, incidenter, kris → ibland varmt krig), val i demokratier, revolutioner/kupper som river upp lagarna. Ren logik; main.js kopplar in den via `geoApi(ctx)` i `aiWorldTick` |
 | `diplomacy.js` · `blocs.js` · `ministers.js` · `ranking.js` | relationer/sanktioner · block + fanor · kabinett (V5.28 + V2: 24 poster, kandidater, unga ministrar, humör, oändliga nivåer, korruption — se KABINETTET) · världsrankning |
-| `economy.js` · `resources.js` · `buildings.js` · `factions.js` · `leaders.js` | inkomst/arméstorlek · naturtillgångar · stadsbyggnader (85 st, 45 platser per stad — se Byggboom, Tillväxten och Makten och följderna) · 7 faktioner (3 köpfaktioner, se FAKTIONERNA) · 200+ ledare |
+| `economy.js` · `resources.js` · `buildings.js` · `factions.js` · `leaders.js` | inkomst/arméstorlek · naturtillgångar · stadsbyggnader (95 st, 60 platser per stad — se Byggboom, Tillväxten och Makten och följderna) · 7 faktioner (3 köpfaktioner, se FAKTIONERNA) · 200+ ledare |
 | `battleA.js` · `battlemaps.js` · `units.js` | taktikstriden (Advance Wars-lik, används för ALLA krig) · V5.30 slagfälten: terrängen, bonusarna och kartmallarna (ren logik, se SLAGFÄLTEN) · enheter/sprites, biomerna. `battleB.js` är oanvänd |
 | `globe.js` · `globe3d.js` | pixelglob (d3) · WebGL-planet. All ritning går via `_project`/`_front` så den funkar i båda |
 | `ljud.js` | V5.34 LJUDET: musiken per vy och stridsljuden (Web Audio), paketet i `assets/ljud/`, se LJUDET |
@@ -112,7 +112,8 @@ sedan går med som vanlig `player` (`state.hosting`). Kompisar går med på kode
 - **Händelserna** (`events/ytterligheter.js`, prefix `yt_`): villkoren `c.utopias`, `c.utopiaCrack`, `c.utopiaAge`, `c.brutals`, `c.brutalAge` och `c.shame`; platshållarna `{utopi}`, `{utopilag}`, `{brutal}` och `{brutallag}`; valet `undo: 'utopi' | 'brutal'` (`undoExtreme`).
 
 **Byggboom (V5.17, `buildings.js`):**
-- Städerna har 45 platser (`CITY_SLOTS`, 15 före V5.23, 30 före V5.24), och stadspanelen visar ALLA städer (`cityPanelCities`). Spelaren bockar för städer och bygger i alla på en gång (`buildChooser` och `buildTargets`).
+- Städerna har 60 platser (`CITY_SLOTS`, 15 före V5.23, 30 före V5.24, 45 före 5.35.1), och stadspanelen visar ALLA städer (`cityPanelCities`). Spelaren bockar för städer och bygger i alla på en gång (`buildChooser` och `buildTargets`).
+- **5.35.1 (Carl 12-12: «bygga i ALLA städer i alla länder»):** knappen 🌍 BYGG I ALLA STÄDER I ALLA LÄNDER (`data-buildall`, `cityPanelExpand === 'ALL'`) öppnar `buildChooser('*', allRealmCityKeys(), true)`: alla städer i alla `s.claims` (i delade länder bara din del), största först. `buildTargets('*', …)` räknar varje land för sig (perCountry) och kön får `dest` = stadens land (`keyCid`). Tio nya byggnader (95 st): drönarbas, cyberförsvarscenter, vätgasfabrik, mäss- & kongresshall, chipfabrik, språkskola, tandvårdsklinik, barnsjukhus, museum, vingård & fruktodling.
 - Stadsbyggnaderna byggs parallellt, förbanden ett i taget.
 - Nya fält:
   - `stats` ger nationsvärden efter täckning, alltså andelen av rikets folk som bor i en stad med byggnaden (`buildingCover` → `coverageMods`, källan `buildings`).

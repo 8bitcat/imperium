@@ -125,7 +125,7 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.35.0';
+export const VERSION = '5.35.1';
 export const VERSION_DATE = '2026-12-12';
 export const VERSION_NAME = 'PERSONKULTEN';
 
@@ -1155,6 +1155,22 @@ function renderCityPanel(cid) {
   cnt.textContent = `${sel.size} AV ${keys.length} VALDA`;
   tools.appendChild(cnt);
   body.appendChild(tools);
+  // 5.35.1 (Carl): bygg i ALLA städer i ALLA dina länder på en gång
+  const realmKeys = allRealmCityKeys();
+  const allB = document.createElement('button');
+  allB.className = 'go goall';
+  allB.dataset.buildall = '1';
+  allB.textContent = state.cityPanelExpand === 'ALL' ? '\u{2715} STÄNG' : `\u{1F30D} BYGG I ALLA STÄDER I ALLA LÄNDER (${realmKeys.length})`;
+  allB.addEventListener('click', () => { state.cityPanelExpand = state.cityPanelExpand === 'ALL' ? null : 'ALL'; renderCityPanel(cid); });
+  tools.appendChild(allB);
+  if (state.cityPanelExpand === 'ALL') {
+    const owned = Object.keys(s.claims || {}).length;
+    const note = document.createElement('div');
+    note.style.cssText = 'font-size:7px;color:var(--amber);margin:4px 0;line-height:1.8';
+    note.textContent = `HELA RIKET: ${realmKeys.length} STÄDER I ${owned} ${owned === 1 ? 'LAND' : 'LÄNDER'}. BYGGNADEN HAMNAR I VARJE STAD DÄR DEN INTE REDAN FINNS OCH DET FINNS PLATS (SÅ LÅNGT PENGARNA RÄCKER, STÖRST STÄDER FÖRST).`;
+    body.appendChild(note);
+    body.appendChild(buildChooser('*', realmKeys, true));
+  }
   if (state.cityPanelExpand === '*' && sel.size) body.appendChild(buildChooser(cid, keys.filter((k) => sel.has(k)), true));
   for (const { city, i } of idx) {
     const key = cid + ':' + i;
@@ -1217,8 +1233,24 @@ function cityPanelCities(cid) {
   return idx;
 }
 
+// 5.35.1: alla städer i alla dina länder (i ett delat land bara din del), största först
+function allRealmCityKeys() {
+  const s = state.solo;
+  const out = [];
+  for (const c of Object.keys(s?.claims || {})) for (const { i, city } of cityPanelCities(c)) out.push({ k: c + ':' + i, p: city.p || 0 });
+  return out.sort((a, b) => b.p - a.p).map((x) => x.k);
+}
+const keyCid = (key) => key.slice(0, key.lastIndexOf(':'));
 // V5.17: vilka av städerna kan få byggnaden (ledig plats, inte redan där, inom landets tak)
+// 5.35.1: cid '*' = hela riket — varje land räknas för sig (perCountry), ordningen behålls
 function buildTargets(cid, keys, bid) {
+  if (cid === '*') {
+    const by = {};
+    for (const k of keys) (by[keyCid(k)] ||= []).push(k);
+    const ok = new Set();
+    for (const [c, ks] of Object.entries(by)) for (const k of buildTargets(c, ks, bid)) ok.add(k);
+    return keys.filter((k) => ok.has(k));
+  }
   const s = state.solo;
   const B = BUILDINGS[bid];
   const q = s.buildQueue || [];
@@ -1277,21 +1309,22 @@ function buildChooser(cid, keys, multi) {
     if (blocked) { btn.disabled = true; btn.title = blocked; }
     btn.addEventListener('click', () => {
       if (blocked) { warn(blocked); return; }
-      if (!s.claims[cid]) { warn('LANDET ÄR INTE LÄNGRE DITT'); $('#citypanel').classList.remove('show'); return; }
+      if (cid !== '*' && !s.claims[cid]) { warn('LANDET ÄR INTE LÄNGRE DITT'); $('#citypanel').classList.remove('show'); return; }
       // omkontroll vid klicket — saldot kan ha ändrats sedan panelen ritades
-      const list = buildTargets(cid, keys, bid).slice(0, Math.floor(Math.max(0, spendable()) / B.money));
+      const list = buildTargets(cid, cid === '*' ? keys.filter((k) => s.claims[keyCid(k)]) : keys, bid).slice(0, Math.floor(Math.max(0, spendable()) / B.money));
       if (!list.length) { warn(poorWhy(B.money)); renderCityPanel(cid); return; }
       for (const key of list) {
         s.res.money -= B.money;
         const city = cityOfKey(key);
-        (s.buildQueue ||= []).push({ building: bid, cityKey: key, cityName: city?.n || '', name: `${B.icon} ${B.name}`, left: B.days, total: B.days, dest: cid });
+        (s.buildQueue ||= []).push({ building: bid, cityKey: key, cityName: city?.n || '', name: `${B.icon} ${B.name}`, left: B.days, total: B.days, dest: keyCid(key) });
       }
       if (!multi) state.cityPanelExpand = null;
       renderBuildCorner();
       renderResbar();
-      renderCityPanel(cid);
+      renderCityPanel(cid === '*' ? state.cityPanelCid : cid);
+      const nLand = new Set(list.map(keyCid)).size;
       toast(list.length > 1
-        ? `\u{1F528} ${B.name} PÅBÖRJAD I ${list.length} STÄDER (-${money(B.money * list.length)}) — KLAR OM ${B.days} DAGAR`
+        ? `\u{1F528} ${B.name} PÅBÖRJAD I ${list.length} STÄDER${nLand > 1 ? ` I ${nLand} LÄNDER` : ''} (-${money(B.money * list.length)}) — KLAR OM ${B.days} DAGAR`
         : `\u{1F528} ${B.name} PÅBÖRJAD I ${cityOfKey(list[0])?.n.toUpperCase() || ''} — KLAR OM ${B.days} DAGAR`, 'amber');
     });
     box.appendChild(btn);

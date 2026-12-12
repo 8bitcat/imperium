@@ -195,9 +195,31 @@ export const BUILDINGS = {
     daily: { money: 5 }, stats: { factory: 10, gdp: 3, income: 3, qol: -2 }, desc: 'MASUGNAR GÖR JÄRN TILL STÅL — KRÄVER JÄRN' },
   pappersbruk: { cat: 'rav', name: 'PAPPERSBRUK', icon: '\u{1F4C3}', money: 300, days: 7, needs: ['TIMMER'],
     daily: { money: 4 }, stats: { factory: 5, gdp: 2, qol: -1 }, desc: 'SKOGEN BLIR PAPPER OCH KARTONG — KRÄVER TIMMER' },
+
+  // ---------- 5.35.1 (Carl 12-12: «lägg till 10 nya byggnader»): 95 st ----------
+  dronarbas: { cat: 'mil', name: 'DRÖNARBAS', icon: '\u{1F6E9}\u{FE0F}', money: 480, days: 9, drift: 2, research: ['aircraft', 2],
+    stats: { milpower: 7, readiness: 5, safety: 1 }, desc: 'SPANING OCH FÖRSVAR FRÅN LUFTEN, DYGNET RUNT' },
+  cyberforsvar: { cat: 'kon', name: 'CYBERFÖRSVARSCENTER', icon: '\u{1F6E1}\u{FE0F}', money: 520, days: 10, drift: 1, research: ['computing', 2],
+    stats: { safety: 3, statepower: 3, readiness: 3, research: 1 }, desc: 'STOPPAR HACKARE INNAN ELNÄTET SLOCKNAR' },
+  vatgas: { cat: 'eng', name: 'VÄTGASFABRIK', icon: '\u{1F4A7}', money: 680, days: 12, drift: 1, research: ['energy', 3],
+    daily: { money: 6 }, stats: { factory: 7, income: 3, qol: 1 }, desc: 'GRÖN VÄTGAS TILL STÅLVERK, LASTBILAR OCH FARTYG' },
+  massa: { cat: 'eko', name: 'MÄSS- & KONGRESSHALL', icon: '\u{1F3AA}', money: 420, days: 9,
+    daily: { money: 7 }, stats: { gdp: 3, income: 2, approval: 1 }, desc: 'MÄSSOR, KONFERENSER OCH FULLA HOTELL' },
+  chipfabrik: { cat: 'eko', name: 'CHIPFABRIK', icon: '\u{1F50C}', money: 1100, days: 18, drift: 2, research: ['computing', 3],
+    daily: { money: 10, rp: 2 }, stats: { factory: 6, gdp: 4, research: 2 }, desc: 'HALVLEDARE SOM HELA VÄRLDEN VILL KÖPA' },
+  sprakskola: { cat: 'kun', name: 'SPRÅKSKOLA', icon: '\u{1F5E3}\u{FE0F}', money: 160, days: 4, drift: 2,
+    stats: { integration: 6, hdi: 2, immigration: 1 }, desc: 'NYA INVÅNARE LÄR SIG LANDETS SPRÅK' },
+  tandvard: { cat: 'val', name: 'TANDVÅRDSKLINIK', icon: '\u{1F9B7}', money: 180, days: 4, drift: 3,
+    stats: { qol: 4, hdi: 2, approval: 2 }, desc: 'FRISKA TÄNDER OCH FÄRRE VÄRKANDE KÄKAR' },
+  barnsjukhus: { cat: 'val', name: 'BARNSJUKHUS', icon: '\u{1F9F8}', money: 380, days: 9, drift: 4, research: ['medicine', 1],
+    stats: { hdi: 5, qol: 4, approval: 3, manpower: 2 }, desc: 'VÅRD SOM ÄR BYGGD FÖR DE MINSTA' },
+  museum: { cat: 'sam', name: 'MUSEUM', icon: '\u{1F5BC}\u{FE0F}', money: 260, days: 6, drift: 1,
+    daily: { money: 2 }, stats: { ideopower: 3, qol: 2, approval: 1 }, desc: 'HISTORIEN, KONSTEN OCH SKOLRESORNA' },
+  vingard: { cat: 'rav', name: 'VINGÅRD & FRUKTODLING', icon: '\u{1F347}', money: 220, days: 6, research: ['agriculture', 1],
+    daily: { money: 4 }, stats: { gdp: 2, qol: 1, income: 1 }, desc: 'DRUVOR, ÄPPLEN OCH EXPORT TILL HALVA VÄRLDEN' },
 };
 
-export const CITY_SLOTS = 45;   // V5.17: 3 → 15, V5.23: 15 → 30, V5.24: 30 → 45
+export const CITY_SLOTS = 60;   // V5.17: 3 → 15, V5.23: 15 → 30, V5.24: 30 → 45, 5.35.1: 45 → 60
 
 // V5.23 TILLVÄXTEN: ingen mättnad längre — varje byggnad ger fullt i varje stad.
 // (V5.17: efter 14 städer per sort gav varje ny mindre och mindre.)
