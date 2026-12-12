@@ -60,6 +60,11 @@
 //     Varje ändring som för saldot under målet kostar stabilitet, kreditbetyg och förtroende (och missnöje när
 //     budgeten läggs fram), varje steg mot målet ger tillbaka och lite marginal över målet ger en liten bonus.
 //
+// BUDGETEN V5 (Carl 12-12: «Utöka också budgeten mycket mer»), data i budget-data5.js: tio nya skatter (i grupper),
+// nittionio nya områden (åtta nya sektorer: försvarsmakten, rättsväsendet, specialistvården, universitet per område,
+// transporterna, natur & hav, företag & handel, minoriteter & urfolk), trettioen nya reglage och femton nya byggprojekt.
+// De nya posterna styr också politikens mål (POLICY_V5 → policy.js DOMAINS).
+//
 // Ren logik, data och fliken — main.js håller tillståndet (state.solo.budget) och kopplar in det.
 import { IND, fmtInd } from './statistics.js';
 import { money } from './real.js';
@@ -67,9 +72,10 @@ import { STATS } from './stats.js';
 import { GRIEV_KINDS, YEAR_DAYS } from './realism.js';
 import { AREAS_V3, INV_AREAS, SECTORS, REGS_V3, REG_SECS, LAW_RANGE_V3, PROJECTS_V3, RES_SV_V3, LAW_SV, FISCAL_RULES, RULE_FX, startV3 } from './budget-data.js';
 import { TAXES_V4, AREAS_V4, INV_V4, SECTOR_ADD, SECTORS_V4, REGS_V4, REG_SECS_V4, LAW_RANGE_V4, PROJECTS_V4, RES_SV_V4, startV4 } from './budget-data4.js';
+import { TAXES_V5, TAX_SECS, AREAS_V5, INV_V5, SECTOR_ADD_V5, SECTORS_V5, REGS_V5, REG_SECS_V5, LAW_RANGE_V5, PROJECTS_V5, RES_SV_V5, startV5 } from './budget-data5.js';
 export { SECTORS, REG_SECS, FISCAL_RULES } from './budget-data.js';
 
-export const BUDGET_V = 4;   // 4: BUDGETEN V4 — 147 poster (budget-data4.js) och politikens mål (policy.js, b.pol) · tidigare: 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
+export const BUDGET_V = 5;   // 5: BUDGETEN V5 — 287 poster och 47 byggprojekt (budget-data5.js) · 4: BUDGETEN V4 — 147 poster (budget-data4.js) och politikens mål (policy.js, b.pol) · tidigare: 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
 
 // ---------- skatterna ----------
 // mods: nationsvärden per procentenhet mot start (avtar: |d|^0,85) · now: statistik direkt per procentenhet ·
@@ -194,6 +200,13 @@ Object.assign(TAXES, TAXES_V4);
 for (const k of INV_V4) if (!INV_AREAS.includes(k)) INV_AREAS.push(k);
 for (const [s, ids] of Object.entries(SECTOR_ADD)) if (SECTORS[s]) for (const k of ids) if (!SECTORS[s].ids.includes(k)) SECTORS[s].ids.push(k);
 Object.assign(SECTORS, SECTORS_V4);
+// V5: nittionio nya områden och tio nya skatter (budget-data5.js) — i de gamla sektorerna och i åtta nya
+// (försvarsmakten, rättsväsendet, specialistvården, universiteten, transporterna, naturen, företagen, minoriteterna)
+Object.assign(AREAS, AREAS_V5);
+Object.assign(TAXES, TAXES_V5);
+for (const k of INV_V5) if (!INV_AREAS.includes(k)) INV_AREAS.push(k);
+for (const [s, ids] of Object.entries(SECTOR_ADD_V5)) if (SECTORS[s]) for (const k of ids) if (!SECTORS[s].ids.includes(k)) SECTORS[s].ids.push(k);
+Object.assign(SECTORS, SECTORS_V5);
 for (const k of INV_AREAS) if (AREAS[k]) AREAS[k].inv = true;
 
 // ---------- regleringarna ----------
@@ -277,6 +290,8 @@ export const REGS = {
 Object.assign(REGS, REGS_V3);   // V3: tretton nya reglage (budget-data.js)
 Object.assign(REGS, REGS_V4);   // V4: elva nya reglage (budget-data4.js)
 for (const g of REG_SECS_V4) if (!REG_SECS.some((x) => x[0] === g[0])) REG_SECS.push(g);
+Object.assign(REGS, REGS_V5);   // V5: trettioen nya reglage (budget-data5.js)
+for (const g of REG_SECS_V5) if (!REG_SECS.some((x) => x[0] === g[0])) REG_SECS.push(g);
 // ---------- statliga byggprojekt ----------
 // cost = hela kostnaden i % av BNP (dras jämnt under `days` dagar) · upkeep = driften i % av BNP per år när det
 // står klart · needs = forskning {gren: nivå} · notLaw = {lag: [val som stoppar bygget]} · pp = ⚖️ för att
@@ -327,10 +342,11 @@ export const PROJECTS = {
 };
 Object.assign(PROJECTS, PROJECTS_V3);   // V3: fjorton nya byggprojekt (budget-data.js)
 Object.assign(PROJECTS, PROJECTS_V4);   // V4: fyra nya (bostadsstäderna, barnens land, rent vatten, cyberskölden)
+Object.assign(PROJECTS, PROJECTS_V5);   // V5: femton nya (örlogsbasen, stridsflygplanet, 5G, spårvägarna, halvledarfabriken …)
 export const PROJECT_IDS = Object.keys(PROJECTS);
 // forskningsgrenarnas namn på svenska (kraven)
 const RES_SV = { infrastructure: 'INFRASTRUKTUR', energy: 'ENERGI', engineering: 'INGENJÖRSKONST', medicine: 'MEDICIN', space: 'RYMDEN',
-  computing: 'DATORER', logistics: 'LOGISTIK', education: 'UTBILDNING', ...RES_SV_V3, ...RES_SV_V4 };
+  computing: 'DATORER', logistics: 'LOGISTIK', education: 'UTBILDNING', ...RES_SV_V3, ...RES_SV_V4, ...RES_SV_V5 };
 // ⚖️ för att starta ett projekt
 export const projectPp = (P) => Math.round(6 + P.cost * 4);
 // kostnaden per spelår (% av BNP) medan bygget pågår
@@ -381,6 +397,7 @@ export const LAW_RANGE = {
     righttobuy: [0, 30], upzoning: [0, 20], market: [0, 10], deregulated: [0, 0], clearances: [0, 0] }],
   ...LAW_RANGE_V3,   // V3: koldioxidskatten per ton, garantipensionen, skolpengen och trängselskatten
   ...LAW_RANGE_V4,   // V4: förmögenhetsskatten, markskatten, bebispengen och semestern
+  ...LAW_RANGE_V5,   // V5: rösträttsåldern, åldersgränserna för alkohol och tobak, minoritetsspråken (språklagen)
 };
 // boost = bärkraftens höjda tak för områdena (carryOf().boost, 1 = som förut)
 export function rangeOf(kind, id, laws, boost = 1) {
@@ -477,6 +494,9 @@ export function initBudget(home, plain = {}) {
   const v4 = startV4(id, p);   // V4: de nya områdena, reglagen och skatterna (budget-data4.js)
   Object.assign(area, v4.area);
   for (const [k, v] of Object.entries(v4.tax)) tax[k] = snap(v, TAXES[k]);
+  const v5 = startV5(id, p);   // V5: de nya områdena, reglagen och skatterna (budget-data5.js)
+  Object.assign(area, v5.area);
+  for (const [k, v] of Object.entries(v5.tax)) tax[k] = snap(v, TAXES[k]);
   // de små områdena (rymden, idrotten, underrättelsetjänsten …) får två decimaler och reglaget hundradelar
   for (const k of AREA_IDS) { const f = Math.round(1 / areaStep(AREAS[k])); area[k] = clamp(Math.round(area[k] * f) / f, 0, AREAS[k].max); }
   const wage = p.wage, mw = p.minwage;
@@ -502,6 +522,7 @@ export function initBudget(home, plain = {}) {
   };
   for (const [k, v] of Object.entries(v3.reg)) reg[k] = snap(v, REGS[k]);
   for (const [k, v] of Object.entries(v4.reg)) reg[k] = snap(v, REGS[k]);
+  for (const [k, v] of Object.entries(v5.reg)) reg[k] = snap(v, REGS[k]);
   const start = { tax, area, reg };
   return {
     v: BUDGET_V, home: String(home),
@@ -903,6 +924,9 @@ export function fmtVal(kind, id, v) {
   if (D.unit === 'D') return `${nf(v, 0)} ${v === 1 ? 'DAG' : 'DAGAR'}`;
   if (D.unit === '$') return `${nf(v, d)} $`;
   if (D.unit === '$/T') return `${nf(v, 0)} $/TON`;
+  if (D.unit === 'VÅN') return `${nf(v, 0)} ${v === 1 ? 'VÅNING' : 'VÅNINGAR'}`;
+  if (D.unit === 'KM/H') return `${nf(v, 0)} KM/H`;
+  if (D.unit === 'ST') return `${nf(v, 0)} ST`;
   return `${nf(v, d)} %`;
 }
 const moneyDay = (m) => `${m > 0 ? '+' : m < 0 ? '-' : '\u{00B1}'}${money(Math.abs(m))} / DAG`;
@@ -1165,7 +1189,7 @@ export function renderBudgetTab(body, api) {
         secSum = () => {
           const n = ids.filter((id) => Math.abs((draft[kind][id] ?? 0) - (b.cur[kind][id] ?? 0)) > 1e-9).length;
           const m = ids.filter((id) => Math.abs((b.cur[kind][id] ?? 0) - (b.start[kind][id] ?? 0)) > 1e-9).length;
-          let t = `\u{00B7} ${ids.length} ${kind === 'area' ? 'OMRÅDEN' : 'REGLAGE'}`;
+          let t = `\u{00B7} ${ids.length} ${kind === 'area' ? 'OMRÅDEN' : kind === 'tax' ? 'SKATTER' : 'REGLAGE'}`;
           if (kind === 'area') {
             const s0 = ids.reduce((a, k) => a + (b.start.area[k] || 0), 0), c = ids.reduce((a, k) => a + (draft.area[k] || 0), 0);
             t += ` \u{00B7} ${nf(c, 2)} % AV BNP${Math.abs(c - s0) > 0.005 ? ` (<span class="${c > s0 ? 'dp' : 'dn'}">${sgn(c - s0, 2)}</span> MOT START)` : ''}`;
@@ -1247,11 +1271,11 @@ export function renderBudgetTab(body, api) {
     const rest = all.filter((k) => !seen.has(k));
     return [...secs.map(([n, ids]) => [n, ids.filter((k) => all.includes(k))]), ...(rest.length ? [['\u{2795} ÖVRIGT', rest]] : [])];
   };
-  section('▸ SKATTER', 'tax', [[null, TAX_IDS]], 'MER SKATT GER MER PENGAR UPP TILL EN TOPP (LAFFERKURVAN) \u{2014} SEDAN MINDRE. HÖGRE SKATTER BROMSAR TILLVÄXT, INVESTERINGAR OCH STÖDET, LÄGRE TVÄRTOM. SKATTELAGEN BESTÄMMER INOM VILKET SPANN INKOMSTSKATTEN FÅR LIGGA.');
+  section(`▸ SKATTER \u{2014} ${TAX_IDS.length} SKATTER`, 'tax', grouped(TAX_SECS, TAX_IDS), 'MER SKATT GER MER PENGAR UPP TILL EN TOPP (LAFFERKURVAN) \u{2014} SEDAN MINDRE. HÖGRE SKATTER BROMSAR TILLVÄXT, INVESTERINGAR OCH STÖDET, LÄGRE TVÄRTOM. SKATTELAGEN BESTÄMMER INOM VILKET SPANN INKOMSTSKATTEN FÅR LIGGA.');
   section(`▸ UTGIFTER PER OMRÅDE \u{2014} % AV BNP \u{2014} ${AREA_IDS.length} OMRÅDEN`, 'area', grouped(Object.values(SECTORS).map((S) => [`${S.icon} ${S.name}`, S.ids]), AREA_IDS),
     'MER PENGAR GER MER \u{2014} MEN VARJE NY KRONA GÖR LITE MINDRE ÄN DEN FÖRRA. NEDSKÄRNINGAR SPARAR PENGAR OCH GÖR FOLK ARGA. EFFEKTEN KOMMER GRADVIS.');
   section(`▸ REGLERINGAR \u{2014} ${REG_IDS.length} REGLAGE`, 'reg', grouped(REG_SECS, REG_IDS),
-    'LAGARNA SÄTTER RAMEN (PENSIONSÅLDERN, ARBETSTIDEN, MINIMILÖNEN, VÄRNPLIKTEN, KOLDIOXIDSKATTEN, INVANDRINGEN, ARVSSKATTEN, FÖRÄLDRALEDIGHETEN, BOSTÄDERNA, PENSIONERNA, SKOLVALET, TRANSPORTERNA) \u{2014} REGLAGET FINJUSTERAR INOM DEN.');
+    'LAGARNA SÄTTER RAMEN (PENSIONSÅLDERN, ARBETSTIDEN, MINIMILÖNEN, VÄRNPLIKTEN, KOLDIOXIDSKATTEN, INVANDRINGEN, ARVSSKATTEN, FÖRÄLDRALEDIGHETEN, BOSTÄDERNA, PENSIONERNA, SKOLVALET, TRANSPORTERNA, RÖSTRÄTTSÅLDERN, ALKOHOLEN, TOBAKEN) \u{2014} REGLAGET FINJUSTERAR INOM DEN.');
 
   // ▸ STATLIGA BYGGPROJEKT
   const gP = document.createElement('div');

@@ -37,6 +37,19 @@ export async function loadCities() {
   return res.json();
 }
 
+// 5.35 Småstäderna: { "752": [{n, ll:[lon,lat], p}] } — riktiga orter ur GeoNames (CC BY 4.0),
+// byggd av tools/build-towns.mjs. Startlistan först, sedan reserven som växer fram.
+export async function loadTowns() {
+  try {
+    const res = await fetch('data/towns.json');
+    if (!res.ok) throw new Error('towns ' + res.status);
+    return await res.json();
+  } catch (e) {
+    console.warn('towns.json saknas — inga småstäder', e);
+    return {};
+  }
+}
+
 // Fakta: { "752": { p: befolkning, c: "Stockholm", a2: "SE" } }
 export async function loadFacts() {
   try {

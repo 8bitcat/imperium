@@ -133,6 +133,11 @@ import { money, people } from './real.js';
 //   sur, krankt, arg, ledsen, trogen, illojal, viral, ledig. Valen minHumor: ±N (+ minKansla 'sur' | 'krankt' |
 //   'ledsen' | 'arg'), minLojal: ±N, minKorr: ±N (procentenheter), minLedig: N dagar. Alla val kan också ha
 //   ideo: ['vanster' | 'mitten' | 'hoger' | 'auktoritar' | ideologi-id] — syns bara för de ideologierna.
+//   KABINETTET V3 (events/konen.js kon_, events/sabotage.js sab_): filtren ungkille, ungkilleillojal, ungtjej,
+//   ungtjejtrogen, ungtjejdjup, djup, rasande, forkrossad, djupkrankt.
+//   5.35 FAMILJEN (family.js, events/familj.js fam_): fältet fam ('any' | 'partner' | 'barn' | 'bortskamd' | 'hemma'),
+//   c.fam.any/in/partner/dotter/son/barn/hemma/spoiled/bortskamd/party, {partner} {partnerord} {barn} {barnord},
+//   valen famSpoil ±N, famIn, famUt, famParty ±N.
 //
 // SOCIALA MEDIER (social.js, fliken NATION → 📱 SOCIALA, händelserna i events/sociala.js):
 //   c.soc.users, screen, pol, desinfo, sent, shown, follow, vpn, viral, bots, netfree   användare % · skärmtid h/dag ·
@@ -194,6 +199,9 @@ import { EVENTS as UNGA_MINISTRAR } from './events/unga.js';   // KABINETTET V2:
 import { EVENTS as RADSLA } from './events/radsla.js';   // V5.28 RÄDSLAN
 import { EVENTS as BUDGETEN } from './events/budget.js';   // STATISTIKEN V4: budgeten och forskningen
 import { EVENTS as SOCIALA } from './events/sociala.js';   // SOCIALA MEDIER
+import { EVENTS as KONEN } from './events/konen.js';   // KABINETTET V3: de unga killarna och tjejerna
+import { EVENTS as SABOTAGE } from './events/sabotage.js';   // KABINETTET V3: sabotaget med flit
+import { EVENTS as FAMILJEN } from './events/familj.js';   // 5.35 FAMILJEN I REGERINGEN
 
 export const BASE_EVENTS = [
 
@@ -1245,6 +1253,8 @@ export const EVENTS = [
   ...UNGA_MINISTRAR,   // KABINETTET V2
   ...BUDGETEN,   // STATISTIKEN V4
   ...SOCIALA,   // SOCIALA MEDIER
+  ...KONEN, ...SABOTAGE,   // KABINETTET V3
+  ...FAMILJEN,   // 5.35 FAMILJEN
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

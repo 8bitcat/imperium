@@ -67,6 +67,8 @@ Viking, MGS MOLA via Mars Trek), namnen från **IAU/USGS Gazetteer of Planetary 
 Ljudet (v4, `v4/assets/ljud/`): stridsljuden gjorda med **Stable Audio Open 1.0** (Powered by Stability AI,
 Stability AI Community License), fem globlåtar med **ACE-Step** (Apache 2.0) och resten av musiken syntetiserad
 i ImperiumUE/tools/make_audio.py. Byggs med `tools/ljudpaket.py`.
+Småstäderna (v4, `v4/data/towns.json`): orterna, deras läge och befolkning från **GeoNames**
+(geonames.org, cities1000), licens CC BY 4.0. Byggs med `tools/build-towns.mjs`.
 Icke-kommersiellt projekt; full licensinfo i respektive sprite-mapp.
 
 ## Utveckling

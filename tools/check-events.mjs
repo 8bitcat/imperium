@@ -29,6 +29,7 @@ const AG = await imp(join(JS, 'agencies.js'));   // V5.21
 const IDN = await imp(join(JS, 'identity.js'));   // V5.22
 const SENT = await imp(join(JS, 'sentencing.js'));   // STRAFFEN
 const MIN = await imp(join(JS, 'ministers.js'));   // V5.28 KABINETTET
+const FAM = await imp(join(JS, 'family.js'));   // 5.35 FAMILJEN
 const BUD = await imp(join(JS, 'budget.js'));   // STATISTIKEN V4: budgetposterna
 const POL = await imp(join(JS, 'policy.js'));   // STATISTIKEN V4: politikens områden
 const SOC = await imp(join(JS, 'social.js'));   // SOCIALA MEDIER
@@ -66,6 +67,10 @@ const PLACEHOLDERS = new Set(['rike', 'granne', 'land', 'stad', 'huvudstad', 'la
 for (const k of ['soc', 'plattform', 'influencer', 'verktyg']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
 EVENT_KEYS.add('plat'); EVENT_KEYS.add('infl');
 for (const k of ['hashtag', 'influencer', 'plattform']) PLACEHOLDERS.add(k);
+// 5.35 FAMILJEN: fältet fam, valen famSpoil/famIn/famUt/famParty och {partner} {partnerord} {barn} {barnord}
+for (const k of ['famSpoil', 'famIn', 'famUt', 'famParty']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
+EVENT_KEYS.add('fam');
+for (const k of ['partner', 'partnerord', 'barn', 'barnord']) PLACEHOLDERS.add(k);
 const nextRefs = [];   // [var, id] — kontrolleras när alla filer är lästa
 const CAPS = { money: 2500, pp: 60, rp: 150, man: 25 };
 
@@ -189,6 +194,15 @@ function sampleCtx(emptyInd = false) {
         smart: k(0.3), uneducated: k(0.12), honest: k(0.25), celeb: k(0.08) };
       for (const f of MIN.MIN_FILTER_IDS) if (f !== 'any' && o[f] == null) o[f] = k(0.1);   // V2: de nya filtren
       return strictProxy(o, 'c.min', new Set(Object.keys(o)));
+    })(),
+    // 5.35 FAMILJEN: vilka i familjen som sitter i regeringen, hur bortskämda barnen är och partiets ilska
+    fam: (() => {
+      const any = Math.random() < 0.3;
+      const partner = any && Math.random() < 0.6 ? 1 : 0, dotter = any && Math.random() < 0.5 ? 1 : 0, son = any && (!partner && !dotter || Math.random() < 0.5) ? 1 : 0;
+      const barn = dotter + son, n = partner + barn, spoiled = barn ? rnd(15, 100) : rnd(0, 40);
+      const o = { any: n, in: n, partner, dotter, son, barn, hemma: 2 - barn, spoiled, bortskamd: barn && spoiled >= 70 ? Math.ceil(rnd(0, barn)) : 0,
+        party: n ? Math.floor(rnd(0, 100)) : Math.floor(rnd(0, 20)) };
+      return strictProxy(o, 'c.fam', new Set(Object.keys(o)));
     })(),
     // STRAFFEN: antal brott per straff, skärpta/mildrade mot start, fångarna mot start
     sent: (() => {
@@ -378,7 +392,20 @@ function checkEvent(ev, where) {
   // V5.32 (Carl 12-09): aldrig «hen» — bara han eller hon. {han}/{hans}/{honom} kräver en person (min eller infl).
   { const js = JSON.stringify(ev);
     if (/(^|[^\p{L}])(hen|hens|henom)(?![\p{L}])/iu.test(js)) E('«hen» i texten — skriv han/hon, eller {han} {hans} {honom}');
-    if (/\{(han|hans|honom)\}/i.test(js) && !ev.min && !ev.infl) E('{han}/{hans}/{honom} kräver fältet min eller infl'); }
+    if (/\{(han|hans|honom)\}/i.test(js) && !ev.min && !ev.infl && !ev.fam) E('{han}/{hans}/{honom} kräver fältet min, infl eller fam'); }
+  // 5.35 FAMILJEN: fam väljer familjemedlemmen — villkoret måste fråga c.fam
+  { const famKeys = (o) => o && (o.famSpoil || o.famIn || o.famUt || o.famParty);
+    const usesFam = /\{(partner|partnerord|barn|barnord)\}/i.test(JSON.stringify(ev)) || (ev.choices || []).some((c) => famKeys(c) || famKeys(c.risk?.win) || famKeys(c.risk?.lose));
+    if (ev.fam != null && !FAM.FAM_FILTERS[ev.fam]) E(`fam "${ev.fam}" finns inte (${Object.keys(FAM.FAM_FILTERS).join(', ')})`);
+    if (usesFam && ev.fam == null) E("{partner} / {barn} / fam…-val kräver fältet fam ('any' | 'partner' | 'barn' | 'bortskamd' | 'hemma')");
+    const FNEED = { any: /c\.fam\.(any|in)\b/, partner: /c\.fam\.partner\b/, barn: /c\.fam\.(barn|dotter|son)\b/, bortskamd: /c\.fam\.bortskamd\b/, hemma: /c\.fam\.hemma\b/ };
+    if (ev.fam != null && !ev.chain && FNEED[ev.fam] && !FNEED[ev.fam].test(String(ev.when))) E(`fam: '${ev.fam}' kräver att when frågar ${FNEED[ev.fam].source.replace(/\\/g, '')}`);
+    for (const c of [...(ev.choices || []), ...(ev.choices || []).flatMap((x) => [x.risk?.win, x.risk?.lose])].filter(Boolean)) {
+      if (c.famSpoil != null && (!Number.isInteger(c.famSpoil) || !c.famSpoil || Math.abs(c.famSpoil) > 50)) E('famSpoil heltal ±50 (inte 0)');
+      if (c.famParty != null && (!Number.isInteger(c.famParty) || !c.famParty || Math.abs(c.famParty) > 50)) E('famParty heltal ±50 (inte 0)');
+      if (c.famIn != null && !['partner', 'dotter', 'son', 'barnet', 'barnen', 'vem'].includes(c.famIn)) E("famIn = 'partner' | 'dotter' | 'son' | 'barnet' | 'barnen' | 'vem'");
+      if (c.famUt != null && !['partner', 'dotter', 'son', 'barnet', 'barnen', 'alla', 'vem'].includes(c.famUt)) E("famUt = 'partner' | 'dotter' | 'son' | 'barnet' | 'barnen' | 'alla' | 'vem'");
+    } }
   if (ev.rare != null && ev.rare !== true) E('rare ska vara true eller utelämnas');
   if (ev.react != null && ev.react !== true) E('react ska vara true eller utelämnas');
   if (ev.kind != null && !R.GRIEV_KINDS[ev.kind]) E('kind "' + ev.kind + '" finns inte (' + R.GRIEV_IDS.join(', ') + ')');

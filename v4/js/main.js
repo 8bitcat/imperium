@@ -1,6 +1,6 @@
 // IMPERIUM v4 — huvudflöde: nationssystem (stats/lagar/ideologi/forskning) + erövringsläge
 import { Net } from './net.js';
-import { loadWorld, loadCities, loadFacts, loadIndicators } from './data.js';
+import { loadWorld, loadCities, loadFacts, loadIndicators, loadTowns } from './data.js';
 import { Globe } from './globe.js';
 import { RESOURCES, RECIPES, resourcesOf } from './resources.js';
 import { STARTER_ARMY, defenderArmy, compOf, autoResolve, biomeFor, BIOMES, mkUnit, loadWarSprites, UNIT_TYPES, consolidate, expandUnits } from './units.js';
@@ -86,6 +86,9 @@ import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates,
   appointReaction, ministerDay, ministerMonth, rumorOf, ministerCtx, ministerPick, clashEff } from './ministers.js';   // V5.28 KABINETTET
 import { MIN_V, GENS, MOODS, moodOf, isGenz, levelMultOf, ministerMult, ministerMood, moodShift, loyShift, TALK, TALK_IDS, talkTo, talkBlocked,
   ideoMatch, konOf, pronVars, ministerRule, youngAllowed } from './ministers.js';   // KABINETTET V2 (+ V5.32 han/hon, ministerreglerna)
+import { SABOTAGE, isDeep, profileOf, fillPron } from './ministers.js';   // KABINETTET V3 (5.35): kön, ålder, de djupa känslorna
+import { ROLES as FAM_ROLES, ROLE_IDS as FAM_IDS, KIDS as FAM_KIDS, FAM_COST, SPOILED as FAM_SPOILED, makeFamily, cleanFamily, roleWord, roleName,
+  inGov as famInGov, kidsIn as famKidsIn, spoilName, familyMods, familyDay, familyCtx, familyPick } from './family.js';   // 5.35 FAMILJEN
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
   IDEO_FLAGS, EMPIRE_FLAGS, flagHtml, nationColors, ideologyFlagFor, FLAG_COLORS } from './blocs.js';
 import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf, hasIdentityData, worldMedianOf, animalEmoji, flagScore, gradeOf, REAL_FLAG_SCORE,
@@ -122,9 +125,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.34.1';
-export const VERSION_DATE = '2026-12-10';
-export const VERSION_NAME = 'RYMDEN OCH LJUDET';
+export const VERSION = '5.35.0';
+export const VERSION_DATE = '2026-12-12';
+export const VERSION_NAME = 'PERSONKULTEN';
 
 const globe = new Globe($('#globe'));
 
@@ -159,6 +162,9 @@ state.debug = {
   openDemands: (t, cb, r) => openDemands(t, cb, r), offerFlag: (ty, id) => offerFlag(ty, id),
   demandState: () => demandState, myFlag: () => myFlag(), research: RESEARCH,
   cabinetMods: (n) => cabinetMods(n), tickMinisters: () => tickMinisters(), levelOf: (m) => levelOf(m),
+  // 5.35 KABINETTET V3 och FAMILJEN
+  sabotage: (post, kind) => applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }),
+  family: () => familyState(), familyEvent: (kid) => maybeFamilyEvent(kid), famToggle: (id) => famToggle(id),
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
   // V5.22 STOLTHETEN
   idn: { state: () => idnState(), ctx: () => idnCtx(), mods: () => idnSourceMods(), target: () => prideTarget(idnState()), flagNow: () => flagNow(), pass: () => passportPower(),
@@ -1615,6 +1621,7 @@ function initNation(countryId) {
   s.crimeHist = []; s.crimeNews = []; s.crimeStart = 0;   // V5.18
   s.media = null; s.news = [];   // V5.20: medierna skapas när de först behövs (mediaState)
   s.social = null;               // SOCIALA MEDIER: skapas när statistiken finns (socialStateMain)
+  s.family = null;               // 5.35 FAMILJEN: skapas när kabinettet öppnas (familyState)
   s.agencies = null;             // V5.21: myndigheterna likaså (agencyState)
   s.budget = null;               // BUDGETEN: skapas ur landets verkliga nivåer när statistiken finns (budgetState)
   s.sentencing = null;           // STRAFFEN: skapas ur landets verkliga straff när statistiken finns (sentState)
@@ -1643,7 +1650,7 @@ function recomputeNation() {
     research: researchMods(s.nation),
     modifiers: modifierMods(s.mods),
     development: devSrc,
-    extra: mergeMods(mergeMods(mergeMods(mergeMods(s.extra, s.permMods), s.factionMods), s.leaderMods), cabinetMods(s.nation)),
+    extra: mergeMods(mergeMods(mergeMods(mergeMods(mergeMods(s.extra, s.permMods), s.factionMods), s.leaderMods), cabinetMods(s.nation)), familyMods(s.family)),   // 5.35: + familjen
     faith: chaosMods(s.faith?.chaos || 0),   // V5.12: religiöst kaos
     bank: crisisMods(s.bank?.crisis || 0),   // V5.13: statsbankruttens kris
     // V5.16: missnöjet — protester och strejker. V5.24: forskningen i oro m.m. dämpar dem
@@ -1913,7 +1920,11 @@ function tickMinisters() {
     logEvent(`${GENS[b.m.gen]?.icon || '\u{1F9E2}'} ${b.text.toUpperCase()}`, { mine: true });
     if (Math.random() < 0.5) newsFor(b.approval > 0 ? 'minister_viral' : 'minister_genz', { minister: b.m.n, post: POSTS[b.post].sv });
   }
-  if (md.bus.length || md.swings.length) recomputeNation();
+  // KABINETTET V3: sabotaget med flit och de unga killarnas impulsiva tabbar
+  for (const x of md.sab) applySabotage(x);
+  for (const x of md.impuls) applyImpuls(x);
+  if (md.bus.length || md.swings.length || md.sab.length || md.impuls.length) recomputeNation();
+  tickFamily();   // 5.35 FAMILJEN
   maybeYouthEvent();
   if (ups.length) {
     recomputeNation();
@@ -1934,18 +1945,190 @@ function tickMinisters() {
 
 // KABINETTET V2: de unga ställer till det oftare — utöver den vanliga lottningen kommer en ung_-händelse
 // med chansen 0,8 % per dag och ung minister (högst 4 %), om ingen annan ruta är öppen.
+// V3 (5.35): + kon_-händelserna (unga killar och tjejer) och sab_-händelserna (de djupa känslorna, 1,5 % per
+// minister som är rasande, förkrossad eller djupt kränkt).
+const YOUTH_PREFIX = ['ung_', 'kon_', 'sab_'];
 function maybeYouthEvent() {
   const s = state.solo;
   if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
-  const young = Object.values(s.nation?.cabinet || {}).filter((m) => m && isGenz(m)).length;
-  if (!young || Math.random() >= Math.min(0.04, 0.008 * young)) return;
+  const all = Object.values(s.nation?.cabinet || {}).filter(Boolean);
+  const young = all.filter((m) => isGenz(m)).length, deep = all.filter((m) => isDeep(m)).length;
+  if ((!young && !deep) || Math.random() >= Math.min(0.06, 0.008 * young + 0.015 * deep)) return;
   const c = eventCtx(), seen = (s.seenEvents ||= {});
-  const pool = EVENTS.filter((e) => e.id.startsWith('ung_') && !e.chain && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
+  const pool = EVENTS.filter((e) => YOUTH_PREFIX.some((p) => e.id.startsWith(p)) && e.min && !e.chain && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
     && (() => { try { return e.when(c); } catch { return false; } })());
   if (!pool.length) return;
   const ev = pool[Math.floor(Math.random() * pool.length)];
   seen[ev.id] = c.day;
   openEventDialog(eventInstance(ev, null));
+}
+
+// KABINETTET V3: sabotaget med flit — verkan av SABOTAGE[kind] (ministers.js)
+function randomForeign() {
+  const s = state.solo;
+  const ids = globe.countries.map((x) => x.id).filter((id) => id !== s.home && !s.claims?.[id]);
+  return ids.length ? ids[Math.floor(Math.random() * ids.length)] : null;
+}
+function applySabotage(x) {
+  const s = state.solo, S = SABOTAGE[x.kind], m = x.m;
+  if (!S || !m) return;
+  const vars = { fornamn: m.first || m.n, post: POSTS[x.post]?.sv || 'minister', myndighet: 'en myndighet', land: '' };
+  if (S.myn) {
+    const ag = agencyState?.();
+    const list = (ag?.list || []).filter((a) => (a.lvl ?? 3) >= 2);
+    const a = list[Math.floor(Math.random() * list.length)];
+    if (a) { a.lvl = Math.max(1, a.lvl - 2); vars.myndighet = a.sv || a.n; }
+  }
+  if (S.money) s.res.money -= Math.round(moneyPerDay() * -S.money);
+  if (S.corrupt && !m.bought) m.corrupt = Math.min(1, (m.corrupt || 0) + S.corrupt);
+  if (S.approval) s.extra.approval = (s.extra.approval || 0) + S.approval;
+  if (S.stability) s.extra.stability = (s.extra.stability || 0) + S.stability;
+  if (S.unrest) s.extra.unrest = (s.extra.unrest || 0) + S.unrest;
+  if (S.pp) s.res.pp = Math.max(0, s.res.pp + S.pp);
+  if (S.strejk) m.off = Math.max(m.off || 0, S.strejk);
+  if (S.rel) { const cid = randomForeign(); if (cid) { vars.land = cname(cid); relChange(cid, S.rel); } }
+  const text = fillPron(S.t.replace(/\{(\w+)\}/g, (k, w) => vars[w] ?? k), konOf(m));
+  const M = MOODS[x.mood] || MOODS.arg;
+  toast(`${S.icon} SABOTAGE! ${text.toUpperCase()} (${M.icon} ${M.name})`, 'red', 9000);
+  logEvent(`${S.icon} SABOTAGE: ${text.toUpperCase()}`, { mine: true });
+  newsFor('minister_scandal', { minister: m.n, post: POSTS[x.post]?.sv || 'minister' });
+}
+// KABINETTET V3: de unga killarnas impulsiva tabbar (IMPULS i ministers.js)
+function applyImpuls(x) {
+  const s = state.solo;
+  if (x.money) s.res.money += Math.round(moneyPerDay() * x.money);
+  if (x.approval) s.extra.approval = (s.extra.approval || 0) + x.approval;
+  if (x.stability) s.extra.stability = (s.extra.stability || 0) + x.stability;
+  if (x.pp) s.res.pp = Math.max(0, s.res.pp + x.pp);
+  if (x.rel) { const cid = randomForeign(); if (cid) relChange(cid, x.rel); }
+  const good = (x.approval || 0) + (x.money || 0) / 3 + (x.pp || 0) / 4 + (x.stability || 0) + (x.rel || 0) / 8 > 0;
+  toast(`\u{26A1} ${x.text.toUpperCase()}`, good ? 'amber' : '', 7000);
+  logEvent(`\u{26A1} IMPULSIVT: ${x.text.toUpperCase()}`, { mine: true });
+  if (Math.random() < 0.5) newsFor(good ? 'minister_viral' : 'minister_genz', { minister: x.m.n, post: POSTS[x.post]?.sv || 'minister' });
+}
+
+// ---------- 5.35 FAMILJEN I REGERINGEN (family.js) ----------
+function familyState() {
+  const s = state.solo;
+  if (!s) return null;
+  const who = s.leader?.n || state.me?.name || '';
+  s.family = s.family ? cleanFamily(s.family, who) : makeFamily(who);
+  return s.family;
+}
+function tickFamily() {
+  const s = state.solo, f = s.family;
+  if (!f?.members) return;
+  const day = s.clock.day;
+  const fd = familyDay(f, { day, demo: day % 10 === 0 ? demoNow() : undefined });
+  const nIn = famInGov(f).length;
+  // partiet eller familjen: partiet blir argt och ministrarnas lojalitet sjunker
+  if (nIn) for (const m of Object.values(s.nation?.cabinet || {})) if (m) loyShift(m, -0.04 * nIn * (f.party >= 50 ? 2 : 1));
+  if (nIn && day % 10 === 0) recomputeNation();
+  if (fd.demands.length) maybeFamilyEvent(fd.demands[0]);
+}
+function maybeFamilyEvent(kid) {
+  const s = state.solo;
+  if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
+  const f = s.family, m = f?.members?.[kid];
+  if (!m) return;
+  const c = eventCtx(), seen = (s.seenEvents ||= {});
+  const want = m.in ? (m.spoil >= FAM_SPOILED ? ['bortskamd', 'barn', 'any'] : ['barn', 'any']) : ['hemma'];
+  const pool = EVENTS.filter((e) => e.id.startsWith('fam_') && !e.chain && want.includes(e.fam)
+    && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
+    && (() => { try { return e.when(c); } catch { return false; } })());
+  if (!pool.length) return;
+  const ev = pool[Math.floor(Math.random() * pool.length)];
+  seen[ev.id] = c.day;
+  openEventDialog(eventInstance(ev, famEventVars(ev.fam, !ev.min, kid)));
+}
+// platshållarna: {partner} {partnerord} {barn} {barnord} (+ {han} {hans} {honom} = den händelsen handlar om)
+function famEventVars(filter, pron = true, prefer = null) {
+  const f = familyState();
+  const P = f.members.partner;
+  const p = familyPick(f, filter, Math.random, prefer);
+  const kid = p && FAM_KIDS.includes(p.id) ? p : (familyPick(f, 'barn', Math.random, prefer) || familyPick(f, 'hemma', Math.random, prefer) || { id: 'dotter', m: f.members.dotter });
+  const who = p || kid;
+  const v = { famId: who.id, kidId: kid.id, partner: P.n.split(' ')[0], partnerord: roleWord('partner', P), barn: kid.m.n.split(' ')[0], barnord: kid.id };
+  if (pron) Object.assign(v, pronVars(who.m.kon));
+  return v;
+}
+const famChoiceAny = (ch) => ch && (ch.famSpoil || ch.famIn || ch.famUt || ch.famParty);
+function applyFamChoice(ch) {
+  if (!famChoiceAny(ch)) return;
+  const s = state.solo, f = familyState(), M = f.members;
+  const kid = ch.vars?.kidId && M[ch.vars.kidId] ? ch.vars.kidId : null;
+  const who = ch.vars?.famId && M[ch.vars.famId] ? ch.vars.famId : kid;
+  if (ch.famSpoil) {
+    const ids = kid ? [kid] : FAM_KIDS;
+    for (const id of ids) M[id].spoil = Math.max(0, Math.min(100, (M[id].spoil || 0) + ch.famSpoil));
+  }
+  const ref = (x) => (x === 'barnet' ? (kid ? [kid] : []) : x === 'barnen' ? FAM_KIDS : x === 'alla' ? FAM_IDS : x === 'vem' ? (who ? [who] : []) : FAM_IDS.includes(x) ? [x] : []);
+  if (ch.famIn) for (const id of ref(ch.famIn)) { if (!M[id].in) { M[id].in = true; M[id].since = s.clock.day; } }
+  if (ch.famUt) for (const id of ref(ch.famUt)) M[id].in = false;
+  if (ch.famParty) f.party = Math.max(0, Math.min(100, (f.party || 0) + ch.famParty));
+  recomputeNation();
+}
+function famEffectBits(ch) {
+  if (!famChoiceAny(ch)) return [];
+  const M = familyState().members, out = [];
+  const kidName = (ch.vars?.barn || 'BARNET').toUpperCase();
+  const nm = (x) => (x === 'barnet' ? kidName : x === 'barnen' ? 'BARNEN' : x === 'alla' ? 'HELA FAMILJEN' : x === 'vem' ? (ch.vars?.famId && M[ch.vars.famId] ? M[ch.vars.famId].n.split(' ')[0].toUpperCase() : kidName) : M[x] ? M[x].n.split(' ')[0].toUpperCase() : String(x).toUpperCase());
+  if (ch.famSpoil) out.push(`<span class="${ch.famSpoil < 0 ? 'ep' : 'en'}">\u{1F451} ${ch.vars?.kidId ? kidName : 'BARNEN'} ${ch.famSpoil > 0 ? 'MER' : 'MINDRE'} BORTSKÄMD (${ch.famSpoil > 0 ? '+' : ''}${ch.famSpoil})</span>`);
+  if (ch.famIn) out.push(`<span class="ec">\u{1F3DB}\u{FE0F} ${nm(ch.famIn)} IN I REGERINGEN \u{2014} KORRUPTIONEN STIGER</span>`);
+  if (ch.famUt) out.push(`<span class="ec">\u{1F3E0} ${nm(ch.famUt)} UT UR REGERINGEN</span>`);
+  if (ch.famParty) out.push(`<span class="${ch.famParty < 0 ? 'ep' : 'en'}">\u{1F3DB}\u{FE0F} PARTIETS ILSKA ${ch.famParty > 0 ? '+' : ''}${ch.famParty}</span>`);
+  return out;
+}
+function famToggle(id) {
+  const s = state.solo, f = familyState(), m = f.members[id];
+  if (!m) return;
+  if (s.res.pp < FAM_COST) { warn(`KRÄVER ${FAM_COST} \u{2696}\u{FE0F}`); return; }
+  s.res.pp -= FAM_COST;
+  const first = m.n.split(' ')[0].toUpperCase();
+  if (!m.in) {
+    m.in = true; m.since = s.clock.day;
+    f.party = Math.min(100, (f.party || 0) + 8);
+    toast(`${FAM_ROLES[id].icon} ${roleName(id, m)} ${first} ${FAM_ROLES[id].act} \u{2014} KORRUPTIONEN STIGER OCH PARTIET MUTTRAR`, 'red', 7000);
+    logEvent(`${FAM_ROLES[id].icon} ${roleName(id, m)} ${first} IN I REGERINGEN`, { mine: true });
+  } else {
+    m.in = false;
+    f.party = Math.max(0, (f.party || 0) - 5);
+    // ett bortskämt barn tar det inte bra
+    if (FAM_KIDS.includes(id) && m.spoil >= 45 && Math.random() < 0.6) {
+      s.extra.approval = (s.extra.approval || 0) - 1;
+      toast(`\u{1F624} ${first} SMÄLLER IGEN DÖRREN OCH LÄGGER UT EN ARG VIDEO OM DIG`, 'red', 7000);
+    } else toast(`\u{1F3E0} ${roleName(id, m)} ${first} ÄR TILLBAKA HEMMA. PARTIET ANDAS UT`, 'amber', 6000);
+    logEvent(`\u{1F3E0} ${roleName(id, m)} ${first} LÄMNAR REGERINGEN`, { mine: true });
+  }
+  recomputeNation(); renderResbar(); renderNationTab();
+}
+function renderFamily(body) {
+  const s = state.solo, f = familyState();
+  if (!f) return;
+  const g = document.createElement('div');
+  g.className = 'natgroup famgroup';
+  const fx = familyMods(f);
+  const n = famInGov(f).length;
+  let h = `<div class="gtitle">\u{1F46A} FAMILJEN I REGERINGEN \u{2014} DIN FAMILJ ELLER DITT PARTI?</div>`
+    + `<div style="font-size:7px;color:var(--holo-dim);line-height:2;margin-bottom:6px">TA IN DIN FAMILJ: PERSONKULTEN GER MAKT OCH STABILITET, MEN KORRUPTIONEN ÖKAR ENORMT. `
+    + `BARNEN BLIR BORTSKÄMDA OCH KRÄVER SAKER, OCH PARTIET BLIR ARGT \u{2014} MINISTRARNAS LOJALITET SJUNKER FÖR VARJE DAG.</div>`;
+  for (const id of FAM_IDS) {
+    const m = f.members[id], R = FAM_ROLES[id], kid = FAM_KIDS.includes(id);
+    const sp = Math.round(m.spoil || 0);
+    h += `<div class="cabrow famrow" data-fam="${id}"><div class="cabinfo">${R.icon} ${roleName(id, m)} ${escHtml(m.n.toUpperCase())} \u{2022} ${Math.floor(m.age)} ÅR`
+      + `<br><span style="color:${m.in ? 'var(--amber)' : 'var(--holo-dim)'}">${m.in ? '\u{1F3DB}\u{FE0F} ' + R.act : '\u{1F3E0} HEMMA'}</span>`
+      + (kid ? ` \u{2022} <span style="color:${sp >= FAM_SPOILED ? 'var(--red)' : sp >= 45 ? 'var(--amber)' : 'var(--text)'}">\u{1F451} ${spoilName(sp)} ${sp}/100</span>` : '')
+      + `<br><span style="color:var(--holo-dim)">${escHtml(R.desc.toUpperCase())}</span></div>`
+      + `<div class="cabbtns"><button class="armybtn" data-famtoggle="${id}">${m.in ? 'SKICKA<br>HEM' : 'TA IN'} ${FAM_COST} \u{2696}\u{FE0F}</button></div></div>`;
+  }
+  h += `<div style="font-size:7px;line-height:2;margin-top:4px">${n ? `<span style="color:var(--red)">\u{1F3AD} PERSONKULT: ${modSummary(fx, 7)}</span>` : '<span style="color:var(--holo-dim)">INGEN I FAMILJEN SITTER I REGERINGEN.</span>'}`
+    + ` \u{2022} <span style="color:${f.party >= 50 ? 'var(--red)' : f.party >= 20 ? 'var(--amber)' : 'var(--holo-dim)'}">\u{1F3DB}\u{FE0F} PARTIETS ILSKA ${Math.round(f.party)}/100</span></div>`;
+  g.innerHTML = h;
+  g.querySelectorAll('[data-famtoggle]').forEach((b) => {
+    b.disabled = s.res.pp < FAM_COST;
+    b.addEventListener('click', () => famToggle(b.dataset.famtoggle));
+  });
+  body.appendChild(g);
 }
 
 // Ingår landet i ett AI-block? (visas i landsfaktan)
@@ -3074,6 +3257,7 @@ function tickPopulation() {
   }
   if (state.indRankCache) state.indRankCache.at = 0;
   popMilestone();
+  tickTowns();   // 5.35: småstäderna växer, och nya växer fram
 }
 
 // en notis när rikets befolkning passerar en ny jämn milstolpe (uppåt eller nedåt)
@@ -4451,6 +4635,7 @@ function eventCtx() {
     idn: idnCtx(),      // V5.22
     sent: sentEventCtx(),   // STRAFFEN
     min: ministerCtx(s.nation, s.clock?.day || 0),   // V5.28 KABINETTET
+    fam: familyCtx(s.family),   // 5.35 FAMILJEN
     bud: polEventCtx(),   // STATISTIKEN V4: budgetens och forskningens politik (policy.js)
     soc: socialEvCtx(),   // SOCIALA MEDIER
     poll: state.solo.poll?.gov ?? 50,   // V5.22: regeringens stöd i opinionen
@@ -4612,10 +4797,11 @@ function eventInstance(ev, vars = null) {
   // V5.21: {myndighet} = myndigheten av händelsens slag (ev.myn), {slag} = vad den sysslar med
   if (ev.myn && !v.mynId) Object.assign(v, agencyEventVars(ev.myn));
   if (ev.min && !v.minId) Object.assign(v, minEventVars(ev.min));   // V5.28: {minister} {fornamn} {post} {kopare}
+  if (ev.fam && !v.famId) Object.assign(v, famEventVars(ev.fam, !ev.min));   // 5.35: {partner} {barn} … (+ {han} = familjemedlemmen)
   if (!v.flagga) Object.assign(v, idnEventVars());   // V5.22: {flagga} {monument} {orden} {ambassadland} {sang} {valuta}
   if (!v.hashtag) {   // SOCIALA MEDIER: {plattform} {influencer} {hashtag}
     const sv = socialEventVars(socialStateMain(), ev, socialCtx());
-    if (ev.min || v.minId) { delete sv.han; delete sv.hans; delete sv.honom; }   // V5.32: {han} = ministern i första hand
+    if (ev.min || v.minId || ev.fam || v.famId) { delete sv.han; delete sv.hans; delete sv.honom; }   // V5.32: {han} = ministern i första hand (5.35: eller familjen)
     Object.assign(v, sv);
   }
   const f = Math.max(1, Math.sqrt(moneyPerDay() / 80)) * (0.8 + Math.random() * 0.45);
@@ -4677,6 +4863,7 @@ function effectHtml(ch) {
   bits.push(...agencyEffectBits(ch));  // V5.21
   bits.push(...sentEffectBits(ch));    // STRAFFEN
   bits.push(...minEffectBits(ch));     // V5.28 KABINETTET
+  bits.push(...famEffectBits(ch));     // 5.35 FAMILJEN
   bits.push(...socialEffectBits(ch).map(([c, t]) => `<span class="${c}">${escHtml(t)}</span>`));   // SOCIALA MEDIER
   // V5.15: chansval (egen rad) och följder
   if (ch.next) bits.push('<span class="enext">\u{23F3} DET HÄR KAN FÅ FÖLJDER…</span>');
@@ -4803,6 +4990,7 @@ function applyChoice(ch) {
   applyIdnChoice(ch);     // V5.22: stoltheten, flaggan, monumenten, passen
   applySentChoice(ch);    // STRAFFEN: straff: [brott, 'skarp' | 'mildra'] · V5.28: metod, radsla
   applyMinChoice(ch);     // V5.28 KABINETTET: minXp, minAvgang, minRen, minMuta, minHeder, minAvslojad
+  applyFamChoice(ch);     // 5.35 FAMILJEN: famSpoil, famIn, famUt, famParty
   for (const t of applySocialChoice(socialStateMain(), ch, socialCtx())) toast(t, 'amber', 6000);   // SOCIALA MEDIER: soc, plattform, influencer, verktyg
   // V5.15: följdhändelse om 10–45 dagar (kanske — next kan innehålla null)
   const nx = rollNext(ch.next);
@@ -10724,6 +10912,8 @@ function minCard(m, post, opts = {}) {
   for (const [k, v] of Object.entries(POSTS[post].mods)) { const x = Math.round(v * mult); if (x) mods[k] = x; }
   const traits = (m.traits || []).map((t) => TRAITS[t]).filter(Boolean)
     .map((T) => `<span class="mintr" title="${escHtml(T.desc)}">${T.icon} ${T.name}</span>`).join(' ');
+  // KABINETTET V3: profilen — kön, ålder, lojalitet och ideologi
+  const prof = profileOf(m, s.nation).map((P) => `<span class="mintr ${P.good ? 'pgood' : 'pbad'}" title="${escHtml(P.txt)}">${P.icon} ${P.name}</span>`).join(' ');
   const r = rumorOf(m, press);
   const rum = r === 'bought' ? `<br><span style="color:var(--red)">\u{1F575}\u{FE0F} AVSLÖJAD: UPPKÖPT AV ${escHtml(m.bought.by)} \u{2014} SABOTERAR</span>`
     : r === 'corrupt' ? `<br><span style="color:var(--red)">\u{1F4B0} AVSLÖJAD: KORRUPT \u{2014} GÖR ETT SÄMRE JOBB</span>`
@@ -10743,6 +10933,8 @@ function minCard(m, post, opts = {}) {
     + `<br><span style="color:var(--amber)">\u{1F396}\u{FE0F} NIVÅ ${lv} ${levelTitle(lv)} \u{2022} \u{00D7}${levelMultOf(m).toFixed(1)}</span>`
     + (opts.cand ? '' : ` <span style="color:var(--holo-dim)">(NÄSTA OM ${Math.ceil(next / rate)} DAGAR)</span>`)
     + `<br>KOMPETENS ${pct(comp)} \u{2022} HEDER ${honTxt} \u{2022} KARISMA ${m.cha ?? 50}${traits ? '<br>' + traits : ''}`
+    + (prof ? `<br><span class="minprof">${young ? (konOf(m) === 'k' ? '\u{1F467} TJEJ' : '\u{1F466} KILLE') : konOf(m) === 'k' ? '\u{1F469} KVINNA' : '\u{1F468} MAN'} ${prof}</span>` : '')
+    + (isDeep(m) && !opts.cand ? `<br><span style="color:var(--red)">\u{26A0}\u{FE0F} ${M.name} \u{2014} KAN SABOTERA MED FLIT. PEPPA, SAMTALA ELLER GE LEDIGT!</span>` : '')
     + `<br><span style="color:var(--holo-dim)">${modSummary(mods, 4) || 'INGEN EFFEKT'}</span>${opts.cand ? '' : rum}`;
 }
 function appointMinister(pid, m) {
@@ -10813,10 +11005,11 @@ function renderCabinetTab(body) {
     + `${filled.length}/${POST_IDS.length} POSTER BESATTA${filled.length ? ` \u{2022} SNITTNIVÅ ${avg.toFixed(1).replace('.', ',')}` : ''}. `
     + `VÄLJ MINISTER BLAND KANDIDATER (${MINISTER_COST} \u{2696}\u{FE0F} + 6 PER NIVÅ DE REDAN HAR). UTBILDNING, YRKE OCH ÅLDER AVGÖR HUR BRA OCH HUR FORT DE LÄR SIG. `
     + `NIVÅERNA HAR INGET TAK \u{2014} MEN MAKT KORRUMPERAR, OCH ANDRA LÄNDER, BOLAG OCH GÄNG FÖRSÖKER KÖPA DINA MINISTRAR.`
-    + `<br><span style="color:var(--holo)">\u{1F9E2} UNGA MINISTRAR (18\u{2013}29): LÄR SIG OCH VÄXER MYCKET FORTARE OCH ÄR OFTA LOJALA \u{2014} MEN DE ÄR LÄTTKRÄNKTA, LÄTTA ATT MUTA OCH BUSAR. HUMÖRET OCH LOJALITETEN STYR HUR BRA ALLA MINISTRAR JOBBAR.</span>`
+    + `<br><span style="color:var(--holo)">\u{1F9E2} UNGA MINISTRAR (18\u{2013}29): GER MYCKET MER ERFARENHET \u{2014} MEN STÄLLER TILL DET MER. UNGA KILLAR LÄR SIG ÄNNU FORTARE MEN ÄR IMPULSIVA OCH OFTA MINDRE LOJALA. UNGA TJEJER ÄR LOJALARE MEN PINSAMMARE OCH KÄNSLIGARE \u{2014} OCH GÖR DU DEM RASANDE, FÖRKROSSADE ELLER DJUPT KRÄNKTA KAN DE SABOTERA MED FLIT. KÖN, ÅLDER, LOJALITET OCH IDEOLOGI GER VARJE MINISTER EGNA FÖRDELAR OCH NACKDELAR.</span>`
     + `<br><span style="color:var(--amber)">${loyTxt}</span><br><span style="color:var(--holo-dim)">${demoTxt}</span>`
     + (ministerRule(s.nation).txt ? `<br><span style="color:var(--holo)" data-minrule="1">\u{1F454} MINISTERREGLERNA: ${ministerRule(s.nation).txt}</span>` : '')
     + '</div>';
+  renderFamily(body);   // 5.35 FAMILJEN I REGERINGEN
   for (const [pid, post] of Object.entries(POSTS)) {
     const m = s.nation.cabinet[pid];
     const row = document.createElement('div');
@@ -12280,65 +12473,124 @@ function classifySeaRoutes() {
 }
 
 // ---------- kartdata ----------
-// ---------- småstäder: mångdubbla städerna, pop-skalat per land ----------
-const TOWN_SYL = ['ka', 've', 'lin', 'mor', 'sa', 'tor', 'bel', 'ran', 'os', 'vi', 'del', 'nar', 'ke', 'lu', 'gra', 'fen'];
-function townName(h, lat, lon) {
-  const a = TOWN_SYL[h % 16], b = TOWN_SYL[(h >> 4) % 16];
-  let suf;
-  if (lat > 40 && lon > -30 && lon < 60) suf = ['burg', 'stad', 'berg', 'dorf', 'vik'][(h >> 8) % 5];
-  else if (lat > 5 && lon >= 60) suf = ['pur', 'abad', 'ang', 'shan', 'pore'][(h >> 8) % 5];
-  else if (lon <= -30) suf = ['ton', 'ville', 'field', 'burgo', 'ita'][(h >> 8) % 5];
-  else suf = ['ba', 'ala', 'ombe', 'esh', 'ara'][(h >> 8) % 5];
-  const name = a + b + suf;
-  return name[0].toUpperCase() + name.slice(1);
-}
+// ---------- SMÅSTÄDERNA (5.35): riktiga orter som växer fram ----------
+// data/towns.json (GeoNames, CC BY 4.0, tools/build-towns.mjs) har landets orter i
+// storleksordning. De n första är startlistan — samma n som de påhittade orterna förut,
+// så byggnader i gamla partier ('cid:index' i s.cityB) pekar på samma plats. Resten är
+// en reserv som är dold tills den växer fram: en ny ort per TOWN_STEP (+2 %) som landets
+// befolkning vuxit över startvärdet (facts.p0). Grundade orter läggs sist i
+// state.cities[cid], så indexen står still. Antalet grundade per land sparas som `towns`.
+// Småstädernas folk följer landets, lite fortare (TOWN_URBAN: urbaniseringen).
+const TOWN_STEP = 0.02;
+const TOWN_URBAN = 1.5;
+let townData = null;          // { cid: [{n, ll, p}] } ur towns.json
+let townReserve = {};         // cid -> orter som inte vuxit fram än, i ordning
+let townFounded = {};         // cid -> antal grundade ur reserven
+const townStart = (cid) => {
+  const f = state.facts[cid];
+  return Math.max(2, Math.min(90, Math.round((f?.p0 ?? f?.p ?? 3e6) / 2.2e6)));
+};
+const townOf = (t) => ({ n: t.n, ll: t.ll, p: t.p, p0: t.p, tier: 3 });
 
 let townsDone = false;
 function generateTowns() {
   if (townsDone) return;
-  if (!globe.countries.length || !state.cities || !Object.keys(state.facts || {}).length) {
+  if (!townData || !state.cities || !Object.keys(state.facts || {}).length) {
     setTimeout(generateTowns, 600);
     return;
   }
   townsDone = true;
-  const list = [...globe.countries];
-  let i = 0, total = 0;
-  const step = () => {
-    const t0 = performance.now();
-    while (i < list.length && performance.now() - t0 < 24) {
-      const c = list[i++];
-      const pop = state.facts[c.id]?.p || 3e6;
-      const n = Math.max(2, Math.min(90, Math.round(pop / 2.2e6)));
-      let h = ((parseInt(c.id, 10) || 7) * 2654435761) % 2147483647;
-      const rnd = () => { h = (h * 1103515245 + 12345) % 2147483648; return h / 2147483648; };
-      const [[x0, y0], [x1, y1]] = c.bounds;
-      const wrap = x1 < x0 ? 360 : 0;
-      const towns = [];
-      let tries = 0;
-      while (towns.length < n && tries < n * 10) {
-        tries++;
-        let lon = x0 + rnd() * (x1 + wrap - x0);
-        if (lon > 180) lon -= 360;
-        const lat = y0 + rnd() * (y1 - y0);
-        if (!d3.geoContains(c.feature, [lon, lat])) continue;
-        towns.push({ n: townName(h, lat, lon), ll: [lon, lat], p: 20e3 + Math.round(rnd() * 350e3), tier: 3 });
-      }
-      if (towns.length) (state.cities[c.id] ||= []).push(...towns);
-      total += towns.length;
+  townReserve = {};
+  townFounded = {};
+  let total = 0;
+  for (const [cid, list] of Object.entries(townData)) {
+    if (!Array.isArray(list) || !list.length) continue;
+    const n = Math.min(townStart(cid), list.length);   // färre riktiga orter = färre städer
+    (state.cities[cid] ||= []).push(...list.slice(0, n).map(townOf));
+    townReserve[cid] = list.slice(n);
+    total += n;
+  }
+  applyPendingTowns(true);
+  scaleTowns();
+  globe.setCities(state.cities);
+  if (selectedCountry) refreshInfoPanel();
+  console.log(`IMPERIUM: ${total} småstäder (riktiga orter), ${Object.values(townReserve).reduce((a, l) => a + l.length, 0)} i reserv`);
+}
+
+// en ort ur reserven växer fram (läggs sist, så indexen står still)
+function foundTown(cid) {
+  const t = townReserve[cid]?.shift();
+  if (!t) return null;
+  const town = townOf(t);
+  (state.cities[cid] ||= []).push(town);
+  townFounded[cid] = (townFounded[cid] || 0) + 1;
+  return town;
+}
+
+// ett sparat partis grundade orter, och alla orter som har byggnader i partiet
+function applyPendingTowns(quiet = false) {
+  if (!townsDone) return;
+  let added = 0;
+  for (const [cid, k] of Object.entries(state.pendingTowns || {})) {
+    while ((townFounded[cid] || 0) < k && foundTown(cid)) added++;
+  }
+  state.pendingTowns = null;
+  const keys = [...Object.keys(state.solo?.cityB || {}), ...(state.solo?.buildQueue || []).map((q) => q.cityKey).filter(Boolean)];
+  for (const key of keys) {
+    const i = key.lastIndexOf(':'), cid = key.slice(0, i), idx = +key.slice(i + 1);
+    while (state.cities[cid] && idx >= state.cities[cid].length && foundTown(cid)) added++;
+  }
+  if (quiet) return;
+  scaleTowns();   // ett laddat partis befolkning
+  if (added) globe.setCities(state.cities);
+}
+function savedTowns() {
+  const out = {};
+  for (const [cid, k] of Object.entries(townFounded)) if (k > 0) out[cid] = k;
+  return out;
+}
+
+// småstädernas folk följer landets (lite fortare åt båda hållen)
+function scaleTowns() {
+  for (const [cid, list] of Object.entries(state.cities || {})) {
+    const f = state.facts?.[cid];
+    const r = f?.p && f.p0 ? f.p / f.p0 : 1;
+    const k = r ** TOWN_URBAN;
+    for (const t of list) if (t.p0) t.p = Math.max(500, Math.round(t.p0 * k));
+  }
+  for (const key of Object.keys(cityPopCache)) delete cityPopCache[key];
+}
+
+// var 10:e dag (tickPopulation): orterna växer, och nya växer fram när landet växer
+function tickTowns() {
+  if (!townsDone) return;
+  scaleTowns();
+  const s = state.solo;
+  const news = [];
+  let born = 0;
+  for (const cid of Object.keys(townReserve)) {
+    const f = state.facts[cid];
+    if (!f?.p || !f.p0 || !townReserve[cid].length) continue;
+    const want = Math.floor(Math.max(0, f.p / f.p0 - 1) / TOWN_STEP + 1e-9);
+    while ((townFounded[cid] || 0) < want) {
+      const town = foundTown(cid);
+      if (!town) break;
+      born++;
+      town.p = Math.max(500, Math.round(town.p0 * (f.p / f.p0) ** TOWN_URBAN));
+      if (s?.home === cid || s?.claims?.[cid]) news.push([town, cid]);
     }
-    if (i < list.length) setTimeout(step, 0);
-    else {
-      globe.setCities(state.cities);
-      if (selectedCountry) refreshInfoPanel();
-      console.log(`IMPERIUM: ${total} småstäder genererade`);
-    }
-  };
-  step();
+  }
+  if (!born) return;
+  globe.setCities(state.cities);
+  news.slice(0, 3).forEach(([t, cid]) =>
+    toast(`\u{1F3D8}\u{FE0F} NY STAD: ${t.n.toUpperCase()} HAR VUXIT FRAM I ${(globe.getCountry(cid)?.name || '').toUpperCase()}`, 'amber', 7000));
+  if (news.length > 3) toast(`\u{1F3D8}\u{FE0F} ${news.length - 3} STÄDER TILL HAR VUXIT FRAM I DITT RIKE`, 'amber', 7000);
+  if (news.length && $('#citypanel')?.classList.contains('show')) renderCityPanel(state.cityPanelCid);
 }
 
 function startWorldLoad() {
   overlay('#loading', true);
-  Promise.all([loadCities(), loadFacts(), loadIndicators()]).then(([cities, facts, ind]) => {
+  Promise.all([loadCities(), loadFacts(), loadIndicators(), loadTowns()]).then(([cities, facts, ind, towns]) => {
     state.cities = cities;
     state.facts = facts;
     setIndicatorData(ind, facts);   // V5.6: verkliga mått för statistiken
@@ -12347,6 +12599,11 @@ function startWorldLoad() {
     globe.setRoutes(buildRoutes(cities));
     classifySeaRoutes();
     if (selectedCountry) refreshInfoPanel();
+    // 5.35: småstäderna läggs på de nya städerna (grundade orter följer med)
+    if (townsDone) state.pendingTowns = { ...savedTowns(), ...(state.pendingTowns || {}) };
+    townsDone = false;
+    townData = towns || {};
+    generateTowns();
   }).catch((e) => console.warn('städer kunde inte laddas', e));
 
   loadWorld((countries, level, topo) => {
@@ -13148,7 +13405,7 @@ function gamePayload() {
         // V5.16: lagar som slår igenom, missnöjet, lagändringarna och statistikens historik
         lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],
         lawFxBy: s.lawFxBy || null,   // V5.19
-        lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
+        lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
         fisc: s.fisc || null,   // V5.24: budgetens saldo (skulden växer bara i underskott)
         budget: s.budget || null,   // BUDGETEN
@@ -13159,6 +13416,7 @@ function gamePayload() {
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
       pops: savedPops(),   // V5.7: länder vars befolkning ändrats
+      towns: savedTowns(),   // 5.35: småstäder som vuxit fram, antal per land
     });
   } else if (state.mode === 'tv' && state.hostWorld) {
     const w = state.hostWorld;
@@ -13231,13 +13489,14 @@ function saveSession() {
       eventQueue: s.eventQueue || [],   // V5.15
       lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],   // V5.16
       lawFxBy: s.lawFxBy || null,   // V5.19
-      lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
+      lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
       fisc: s.fisc || null,   // V5.24
       budget: s.budget || null,   // BUDGETEN
       sentencing: s.sentencing || null,   // STRAFFEN
       ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
       space: s.space || null,   // V5.33 RYMDEN
+      towns: savedTowns(),   // 5.35 SMÅSTÄDERNA
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
 }
@@ -13295,12 +13554,14 @@ function restoreSession(snap, home) {
   s.lawFxBy = snap.lawFxBy || null;   // V5.19
   s.ideoShift = snap.ideoShift || null; s.ideoCooldown = snap.ideoCooldown || 0;   // HISTORIENS ÄRR
   s.space = snap.space || null;   // V5.33 RYMDEN
+  state.pendingTowns = snap.towns || null; applyPendingTowns();   // 5.35 SMÅSTÄDERNA
   s.griev = snap.griev || {}; s.lawLog = snap.lawLog || []; s.indHist = snap.indHist || [];
   s.lawSince = snap.lawSince || {}; s.utopiaWarned = snap.utopiaWarned || {};   // V5.17
   // V5.20: sprickan är en risk — ett äldre parti fortsätter spricka där det var
   s.crackAt = snap.crackAt || null; s.expelled = snap.expelled || 0;
   s.media = snap.media || null; s.news = snap.news || [];   // V5.20
   s.social = snap.social || null;   // SOCIALA MEDIER (gamla partier: skapas med standardvärden i socialStateMain)
+  s.family = snap.family || null;   // 5.35 FAMILJEN
   s.agencies = snap.agencies || null;   // V5.21
   s.budget = snap.budget || null;   // BUDGETEN (saknas i äldre partier — budgetState skapar startläget)
   s.sentencing = snap.sentencing || null;   // STRAFFEN (saknas i äldre partier — sentState skapar startläget)
@@ -13474,6 +13735,8 @@ function resumeGame(g, id = null, meta = null) {
       state.history = g.history || [];
       state.pendingPops = g.pops || null;   // V5.7: läggs in så fort landsfakta laddats
       applyPendingPops();
+      state.pendingTowns = g.towns || null;   // 5.35: läggs in när småstäderna finns
+      applyPendingTowns();
       // V5.6: lagkategorier som tillkommit sedan partiet sparades börjar i startläget
       if (s.nation) s.nation.laws = { ...defaultLaws(), ...(s.nation.laws || {}) };
       s.crackAt = g.solo.crackAt || null; migrateCrack(s);   // V5.20
@@ -13862,6 +14125,8 @@ window.__imperium = {
 };
 // V5.33 RYMDEN: testkrokar
 window.__imperium.space = { ctx: () => spaceCtx(), state: () => spaceState(state.solo), open: openSpace, refresh: refreshSpace, ui: spaceDebug, gamePayload: () => gamePayload() };
+// 5.35 SMÅSTÄDERNA: testkrokar
+window.__imperium.towns = { tick: () => tickTowns(), pop: () => tickPopulation(), founded: () => savedTowns(), reserve: (c) => townReserve[c] || [], step: TOWN_STEP };
 // SOCIALA MEDIER: testkrokar
 window.__imperium.social = { state: () => socialStateMain(), ctx: () => socialCtx(true), sum: () => socialSum(), mods: () => socialSourceMods(), tick: () => tickSocial(),
   ev: () => socialEvCtx(), api: () => socialUiApi(), act: socialActions, push: socialPush, post: socialPost, trend: socialTrend, viral: socialViral };

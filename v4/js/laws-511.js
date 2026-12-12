@@ -35,11 +35,13 @@ import * as p23 from './laws511/part23.js';
 import * as p24 from './laws511/part24.js';
 // V5.31: tre nya lagar — algoritmlagen, ministerreglerna och tiggerilagen (del 25)
 import * as p25 from './laws511/part25.js';
+// 12-12: fyra minoritetslagar — urfolken, de religiösa minoriteterna, representationen och segregationen (del 26)
+import * as p26 from './laws511/part26.js';
 
 export const EXTRAS_511 = {};
 export const FX_511 = {};
 export const NEW_511 = {};
-for (const p of [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25]) {
+for (const p of [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26]) {
   // samma lag kan få val från flera delar — listorna läggs efter varandra
   for (const [cat, list] of Object.entries(p.EXTRAS || {})) (EXTRAS_511[cat] ||= []).push(...list);
   Object.assign(NEW_511, p.NEW || {});

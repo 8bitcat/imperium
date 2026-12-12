@@ -29,6 +29,7 @@
 import { IND } from './statistics.js';
 import { AREAS, REGS, TAXES, PROJECTS } from './budget.js';
 import { levelWeight } from './research-effects.js';
+import { POLICY_V5 } from './budget-data5.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const fin = Number.isFinite;
@@ -163,6 +164,12 @@ export const DOMAINS = {
     i: [['undernourish', 1, 35, { log: 1 }], ['stunting', 3, 45, { log: 1 }], ['foodprice', 'x0.8', 'x1.5', { log: 1, k: 0.6 }],
       ['cerealyield', 'x1.5', 'x0.6', { log: 1, k: 0.5 }]] },
 };
+// BUDGETEN V5 (budget-data5.js): de nya posterna läggs in i områdenas budgetposter, reglage och byggprojekt
+for (const [dom, add] of Object.entries(POLICY_V5)) {
+  const D = DOMAINS[dom];
+  if (!D) continue;
+  for (const f of ['a', 'r', 'p']) if (add[f]) D[f] = { ...(D[f] || {}), ...add[f] };
+}
 export const DOMAIN_IDS = Object.keys(DOMAINS);
 // barn per kvinna i barnafödandets mål: FERT_K · √poängen (utan tak — avtagande, men aldrig stopp; se statistics.js: SOFT)
 export const FERT_K = 0.35;

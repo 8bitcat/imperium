@@ -29,10 +29,22 @@
 //  - Lojaliteten (m.loy 0–100): ±15 % effekt (loyEff), och en trogen minister är svårare att köpa.
 //  - Samtalen (TALK, talkTo): PEPPA, TILLRÄTTAVISA, SAMTAL och GE LEDIGT, med följder.
 //  - Sex nya poster (24), fyra nya yrken och tolv nya personlighetsdrag.
+//
+// KABINETTET V3 (5.35, Carl 12-12): «de unga ministrarna kommer att ge mycket mer XP, men de kommer att fucka upp
+// det mer. Är det en kille … gör klart saker snabbare och levlar snabbare, men de är mer impulsiva … ofta mindre
+// lojala … men kan fortfarande vara mycket lojala. Om ministern är en tjej kommer de vara mer lojala men kan vara
+// mycket mycket mer pinsamma och känslomässiga. Och de kan sabotera med mening om du gör dem mycket ledsna, arga
+// eller kränkta, så alltså ännu en känslonivå … alla ministrar … har olika buffs and cons, kön och ålder spelar
+// roll och deras personlighet och lojalitet och ideologi.»
+//  - UNG (kön × de unga): killarna lär sig fortare och gör impulsiva tabbar (IMPULS), lojaliteten spretar;
+//    tjejerna är lojalare och svårare att köpa, men pinsammare, känsligare och hämndlystna.
+//  - De djupa känslorna (DEEP): under DEEP_AT blir arg RASANDE, ledsen FÖRKROSSAD och kränkt DJUPT KRÄNKT.
+//    Då kan ministern sabotera med flit (SABOTAGE, ministerMood → out.sab), oftast de unga tjejerna.
+//  - Profilen (profileOf): buffarna och nackdelarna av kön, ålder, lojalitet och ideologi, på kortet.
 import { IDEOLOGIES, IDEOLOGY_TRACKS, trackOf } from './ideologies.js';
 import { MINISTER_RULES } from './laws511/part25.js';
 
-export const MIN_V = 3;
+export const MIN_V = 4;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
 
@@ -146,7 +158,7 @@ export const TRAIT_IDS = Object.keys(TRAITS);
 export const GENZ = {
   share: 0.3,          // andel unga bland kandidaterna (minst en i varje lista)
   ageMin: 18, ageMax: 29,
-  xp: 2.2,             // lär sig 2,2 gånger så fort (utöver åldern)
+  xp: 3,               // 5.35: lär sig tre gånger så fort (utöver åldern; var 2,2)
   level: 1.3,          // varje nivå ger 30 % mer (levelMultOf)
   tal: [0.95, 1.3],    // talangen (andra: 0,85–1,15)
   loy: [65, 95],       // lojaliteten från start (andra: 35–85)
@@ -176,14 +188,72 @@ export const MOODS = {
   ledsen: { name: 'LEDSEN', icon: '\u{1F622}', eff: 0.78 },
   arg: { name: 'ARG', icon: '\u{1F621}', eff: 0.72, unrest: 1 },
 };
+// KABINETTET V3: den djupa nivån av varje känsla (humöret under DEEP_AT)
+MOODS.rasande = { name: 'RASANDE', icon: '\u{1F92C}', eff: 0.55, unrest: 2, deep: 'arg' };
+MOODS.forkrossad = { name: 'FÖRKROSSAD', icon: '\u{1F62D}', eff: 0.6, deep: 'ledsen' };
+MOODS.djupkrankt = { name: 'DJUPT KRÄNKT', icon: '\u{1F494}', eff: 0.62, deep: 'krankt' };
 export const BAD_MOODS = ['sur', 'krankt', 'ledsen', 'arg'];
+export const DEEP = { arg: 'rasande', ledsen: 'forkrossad', krankt: 'djupkrankt' };
+export const DEEP_MOODS = Object.values(DEEP);
+export const BAD_ALL = [...BAD_MOODS, ...DEEP_MOODS];
+export const DEEP_AT = 20;
 export const MOOD_BASE = 62;
 export function moodOf(m) {
   const h = m?.hum ?? MOOD_BASE;
   if (h >= 75) return 'glad';
   if (h >= 45) return 'nojd';
-  return BAD_MOODS.includes(m?.kansla) ? m.kansla : 'sur';
+  const k = BAD_MOODS.includes(m?.kansla) ? m.kansla : 'sur';
+  return h < DEEP_AT && DEEP[k] ? DEEP[k] : k;
 }
+export const isBad = (m) => BAD_ALL.includes(moodOf(m));
+export const isDeep = (m) => DEEP_MOODS.includes(moodOf(m));
+
+// ---------- KABINETTET V3: kön och ålder ----------
+// De unga (gen z) skiljer sig åt efter kön, de vuxna lite grann. Alla siffror på ett ställe:
+//  xp = inlärning × · bus = pinsamheter × · swing = humörsvängar × · loy = lojaliteten från start
+//  bought = risken att bli uppköpt × · sab = sabotage när känslan är djup × · impuls = chans per dag till en impulsiv tabbe
+export const UNG = {
+  m: { xp: 1.4, bus: 0.8, swing: 0.9, loy: [40, 96], bought: 1.1, sab: 0.6, impuls: 0.018 },
+  k: { xp: 1, bus: 1.9, swing: 1.5, loy: [74, 100], bought: 0.55, sab: 2.4, impuls: 0.004 },
+};
+// Profilen: buffarna och nackdelarna. good = buff, txt = vad det gör (visas när man håller över).
+const PROF = {
+  snabb: { icon: '\u{26A1}', name: 'SNABBLÄRD', good: true, txt: 'Lär sig ämbetet 40 % fortare än andra unga.' },
+  impulsiv: { icon: '\u{1F3A2}', name: 'IMPULSIV', good: false, txt: 'Gör saker i stunden. Ibland lysande, oftast dumt.' },
+  hjarta: { icon: '\u{1F91D}', name: 'HJÄRTLOJAL', good: true, txt: 'Mycket lojal och nästan omöjlig att köpa.' },
+  pinsam: { icon: '\u{1F633}', name: 'PINSAM', good: false, txt: 'Hamnar i pinsamma situationer dubbelt så ofta. Inför alla.' },
+  kanslig: { icon: '\u{1F97A}', name: 'KÄNSLOSAM', good: false, txt: 'Humöret svänger mycket mer än hos andra.' },
+  hamnd: { icon: '\u{1F525}', name: 'HÄMNDLYSTEN', good: false, txt: 'Rasande, förkrossad eller djupt kränkt kan hon sabotera med flit.' },
+  beslutsam: { icon: '\u{1F9ED}', name: 'BESLUTSAM', good: true, txt: 'Får saker gjorda: +5 % effekt.' },
+  noggrann: { icon: '\u{1F4CB}', name: 'NOGGRANN', good: true, txt: 'Håller ordning på pengarna: 20 % mindre risk att bli korrupt.' },
+  rav: { icon: '\u{1F3A9}', name: 'GAMMAL RÄV', good: true, txt: 'Har sett allt förut: +8 % kompetens.' },
+  klok: { icon: '\u{1F989}', name: 'KLOK', good: true, txt: 'Lugnar landet: +1 stabilitet.' },
+  langsam: { icon: '\u{1F422}', name: 'LÅNGSAM', good: false, txt: 'Lär sig nya saker långsamt.' },
+  trogen: { icon: '\u{1F6E1}\u{FE0F}', name: 'TROGEN', good: true, txt: 'Följer dig i vått och torrt. Svår att köpa.' },
+  illojal: { icon: '\u{1F5E1}\u{FE0F}', name: 'OPÅLITLIG', good: false, txt: 'Låg lojalitet: kan sabotera när det känns djupt fel.' },
+  partitrogen: { icon: '\u{1F3AF}', name: 'PARTILINJEN', good: true, txt: 'Delar din ideologi helt.' },
+  tvars: { icon: '\u{2694}\u{FE0F}', name: 'PÅ TVÄRS', good: false, txt: 'En annan ideologi: oro i landet.' },
+  ytter: { icon: '\u{1F30B}', name: 'YTTERLIGHET', good: false, txt: 'Extrem ideologi: +8 % effekt men mer oro.' },
+};
+export const PROFILE = PROF;
+const ageGroup = (m) => (isGenz(m) ? 'ung' : (m?.age ?? 50) >= 60 ? 'gammal' : 'vuxen');
+export function profileOf(m, nation) {
+  const kon = konOf(m), g = ageGroup(m), out = [];
+  if (g === 'ung' && kon === 'm') out.push('snabb', 'impulsiv');
+  if (g === 'ung' && kon === 'k') out.push('hjarta', 'pinsam', 'kanslig', 'hamnd');
+  if (g === 'vuxen') out.push(kon === 'm' ? 'beslutsam' : 'noggrann');
+  if (g === 'gammal') out.push(kon === 'm' ? 'rav' : 'klok', 'langsam');
+  const loy = m?.loy ?? 60;
+  if (loy >= 85 && !out.includes('hjarta')) out.push('trogen');
+  if (loy < 35) out.push('illojal');
+  if (nation) {
+    const c = clashOf(nation, m);
+    if (c === 0) out.push('partitrogen'); else if (c >= 2) out.push('tvars');
+  }
+  if (EXTREME.has(m?.ideo)) out.push('ytter');
+  return out.map((id) => ({ id, ...PROF[id] }));
+}
+const ungOf = (m) => (isGenz(m) ? UNG[konOf(m)] : null);
 export function moodEff(m) {
   const k = moodOf(m);
   return k === 'glad' && isGenz(m) ? GENZ.glad : MOODS[k].eff;
@@ -216,13 +286,15 @@ const FIRST = ['Alva', 'Gustav', 'Elsa', 'Nils', 'Signe', 'Otto', 'Vera', 'Hugo'
 // KABINETTET V2: namn som är vanligare bland dem som är födda efter 1997
 const FIRST_YOUNG = ['Ida', 'Elvin', 'Alice', 'Liam', 'Elsa', 'Noah', 'Wilma', 'Melvin', 'Ella', 'Theo', 'Saga', 'Vincent', 'Ebba',
   'Alvin', 'Nova', 'Milo', 'Leia', 'Casper', 'Juni', 'Lucas', 'Tilde', 'Adam', 'Molly', 'Isak', 'Felicia', 'Neo', 'Selma', 'Kevin',
-  'Amira', 'Malte', 'Stella', 'Omar', 'Tuva', 'William', 'Nellie', 'Love', 'Meja', 'Jamie', 'Sixten', 'Yara', 'Charlie', 'Aya'];
+  'Amira', 'Malte', 'Stella', 'Omar', 'Tuva', 'William', 'Nellie', 'Love', 'Meja', 'Jamie', 'Sixten', 'Yara', 'Charlie', 'Aya',
+  'Leah', 'Hugo', 'Lova', 'Elias', 'Majken', 'Ludde', 'Siri', 'Otis'];
 // Carl 12-09: «använd inte hen, bara han eller hon». Kvinnonamnen — alla andra är män.
 // (Charlie räknas som hon och Jamie som han, så att samma minister alltid får samma ord.)
 export const HON = new Set(['Alva', 'Elsa', 'Signe', 'Vera', 'Maja', 'Ines', 'Tyra', 'Alma', 'Ester', 'Amanda', 'Sara', 'Leila',
   'Fatima', 'Linnea', 'Ebba', 'Hanna', 'Sofia', 'Yasmin', 'Ida', 'Agnes', 'Selma', 'Nora', 'Wilma', 'Klara', 'Astrid', 'Mirja',
   'Greta', 'Hedda', 'Zara', 'Lovisa', 'Birgitta', 'Ylva', 'Alice', 'Ella', 'Saga', 'Nova', 'Leia', 'Juni', 'Tilde', 'Molly',
-  'Felicia', 'Amira', 'Stella', 'Tuva', 'Nellie', 'Meja', 'Yara', 'Charlie', 'Aya', 'Margareta', 'Ulrika', 'Ingrid', 'Cecilia']);
+  'Felicia', 'Amira', 'Stella', 'Tuva', 'Nellie', 'Meja', 'Yara', 'Charlie', 'Aya', 'Margareta', 'Ulrika', 'Ingrid', 'Cecilia',
+  'Leah', 'Lova', 'Majken', 'Siri']);
 // 'k' (kvinna) eller 'm' (man), ur förnamnet om m.kon saknas (gamla sparfiler)
 export function konOf(m) {
   if (m?.kon === 'k' || m?.kon === 'm') return m.kon;
@@ -310,6 +382,11 @@ function traitsOf(m) { return (m?.traits || []).map((t) => TRAITS[t]).filter(Boo
 export function competence(m, post) {
   let c = (EDU[m?.edu ?? 2]?.comp ?? 1) * fieldFit(m, post) * (m?.tal ?? 1);
   for (const T of traitsOf(m)) if (T.eff) c *= T.eff;
+  // V3: kön, ålder och ideologi (profileOf)
+  const g = ageGroup(m), kon = konOf(m);
+  if (g === 'vuxen' && kon === 'm') c *= 1.05;
+  if (g === 'gammal' && kon === 'm') c *= 1.08;
+  if (EXTREME.has(m?.ideo)) c *= 1.08;
   return clamp(c, 0.5, 2);
 }
 // inlärningstakten: utbildning × ålder × yrke × egenskaper
@@ -318,9 +395,9 @@ export function xpRate(m, post) {
   let r = (EDU[m?.edu ?? 2]?.xp ?? 1) * (a < 35 ? 1.3 : a < 50 ? 1.1 : a < 65 ? 1 : 0.8) * (fieldFit(m, post) > 1 ? 1.25 : 1);
   for (const T of traitsOf(m)) if (T.xp) r *= T.xp;
   if (m?.corrupt > 0.1) r *= 0.8;
-  if (isGenz(m)) r *= GENZ.xp;                    // V2: de unga levlar mycket snabbare
+  if (isGenz(m)) r *= GENZ.xp * ungOf(m).xp;      // V2: de unga levlar mycket snabbare (V3: killarna ännu fortare)
   if (moodOf(m) === 'glad') r *= 1.1;
-  return clamp(r, 0.4, 6);
+  return clamp(r, 0.4, 9);
 }
 // V2: nivåns kraft — de unga får 30 % mer av varje nivå
 export function levelMultOf(m) {
@@ -434,12 +511,13 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
     const exp = Math.max(0, (age - 30) / 46) * (field === 'partibroiler' ? 1.6 : 1) * (0.4 + r());
     const startLv = clamp(1 + Math.floor(exp * 4.5), 1, 7);
     const [tlo, thi] = young ? GENZ.tal : [0.85, 1.15];
-    const [llo, lhi] = young ? GENZ.loy : [35, 85];
+    const kon = HON.has(name.split(' ')[0]) ? 'k' : 'm';
+    const [llo, lhi] = young ? UNG[kon].loy : [35, 85];   // V3: unga tjejer lojalare, unga killar spretar
     let loy = llo + r() * (lhi - llo);
     for (const t of traits) loy += TRAITS[t].loy || 0;
     loy += R.loy || 0;
     const m = {
-      v: MIN_V, id: 'm' + Math.floor(r() * 1e9).toString(36), n: name, first: name.split(' ')[0], kon: HON.has(name.split(' ')[0]) ? 'k' : 'm', ideo, field, edu, age,
+      v: MIN_V, id: 'm' + Math.floor(r() * 1e9).toString(36), n: name, first: name.split(' ')[0], kon, ideo, field, edu, age,
       tal: Math.round((tlo + r() * (thi - tlo)) * 100) / 100,
       int: Math.round(clamp(55 + (r() - 0.5) * 80 - crony * 15, 3, 97)),
       cha: Math.round(clamp(50 + (r() - 0.5) * 90 + (field === 'kandis' || field === 'influencer' ? 30 : 0) + (young ? 10 : 0), 3, 99)),
@@ -518,6 +596,8 @@ export function cabinetMods(nation) {
     for (const T of traitsOf(m)) for (const [k, v] of Object.entries(T.mods || {})) add(k, v);
     if (clash >= 2) add('unrest', clash * 2);      // en minister på tvärs skapar oro
     if (MOODS[moodOf(m)].unrest) add('unrest', MOODS[moodOf(m)].unrest);   // V2: en arg minister märks
+    if (ageGroup(m) === 'gammal' && konOf(m) === 'k') add('stability', 1);  // V3: KLOK
+    if (EXTREME.has(m.ideo) && clash >= 1) add('unrest', 1);                // V3: YTTERLIGHET
     if ((m.corrupt || 0) > 0.05) add('corruption', Math.round(2 + 5 * m.corrupt));
     if (m.bought) { add('corruption', 3); add('stability', -2); }
   }
@@ -563,13 +643,14 @@ export function ministerMonth(nation, ctx = {}, r = Math.random) {
     const lv = levelOf(m), hon = integrity(m);
     // makt korrumperar: högre nivå, lägre heder, ofriare land
     // V2: de unga frestas mycket lättare, och en sur eller kränkt minister säljer sig lättare
-    const young = isGenz(m), bad = BAD_MOODS.includes(moodOf(m)) ? 1.3 : 1;
-    const pc = 0.006 * (1 + 0.1 * lv) * (1.6 - hon / 100) * demoF * corrF * (young ? GENZ.corrupt : 1) * bad * (R.corrupt ?? 1);
+    const young = isGenz(m), bad = isBad(m) ? 1.3 : 1;
+    const careful = ageGroup(m) === 'vuxen' && konOf(m) === 'k' ? 0.8 : 1;   // V3: NOGGRANN
+    const pc = 0.006 * (1 + 0.1 * lv) * (1.6 - hon / 100) * demoF * corrF * (young ? GENZ.corrupt : 1) * bad * (R.corrupt ?? 1) * careful;
     if ((m.corrupt || 0) < 0.95 && r() < pc) {
       m.corrupt = Math.min(1, (m.corrupt || 0) + 0.25);
       out.push({ post, m, what: 'corrupt' });
     }
-    const pb = 0.003 * (1 + 0.08 * lv) * (1.5 - hon / 100) * demoF * (ctx.coldWar ? 1.6 : 1) * (young ? GENZ.bought : 1) * bad
+    const pb = 0.003 * (1 + 0.08 * lv) * (1.5 - hon / 100) * demoF * (ctx.coldWar ? 1.6 : 1) * (young ? GENZ.bought * ungOf(m).bought : 1) * bad
       * (1.5 - clamp(m.loy ?? 60, 0, 100) / 100)   // V2: en trogen minister är svårare att köpa
       * (R.bought ?? 1);
     if (!m.bought && ctx.buyers?.length && r() < pb) {
@@ -605,12 +686,12 @@ export const MIN_FILTERS = {
   celeb: (m) => m.field === 'kandis' || (m.cha ?? 50) >= 85,
   // KABINETTET V2
   genz: (m) => isGenz(m),
-  ungsur: (m) => isGenz(m) && BAD_MOODS.includes(moodOf(m)),
+  ungsur: (m) => isGenz(m) && isBad(m),
   ungglad: (m) => isGenz(m) && moodOf(m) === 'glad',
   ungkorrupt: (m) => isGenz(m) && (m.corrupt || 0) > 0.15 && !m.bought,
   ungtrogen: (m) => isGenz(m) && (m.loy ?? 60) >= 80,
   glad: (m) => moodOf(m) === 'glad',
-  sur: (m) => BAD_MOODS.includes(moodOf(m)),
+  sur: (m) => isBad(m),
   krankt: (m) => moodOf(m) === 'krankt',
   arg: (m) => moodOf(m) === 'arg',
   ledsen: (m) => moodOf(m) === 'ledsen',
@@ -618,6 +699,16 @@ export const MIN_FILTERS = {
   illojal: (m) => (m.loy ?? 60) < 35,
   viral: (m) => m.field === 'influencer' || m.traits?.includes('viral') || (isGenz(m) && (m.cha ?? 50) >= 75),
   ledig: (m) => (m.off || 0) > 0,
+  // KABINETTET V3: kön × de unga, och de djupa känslorna
+  ungkille: (m) => isGenz(m) && konOf(m) === 'm',
+  ungtjej: (m) => isGenz(m) && konOf(m) === 'k',
+  djup: (m) => isDeep(m),
+  rasande: (m) => moodOf(m) === 'rasande',
+  forkrossad: (m) => moodOf(m) === 'forkrossad',
+  djupkrankt: (m) => moodOf(m) === 'djupkrankt',
+  ungtjejdjup: (m) => isGenz(m) && konOf(m) === 'k' && isDeep(m),
+  ungtjejtrogen: (m) => isGenz(m) && konOf(m) === 'k' && (m.loy ?? 60) >= 80,
+  ungkilleillojal: (m) => isGenz(m) && konOf(m) === 'm' && (m.loy ?? 60) < 55,
 };
 export const MIN_FILTER_IDS = Object.keys(MIN_FILTERS);
 // c.min: antal ministrar per filter + snittnivå, högsta nivå, vakanser, skandaler
@@ -680,21 +771,69 @@ export const BUS = [
   ['{fornamn} frågade på ett toppmöte om någon hade en laddare', -1, 0],
   ['{fornamn} fick en ung publik att rösta i ett fyllnadsval. Valdeltagandet sköt i höjden', 2, 10],
 ];
+// KABINETTET V3: de unga tjejernas pinsamheter (blandas med BUS). Samma format: [text, opinion ±, humör ±].
+export const PINSAM = [
+  ['{fornamn} började gråta i direktsänd tv när en reporter frågade om budgeten', -1, -10],
+  ['{fornamn} råkade skicka en röstanteckning om sin pojkvän till hela regeringens gruppchatt', -1, -15],
+  ['{fornamn} snubblade på röda mattan inför kungen. Klippet har en remix', -1, -10],
+  ['{fornamn} kallade den franske presidenten «bestie» i ett officiellt brev', -1, 5],
+  ['{fornamn} lade upp en selfie från krisrummet med texten «stressad men söt»', -2, 0],
+  ['{fornamn} fick hicka under hela talet om försvarsbudgeten', -1, -5],
+  ['{fornamn} glömde stänga av filtret med kattöron under ett videomöte med NATO', -1, -10],
+  ['{fornamn} bad oppositionen om ursäkt så många gånger att de till slut bad om ursäkt tillbaka', 1, 5],
+  ['{fornamn} lämnade riksdagen gråtande efter en elak fråga. Folk skickar blommor', 1, -10],
+  ['{fornamn} lade upp en lång text om sina känslor. Den blev årets mest delade', 1, 10],
+  ['{fornamn} skrev «puss» i slutet av ett mejl till finansmarknaden', -1, 0],
+  ['{fornamn} fnissade sig igenom hela minnesstunden och fick gå ut', -2, -10],
+];
+// KABINETTET V3: de unga killarnas impulsiva tabbar. money = dagar av rikets inkomst (minus = kostar),
+// approval/stability = nationsvärden, rel = relationen till ett slumpat land, pp = politisk makt.
+export const IMPULS = [
+  { t: '{fornamn} köpte en sportbil till departementet med statens kort. «Det är för representation»', money: -4, approval: -1 },
+  { t: '{fornamn} lovade ett frihandelsavtal i en direktsändning. Ingen annan i regeringen visste om det', rel: 8, pp: -6 },
+  { t: '{fornamn} utmanade oppositionsledaren på armbrytning i riksdagen. Och förlorade', approval: -2 },
+  { t: '{fornamn} skrev under ett avtal på 300 sidor utan att läsa det', money: -6 },
+  { t: '{fornamn} avskedade hela sin pressavdelning i en story. Och anställde dem igen dagen efter', stability: -1, pp: -3 },
+  { t: '{fornamn} flög till ett grannland för att «fixa saken själv». Det blev en diplomatisk incident', rel: -10 },
+  { t: '{fornamn} satsade en del av departementets budget på en aktie {han} läst om. Den steg', money: 5, approval: -1 },
+  { t: '{fornamn} satsade en del av departementets budget på ett kryptomynt. Det heter nu noll', money: -5, approval: -1 },
+  { t: '{fornamn} körde ikapp med polisens motorcyklar på motorvägen. Polisen vann', approval: -1, stability: -1 },
+  { t: '{fornamn} löste en strejk på en natt med pizza och ett handslag. Facket är förvånat', approval: 2, stability: 1 },
+  { t: '{fornamn} lade fram ett lagförslag skrivet på en servett. Det var faktiskt bra', pp: 6 },
+  { t: '{fornamn} hoppade fallskärm till invigningen av en bro. Missade bron', approval: -1 },
+  { t: '{fornamn} bjöd hela landets gymnasieelever på bio för att fira en siffra i statistiken', money: -3, approval: 2 },
+  { t: '{fornamn} döpte en isbrytare till «Båtig McBåtface» utan att fråga någon', approval: 1, pp: -2 },
+  { t: '{fornamn} gick ut ur ett toppmöte för att {han} «inte gillade stämningen»', rel: -6, approval: -1 },
+];
+// KABINETTET V3: sabotaget med flit (rasande, förkrossad eller djupt kränkt). main.js lägger på verkan.
+//  money = dagar av rikets inkomst som försvinner · myn = en myndighets budget sänks · leak = dina filer läcker
+//  rel = ett land blir förolämpat · pp = politisk makt · strejk = ministern lämnar jobbet i dagar
+export const SABOTAGE = {
+  myndighet: { icon: '\u{1F4B8}', t: 'Din {post} {fornamn} tog bort hälften av budgeten för {myndighet} och förde över pengarna till sig själv', money: -3, myn: true, corrupt: 0.3 },
+  kassan: { icon: '\u{1F4B0}', t: 'Din {post} {fornamn} flyttade pengar ur statskassan till ett konto ingen hittar', money: -8, corrupt: 0.25 },
+  lacka: { icon: '\u{1F4C2}', t: 'Din {post} {fornamn} skickade dina personliga filer till public service. De läste upp allt i kvällsnyheterna', approval: -5, stability: -2, leak: true },
+  utrikes: { icon: '\u{1F30D}', t: 'Din {post} {fornamn} ringde ambassadören från {land} och läste upp vad du sagt om landet i förtroende. På högtalare', rel: -18 },
+  papper: { icon: '\u{1F5D1}\u{FE0F}', t: 'Din {post} {fornamn} makulerade alla papper till din nästa reform. Allt måste göras om', pp: -15 },
+  strejk: { icon: '\u{1F6AA}', t: 'Din {post} {fornamn} gick hem mitt på dagen och slutade svara. Departementet står still', strejk: 12, approval: -1 },
+  intervju: { icon: '\u{1F3A4}', t: 'Din {post} {fornamn} gav en lång intervju om hur det egentligen är att jobba för dig', approval: -4, unrest: 2 },
+};
+export const SABOTAGE_IDS = Object.keys(SABOTAGE);
 // En dag: humöret svänger, ledigheten tickar och de unga busar. → { bus: [{ post, m, text, approval }], swings: [{ post, m, mood }] }
+//  V3: + sab: [{ post, m, kind, mood }] (sabotage) och impuls: [{ post, m, text, money, approval, … }]
 // ctx = { day, tamed }  (tamed: dagar efter TILLRÄTTAVISA busar ministern hälften så ofta)
 export function ministerMood(nation, ctx = {}, r = Math.random) {
-  const out = { bus: [], swings: [] };
+  const out = { bus: [], swings: [], sab: [], impuls: [] };
   const day = ctx.day || 0;
   for (const [post, m] of Object.entries(nation?.cabinet || {})) {
     if (!m || !POSTS[post]) continue;
-    const young = isGenz(m), before = moodOf(m);
+    const young = isGenz(m), before = moodOf(m), U = ungOf(m);
     m.hum ??= MOOD_BASE;
     // tillbaka mot det normala (ledig: snabbare)
     const rec = (young ? GENZ.recover : 1) + ((m.off || 0) > 0 ? 3 : 0);
     const gap = MOOD_BASE - m.hum;
     m.hum += Math.sign(gap) * Math.min(Math.abs(gap), rec);
     // svängningen: lättkränkta och unga oftare
-    const swing = (young ? GENZ.swing : 0.012) * Math.min(2, volOf(m) / (young ? GENZ.vol : 1));
+    const swing = (young ? GENZ.swing * U.swing : 0.012) * Math.min(2, volOf(m) / (young ? GENZ.vol : 1));
     if (r() < swing) {
       if (r() < 0.55) {
         const [lo, hi] = young ? GENZ.dip : [5, 15];
@@ -707,12 +846,31 @@ export function ministerMood(nation, ctx = {}, r = Math.random) {
     if (m.hum >= 45) m.kansla = null;              // humöret har vänt — känslan släpper
     // buset
     if ((m.off || 0) > 0) continue;
+    // V3: sabotaget — rasande, förkrossad eller djupt kränkt kan ministern skada dig med flit
+    if (isDeep(m)) {
+      const loy = clamp(m.loy ?? 60, 0, 100);
+      let ps = 0.008 * (young ? U.sab : 1) * (loy < 35 ? 2 : loy >= 85 ? 0.5 : 1) * (day < (m.tamed || 0) ? 0.5 : 1);
+      if (r() < Math.min(0.05, ps)) {
+        const kind = pick(SABOTAGE_IDS.filter((k) => !SABOTAGE[k].need || SABOTAGE[k].need(m)), r);
+        out.sab.push({ post, m, kind, mood: moodOf(m) });
+        m.hum = clamp(m.hum + 18, 0, 100);   // hämnden lättar
+        loyShift(m, -8);
+        continue;
+      }
+    }
+    // V3: de unga killarnas impulsiva tabbar
+    if (young && r() < U.impuls * (day < (m.tamed || 0) ? 0.5 : 1)) {
+      const it = pick(IMPULS, r);
+      out.impuls.push({ post, m, ...it, text: fillPron(it.t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
+      m.xp = (m.xp || 0) + 5;
+      continue;
+    }
     const gaffe = traitsOf(m).some((T) => T.gaffe);
-    let p = young ? GENZ.bus * (gaffe ? 1.5 : 1) : gaffe ? 0.0015 : 0;
-    if (BAD_MOODS.includes(moodOf(m))) p *= 1.5;
+    let p = young ? GENZ.bus * U.bus * (gaffe ? 1.5 : 1) : gaffe ? 0.0015 : 0;
+    if (isBad(m)) p *= 1.5;
     if (day < (m.tamed || 0)) p *= 0.5;
     if (p && r() < p) {
-      const [t, a, h] = pick(BUS, r);
+      const [t, a, h] = pick(young && konOf(m) === 'k' && r() < 0.5 ? PINSAM : BUS, r);
       if (h) { if (h < 0) moodShift(m, h, 'krankt', r); else m.hum = clamp(m.hum + h, 0, 100); }
       out.bus.push({ post, m, approval: a, text: fillPron(t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
     }
