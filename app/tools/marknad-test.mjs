@@ -37,9 +37,11 @@ const ATTRAPP = (forinstallt) => {
     isNativePlatform: () => true,
     Plugins: {
       InAppReview: { requestReview: () => { window.__fragor++; return Promise.resolve(); } },
-      App: { addListener: (n, f) => { if (n === 'appUrlOpen') window.__appUrlOpen = f; return Promise.resolve({ remove() {} }); }, getLaunchUrl: () => Promise.resolve({}) },
+      // alla lyssnare på appUrlOpen (app.js djuplänkarna och, sedan 1.3, notiser.js rumslänkarna), som Capacitor
+      App: { addListener: (n, f) => { if (n === 'appUrlOpen') (window.__urlLyss ||= []).push(f); return Promise.resolve({ remove() {} }); }, getLaunchUrl: () => Promise.resolve({}) },
     },
   };
+  window.__appUrlOpen = (e) => (window.__urlLyss || []).forEach((f) => f(e));
   window.__flerLankar = [];
   window.__flerTest = (u) => window.__flerLankar.push(u);
   try { if (forinstallt && !sessionStorage.getItem('__satt')) { localStorage.setItem('imperium.app.betyg', forinstallt); sessionStorage.setItem('__satt', '1'); } } catch { /* */ }
