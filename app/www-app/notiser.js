@@ -250,6 +250,7 @@
     if (!P) return false;
     let ok = false;
     try { ok = (await P.requestPermissions())?.display === 'granted'; } catch { ok = false; }
+    window.__imperiumStat?.(ok ? 'notis_ja' : 'notis_nej');   // 📊 statistiken (svaret på iOS-frågan)
     st.notiser = ok;
     st.fragat = (st.fragat || 0) + 1;
     st.fragatDag = datum();
@@ -479,6 +480,8 @@
     kopplaRum();
     kopplaMeny();
     const A = plug('App');
+    // 📊 statistiken: appen öppnad genom ett tryck på en av våra notiser
+    try { LN()?.addListener?.('localNotificationActionPerformed', () => window.__imperiumStat?.('notis_oppnad'))?.catch?.(() => {}); } catch { /* äldre */ }
     try {
       A?.addListener?.('appStateChange', (e) => { if (e?.isActive) vidOppning(); else planera(); })?.catch?.(() => {});
       A?.addListener?.('appUrlOpen', (e) => rumLank(e?.url))?.catch?.(() => {});

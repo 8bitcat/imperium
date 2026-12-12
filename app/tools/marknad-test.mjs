@@ -65,6 +65,8 @@ async function solo(page) {
   await page.waitForTimeout(1500);
   await page.evaluate(() => { const g = window.__imperium.globe; const c = g.getCountry('752'); g.select(c.id); g.onSelect(c); });
   await page.waitForTimeout(500);
+  // sviten och nyheterna (notiser.js, 1.3) lägger sig över kartan vid första starten
+  await page.evaluate(() => document.querySelectorAll('#appsvit, #appnytt, #appnotis').forEach((o) => o.classList.remove('show')));
   await page.click('#claimbtn');
   await page.waitForSelector('#factionpick.show');
   await page.click('#factionlist .cbcard');
@@ -137,10 +139,12 @@ const betyg = (page) => page.evaluate(() => ({ fragor: window.__fragor, lage: JS
 }
 
 // ---- 4. FLER SPEL: svenska (med Pixelskolan) och engelska (utan), aldrig Imperium, länkarna med kampanjkoden ----
+// (1.4.2: spelen som kom ut efter 1.2, samma namn i alla butiker)
+const NYA = ['Last Fire: Survive the Night', 'Moon Dust Inc', '2011 Jupiter Incident Lite', 'Add & Conquer', 'Survive the Sea', 'Kurvkungen', 'Strength Stretching'];
 for (const [lang, vantat, rubrik] of [
-  ['sv', ['Pixelcity', 'Mobilfabriken', 'Momiji: Lär dig japanska', 'Pixelskolan'], 'FLER SPEL'],
-  ['en', ['Pixelcity: Life Sim', 'Smartphone Empire', 'Momiji: Learn Japanese'], 'MORE GAMES'],
-  ['de', ['Pixelcity', 'Smartphone Empire', 'Momiji: Japanisch lernen'], 'MEHR SPIELE'],
+  ['sv', ['Pixelcity', 'Mobilfabriken', ...NYA, 'Momiji: Lär dig japanska', 'Pixelskolan', 'Elprisprognos: Elpris idag'], 'FLER SPEL'],
+  ['en', ['Pixelcity: Life Sim', 'Smartphone Empire', ...NYA, 'Momiji: Learn Japanese'], 'MORE GAMES'],
+  ['de', ['Pixelcity', 'Smartphone Empire', ...NYA, 'Momiji: Japanisch lernen'], 'MEHR SPIELE'],
 ]) {
   const { ctx, page, sidfel } = await sida(lang);
   await page.click('#btnFler');

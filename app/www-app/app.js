@@ -196,6 +196,7 @@
     try {
       const tx = await P.purchaseProduct({ productIdentifier: p.sku, productType: 'inapp', quantity: 1, isConsumable: forbruk(p) });
       const r = bokfor(tx);
+      if (r) stat('kop');   // 📊 statistiken
       if (r?.p.typ === 'ingenreklam') avbrytAnnonser();
       return r ? tack(r) : 'TACK!';
     } catch (e) {
@@ -637,6 +638,11 @@
     fler.dataset.g = 'fler';
     fler.innerHTML = '&#127918; FLER SPEL';
     meny.querySelector('[data-g="ut"]').before(fler);
+    const betyg = document.createElement('button');
+    betyg.className = 'btn';
+    betyg.dataset.g = 'betyg';
+    betyg.innerHTML = '&#11088; BETYGSÄTT IMPERIUM';
+    meny.querySelector('[data-g="ut"]').before(betyg);
     $('#apphem').addEventListener('click', () => { stangMeny(); hemland(); });
     $('#appnation').addEventListener('click', () => { stangMeny(); nation(); });
     $('#appmenyknapp').addEventListener('click', (e) => { e.stopPropagation(); meny.classList.toggle('oppen'); });
@@ -650,6 +656,7 @@
       else if (g === 'hist') $('#histbtn')?.click();
       else if (g === 'sprak') $('#btnLang')?.click();
       else if (g === 'fler') oppnaFler();
+      else if (g === 'betyg') oppnaBetyg();
       else if (g === 'ut') tillMenyn();
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('#appmeny, #appmenyknapp')) stangMeny(); });
@@ -712,8 +719,8 @@
     const n = Object.keys(s.claims || {}).length;
     const f = Object.values(s.nation.research || {}).reduce((a, x) => a + (+x || 0), 0);
     if (forraLage && forraLage.home === s.home) {
-      if (n > forraLage.n) gladtOgonblick('land');
-      else if (f > forraLage.f) gladtOgonblick('forskning');
+      if (n > forraLage.n) { steg('forsta_vinst'); gladtOgonblick('land'); }
+      else if (f > forraLage.f) { steg('forskning_klar'); gladtOgonblick('forskning'); }
     }
     forraLage = { home: s.home, n, f };
     if (!gladVantar) return;
@@ -723,7 +730,14 @@
     v.senast = Date.now(); v.n = (v.n | 0) + 1; v.orsak = gladVantar.orsak;
     betygSpara(v);
     gladVantar = null;
+    stat('betyg_fragad');   // 📊 statistiken
     try { recension().requestReview()?.catch?.(() => {}); } catch { /* ok */ }
+  }
+  // ⭐ BETYGSÄTT i startmenyn och i ☰ (grundregel 9): en knapp öppnar aldrig Apples ruta, bara App Store-sidan för omdömen
+  const BETYG_URL = 'https://apps.apple.com/app/id6840295031?action=write-review';
+  function oppnaBetyg() {
+    if (window.__betygLankTest) return void window.__betygLankTest(BETYG_URL);
+    try { window.open(BETYG_URL, '_blank'); } catch { location.href = BETYG_URL; }
   }
 
   // ---------- FLER SPEL FRÅN 8BITCAT (1.2, steg 2) ----------
@@ -830,12 +844,55 @@
     try { const l = new URLSearchParams(location.search).get('lank'); if (l) setTimeout(() => oppnaLank(l), 800); } catch { /* gammal webbvy */ }
   }
 
+  // ---------- STATISTIKEN (1.4.2, Carl 12-12: grundregel 8 – «statistik i varje app») ----------
+  // stats8.js (kopierad oförändrad från stats-server/klient) skickar anonymt till stats.8bitcat.io: ett slumpat id,
+  // dagen, appens version, plattform, språk och de namngivna stegen nedan. Bara i appen på telefonen (inte på webben,
+  // där app.js inte laddas) och aldrig från automatiska tester. Stegen i tratten skickas en gång per installation.
+  //   intro_klar     spelaren har valt land och fått sitt rike (solospelet har en nation)
+  //   forsta_vinst   första nya landet i riket
+  //   forskning_klar första färdiga forskningsnivån
+  //   ett_ar         ett spelår (120 dagar) i ett solospel
+  //   kop · betyg_fragad · notis_ja · notis_nej · notis_oppnad (notiser.js, vanner.js)
+  // «befintlig»: spelaren hade sparad data innan statistiken fanns (läses innan något nytt skrivits vid den här starten)
+  const BEFINTLIG = (() => {
+    try { return ['imperium.saves.meta', 'imperium.app.betyg', 'imperium.app.kop', 'imperium.app.svit'].some((k) => localStorage.getItem(k) != null); } catch { return false; }
+  })();
+  const STEG = 'imperium.app.stat';   // { steg: 1 } – stegen som redan skickats
+  let statKo = [];   // händelser innan stats8.start (den väntar på appens version)
+  const stat = (h) => { if (statKo) return void statKo.push(h); try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
+  function steg(h) {
+    let v = {};
+    try { v = JSON.parse(localStorage.getItem(STEG) || '{}') || {}; } catch { /* trasigt */ }
+    if (v[h]) return;
+    v[h] = 1;
+    try { localStorage.setItem(STEG, JSON.stringify(v)); } catch { /* fullt */ }
+    stat(h);
+  }
+  window.__imperiumStat = stat;   // notiser.js och vanner.js
+  async function startaStatistik() {
+    let version = null;
+    try { version = (await plug('App')?.getInfo?.())?.version || null; } catch { /* äldre */ }
+    try { if (!version && window.__notisTest?.App) version = (await window.__notisTest.App.getInfo())?.version || null; } catch { /* (testerna) */ }
+    try { window.stats8?.start('imperium', { version, befintlig: BEFINTLIG }); } catch { /* ingen statistik */ }
+    const ko = statKo || [];
+    statKo = null;
+    ko.forEach(stat);
+  }
+  function statVakt() {
+    const s = solo();
+    if (!s?.home || !s.nation) return;
+    steg('intro_klar');
+    if ((s.clock?.day | 0) >= 120) steg('ett_ar');
+  }
+
   // ---------- koppla in i webbspelet ----------
   function koppla() {
     if (!$('#menu') || !$('#eventovl')) return setTimeout(koppla, 200);
     byggButik();
     kopplaBelon();
     byggToppknappar();
+    startaStatistik();
+    setInterval(statVakt, 5000);
     betygStart();
     setInterval(betygVakt, 2000);
     djuplankar();
@@ -845,7 +902,12 @@
     fb.id = 'btnFler';
     fb.innerHTML = '&#127918; FLER SPEL';
     fb.addEventListener('click', oppnaFler);
-    const satt = () => { const e = $('#btnLang'); if (!e) return void setTimeout(satt, 250); e.after(fb); };
+    const bb = document.createElement('button');   // ⭐ BETYGSÄTT direkt efter FLER SPEL
+    bb.className = 'btn';
+    bb.id = 'btnBetyg';
+    bb.innerHTML = '&#11088; BETYGSÄTT IMPERIUM';
+    bb.addEventListener('click', oppnaBetyg);
+    const satt = () => { const e = $('#btnLang'); if (!e) return void setTimeout(satt, 250); e.after(fb); fb.after(bb); };
     satt();
     // knappen BUTIK i menyn (efter SPELA MED KOMPISAR) och i verktygsraden (bredvid 3D)
     const mb = document.createElement('button');
@@ -873,7 +935,7 @@
     setInterval(vantandeIn, 3000);
     // Apple: köp som godkänns senare + tyst återställning, sedan reklamen
     const P = plug('NativePurchases');
-    try { P?.addListener?.('transactionUpdated', (tx) => { const r = bokfor(tx); if (r) meddela(tack(r)); }); } catch { /* äldre */ }
+    try { P?.addListener?.('transactionUpdated', (tx) => { const r = bokfor(tx); if (r) { stat('kop'); meddela(tack(r)); } }); } catch { /* äldre */ }
     setTimeout(() => { aterstall(true).finally(() => setTimeout(startaAnnonser, 1500)); }, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else koppla();

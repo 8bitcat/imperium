@@ -67,6 +67,7 @@
         });
         // ett tryck på notisen: in i rummet
         await P.addListener('pushNotificationActionPerformed', (a) => {
+          window.__imperiumStat?.('notis_oppnad');   // 📊 statistiken
           const kod = String(a?.notification?.data?.kod || '').toUpperCase();
           if (/^[A-Z0-9]{4}$/.test(kod)) setTimeout(() => window.__notiser?.rumLank?.('rum/' + kod), 400);
         });

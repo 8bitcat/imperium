@@ -116,6 +116,7 @@ byt('<script type="module" src="js/main.js"></script>',
 <script type="module" src="app/strid3d.js"></script>
 <script type="module" src="app/taktik3d.js"></script>
 <script src="app/flerspel/data.js"></script>
+<script src="app/stats8.js"></script>
 <script src="app/app.js"></script>
 <script src="app/notiser.js"></script>
 <script src="app/vanner.js"></script>`);
@@ -206,7 +207,8 @@ const sprakFiler = [];
     const p = path.join(dir, e.name);
     // flerspel: apparnas namn i App Store (egennamn, översätts inte)
     if (e.isDirectory()) { if (!['three', 'vendor', 'i18n', 'flerspel'].includes(e.name)) ga(p); continue; }
-    if (e.name.endsWith('.js') && !/^i18n(-dom)?\.js$/.test(e.name)) sprakFiler.push(p);
+    // stats8.js: 8bitcat-statistiken, kopierad oförändrad från stats-server/klient (inga texter att översätta)
+    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8)\.js$/.test(e.name)) sprakFiler.push(p);
   }
 })(WWW);
 const sprakKod = sprakFiler.map((p) => fs.readFileSync(p, 'utf8'));
