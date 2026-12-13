@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Les espèces extraterrestres :
+Un jeu plus calme :
 
-- Les deux espèces extraterrestres ont leurs propres modèles 3D : dix unités qui ne ressemblent à rien sur Terre
-- La Lune et Mars ont leur propre nature sur les champs de bataille : cristaux, régolithe et basalte
-- L'onglet MARS peut maintenant être touché sur le téléphone
-- L'espace se débloque par un achat intégré – si vous êtes déjà allé dans l'espace en 1.4, vous le gardez
-- Bats une espèce extraterrestre une fois et commence en tant qu'elle dans chaque nouvelle partie
+- Les publicités et les vidéos récompensées sont en pause – plus d’interruptions après les événements
+- Plus de jeux de 8bitcat dans PLUS DE JEUX
+- Notez Imperium directement depuis le menu
 ```

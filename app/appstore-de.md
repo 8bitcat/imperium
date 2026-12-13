@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Die außerirdischen Spezies:
+Ein ruhigeres Spiel:
 
-- Beide außerirdischen Spezies haben eigene 3D-Modelle – zehn Einheiten, die nichts auf der Erde ähneln
-- Mond und Mars haben eigene Natur auf den Schlachtfeldern: Kristalle, Regolith und Basalt
-- Der MARS-Tab lässt sich jetzt auf dem Handy antippen
-- Der Weltraum wird mit einem In-App-Kauf freigeschaltet – warst du in 1.4 schon im All, behältst du ihn
-- Besiege eine außerirdische Spezies einmal und starte in jedem neuen Spiel als sie
+- Werbung und Belohnungsvideos sind pausiert – keine Unterbrechungen nach Ereignissen
+- Mehr Spiele von 8bitcat unter MEHR SPIELE
+- Bewerte Imperium direkt im Menü
 ```

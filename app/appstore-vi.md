@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Các loài ngoài hành tinh:
+Chơi yên tĩnh hơn:
 
-- Cả hai loài ngoài hành tinh đều có mô hình 3D riêng – mười đơn vị không giống bất cứ thứ gì trên Trái Đất
-- Mặt Trăng và Sao Hỏa có thiên nhiên riêng trên chiến trường: pha lê, đất đá và bazan
-- Giờ có thể chạm vào thẻ SAO HỎA trên điện thoại
-- Không gian được mở bằng giao dịch mua trong ứng dụng – nếu bạn đã lên không gian ở bản 1.4, bạn vẫn giữ nó
-- Đánh bại một loài ngoài hành tinh một lần để bắt đầu là loài đó trong mọi ván mới
+- Quảng cáo và video phần thưởng đang tạm dừng – không còn gián đoạn sau các sự kiện
+- Thêm trò chơi của 8bitcat trong mục THÊM TRÒ CHƠI
+- Đánh giá Imperium ngay từ menu
 ```

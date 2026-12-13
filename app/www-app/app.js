@@ -258,6 +258,7 @@
     const tips = (p) => !!butikTyp && (p.typ === butikTyp || p.id === 'start');
     const ordning = butikTyp ? [...PRODUKTER.filter(tips), ...PRODUKTER.filter((p) => !tips(p))] : PRODUKTER;
     for (const p of ordning) {
+      if (p.typ === 'ingenreklam' && !reklamPa() && !agd(p)) continue;   // reklamen är avstängd: inget att köpa bort
       const b = document.createElement('button');
       b.className = 'btn' + (p.typ === 'ingenreklam' || p.id === 'fx-alla' || (tips(p) && p.id !== 'start') ? ' amber' : '') + (p.id === 'fx-alla' ? ' fxalla' : '') + (tips(p) ? ' abtips' : '');
       const har = agd(p);
@@ -407,6 +408,27 @@
   }
   vaktaBrist();
 
+  // ---------- STRÖMBRYTAREN FÖR REKLAMEN (1.4.2, Carl 12-13) ----------
+  // «vi har fortfarande inte fått vår annons … dölj den … så slår vi på den när google öppnar upp». AdMob granskar
+  // fortfarande appen (begränsad annonsvisning). Brytaren ligger på Pages: https://8bitcat.github.io/imperium/app.json
+  // {"reklam": true|false}. Av = ingen samtyckesruta, ingen spårningsfråga, inga annonser, ingen belöningsfilm och
+  // inget INGEN REKLAM i butiken. Svaret sparas i telefonen; utan svar och utan sparat värde är reklamen av.
+  // Slås den på medan spelet är öppet startar reklamen direkt (brytaren läses vid start och när appen öppnas igen).
+  const REKLAM = 'imperium.app.reklam';
+  const reklamPa = () => { try { return localStorage.getItem(REKLAM) === '1'; } catch { return false; } };
+  let reklamStartad = false;
+  async function lasBrytaren() {
+    let pa = null;
+    try {
+      const r = await fetch(`https://8bitcat.github.io/imperium/app.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) pa = (await r.json())?.reklam === true;
+    } catch { /* inget nät: det sparade värdet gäller */ }
+    if (window.__reklamTest != null) pa = !!window.__reklamTest;   // (testerna)
+    if (pa != null) try { localStorage.setItem(REKLAM, pa ? '1' : '0'); } catch { /* fullt */ }
+    if (reklamPa() && !reklamStartad) { reklamStartad = true; startaAnnonser(); }
+    if (!reklamPa()) { laddad = false; belonLaddad = false; }   // avstängd medan spelet är öppet
+  }
+
   // ---------- reklamen ----------
   const ANNONS_MELLAN = 180_000, ANNONS_FORST = 120_000;
   const start = Date.now();
@@ -416,7 +438,7 @@
   function avbrytAnnonser() { laddad = false; }
   async function forbered() {
     const A = AD();
-    if (!A || !redo || las().ingenreklam) return;
+    if (!A || !redo || las().ingenreklam || !reklamPa()) return;
     try { await A.prepareInterstitial({ adId: annonsId(), isTesting: CFG.admob?.test !== false }); laddad = true; } catch { laddad = false; setTimeout(forbered, 60_000); }
   }
   async function startaAnnonser() {
@@ -449,7 +471,7 @@
     const A = AD();
     const s = solo();
     const nu = Date.now();
-    if (!A || !s || !laddad || visar || las().ingenreklam) return;
+    if (!A || !s || !laddad || visar || las().ingenreklam || !reklamPa()) return;
     if (nu - start < ANNONS_FORST || nu - senast < ANNONS_MELLAN) return;
     if (erbjud || $('#appbelon')?.classList.contains('show') || nu - sagBelon < ANNONS_MELLAN) return;   // erbjudandet först
     visar = true; laddad = false; senast = nu;
@@ -473,7 +495,7 @@
   import('../js/real.js').then((m) => { pengar = (v) => m.money(v, { sign: true }); }).catch(() => {});
   async function forberedBelon() {
     const A = AD();
-    if (!A || !redo || belonLaddad) return;
+    if (!A || !redo || belonLaddad || !reklamPa()) return;
     try { await A.prepareRewardVideoAd({ adId: belonId(), isTesting: CFG.admob?.test !== false || !CFG.admob?.rewarded }); belonLaddad = true; }
     catch { belonLaddad = false; setTimeout(forberedBelon, 60_000); }
   }
@@ -506,7 +528,7 @@
   }
   function visaErbjudande() {
     const s = solo(), d = erbjud;
-    if (!s || !d || !belonLaddad) { erbjud = null; return; }
+    if (!s || !d || !belonLaddad || !reklamPa()) { erbjud = null; return; }
     const { ch, rader } = belonVal(d);
     if (!rader.length) { erbjud = null; return; }
     let ov = $('#appbelon');
@@ -936,7 +958,9 @@
     // Apple: köp som godkänns senare + tyst återställning, sedan reklamen
     const P = plug('NativePurchases');
     try { P?.addListener?.('transactionUpdated', (tx) => { const r = bokfor(tx); if (r) { stat('kop'); meddela(tack(r)); } }); } catch { /* äldre */ }
-    setTimeout(() => { aterstall(true).finally(() => setTimeout(startaAnnonser, 1500)); }, 3000);
+    setTimeout(() => { aterstall(true).finally(() => setTimeout(lasBrytaren, 1500)); }, 3000);
+    // brytaren läses igen när appen kommer tillbaka från bakgrunden
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lasBrytaren(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else koppla();
 })();

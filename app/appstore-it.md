@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Le specie aliene:
+Un gioco più tranquillo:
 
-- Le due specie aliene hanno i loro modelli 3D: dieci unità che non somigliano a nulla sulla Terra
-- La Luna e Marte hanno una natura propria sui campi di battaglia: cristalli, regolite e basalto
-- La scheda MARTE ora si può toccare sul telefono
-- Lo spazio si sblocca con un acquisto in-app – se sei già stato nello spazio nella 1.4, lo mantieni
-- Sconfiggi una specie aliena una volta e potrai iniziare come lei in ogni nuova partita
+- Pubblicità e video premio sono in pausa: nessuna interruzione dopo gli eventi
+- Altri giochi di 8bitcat in ALTRI GIOCHI
+- Valuta Imperium direttamente dal menu
 ```

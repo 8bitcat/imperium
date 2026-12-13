@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Obce gatunki:
+Spokojniejsza gra:
 
-- Oba obce gatunki mają własne modele 3D – dziesięć jednostek niepodobnych do niczego na Ziemi
-- Księżyc i Mars mają własną przyrodę na polach bitew: kryształy, regolit i bazalt
-- Zakładkę MARS można teraz dotknąć na telefonie
-- Kosmos odblokowuje się zakupem w aplikacji – jeśli byłeś już w kosmosie w 1.4, zachowujesz go
-- Pokonaj raz obcy gatunek, a w każdej nowej grze możesz zacząć jako on
+- Reklamy i filmy z nagrodą są wstrzymane – bez przerw po wydarzeniach
+- Więcej gier od 8bitcat w WIĘCEJ GIER
+- Oceń Imperium prosto z menu
 ```

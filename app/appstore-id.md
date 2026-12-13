@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Spesies alien:
+Permainan yang lebih tenang:
 
-- Kedua spesies alien kini punya model 3D sendiri – sepuluh unit yang tak mirip apa pun di Bumi
-- Bulan dan Mars punya alam sendiri di medan perang: kristal, regolit, dan basal
-- Tab MARS kini bisa diketuk di ponsel
-- Angkasa dibuka dengan pembelian dalam aplikasi – jika kamu sudah ke angkasa di 1.4, angkasa tetap milikmu
-- Kalahkan spesies alien sekali dan kamu bisa mulai sebagai mereka di setiap permainan baru
+- Iklan dan video hadiah dijeda – tidak ada gangguan setelah peristiwa
+- Lebih banyak game dari 8bitcat di LEBIH BANYAK GAME
+- Beri nilai Imperium langsung dari menu
 ```

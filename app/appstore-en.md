@@ -67,15 +67,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-The alien species:
+A calmer game:
 
-- Both alien species have their own 3D models – ten units unlike anything on Earth
-- The Moon and Mars have their own battlefield nature: crystals, regolith and basalt
-- The MARS tab can now be tapped on the phone
-- Space is unlocked with an in-app purchase – if you already went to space in 1.4, you keep it
-- Defeat an alien species once and you can start as it in every new game
+- Ads and reward videos are paused – no interruptions after events
+- More games from 8bitcat under MORE GAMES
+- Rate Imperium straight from the menu
 ```
 
 **Notes** (App Review, English)

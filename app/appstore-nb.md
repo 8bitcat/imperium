@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-De fremmede artene:
+Et roligere spill:
 
-- Begge de fremmede artene har fått egne 3D-modeller – ti avdelinger som ikke ligner noe på jorden
-- Månen og Mars har fått egen natur på slagmarkene: krystaller, regolitt og basalt
-- MARS-fanen kan nå trykkes på i telefonen
-- Verdensrommet åpnes med et kjøp i appen – har du allerede vært i rommet i 1.4, beholder du det
-- Beseir en fremmed art én gang, så kan du starte som den i alle nye spill
+- Reklame og belønningsvideoer er satt på pause – ingen avbrudd etter hendelsene
+- Flere spill fra 8bitcat under FLERE SPILL
+- Vurder Imperium rett fra menyen
 ```

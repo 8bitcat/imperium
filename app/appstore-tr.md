@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-Uzaylı türler:
+Daha sakin bir oyun:
 
-- İki uzaylı türün de kendi 3D modelleri var – Dünya'daki hiçbir şeye benzemeyen on birlik
-- Ay ve Mars'ın savaş alanlarında kendi doğası var: kristaller, regolit ve bazalt
-- MARS sekmesine artık telefonda dokunulabiliyor
-- Uzay, uygulama içi satın alımla açılır – 1.4'te uzaya zaten çıktıysan, sende kalır
-- Uzaylı bir türü bir kez yen, her yeni oyuna o tür olarak başla
+- Reklamlar ve ödüllü videolar duraklatıldı – olaylardan sonra kesinti yok
+- DAHA FAZLA OYUN bölümünde 8bitcat’ten daha fazla oyun
+- Imperium’u doğrudan menüden değerlendir
 ```

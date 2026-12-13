@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-As espécies alienígenas:
+Um jogo mais tranquilo:
 
-- As duas espécies alienígenas têm seus próprios modelos 3D – dez unidades que não lembram nada da Terra
-- A Lua e Marte têm sua própria natureza nos campos de batalha: cristais, regolito e basalto
-- A aba MARTE agora pode ser tocada no celular
-- O espaço é liberado com uma compra no app – se você já foi ao espaço na 1.4, continua com ele
-- Derrote uma espécie alienígena uma vez e comece como ela em todo jogo novo
+- Os anúncios e os vídeos de recompensa estão pausados – sem interrupções depois dos eventos
+- Mais jogos da 8bitcat em MAIS JOGOS
+- Avalie o Imperium direto do menu
 ```

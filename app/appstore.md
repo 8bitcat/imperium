@@ -66,13 +66,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-De främmande arterna:
+Lugnare spel:
 
-- Båda de främmande arterna har fått egna 3D-modeller – tio förband som inte liknar något på jorden
-- Månen och Mars har fått egen natur på slagfälten: kristaller, regolit och basalt
-- MARS-fliken går nu att trycka på i telefonen
-- Rymden öppnas med ett köp i appen – har du redan varit i rymden i 1.4 behåller du den
-- Besegra en främmande art en gång så kan du börja som den i alla nya spel
+- Reklamen och belöningsfilmerna är pausade – inga avbrott efter händelserna
+- Fler spel från 8bitcat under FLER SPEL
+- Betygsätt Imperium direkt från menyn
 ```

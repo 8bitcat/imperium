@@ -64,13 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.1)
+**What's New** (1.4.2)
 ```
-De buitenaardse soorten:
+Een rustiger spel:
 
-- Beide buitenaardse soorten hebben eigen 3D-modellen – tien eenheden die op niets op aarde lijken
-- De maan en Mars hebben eigen natuur op de slagvelden: kristallen, regoliet en basalt
-- Het tabblad MARS kun je nu aantikken op de telefoon
-- De ruimte ontgrendel je met een in-app-aankoop – was je in 1.4 al in de ruimte, dan houd je die
-- Versla een buitenaardse soort één keer en begin in elk nieuw spel als die soort
+- Advertenties en beloningsvideo’s zijn gepauzeerd – geen onderbrekingen na gebeurtenissen
+- Meer games van 8bitcat onder MEER GAMES
+- Beoordeel Imperium direct vanuit het menu
 ```
