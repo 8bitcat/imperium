@@ -1,0 +1,23 @@
+import Capacitor
+import AdMobPlugin
+import InAppReviewPlugin
+import AppPlugin
+import LocalNotificationsPlugin
+import PushNotificationsPlugin
+import SharePlugin
+import NativePurchasesPlugin
+
+// xtool länkar med lld och -dead_strip, som tar bort pluginklasserna: Capacitor hittar dem bara via namn
+// (capacitor.config.json → packageClassList), så inget i koden pekar på dem. Den här listan håller dem kvar;
+// AppDelegate rör den vid start (forbered.sh lägger in raden).
+enum XtoolPluginer {
+    static let klasser: [AnyClass] = [
+        AdMobPlugin.self,
+        InAppReviewPlugin.self,
+        AppPlugin.self,
+        LocalNotificationsPlugin.self,
+        PushNotificationsPlugin.self,
+        SharePlugin.self,
+        NativePurchasesPlugin.self,
+    ]
+}

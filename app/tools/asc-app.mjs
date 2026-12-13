@@ -162,8 +162,8 @@ async function info() {
 
 async function version() {
   const app = await appen(), v = await versionAv(app);
-  await call('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { copyright: TEXT.copyright, releaseType: 'MANUAL' } } });
-  console.log(`✓ ${v.attributes.versionString}: copyright, manuell release`);
+  await call('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { copyright: TEXT.copyright, releaseType: 'AFTER_APPROVAL' } } });
+  console.log(`✓ ${v.attributes.versionString}: copyright, släpps när Apple godkänt`);
   const lok = await alla(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`);
   for (const [loc, T] of Object.entries(SPRAK)) {
     const finns = lokal(lok, loc);
@@ -264,7 +264,7 @@ async function nyVersion() {
   const app = await appen();
   const vs = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).appVersion;
   const finns = (await alla(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=10`)).find((x) => x.attributes.versionString === vs);
-  const releaseType = args.includes('--direkt') ? 'AFTER_APPROVAL' : 'MANUAL';
+  const releaseType = args.includes('--direkt') ? 'AFTER_APPROVAL' : 'AFTER_APPROVAL';
   const v = finns || (await call('POST', '/v1/appStoreVersions', { data: { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: vs, copyright: TEXT.copyright, releaseType }, relationships: { app: rel('apps', app.id) } } })).data;
   if (finns) await call('PATCH', `/v1/appStoreVersions/${v.id}`, { data: { type: 'appStoreVersions', id: v.id, attributes: { releaseType } } });
   console.log(`✓ version ${vs} ${finns ? 'fanns' : 'skapad'} (${v.attributes.appStoreState || v.attributes.appVersionState || 'ny'}), release=${releaseType}`);
