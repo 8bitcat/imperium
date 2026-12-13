@@ -41,9 +41,9 @@ for p in binarer:
     try:
         for bas in delar(b):
             for plat, minos, sdk in build_version(b, bas):
-                if plat in (2, 7, 4, 9): continue  # simulatorer / watchOS-sim hoppas över
-                if plat == 1 and (sdk >> 16) < 26:
-                    FEL.append(f'ITMS-90725: {os.path.relpath(p, APP)} har iOS SDK {vt(sdk)} (krävs ≥ 26). Kör macho-sdk.py <binär> 27.1 före signering.')
+                # LC_BUILD_VERSION-plattform: 2 = iOS, 4 = watchOS (7/12 = simulatorer, hoppas över)
+                if plat in (2, 4) and (sdk >> 16) < 26:
+                    FEL.append(f'ITMS-90725: {os.path.relpath(p, APP)} har {"iOS" if plat == 2 else "watchOS"} SDK {vt(sdk)} (krävs ≥ 26). Kör macho-sdk.py <binär> 27.2 före signering.')
     except struct.error: pass
 if not any('90725' in f for f in FEL): OK.append(f'SDK-version ok i {len(binarer)} binärer (ITMS-90725)')
 
@@ -131,6 +131,11 @@ for d, _, fs in os.walk(APP):
 if traffar:
     VARN.append('2.3.10: andras varumärken/plattformar i appens text – ta bort eller förklara: ' + '; '.join(f'«{k}» i {", ".join(sorted(v)[:3])}' for k, v in traffar.items()))
 else: OK.append('inga andras varumärken i appens egna filer (2.3.10)')
+
+# ---------- iPad-stöd kräver iPad 13"-skärmbilder (Strength Stretching 1.14, 409 SCREENSHOT_REQUIRED.IPAD_13_PROFILE)
+if 2 in (info.get('UIDeviceFamily') or []):
+    VARN.append('UIDeviceFamily innehåller 2 (iPad): App Store kräver iPad 13"-skärmbilder före inskick. Är appen bara för iPhone: '
+                'UIDeviceFamily = [1] och accord utan --target-device ipad (se StrengthStretching/ios-linux/paketera.sh).')
 
 # ---------- versionsnummer
 v, nr = str(info.get('CFBundleShortVersionString', '')), str(info.get('CFBundleVersion', ''))
