@@ -107,7 +107,22 @@ bash "$HAR/forbered.sh" "$VERSION" "$NR" "$VARIANT"
 
 steg "4/8 xtool dev build --configuration release"
 rm -rf "$PROJ/xtool/$APPNAMN.app"
-(cd "$PROJ" && xtool dev build --configuration release) || stopp "xtool-bygget misslyckades"
+# Imperium (12-13): Googles GoogleMobileAds.xcframework är ett STATISKT ramverk (ar-arkiv). xtool lägger det ändå i
+# Frameworks/ och stannar på sin egen signering («Signing failed»), fast appen är färdig och biblioteket redan inlänkat
+# i appens binär. Xcode bäddar aldrig in statiska ramverk – vi tar bort dem och låter paketera.sh signera resten.
+if ! (cd "$PROJ" && xtool dev build --configuration release); then
+  [ -s "$PROJ/xtool/$APPNAMN.app/$APPNAMN" ] || stopp "xtool-bygget misslyckades"
+  ls "$PROJ/xtool/$APPNAMN.app/Frameworks/"*.framework >/dev/null 2>&1 || stopp "xtool-bygget misslyckades"
+  echo "xtool stannade på sin egen signering – appen finns, paketera.sh signerar"
+fi
+for fw in "$PROJ/xtool/$APPNAMN.app/Frameworks/"*.framework; do
+  [ -e "$fw" ] || continue
+  bin="$fw/$(basename "$fw" .framework)"
+  if file "$bin" | grep -q 'ar archive'; then
+    echo "tar bort det statiska ramverket $(basename "$fw") (redan inlänkat i $APPNAMN)"
+    rm -rf "$fw"
+  fi
+done
 # (xtool sätter inte x-biten på binären i WSL – det gör inget, iOS bryr sig inte om den i ipa:n)
 [ -s "$PROJ/xtool/$APPNAMN.app/$APPNAMN" ] || stopp "xtool gav ingen $PROJ/xtool/$APPNAMN.app/$APPNAMN"
 
