@@ -1,5 +1,218 @@
 [
  {
+  "id": "uppdatera-1.4.1-a",
+  "datum": "2026-12-13T12:16",
+  "tillVersion": "1.4.1",
+  "titel": "⬆️ UPDATE IMPERIUM · UPPDATERA",
+  "text": "VERSION 1.4.1 IS IN THE APP STORE: SPACE, THE ALIENS IN 3D AND FIXES. OPEN THE APP STORE AND TAP UPDATE.",
+  "rader": [
+   "SVENSKA: VERSION 1.4.1 FINNS I APP STORE: RYMDEN, DE FRÄMMANDE ARTERNA I 3D OCH RÄTTNINGAR. ÖPPNA APP STORE OCH TRYCK PÅ UPPDATERA."
+  ],
+  "sprak": {
+   "sv": {
+    "titel": "⬆️ UPPDATERA IMPERIUM",
+    "text": "VERSION 1.4.1 FINNS I APP STORE: RYMDEN, DE FRÄMMANDE ARTERNA I 3D OCH RÄTTNINGAR. ÖPPNA APP STORE OCH TRYCK PÅ UPPDATERA.",
+    "rader": []
+   },
+   "de": {
+    "titel": "⬆️ IMPERIUM AKTUALISIEREN",
+    "text": "VERSION 1.4.1 IST IM APP STORE: DER WELTRAUM, DIE AUSSERIRDISCHEN IN 3D UND KORREKTUREN. ÖFFNE DEN APP STORE UND TIPPE AUF AKTUALISIEREN.",
+    "rader": []
+   },
+   "es": {
+    "titel": "⬆️ ACTUALIZA IMPERIUM",
+    "text": "LA VERSIÓN 1.4.1 YA ESTÁ EN LA APP STORE: EL ESPACIO, LOS ALIENÍGENAS EN 3D Y CORRECCIONES. ABRE LA APP STORE Y TOCA ACTUALIZAR.",
+    "rader": []
+   },
+   "fr": {
+    "titel": "⬆️ METTEZ IMPERIUM À JOUR",
+    "text": "LA VERSION 1.4.1 EST SUR L'APP STORE : L'ESPACE, LES EXTRATERRESTRES EN 3D ET DES CORRECTIONS. OUVREZ L'APP STORE ET TOUCHEZ METTRE À JOUR.",
+    "rader": []
+   },
+   "it": {
+    "titel": "⬆️ AGGIORNA IMPERIUM",
+    "text": "LA VERSIONE 1.4.1 È NELL'APP STORE: LO SPAZIO, GLI ALIENI IN 3D E CORREZIONI. APRI L'APP STORE E TOCCA AGGIORNA.",
+    "rader": []
+   },
+   "pt": {
+    "titel": "⬆️ ATUALIZE O IMPERIUM",
+    "text": "A VERSÃO 1.4.1 ESTÁ NA APP STORE: O ESPAÇO, OS ALIENÍGENAS EM 3D E CORREÇÕES. ABRA A APP STORE E TOQUE EM ATUALIZAR.",
+    "rader": []
+   },
+   "pl": {
+    "titel": "⬆️ ZAKTUALIZUJ IMPERIUM",
+    "text": "WERSJA 1.4.1 JEST W APP STORE: KOSMOS, OBCY W 3D I POPRAWKI. OTWÓRZ APP STORE I STUKNIJ UAKTUALNIJ.",
+    "rader": []
+   },
+   "nl": {
+    "titel": "⬆️ WERK IMPERIUM BIJ",
+    "text": "VERSIE 1.4.1 STAAT IN DE APP STORE: DE RUIMTE, DE BUITENAARDSEN IN 3D EN VERBETERINGEN. OPEN DE APP STORE EN TIK OP WERK BIJ.",
+    "rader": []
+   },
+   "nb": {
+    "titel": "⬆️ OPPDATER IMPERIUM",
+    "text": "VERSJON 1.4.1 ER I APP STORE: VERDENSROMMET, ROMVESENENE I 3D OG RETTELSER. ÅPNE APP STORE OG TRYKK PÅ OPPDATER.",
+    "rader": []
+   },
+   "da": {
+    "titel": "⬆️ OPDATER IMPERIUM",
+    "text": "VERSION 1.4.1 ER I APP STORE: RUMMET, RUMVÆSNERNE I 3D OG RETTELSER. ÅBN APP STORE OG TRYK PÅ OPDATER.",
+    "rader": []
+   },
+   "tr": {
+    "titel": "⬆️ IMPERIUM'U GÜNCELLE",
+    "text": "1.4.1 SÜRÜMÜ APP STORE'DA: UZAY, 3D UZAYLILAR VE DÜZELTMELER. APP STORE'U AÇ VE GÜNCELLE'YE DOKUN.",
+    "rader": []
+   },
+   "id": {
+    "titel": "⬆️ PERBARUI IMPERIUM",
+    "text": "VERSI 1.4.1 SUDAH ADA DI APP STORE: ANGKASA, ALIEN DALAM 3D, DAN PERBAIKAN. BUKA APP STORE DAN KETUK PERBARUI.",
+    "rader": []
+   },
+   "vi": {
+    "titel": "⬆️ CẬP NHẬT IMPERIUM",
+    "text": "PHIÊN BẢN 1.4.1 ĐÃ CÓ TRÊN APP STORE: KHÔNG GIAN, NGƯỜI NGOÀI HÀNH TINH 3D VÀ CÁC BẢN SỬA LỖI. MỞ APP STORE VÀ CHẠM CẬP NHẬT.",
+    "rader": []
+   },
+   "ar": {
+    "titel": "⬆️ حدّث إمبريوم",
+    "text": "الإصدار 1.4.1 متاح في App Store: الفضاء، والكائنات الفضائية ثلاثية الأبعاد، وإصلاحات. افتح App Store واضغط تحديث.",
+    "rader": []
+   }
+  }
+ },
+ {
+  "id": "uppdatera-1.4.1-b",
+  "datum": "2026-12-15T18:00",
+  "tillVersion": "1.4.1",
+  "titel": "⬆️ UPDATE IMPERIUM · UPPDATERA",
+  "text": "VERSION 1.4.1 IS IN THE APP STORE: SPACE, THE ALIENS IN 3D AND FIXES. OPEN THE APP STORE AND TAP UPDATE.",
+  "rader": [
+   "SVENSKA: VERSION 1.4.1 FINNS I APP STORE: RYMDEN, DE FRÄMMANDE ARTERNA I 3D OCH RÄTTNINGAR. ÖPPNA APP STORE OCH TRYCK PÅ UPPDATERA."
+  ],
+  "sprak": {
+   "sv": {
+    "titel": "⬆️ UPPDATERA IMPERIUM",
+    "text": "VERSION 1.4.1 FINNS I APP STORE: RYMDEN, DE FRÄMMANDE ARTERNA I 3D OCH RÄTTNINGAR. ÖPPNA APP STORE OCH TRYCK PÅ UPPDATERA.",
+    "rader": []
+   },
+   "de": {
+    "titel": "⬆️ IMPERIUM AKTUALISIEREN",
+    "text": "VERSION 1.4.1 IST IM APP STORE: DER WELTRAUM, DIE AUSSERIRDISCHEN IN 3D UND KORREKTUREN. ÖFFNE DEN APP STORE UND TIPPE AUF AKTUALISIEREN.",
+    "rader": []
+   },
+   "es": {
+    "titel": "⬆️ ACTUALIZA IMPERIUM",
+    "text": "LA VERSIÓN 1.4.1 YA ESTÁ EN LA APP STORE: EL ESPACIO, LOS ALIENÍGENAS EN 3D Y CORRECCIONES. ABRE LA APP STORE Y TOCA ACTUALIZAR.",
+    "rader": []
+   },
+   "fr": {
+    "titel": "⬆️ METTEZ IMPERIUM À JOUR",
+    "text": "LA VERSION 1.4.1 EST SUR L'APP STORE : L'ESPACE, LES EXTRATERRESTRES EN 3D ET DES CORRECTIONS. OUVREZ L'APP STORE ET TOUCHEZ METTRE À JOUR.",
+    "rader": []
+   },
+   "it": {
+    "titel": "⬆️ AGGIORNA IMPERIUM",
+    "text": "LA VERSIONE 1.4.1 È NELL'APP STORE: LO SPAZIO, GLI ALIENI IN 3D E CORREZIONI. APRI L'APP STORE E TOCCA AGGIORNA.",
+    "rader": []
+   },
+   "pt": {
+    "titel": "⬆️ ATUALIZE O IMPERIUM",
+    "text": "A VERSÃO 1.4.1 ESTÁ NA APP STORE: O ESPAÇO, OS ALIENÍGENAS EM 3D E CORREÇÕES. ABRA A APP STORE E TOQUE EM ATUALIZAR.",
+    "rader": []
+   },
+   "pl": {
+    "titel": "⬆️ ZAKTUALIZUJ IMPERIUM",
+    "text": "WERSJA 1.4.1 JEST W APP STORE: KOSMOS, OBCY W 3D I POPRAWKI. OTWÓRZ APP STORE I STUKNIJ UAKTUALNIJ.",
+    "rader": []
+   },
+   "nl": {
+    "titel": "⬆️ WERK IMPERIUM BIJ",
+    "text": "VERSIE 1.4.1 STAAT IN DE APP STORE: DE RUIMTE, DE BUITENAARDSEN IN 3D EN VERBETERINGEN. OPEN DE APP STORE EN TIK OP WERK BIJ.",
+    "rader": []
+   },
+   "nb": {
+    "titel": "⬆️ OPPDATER IMPERIUM",
+    "text": "VERSJON 1.4.1 ER I APP STORE: VERDENSROMMET, ROMVESENENE I 3D OG RETTELSER. ÅPNE APP STORE OG TRYKK PÅ OPPDATER.",
+    "rader": []
+   },
+   "da": {
+    "titel": "⬆️ OPDATER IMPERIUM",
+    "text": "VERSION 1.4.1 ER I APP STORE: RUMMET, RUMVÆSNERNE I 3D OG RETTELSER. ÅBN APP STORE OG TRYK PÅ OPDATER.",
+    "rader": []
+   },
+   "tr": {
+    "titel": "⬆️ IMPERIUM'U GÜNCELLE",
+    "text": "1.4.1 SÜRÜMÜ APP STORE'DA: UZAY, 3D UZAYLILAR VE DÜZELTMELER. APP STORE'U AÇ VE GÜNCELLE'YE DOKUN.",
+    "rader": []
+   },
+   "id": {
+    "titel": "⬆️ PERBARUI IMPERIUM",
+    "text": "VERSI 1.4.1 SUDAH ADA DI APP STORE: ANGKASA, ALIEN DALAM 3D, DAN PERBAIKAN. BUKA APP STORE DAN KETUK PERBARUI.",
+    "rader": []
+   },
+   "vi": {
+    "titel": "⬆️ CẬP NHẬT IMPERIUM",
+    "text": "PHIÊN BẢN 1.4.1 ĐÃ CÓ TRÊN APP STORE: KHÔNG GIAN, NGƯỜI NGOÀI HÀNH TINH 3D VÀ CÁC BẢN SỬA LỖI. MỞ APP STORE VÀ CHẠM CẬP NHẬT.",
+    "rader": []
+   },
+   "ar": {
+    "titel": "⬆️ حدّث إمبريوم",
+    "text": "الإصدار 1.4.1 متاح في App Store: الفضاء، والكائنات الفضائية ثلاثية الأبعاد، وإصلاحات. افتح App Store واضغط تحديث.",
+    "rader": []
+   }
+  }
+ },
+ {
+  "id": "senaste",
+  "senaste": "1.4.1",
+  "rad": "⬆️ 1.4.1: NEW VERSION – TAP HERE TO UPDATE",
+  "sprak": {
+   "sv": {
+    "rad": "⬆️ 1.4.1: NY VERSION – TRYCK HÄR OCH UPPDATERA"
+   },
+   "de": {
+    "rad": "⬆️ 1.4.1: NEUE VERSION – HIER TIPPEN UND AKTUALISIEREN"
+   },
+   "es": {
+    "rad": "⬆️ 1.4.1: NUEVA VERSIÓN – TOCA AQUÍ PARA ACTUALIZAR"
+   },
+   "fr": {
+    "rad": "⬆️ 1.4.1: NOUVELLE VERSION – TOUCHEZ ICI POUR METTRE À JOUR"
+   },
+   "it": {
+    "rad": "⬆️ 1.4.1: NUOVA VERSIONE – TOCCA QUI PER AGGIORNARE"
+   },
+   "pt": {
+    "rad": "⬆️ 1.4.1: NOVA VERSÃO – TOQUE AQUI PARA ATUALIZAR"
+   },
+   "pl": {
+    "rad": "⬆️ 1.4.1: NOWA WERSJA – STUKNIJ TUTAJ, ABY UAKTUALNIĆ"
+   },
+   "nl": {
+    "rad": "⬆️ 1.4.1: NIEUWE VERSIE – TIK HIER OM BIJ TE WERKEN"
+   },
+   "nb": {
+    "rad": "⬆️ 1.4.1: NY VERSJON – TRYKK HER FOR Å OPPDATERE"
+   },
+   "da": {
+    "rad": "⬆️ 1.4.1: NY VERSION – TRYK HER FOR AT OPDATERE"
+   },
+   "tr": {
+    "rad": "⬆️ 1.4.1: YENİ SÜRÜM – GÜNCELLEMEK İÇİN BURAYA DOKUN"
+   },
+   "id": {
+    "rad": "⬆️ 1.4.1: VERSI BARU – KETUK DI SINI UNTUK MEMPERBARUI"
+   },
+   "vi": {
+    "rad": "⬆️ 1.4.1: PHIÊN BẢN MỚI – CHẠM VÀO ĐÂY ĐỂ CẬP NHẬT"
+   },
+   "ar": {
+    "rad": "⬆️ 1.4.1: إصدار جديد – اضغط هنا للتحديث"
+   }
+  }
+ },
+ {
   "id": "svarmen-1",
   "datum": "2026-12-11T16:00",
   "titel": "📡 UNKNOWN SIGNAL FROM THE MOON",
