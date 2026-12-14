@@ -17,12 +17,14 @@
 //   node tools/build-space.mjs <tmp>/node_modules <mapp med de nedladdade källorna>
 // Källmappen ska innehålla moon/MOON_nomenclature_center_pts.dbf, mars/MARS_nomenclature_center_pts.dbf,
 // moon2k.jpg, ldem.jpg, mars_nasa.jpg och mars_h.png.
+// 1.6 VENUS: venus/VENUS_nomenclature_center_pts.dbf och venus_h.png (USGS Magellan-topografin 1024 px med
+// datahålen ifyllda). Bygg bara Venus: node tools/build-space.mjs <node_modules> <källmapp> venus
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-const [, , NM, SRC] = process.argv;
+const [, , NM, SRC, ONLY] = process.argv;   // ONLY = t.ex. 'venus' (annars alla kroppar)
 if (!NM || !SRC) { console.error('användning: node tools/build-space.mjs <node_modules> <källmapp>'); process.exit(1); }
 const req = createRequire(path.join(NM, 'x.js'));
 const d3c = req('d3-contour');
@@ -119,6 +121,26 @@ const MARS_TYPES = {
   'Albedo Feature': { w: 0, pri: 0.9, kind: 'albedo', fixedDeg: 3.5 },
 };
 
+// Venus (1.6): koronorna är egna territorier (de stora ringformade vulkanstrukturerna), tesserorna är det
+// gamla, veckade höglandet, planitiae lavaslätterna.
+const VENUS_TYPES = {
+  'Terra, terrae': { w: 0.35, pri: 3, kind: 'hogland' },
+  'Regio, regiones': { w: 0.5, pri: 2.8, kind: 'hogland' },
+  'Planum, plana': { w: 0.7, pri: 2.6, kind: 'hogland' },
+  'Planitia, planitiae': { w: 0.6, pri: 2.4, kind: 'slatt' },
+  'Tessera, tesserae': { w: 0.6, pri: 1.8, kind: 'tessera' },
+  'Mons, montes': { w: 0.8, pri: 2.2, kind: 'vulkan' },
+  'Corona, coronae': { w: 0.8, pri: 1.6, kind: 'korona' },
+  'Patera, paterae': { w: 0.7, pri: 1.2, kind: 'vulkan' },
+  'Tholus, tholi': { w: 0.6, pri: 1, kind: 'vulkan' },
+  'Fluctus, fluctūs': { w: 0.4, pri: 1.1, kind: 'slatt' },
+  'Farrum, farra': { w: 0.6, pri: 0.9, kind: 'vulkan' },
+  'Chasma, chasmata': { w: 0.3, pri: 1.4, kind: 'kanjon' },
+  'Labyrinthus, labyrinthi': { w: 0.5, pri: 1, kind: 'kanjon' },
+  'Crater, craters': { w: 1, pri: 0.9, kind: 'krater' },
+  'Collis, colles': { w: 0.4, pri: 0.6, kind: 'hogland' },
+};
+
 const BODIES = {
   moon: {
     dbf: 'moon/MOON_nomenclature_center_pts.dbf', R: 1737.4, types: MOON_TYPES, target: 300,
@@ -127,6 +149,10 @@ const BODIES = {
   mars: {
     dbf: 'mars/MARS_nomenclature_center_pts.dbf', R: 3389.5, types: MARS_TYPES, target: 320,
     tex: 'mars_nasa.jpg', height: 'mars_h.png', texOut: 'mars.jpg', hOut: 'mars-h.png',
+  },
+  venus: {
+    dbf: 'venus/VENUS_nomenclature_center_pts.dbf', R: 6051.8, types: VENUS_TYPES, target: 300,
+    tex: 'venus_tex.jpg', height: 'venus_h.png', texOut: 'venus.jpg', hOut: 'venus-h.png',
   },
 };
 
@@ -339,6 +365,13 @@ function kindOf(bodyKey, s, lat, lon, h, hMed) {
     if (lon > -70 && lon < 10 && lat > -35 && lat < 55) return 'KREEP'; // Procellarum KREEP-området: sällsynta jordartsmetaller
     return 'METALL';
   }
+  if (bodyKey === 'venus') {
+    if (s.kind === 'vulkan') return 'SVAVEL';                     // svavel och svavelsyra ur de aktiva vulkanerna
+    if (s.kind === 'korona') return 'GEOTERMI';                   // koronorna: varma plymer under skorpan
+    if (h > hMed * 1.18) return 'TUNGMETALL';                     // «metallsnön» på de höga bergen (blysulfid, vismut)
+    if (s.kind === 'tessera' || s.kind === 'hogland') return 'METALL';
+    return 'KOL';                                                 // kol ur den täta koldioxiden på lavaslätterna
+  }
   if (al >= 62) return 'IS';                                      // polarkapporna och den grunda isen
   if (s.kind === 'vulkan') return 'GEOTERMI';
   if (s.kind === 'kanjon') return 'MINERAL';                      // blottade lager i kanjonväggarna
@@ -349,6 +382,7 @@ function kindOf(bodyKey, s, lat, lon, h, hMed) {
 // ---------------------------------------------------------------- huvudprogrammet
 const swe = { 'Oceanus Procellarum': 'Oceanus Procellarum' };
 for (const [key, body] of Object.entries(BODIES)) {
+  if (ONLY && key !== ONLY) continue;
   const t0 = Date.now();
   const cands = candidates(body);
   let seeds = pickSeeds(cands, body.target);
@@ -378,7 +412,7 @@ for (const [key, body] of Object.entries(BODIES)) {
   const hMed = [...hs].map((v, i) => (hc[i] ? v / hc[i] : 0.5)).sort((a, b) => a - b)[Math.floor(n / 2)];
   const nb = neighbors(lab, n);
   const geoms = polygons(lab, n);
-  const pre = key === 'moon' ? 'L' : 'M';
+  const pre = { moon: 'L', mars: 'M', venus: 'V' }[key];
   const objs = {};
   const feats = [];
   seeds.forEach((s, i) => {
@@ -408,7 +442,8 @@ for (const [key, body] of Object.entries(BODIES)) {
   for (const f of back) if (d3g.geoArea(f) > 2 * Math.PI || d3g.geoArea(f) === 0) bad++;
   topo.meta = {
     body: key, built: new Date().toISOString().slice(0, 10), n,
-    src: 'IAU/USGS Gazetteer of Planetary Nomenclature; NASA LRO/LOLA (månen), NASA Viking + MGS MOLA (Mars)',
+    src: key === 'venus' ? 'IAU/USGS Gazetteer of Planetary Nomenclature; NASA Magellan (radar och topografi, USGS)'
+      : 'IAU/USGS Gazetteer of Planetary Nomenclature; NASA LRO/LOLA (månen), NASA Viking + MGS MOLA (Mars)',
   };
   fs.writeFileSync(path.join(OUT_DATA, key + '.json'), JSON.stringify(topo));
   const kinds = {};
