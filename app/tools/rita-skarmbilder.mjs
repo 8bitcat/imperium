@@ -2,7 +2,8 @@
 // bilder blir små där). Varje bild = en kort rubrik på spelarens språk + två riktiga spelbilder ur
 // app/store/skarmbilder/<språk>/ (tagna med tools/skarmbilder.mjs) staplade och inramade, i spelets pixelstil.
 //   iPhone 6,3" stående 1206×2622, iPad 13" stående 2064×2752
-//   node app/tools/rita-skarmbilder.mjs [--sprak sv,en] [--bara 1,2]   → app/store/skarmbilder-staende/<språk>/
+//   node app/tools/rita-skarmbilder.mjs [--sprak sv,en] [--bara 1,2] [--variant krig|styr]   → app/store/skarmbilder-staende/<språk>/
+//   (--variant → app/store/ppo-<variant>/<språk>/, produktsidetestet i asc-ppo.mjs)
 // Ladda upp: node app/tools/asc-app.mjs bilder --om --mapp skarmbilder-staende
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KALLA = path.join(APP, 'store', 'skarmbilder');
-const UT = path.join(APP, 'store', 'skarmbilder-staende');
+let UT = path.join(APP, 'store', 'skarmbilder-staende');
 const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
 const { chromium } = createRequire(import.meta.url)(PW);
 const args = process.argv.slice(2);
@@ -46,9 +47,43 @@ const BILDER = [
 ];
 const POS = {
   // iPhone: beskärningen börjar vid panelens vänsterkant (x % = kant / (1 − 0,526)), så att texten läses från början
-  iphone: { imperiet: '50% 50%', varlden: '50% 50%', lagarna: '14% 0%', nationen: '17% 0%', strid: '50% 45%', taktik: '50% 50%', forskning: '17% 0%', staderna: '90% 0%', handelsen: '38% 50%', ideologin: '17% 0%' },
-  ipad: { imperiet: '50% 45%', varlden: '50% 45%', lagarna: '50% 0%', nationen: '50% 0%', strid: '50% 40%', taktik: '50% 45%', forskning: '50% 0%', staderna: '50% 0%', handelsen: '50% 50%' },
+  iphone: { imperiet: '50% 50%', varlden: '50% 50%', lagarna: '14% 0%', nationen: '17% 0%', strid: '50% 45%', taktik: '50% 50%', forskning: '17% 0%', staderna: '90% 0%', handelsen: '38% 50%', ideologin: '17% 0%', budget: '17% 0%', kabinett: '17% 0%', familjen: '17% 0%' },
+  ipad: { imperiet: '50% 45%', varlden: '50% 45%', lagarna: '50% 0%', nationen: '50% 0%', strid: '50% 40%', taktik: '50% 45%', forskning: '50% 0%', staderna: '50% 0%', handelsen: '50% 50%', budget: '50% 0%', kabinett: '50% 0%', familjen: '50% 0%' },
 };
+
+// Produktsidetestet (asc-ppo.mjs, Carl 12-14): --variant krig|styr ger andra bilder först och egna rubriker
+// → app/store/ppo-<variant>/<språk>/. Rubrikerna 4–5 (krig) och 4 (styr) är originalets.
+//   krig: [strid först, erövringen, nya vapen, lagarna, valen]   styr: [lagar+ministrar, budgeten, personkulten, forska/bygg, erövra]
+const NY = {   // [K1 befälet i 3D, K2 erövra världen, K3 nya vapen, S1 lagar+ministrar, S2 budgeten, S3 personkulten, S5 och erövra]
+  sv: ['TA BEFÄLET I 3D-STRID', 'ERÖVRA HELA VÄRLDEN', 'FORSKA FRAM NYA VAPEN', 'DINA LAGAR, DINA MINISTRAR', 'LÄGG STATSBUDGETEN', 'BYGG EN PERSONKULT', 'OCH ERÖVRA VÄRLDEN'],
+  en: ['TAKE COMMAND IN 3D BATTLE', 'CONQUER THE WHOLE WORLD', 'RESEARCH NEW WEAPONS', 'YOUR LAWS, YOUR MINISTERS', 'SET THE STATE BUDGET', 'BUILD A PERSONALITY CULT', 'THEN CONQUER THE WORLD'],
+  es: ['TOMA EL MANDO EN 3D', 'CONQUISTA EL MUNDO ENTERO', 'INVESTIGA NUEVAS ARMAS', 'TUS LEYES, TUS MINISTROS', 'FIJA EL PRESUPUESTO', 'CREA UN CULTO A TU PERSONA', 'Y CONQUISTA EL MUNDO'],
+  de: ['ÜBERNIMM DAS KOMMANDO IN 3D', 'EROBERE DIE GANZE WELT', 'ERFORSCHE NEUE WAFFEN', 'DEINE GESETZE, DEINE MINISTER', 'LEGE DEN HAUSHALT FEST', 'ERSCHAFFE EINEN PERSONENKULT', 'UND EROBERE DIE WELT'],
+  fr: ['PRENDS LE COMMANDEMENT EN 3D', 'CONQUIERS LE MONDE ENTIER', 'DÉVELOPPE DE NOUVELLES ARMES', 'TES LOIS, TES MINISTRES', "FIXE LE BUDGET DE L'ÉTAT", 'CRÉE TON CULTE DE LA PERSONNALITÉ', 'PUIS CONQUIERS LE MONDE'],
+  it: ['PRENDI IL COMANDO IN 3D', 'CONQUISTA IL MONDO INTERO', 'SVILUPPA NUOVE ARMI', 'LE TUE LEGGI, I TUOI MINISTRI', 'DECIDI IL BILANCIO DELLO STATO', 'CREA UN CULTO DELLA PERSONALITÀ', 'E CONQUISTA IL MONDO'],
+  pt: ['ASSUMA O COMANDO EM 3D', 'CONQUISTE O MUNDO INTEIRO', 'PESQUISE NOVAS ARMAS', 'SUAS LEIS, SEUS MINISTROS', 'DEFINA O ORÇAMENTO DO ESTADO', 'CRIE UM CULTO À PERSONALIDADE', 'E CONQUISTE O MUNDO'],
+  pl: ['PRZEJMIJ DOWODZENIE W 3D', 'PODBIJ CAŁY ŚWIAT', 'OPRACUJ NOWĄ BROŃ', 'TWOJE PRAWA, TWOI MINISTROWIE', 'USTAL BUDŻET PAŃSTWA', 'ZBUDUJ KULT JEDNOSTKI', 'A POTEM PODBIJ ŚWIAT'],
+  nl: ['NEEM HET BEVEL IN 3D', 'VEROVER DE HELE WERELD', 'ONTWIKKEL NIEUWE WAPENS', 'JOUW WETTEN, JOUW MINISTERS', 'BEPAAL DE RIJKSBEGROTING', 'BOUW EEN PERSOONSCULTUS', 'EN VEROVER DE WERELD'],
+  nb: ['TA KOMMANDOEN I 3D', 'EROBRE HELE VERDEN', 'FORSK FREM NYE VÅPEN', 'DINE LOVER, DINE MINISTRE', 'LEGG STATSBUDSJETTET', 'BYGG EN PERSONKULT', 'OG EROBRE VERDEN'],
+  da: ['TAG KOMMANDOEN I 3D', 'EROBR HELE VERDEN', 'FORSK I NYE VÅBEN', 'DINE LOVE, DINE MINISTRE', 'LÆG FINANSLOVEN', 'BYG EN PERSONDYRKELSE', 'OG EROBR VERDEN'],
+  tr: ['3D SAVAŞTA KOMUTAYI AL', 'TÜM DÜNYAYI FETHET', 'YENİ SİLAHLAR GELİŞTİR', 'SENİN YASALARIN, SENİN BAKANLARIN', 'DEVLET BÜTÇESİNİ BELİRLE', 'BİR KİŞİ KÜLTÜ YARAT', 'VE DÜNYAYI FETHET'],
+  id: ['PIMPIN PERANG 3D', 'TAKLUKKAN SELURUH DUNIA', 'RISET SENJATA BARU', 'HUKUMMU, MENTERIMU', 'ATUR ANGGARAN NEGARA', 'BANGUN KULTUS INDIVIDU', 'LALU TAKLUKKAN DUNIA'],
+  vi: ['CHỈ HUY TRẬN CHIẾN 3D', 'CHINH PHỤC CẢ THẾ GIỚI', 'NGHIÊN CỨU VŨ KHÍ MỚI', 'LUẬT CỦA BẠN, BỘ TRƯỞNG CỦA BẠN', 'LẬP NGÂN SÁCH NHÀ NƯỚC', 'XÂY DỰNG SÙNG BÁI CÁ NHÂN', 'RỒI CHINH PHỤC THẾ GIỚI'],
+  ar: ['تولَّ القيادة في معارك ثلاثية الأبعاد', 'اغزُ العالم كله', 'طوّر أسلحة جديدة', 'قوانينك ووزراؤك', 'حدّد ميزانية الدولة', 'اصنع عبادة الفرد', 'ثم اغزُ العالم'],
+};
+const VARIANTER = {
+  krig: { bilder: [['strid', 'taktik'], ['imperiet', 'varlden'], ['forskning', 'staderna'], ['lagarna', 'nationen'], ['handelsen', 'ideologin']],
+    rubrik: (l) => [NY[l][0], NY[l][1], NY[l][2], RUBRIK[l][1], RUBRIK[l][4]] },
+  styr: { bilder: [['lagarna', 'kabinett'], ['budget', 'nationen'], ['familjen', 'handelsen'], ['forskning', 'staderna'], ['imperiet', 'strid']],
+    rubrik: (l) => [NY[l][3], NY[l][4], NY[l][5], RUBRIK[l][3], NY[l][6]] },
+};
+const VARIANT = flagga('--variant')?.[0] || null;
+if (VARIANT && !VARIANTER[VARIANT]) throw new Error(`okänd variant ${VARIANT}: ${Object.keys(VARIANTER).join(', ')}`);
+if (VARIANT) {
+  BILDER.splice(0, BILDER.length, ...VARIANTER[VARIANT].bilder);
+  for (const l of Object.keys(RUBRIK)) RUBRIK[l] = VARIANTER[VARIANT].rubrik(l);
+  UT = path.join(APP, 'store', `ppo-${VARIANT}`);
+}
 const ENHET = {
   iphone: { w: 1206, h: 2622, pad: 64, rubrik: 520, gap: 44, max: 96 },
   ipad: { w: 2064, h: 2752, pad: 90, rubrik: 520, gap: 60, max: 120 },

@@ -41,7 +41,8 @@ const ENHETER = {
   ipad: { vp: [1376, 1032], dsf: 2, safe: ['24px', '0px', '20px', '0px'] },
 };
 // ordningen i App Store; ideologin bara på iPhone (på plattans höga skärm syns hela trädet med diktaturerna längst ner)
-const ORDNING = ['imperiet', 'strid', 'forskning', 'taktik', 'varlden', 'nationen', 'lagarna', 'handelsen', 'ideologin', 'staderna'];
+// budget, kabinett och familjen (personkulten) sist: produktsidetestets variant «styr landet» (asc-ppo.mjs)
+const ORDNING = ['imperiet', 'strid', 'forskning', 'taktik', 'varlden', 'nationen', 'lagarna', 'handelsen', 'ideologin', 'staderna', 'budget', 'kabinett', 'familjen'];
 const BARA_IPHONE = new Set(['ideologin']);
 if (BARA) for (const b of BARA) if (!ORDNING.includes(b)) throw new Error(`okänd bild «${b}» – finns: ${ORDNING.join(', ')}`);
 
@@ -90,7 +91,8 @@ async function enhet(namn, E) {
   await page.goto(BAS + '/' + (LANG ? `?lang=${encodeURIComponent(LANG)}` : ''), { waitUntil: 'domcontentloaded' });
   await page.evaluate((s) => { const st = document.documentElement.style; ['--sat', '--sar', '--sab', '--sal'].forEach((k, i) => st.setProperty(k, s[i])); }, E.safe);
   // notiserna och appens meddelanderuta syns aldrig på bilderna
-  await page.addStyleTag({ content: '#toasts,#appmsg{display:none!important} #topleft{visibility:hidden!important}' });
+  // (och appens rutor från 1.3+: sviten, nytt i appen, notisfrågan – de täcker knapparna)
+  await page.addStyleTag({ content: '#toasts,#appmsg,#appsvit,#appnytt,#appnotis{display:none!important} #topleft{visibility:hidden!important}' });
   await page.waitForTimeout(2500);
 
   const mina = ORDNING.filter((id) => namn === 'iphone' || !BARA_IPHONE.has(id));
@@ -208,7 +210,7 @@ async function enhet(namn, E) {
     await foto('handelsen');
     await page.evaluate(() => document.querySelector('#eventovl')?.classList.remove('show'));
   }
-  if (['nationen', 'lagarna', 'ideologin', 'forskning'].some(med)) {
+  if (['nationen', 'lagarna', 'ideologin', 'forskning', 'budget', 'kabinett', 'familjen'].some(med)) {
     await page.evaluate(() => { const g = window.__imperium.globe; const c = g.getCountry('752'); g.select(c.id); g.onSelect(c); });
     await page.waitForTimeout(600);
     await page.evaluate(() => document.querySelector('#nationbtn').click());
@@ -231,6 +233,39 @@ async function enhet(namn, E) {
       // trädet: förbanden och de militära grenarna, där forskningen syns i klara nivåer
       await page.evaluate(() => { const t = [...document.querySelectorAll('#natbody .gtitle')].find((x) => x.textContent.includes(window.__t ? window.__t('MILITÄR') : 'MILITÄR')) || document.querySelectorAll('#natbody .gtitle')[1]; t?.scrollIntoView({ block: 'start' }); });
       await foto('forskning');
+    }
+    const flik = async (tab) => { await page.evaluate((tab) => document.querySelector(`.nattab[data-tab="${tab}"]`).click(), tab); await page.waitForTimeout(600); await skrolla(0); };
+    if (med('budget')) { await flik('budget'); await foto('budget'); }
+    if (med('kabinett') || med('familjen')) {
+      await flik('kabinett');
+      // appens bekräftelseruta (meny.js #msheet) efter varje knapp i riket: tryck, sedan BYGG/VÄLJ
+      const bekrafta = (hitta, arg) => page.evaluate(([hitta, arg]) => {
+        const el = new Function('arg', `return (${hitta})(arg)`)(arg);
+        if (!el) return false;
+        el.click();
+        document.querySelector('#msheet.show .msbtn .btn.amber')?.click();
+        return true;
+      }, [hitta.toString(), arg]);
+      if (med('kabinett')) {
+        // sex poster tillsätts med spelets egna knappar: VÄLJ MINISTER → första kandidaten → TILLSÄTT
+        for (let i = 0; i < 6; i++) {
+          await bekrafta((i) => document.querySelectorAll('#natbody .cabrow[data-post]')[i]?.querySelector('.cabbtns .armybtn'), i);
+          await page.waitForTimeout(400);
+          await bekrafta(() => document.querySelector('#natbody .cabcands .cand .armybtn'));
+          await page.waitForTimeout(400);
+        }
+        await page.evaluate(() => document.querySelector('#natbody .cabrow[data-post]')?.scrollIntoView({ block: 'start' }));
+        await foto('kabinett');
+      }
+      if (med('familjen')) {
+        // personkulten: två ur familjen in i regeringen (spelets egna knappar), sedan familjen överst
+        for (const i of [0, 1]) {
+          await bekrafta((i) => document.querySelectorAll('#natbody [data-famtoggle]')[i], i);
+          await page.waitForTimeout(500);
+        }
+        await page.evaluate(() => document.querySelector('#natbody .famgroup')?.scrollIntoView({ block: 'start' }));
+        await foto('familjen');
+      }
     }
     await page.evaluate(() => document.querySelector('#natclose').click());
     await page.evaluate(() => document.querySelector('#infoclose')?.click());
