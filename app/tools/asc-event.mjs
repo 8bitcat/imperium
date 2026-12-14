@@ -35,6 +35,7 @@ const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ 
 const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', mx: 'es-MX', de: 'de-DE', fr: 'fr-FR', pl: 'pl', it: 'it', pt: 'pt-BR', nl: 'nl-NL', nb: 'no', da: 'da', id: 'id', tr: 'tr', vi: 'vi', ar: 'ar-SA' };
 // text per språk: [namn ≤30, kort ≤50, lång ≤120] – Apple tillåter inga emojier
 const ES = ['El presupuesto del Estado', 'Fija el presupuesto y las penas de tu país', 'Decide cuánto reciben escuelas, policía, defensa e investigación, lanza obras y elige la pena de 19 delitos.'];
+const JUL_ES = ['La tregua de Navidad', 'Doce regalos y una misión navideña cada día', 'Abre un regalo cada día del 20 al 31 de diciembre, cumple la misión del día y gana los cofres en Navidad y Año Nuevo.'];
 export const EVENTS = {
   // 1.2 = webbspelet 5.24–5.26: budgeten bärs av ekonomin (40 reglage), statliga byggprojekt och straffen för 19 brott.
   // Länken öppnar nationspanelens BUDGET (www-app/app.js DJUPLÄNKAR). Från en vecka efter 1.2:s inskick, 30 dagar.
@@ -58,6 +59,30 @@ export const EVENTS = {
       id: ['Anggaran Negara', 'Atur anggaran dan hukuman di negaramu', 'Tentukan dana sekolah, polisi, pertahanan, dan riset, mulai proyek negara, dan pilih hukuman untuk 19 kejahatan.'],
       vi: ['Ngân sách nhà nước', 'Lập ngân sách và hình phạt cho đất nước', 'Chia ngân sách cho trường học, cảnh sát, quốc phòng, nghiên cứu, xây công trình nhà nước và chọn hình phạt cho 19 tội.'],
       ar: ['ميزانية الدولة', 'حدد الميزانية والعقوبات في بلدك', 'قرر ما تحصل عليه المدارس والشرطة والدفاع والبحث، وأطلق مشاريع الدولة، واختر عقوبة 19 جريمة.'],
+    },
+  },
+  // 1.5 = JULFREDEN (www-app/jul.js, Carl 12-14, bonusregel 11): tolv luckor 20–31 december och ett juluppdrag om dagen.
+  // Länken öppnar kalendern. Syns från 17 dec (när 1.5 bör vara ute), pågår 20 dec 00:00 svensk tid till nyårsdagen.
+  jul: {
+    ref: 'Julfreden 2026', lank: 'imperium://jul', badge: 'SPECIAL_EVENT', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-17T08:00:00Z', start: '2026-12-19T23:00:00Z', slut: '2027-01-01T08:00:00Z',
+    text: {
+      sv: ['Julfreden', 'Tolv luckor med julgåvor och dagliga juluppdrag', 'Öppna en lucka varje dag 20–31 december, klara dagens juluppdrag och hämta kistorna på julafton och nyårsafton.'],
+      en: ['The Christmas Truce', 'Twelve gifts and a daily Christmas mission', 'Open a gift every day from December 20 to 31, finish the daily mission and claim the chests at Christmas and New Year.'],
+      es: JUL_ES,
+      mx: JUL_ES,
+      de: ['Der Weihnachtsfrieden', 'Zwölf Geschenke und jeden Tag eine Mission', 'Öffne vom 20. bis 31. Dezember täglich ein Geschenk, erfülle die Tagesmission und hol dir die Truhen an den Feiertagen.'],
+      fr: ['La trêve de Noël', 'Douze cadeaux et une mission de Noël par jour', 'Ouvre un cadeau par jour du 20 au 31 décembre, réussis la mission du jour et prends les coffres de Noël et du Nouvel An.'],
+      it: ['La tregua di Natale', 'Dodici regali e una missione natalizia al giorno', 'Apri un regalo ogni giorno dal 20 al 31 dicembre, completa la missione e prendi i forzieri a Natale e Capodanno.'],
+      pt: ['A trégua de Natal', 'Doze presentes e uma missão de Natal por dia', 'Abra um presente por dia de 20 a 31 de dezembro, cumpra a missão do dia e pegue os baús no Natal e no Ano-Novo.'],
+      pl: ['Rozejm bożonarodzeniowy', 'Dwanaście prezentów i świąteczna misja co dzień', 'Otwieraj prezent codziennie od 20 do 31 grudnia, wykonaj misję dnia i odbierz skrzynie w Wigilię i w Sylwestra.'],
+      nl: ['Het kerstbestand', 'Twaalf cadeaus en elke dag een kerstmissie', 'Open elke dag van 20 tot 31 december een cadeau, voltooi de dagmissie en pak de kisten met Kerst en oudejaarsavond.'],
+      nb: ['Julefreden', 'Tolv julegaver og et juleoppdrag hver dag', 'Åpne en luke hver dag 20.–31. desember, klar dagens juleoppdrag og hent kistene på julaften og nyttårsaften.'],
+      da: ['Julefreden', 'Tolv julegaver og en julemission hver dag', 'Åbn en låge hver dag 20.–31. december, klar dagens julemission og hent kisterne juleaften og nytårsaften.'],
+      tr: ['Noel Ateşkesi', 'On iki hediye ve her gün bir yılbaşı görevi', '20-31 Aralık arasında her gün bir hediye aç, günün görevini tamamla, Noel ve yılbaşında sandıkları al.'],
+      id: ['Gencatan Senjata Natal', 'Dua belas hadiah dan misi Natal setiap hari', 'Buka satu hadiah setiap hari 20–31 Desember, selesaikan misi harian, dan ambil peti saat Natal dan Tahun Baru.'],
+      vi: ['Hưu chiến Giáng sinh', 'Mười hai món quà và nhiệm vụ mỗi ngày', 'Mở một món quà mỗi ngày từ 20 đến 31/12, làm nhiệm vụ trong ngày và nhận rương vào Giáng sinh và Giao thừa.'],
+      ar: ['هدنة عيد الميلاد', 'اثنتا عشرة هدية ومهمة عيد ميلاد كل يوم', 'افتح هدية كل يوم من 20 إلى 31 ديسمبر، وأكمل مهمة اليوم، واحصل على الصناديق في عيد الميلاد ورأس السنة.'],
     },
   },
 };

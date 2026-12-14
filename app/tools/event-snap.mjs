@@ -2,7 +2,8 @@
 // (sida.jpg) per språk, eftersom spelets text följer språket. Spelet öppnas på samma ställe som händelsens länk
 // (imperium://budget → nationspanelens BUDGET, www-app/app.js DJUPLÄNKAR) i ett solospel med Sverige. Inga rubriker i
 // bilden: App Store skriver händelsens namn själv på kortet.
-//   node app/tools/event-snap.mjs budget [locale,locale…]   (kör node app/build.mjs först)
+//   node app/tools/event-snap.mjs budget|jul [locale,locale…]   (kör node app/build.mjs först)
+// jul: julafton (lucka 5) med fyra öppnade luckor, kalendern över kartan med snön (www-app/jul.js).
 //     → app/store/event/budget/<locale>/kort.jpg + sida.jpg
 import http from 'node:http';
 import fs from 'node:fs';
@@ -15,8 +16,8 @@ const WWW = path.join(APP, 'www');
 const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
 const { chromium } = createRequire(import.meta.url)(PW);
 const ID = process.argv[2];
-const LANKAR = { budget: 'imperium://budget' };
-if (!LANKAR[ID]) throw new Error('node event-snap.mjs budget [locale,…]');
+const LANKAR = { budget: 'imperium://budget', jul: 'imperium://jul' };
+if (!LANKAR[ID]) throw new Error('node event-snap.mjs budget|jul [locale,…]');
 const SPRAK = { sv: 'sv', 'en-US': 'en', 'es-ES': 'es', 'es-MX': 'es', 'de-DE': 'de', 'fr-FR': 'fr', pl: 'pl', it: 'it', 'pt-BR': 'pt', 'nl-NL': 'nl', no: 'nb', da: 'da', id: 'id', tr: 'tr', vi: 'vi', 'ar-SA': 'ar' };
 const valda = (process.argv[3] || Object.keys(SPRAK).join(',')).split(',');
 const UT = path.join(APP, 'store', 'event', ID);
@@ -37,6 +38,7 @@ for (const locale of valda) {
   if (!lang) throw new Error(`okänt språk ${locale}`);
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.route('**/*', (r) => (r.request().url().startsWith(BAS) ? r.continue() : r.abort()));
+  if (ID === 'jul') await ctx.addInitScript(() => { window.__julIdag = '2026-12-24'; try { localStorage.setItem('imperium.app.jul', JSON.stringify({ gavor: [1, 2, 3, 4], uppdrag: [1, 3], vantar: [], visad: '2026-12-24' })); } catch { /* */ } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);
   const fel = [];
@@ -56,11 +58,22 @@ for (const locale of valda) {
   // ett halvår in i partiet, pausat, inga rutor öppna
   await page.evaluate(() => { const I = window.__imperium; for (let i = 0; i < 60; i++) I.tickDay(); });
   await page.evaluate(() => { const s = window.IMPERIUM.solo; if (s?.clock) s.clock.paused = true; document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show')); });
+  const dir = path.join(UT, locale);
+  fs.mkdirSync(dir, { recursive: true });
+  if (ID === 'jul') {
+    await page.evaluate(() => window.__jul.visa());
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(dir, 'kort.jpg'), type: 'jpeg', quality: 92 });
+    await page.setViewportSize({ width: 540, height: 960 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(dir, 'sida.jpg'), type: 'jpeg', quality: 92 });
+    console.log(`${locale}: ${path.relative(process.cwd(), dir)} (kort.jpg, sida.jpg)${fel.length ? ' – sidfel: ' + fel[0] : ''}`);
+    await ctx.close();
+    continue;
+  }
   await page.evaluate((l) => window.__imperiumLank(l), LANKAR[ID]);
   await page.waitForFunction(() => document.querySelector('.nattab.on')?.dataset.tab === 'budget', null, { timeout: 15000 });
   await page.waitForTimeout(800);
-  const dir = path.join(UT, locale);
-  fs.mkdirSync(dir, { recursive: true });
   // kortet: reglagen (utgifterna) i stället för sammanfattningens text
   await page.evaluate(() => { const b = document.querySelector('#natbody'); const r = b.querySelector('input[type=range]'); if (r) b.scrollTop += r.getBoundingClientRect().top - b.getBoundingClientRect().top - 90; });
   await page.waitForTimeout(400);
