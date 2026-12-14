@@ -42,3 +42,5 @@
 #menu > .julsno { position: fixed; }
 #btnJul { background: linear-gradient(180deg, rgba(150, 20, 30, 0.9), rgba(90, 10, 18, 0.9)); border-color: #ffd34a; color: #fff3c4; }
 #btnJul.julny { animation: julpuls 1.4s ease-in-out infinite; box-shadow: 0 0 12px rgba(255, 211, 74, 0.5); }
+/* över vänsterspalten och ☰-arket (meny.css 79–80), under meddelandena (#toasts 95) – annars täcker spalten luckorna i stående läge */
+#appjul { z-index: 90; }

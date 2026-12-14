@@ -38,6 +38,7 @@ for (const locale of valda) {
   if (!lang) throw new Error(`okänt språk ${locale}`);
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx.route('**/*', (r) => (r.request().url().startsWith(BAS) ? r.continue() : r.abort()));
+  await ctx.addInitScript(() => { try { const d = new Date(), i = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!localStorage.getItem('imperium.app.svit')) localStorage.setItem('imperium.app.svit', JSON.stringify({ senast: i, hamtad: i, dagar: 1, basta: 1, vantar: [], timmar: [] })); } catch { /* */ } });   // ingen svitruta över bilden
   if (ID === 'jul') await ctx.addInitScript(() => { window.__julIdag = '2026-12-24'; try { localStorage.setItem('imperium.app.jul', JSON.stringify({ gavor: [1, 2, 3, 4], uppdrag: [1, 3], vantar: [], visad: '2026-12-24' })); } catch { /* */ } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);

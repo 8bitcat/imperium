@@ -33,6 +33,8 @@ const ok = (villkor, text) => { console.log(`${villkor ? '✓' : '✗'} ${text}`
 // Capacitor-attrappen: native, InAppReview räknar, App sparar lyssnaren på appUrlOpen
 const ATTRAPP = (forinstallt) => {
   window.__fragor = 0;
+  // sviten (notiser.js) har redan gett dagens belöning – annars lägger sig rutan över knapparna mitt i provet
+  try { const d = new Date(), i = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!localStorage.getItem('imperium.app.svit')) localStorage.setItem('imperium.app.svit', JSON.stringify({ senast: i, hamtad: i, dagar: 1, basta: 1, vantar: [], timmar: [] })); } catch { /* */ }
   window.Capacitor = {
     isNativePlatform: () => true,
     Plugins: {
@@ -132,7 +134,8 @@ const betyg = (page) => page.evaluate(() => ({ fragor: window.__fragor, lage: JS
   ok(flik.oppen && flik.flik === 'budget', `imperium://budget öppnar NATION → BUDGET (${JSON.stringify(flik)})`);
   await page.screenshot({ path: path.join(SHOTS, 'marknad-budget.png') });
   await page.evaluate(() => window.__appUrlOpen({ url: 'imperium://straffen' }));
-  await page.waitForTimeout(1500);
+  // länken tar ~1,2 s (300 ms + intervall 500 + 250 + 150) – vänta på fliken i stället för en fast tid
+  await page.waitForFunction(() => document.querySelector('.nattab.on')?.dataset.tab === 'brott' && document.querySelector('#natbody .landsub .cur')?.dataset.sub === 'straffen', null, { timeout: 8000 }).catch(() => {});
   flik = await page.evaluate(() => ({ flik: document.querySelector('.nattab.on')?.dataset.tab, sub: document.querySelector('#natbody .landsub .cur')?.dataset.sub }));
   ok(flik.flik === 'brott' && flik.sub === 'straffen', `imperium://straffen öppnar BROTT → STRAFFEN (${JSON.stringify(flik)})`);
   const okand = await page.evaluate(() => window.__imperiumLank('imperium://finnsinte'));
