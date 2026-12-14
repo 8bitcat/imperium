@@ -1,0 +1,349 @@
+// Game Center för Imperium via App Store Connect API (bonusregel 12, Carl 2026-12-14). Mönster: asc-event.mjs.
+// Nyckeln (94H7H2CY53, App Manager) läses bara för att signera anropen – skrivs aldrig ut.
+//   node app/tools/asc-gamecenter.mjs forutsattning     App ID:t har GAME_CENTER? App Store-profilen har entitlementen?
+//   node app/tools/asc-gamecenter.mjs lage              Game Center, topplistorna och prestationerna
+//   node app/tools/asc-gamecenter.mjs skapa             slå på Game Center och skapa/uppdatera topplistor, prestationer, texter
+//   node app/tools/asc-gamecenter.mjs bilder [mapp]     prestationsbilderna (<id>.png 1024×1024, standard app/store/gamecenter,
+//                                                       ritade av gamecenter-bilder.py); klara hoppas över, --om byter alla
+//   node app/tools/asc-gamecenter.mjs koppla <version>  Game Center på appversionen + topplistor/prestationer med i inskicket
+// Id:na här och i app/www-app/gamecenter.js måste vara samma. Ett vendorIdentifier kan aldrig återanvändas efter att det
+// tagits bort hos Apple – byt aldrig namn på dem.
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+
+const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6840295031', BUNDLE = 'io.eightbitcat.imperium';
+const key = fs.readFileSync('C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8', 'utf8');
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+function jwt() {
+  const n = Math.floor(Date.now() / 1000);
+  const h = b64({ alg: 'ES256', kid: KID, typ: 'JWT' }), p = b64({ iss: ISS, iat: n - 60, exp: n + 1140, aud: 'appstoreconnect-v1' });
+  return `${h}.${p}.${crypto.sign('sha256', Buffer.from(`${h}.${p}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+}
+const API = 'https://api.appstoreconnect.apple.com';
+async function call(method, p, body) {
+  const r = await fetch(p.startsWith('http') ? p : API + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const txt = await r.text();
+  let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
+  if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 900)}`); e.status = r.status; throw e; }
+  return j;
+}
+const get = (p) => call('GET', p);
+async function alla(p) { const out = []; let next = p; while (next) { const j = await get(next); out.push(...(j.data || [])); next = j.links?.next || null; } return out; }
+const rel = (type, id) => ({ data: { type, id } });
+const steg = async (namn, fn) => { try { const r = await fn(); console.log(`✓ ${namn}${r ? ' – ' + r : ''}`); return true; } catch (e) { console.log(`✗ ${namn}\n  ${e.message}`); process.exitCode = 1; return false; } };
+
+// appens språk i App Store Connect (es-MX har samma texter som es-ES)
+const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', mx: 'es-MX', de: 'de-DE', fr: 'fr-FR', pl: 'pl', it: 'it', pt: 'pt-BR', nl: 'nl-NL', nb: 'no', da: 'da', id: 'id', tr: 'tr', vi: 'vi', ar: 'ar-SA' };
+const SPRAK = ['sv', 'en', 'es', 'de', 'fr', 'it', 'pt', 'pl', 'nl', 'nb', 'da', 'tr', 'id', 'vi', 'ar'];
+
+// ---------- prestationerna: [titel, beskrivning] per språk (samma text före och efter) ----------
+const LAND = {
+  sv: (n) => [`${n} länder`, `Ha ${n} erövrade länder i ditt rike.`],
+  en: (n) => [`${n} Nations`, `Hold ${n} conquered countries in your empire.`],
+  es: (n) => [`${n} naciones`, `Ten ${n} países conquistados en tu imperio.`],
+  de: (n) => [`${n} Nationen`, `Halte ${n} eroberte Länder in deinem Reich.`],
+  fr: (n) => [`${n} nations`, `Possède ${n} pays conquis dans ton empire.`],
+  it: (n) => [`${n} nazioni`, `Possiedi ${n} paesi conquistati nel tuo impero.`],
+  pt: (n) => [`${n} nações`, `Tenha ${n} países conquistados no seu império.`],
+  pl: (n) => [`${n} narodów`, `Miej ${n} podbitych krajów w swoim imperium.`],
+  nl: (n) => [`${n} naties`, `Heb ${n} veroverde landen in je rijk.`],
+  nb: (n) => [`${n} nasjoner`, `Ha ${n} erobrede land i riket ditt.`],
+  da: (n) => [`${n} nationer`, `Hav ${n} erobrede lande i dit rige.`],
+  tr: (n) => [`${n} ulus`, `İmparatorluğunda ${n} fethedilmiş ülke olsun.`],
+  id: (n) => [`${n} bangsa`, `Miliki ${n} negara taklukan di kekaisaranmu.`],
+  vi: (n) => [`${n} quốc gia`, `Sở hữu ${n} quốc gia đã chinh phục trong đế chế.`],
+  ar: (n) => [`الفتوحات: ${n}`, `امتلك ${n} من الدول المفتوحة في إمبراطوريتك.`],
+};
+const VARLDSMAKT = { sv: 'Världsmakt', en: 'World Power', es: 'Potencia mundial', de: 'Weltmacht', fr: 'Puissance mondiale', it: 'Potenza mondiale', pt: 'Potência mundial', pl: 'Mocarstwo światowe', nl: 'Wereldmacht', nb: 'Verdensmakt', da: 'Verdensmagt', tr: 'Dünya gücü', id: 'Kekuatan dunia', vi: 'Cường quốc thế giới', ar: 'قوة عالمية' };
+const landPrest = (n, titel) => Object.fromEntries(SPRAK.map((l) => { const [t, d] = LAND[l](n); return [l, [titel?.[l] || t, d]]; }));
+
+export const PRESTATIONER = [
+  { id: 'imperium.ach.forsta_landet', ref: 'Första erövringen', poang: 10, text: {
+    sv: ['Första erövringen', 'Erövra ditt första land.'], en: ['First Conquest', 'Conquer your first country.'],
+    es: ['Primera conquista', 'Conquista tu primer país.'], de: ['Erste Eroberung', 'Erobere dein erstes Land.'],
+    fr: ['Première conquête', 'Conquiers ton premier pays.'], it: ['Prima conquista', 'Conquista il tuo primo paese.'],
+    pt: ['Primeira conquista', 'Conquiste seu primeiro país.'], pl: ['Pierwszy podbój', 'Podbij swój pierwszy kraj.'],
+    nl: ['Eerste verovering', 'Verover je eerste land.'], nb: ['Første erobring', 'Erobre ditt første land.'],
+    da: ['Første erobring', 'Erobr dit første land.'], tr: ['İlk fetih', 'İlk ülkeni fethet.'],
+    id: ['Penaklukan pertama', 'Taklukkan negara pertamamu.'], vi: ['Cuộc chinh phục đầu tiên', 'Chinh phục quốc gia đầu tiên của bạn.'],
+    ar: ['الفتح الأول', 'افتح أول دولة لك.'] } },
+  { id: 'imperium.ach.land_5', ref: '5 länder', poang: 20, text: landPrest(5) },
+  { id: 'imperium.ach.land_10', ref: '10 länder', poang: 40, text: landPrest(10) },
+  { id: 'imperium.ach.land_25', ref: 'Världsmakt (25 länder)', poang: 80, text: landPrest(25, VARLDSMAKT) },
+  { id: 'imperium.ach.europa', ref: 'Herre över Europa', poang: 100, text: {
+    sv: ['Herre över Europa', 'Lägg alla länder i Europa under ditt rike (utom Ryssland).'],
+    en: ['Master of Europe', 'Bring every country in Europe under your rule (Russia excluded).'],
+    es: ['Señor de Europa', 'Pon todos los países de Europa bajo tu dominio (sin Rusia).'],
+    de: ['Herr über Europa', 'Bringe jedes Land Europas unter deine Herrschaft (ohne Russland).'],
+    fr: ["Maître de l'Europe", "Place tous les pays d'Europe sous ton règne (hors Russie)."],
+    it: ["Signore d'Europa", "Porta ogni paese d'Europa sotto il tuo dominio (Russia esclusa)."],
+    pt: ['Senhor da Europa', 'Coloque todos os países da Europa sob seu domínio (sem a Rússia).'],
+    pl: ['Władca Europy', 'Podporządkuj sobie wszystkie kraje Europy (bez Rosji).'],
+    nl: ['Heerser over Europa', 'Breng elk land van Europa onder je heerschappij (zonder Rusland).'],
+    nb: ['Herre over Europa', 'Legg alle land i Europa under ditt styre (unntatt Russland).'],
+    da: ['Herre over Europa', 'Læg alle lande i Europa under dit styre (undtagen Rusland).'],
+    tr: ["Avrupa'nın efendisi", "Avrupa'daki tüm ülkeleri yönetimin altına al (Rusya hariç)."],
+    id: ['Penguasa Eropa', 'Kuasai semua negara di Eropa (kecuali Rusia).'],
+    vi: ['Bá chủ châu Âu', 'Đặt mọi quốc gia châu Âu dưới quyền cai trị của bạn (trừ Nga).'],
+    ar: ['سيد أوروبا', 'ضع كل دول أوروبا تحت حكمك (باستثناء روسيا).'] } },
+  { id: 'imperium.ach.ar_1', ref: 'Ett år vid makten', poang: 10, text: {
+    sv: ['Ett år vid makten', 'Styr ditt rike i ett år.'], en: ['One Year in Power', 'Rule your empire for a year.'],
+    es: ['Un año en el poder', 'Gobierna tu imperio durante un año.'], de: ['Ein Jahr an der Macht', 'Regiere dein Reich ein Jahr lang.'],
+    fr: ['Un an au pouvoir', 'Gouverne ton empire pendant un an.'], it: ['Un anno al potere', 'Governa il tuo impero per un anno.'],
+    pt: ['Um ano no poder', 'Governe seu império por um ano.'], pl: ['Rok u władzy', 'Rządź swoim imperium przez rok.'],
+    nl: ['Een jaar aan de macht', 'Regeer je rijk een jaar lang.'], nb: ['Ett år ved makten', 'Styr riket ditt i ett år.'],
+    da: ['Et år ved magten', 'Styr dit rige i et år.'], tr: ['İktidarda bir yıl', 'İmparatorluğunu bir yıl yönet.'],
+    id: ['Setahun berkuasa', 'Pimpin kekaisaranmu selama setahun.'], vi: ['Một năm cầm quyền', 'Cai trị đế chế của bạn trong một năm.'],
+    ar: ['عام في السلطة', 'احكم إمبراطوريتك لمدة عام.'] } },
+  { id: 'imperium.ach.ar_10', ref: '10 år vid makten', poang: 80, text: {
+    sv: ['10 år vid makten', 'Styr ditt rike i 10 år.'], en: ['10 Years in Power', 'Rule your empire for 10 years.'],
+    es: ['10 años en el poder', 'Gobierna tu imperio durante 10 años.'], de: ['10 Jahre an der Macht', 'Regiere dein Reich 10 Jahre lang.'],
+    fr: ['10 ans au pouvoir', 'Gouverne ton empire pendant 10 ans.'], it: ['10 anni al potere', 'Governa il tuo impero per 10 anni.'],
+    pt: ['10 anos no poder', 'Governe seu império por 10 anos.'], pl: ['10 lat u władzy', 'Rządź swoim imperium przez 10 lat.'],
+    nl: ['10 jaar aan de macht', 'Regeer je rijk 10 jaar lang.'], nb: ['10 år ved makten', 'Styr riket ditt i 10 år.'],
+    da: ['10 år ved magten', 'Styr dit rige i 10 år.'], tr: ['İktidarda 10 yıl', 'İmparatorluğunu 10 yıl yönet.'],
+    id: ['10 tahun berkuasa', 'Pimpin kekaisaranmu selama 10 tahun.'], vi: ['10 năm cầm quyền', 'Cai trị đế chế của bạn trong 10 năm.'],
+    ar: ['عشر سنوات في السلطة', 'احكم إمبراطوريتك لمدة عشر سنوات.'] } },
+  { id: 'imperium.ach.forskning_10', ref: 'Forskarnation', poang: 30, text: {
+    sv: ['Forskarnation', 'Forska fram tio nivåer i forskningsträdet.'], en: ['Nation of Science', 'Research ten levels in the research tree.'],
+    es: ['Nación de ciencia', 'Investiga diez niveles del árbol de investigación.'], de: ['Nation der Forschung', 'Erforsche zehn Stufen im Forschungsbaum.'],
+    fr: ['Nation savante', "Recherche dix niveaux dans l'arbre de recherche."], it: ['Nazione della scienza', "Ricerca dieci livelli nell'albero della ricerca."],
+    pt: ['Nação da ciência', 'Pesquise dez níveis na árvore de pesquisa.'], pl: ['Naród nauki', 'Zbadaj dziesięć poziomów w drzewie badań.'],
+    nl: ['Natie van wetenschap', 'Onderzoek tien niveaus in de onderzoeksboom.'], nb: ['Forskernasjon', 'Forsk frem ti nivåer i forskningstreet.'],
+    da: ['Forskernation', 'Forsk ti niveauer frem i forskningstræet.'], tr: ['Bilim ulusu', 'Araştırma ağacında on seviye araştır.'],
+    id: ['Bangsa ilmuwan', 'Teliti sepuluh tingkat di pohon riset.'], vi: ['Quốc gia khoa học', 'Nghiên cứu mười cấp trong cây nghiên cứu.'],
+    ar: ['أمة العلم', 'ابحث عشرة مستويات في شجرة البحث.'] } },
+  { id: 'imperium.ach.lagar_10', ref: 'Lagstiftaren', poang: 30, text: {
+    sv: ['Lagstiftaren', 'Ändra tio lagar i samma rike.'], en: ['The Lawmaker', 'Change ten laws in one empire.'],
+    es: ['El legislador', 'Cambia diez leyes en un mismo imperio.'], de: ['Der Gesetzgeber', 'Ändere zehn Gesetze im selben Reich.'],
+    fr: ['Le législateur', 'Change dix lois dans un même empire.'], it: ['Il legislatore', 'Cambia dieci leggi nello stesso impero.'],
+    pt: ['O legislador', 'Mude dez leis no mesmo império.'], pl: ['Prawodawca', 'Zmień dziesięć praw w jednym imperium.'],
+    nl: ['De wetgever', 'Wijzig tien wetten in hetzelfde rijk.'], nb: ['Lovgiveren', 'Endre ti lover i samme rike.'],
+    da: ['Lovgiveren', 'Ændr ti love i samme rige.'], tr: ['Yasa koyucu', 'Aynı imparatorlukta on yasayı değiştir.'],
+    id: ['Sang pembuat hukum', 'Ubah sepuluh hukum dalam satu kekaisaran.'], vi: ['Nhà lập pháp', 'Thay đổi mười đạo luật trong cùng một đế chế.'],
+    ar: ['المشرّع', 'غيّر عشرة قوانين في الإمبراطورية نفسها.'] } },
+  { id: 'imperium.ach.byggnader_25', ref: 'Byggherren', poang: 40, text: {
+    sv: ['Byggherren', 'Ha 25 byggnader i dina städer.'], en: ['Master Builder', 'Have 25 buildings in your cities.'],
+    es: ['Gran constructor', 'Ten 25 edificios en tus ciudades.'], de: ['Baumeister', 'Habe 25 Gebäude in deinen Städten.'],
+    fr: ['Grand bâtisseur', 'Possède 25 bâtiments dans tes villes.'], it: ['Gran costruttore', 'Possiedi 25 edifici nelle tue città.'],
+    pt: ['Mestre construtor', 'Tenha 25 edifícios em suas cidades.'], pl: ['Mistrz budowy', 'Miej 25 budynków w swoich miastach.'],
+    nl: ['Bouwmeester', 'Heb 25 gebouwen in je steden.'], nb: ['Byggherren', 'Ha 25 bygninger i byene dine.'],
+    da: ['Bygherren', 'Hav 25 bygninger i dine byer.'], tr: ['Usta inşaatçı', 'Şehirlerinde 25 bina olsun.'],
+    id: ['Ahli bangunan', 'Miliki 25 bangunan di kota-kotamu.'], vi: ['Bậc thầy xây dựng', 'Sở hữu 25 công trình trong các thành phố.'],
+    ar: ['البنّاء الأكبر', 'امتلك 25 مبنى في مدنك.'] } },
+  { id: 'imperium.ach.svit_7', ref: 'En vecka i rad', poang: 20, text: {
+    sv: ['En vecka i rad', 'Öppna Imperium sju dagar i rad.'], en: ['A Week in a Row', 'Open Imperium seven days in a row.'],
+    es: ['Una semana seguida', 'Abre Imperium siete días seguidos.'], de: ['Eine Woche am Stück', 'Öffne Imperium sieben Tage in Folge.'],
+    fr: ["Une semaine d'affilée", "Ouvre Imperium sept jours d'affilée."], it: ['Una settimana di fila', 'Apri Imperium sette giorni di fila.'],
+    pt: ['Uma semana seguida', 'Abra o Imperium sete dias seguidos.'], pl: ['Tydzień z rzędu', 'Otwieraj Imperium siedem dni z rzędu.'],
+    nl: ['Een week op rij', 'Open Imperium zeven dagen op rij.'], nb: ['En uke på rad', 'Åpne Imperium sju dager på rad.'],
+    da: ['En uge i træk', 'Åbn Imperium syv dage i træk.'], tr: ['Bir hafta üst üste', "Imperium'u yedi gün üst üste aç."],
+    id: ['Seminggu berturut-turut', 'Buka Imperium tujuh hari berturut-turut.'], vi: ['Một tuần liên tiếp', 'Mở Imperium bảy ngày liên tiếp.'],
+    ar: ['أسبوع متواصل', 'افتح إمبريوم سبعة أيام متتالية.'] } },
+  { id: 'imperium.ach.svit_30', ref: 'En månad i rad', poang: 60, text: {
+    sv: ['En månad i rad', 'Öppna Imperium 30 dagar i rad.'], en: ['A Month in a Row', 'Open Imperium 30 days in a row.'],
+    es: ['Un mes seguido', 'Abre Imperium 30 días seguidos.'], de: ['Ein Monat am Stück', 'Öffne Imperium 30 Tage in Folge.'],
+    fr: ["Un mois d'affilée", "Ouvre Imperium 30 jours d'affilée."], it: ['Un mese di fila', 'Apri Imperium 30 giorni di fila.'],
+    pt: ['Um mês seguido', 'Abra o Imperium 30 dias seguidos.'], pl: ['Miesiąc z rzędu', 'Otwieraj Imperium 30 dni z rzędu.'],
+    nl: ['Een maand op rij', 'Open Imperium 30 dagen op rij.'], nb: ['En måned på rad', 'Åpne Imperium 30 dager på rad.'],
+    da: ['En måned i træk', 'Åbn Imperium 30 dage i træk.'], tr: ['Bir ay üst üste', "Imperium'u 30 gün üst üste aç."],
+    id: ['Sebulan berturut-turut', 'Buka Imperium 30 hari berturut-turut.'], vi: ['Một tháng liên tiếp', 'Mở Imperium 30 ngày liên tiếp.'],
+    ar: ['شهر متواصل', 'افتح إمبريوم 30 يومًا متتاليًا.'] } },
+  { id: 'imperium.ach.julfreden', ref: 'Julfreden (tolv julgåvor)', poang: 50, text: {
+    sv: ['Julfreden', 'Hämta alla tolv julgåvor under julhändelsen.'], en: ['The Christmas Truce', 'Collect all twelve Christmas gifts during the holiday event.'],
+    es: ['La tregua de Navidad', 'Recoge los doce regalos de Navidad durante el evento.'], de: ['Der Weihnachtsfrieden', 'Hole alle zwölf Weihnachtsgeschenke während des Events ab.'],
+    fr: ['La trêve de Noël', "Récupère les douze cadeaux de Noël pendant l'événement."], it: ['La tregua di Natale', "Raccogli tutti i dodici regali di Natale durante l'evento."],
+    pt: ['A trégua de Natal', 'Pegue os doze presentes de Natal durante o evento.'], pl: ['Rozejm świąteczny', 'Odbierz wszystkie dwanaście prezentów podczas wydarzenia.'],
+    nl: ['Het kerstbestand', 'Haal alle twaalf kerstcadeaus op tijdens het evenement.'], nb: ['Julefreden', 'Hent alle tolv julegavene under julearrangementet.'],
+    da: ['Julefreden', 'Hent alle tolv julegaver under julebegivenheden.'], tr: ['Noel ateşkesi', 'Etkinlik boyunca on iki Noel hediyesinin hepsini al.'],
+    id: ['Gencatan Natal', 'Ambil kedua belas hadiah Natal selama acara.'], vi: ['Hưu chiến Giáng sinh', 'Nhận đủ mười hai món quà Giáng sinh trong sự kiện.'],
+    ar: ['هدنة عيد الميلاد', 'اجمع هدايا عيد الميلاد الاثنتي عشرة خلال الحدث.'] } },
+];
+
+// ---------- topplistorna: [namn, ändelse (många), ändelse (en)] ----------
+export const TOPPLISTOR = [
+  { id: 'imperium.lb.storsta_imperiet', ref: 'Största imperiet (länder)', text: {
+    sv: ['Största imperiet', ' länder', ' land'], en: ['Largest Empire', ' countries', ' country'], es: ['Mayor imperio', ' países', ' país'],
+    de: ['Größtes Reich', ' Länder', ' Land'], fr: ['Plus grand empire', ' pays', ' pays'], it: ['Impero più grande', ' paesi', ' paese'],
+    pt: ['Maior império', ' países', ' país'], pl: ['Największe imperium', ' krajów', ' kraj'], nl: ['Grootste rijk', ' landen', ' land'],
+    nb: ['Største rike', ' land', ' land'], da: ['Største rige', ' lande', ' land'], tr: ['En büyük imparatorluk', ' ülke', ' ülke'],
+    id: ['Kekaisaran terbesar', ' negara', ' negara'], vi: ['Đế chế lớn nhất', ' quốc gia', ' quốc gia'], ar: ['أكبر إمبراطورية', ' دولة', ' دولة'] } },
+  { id: 'imperium.lb.langsta_svit', ref: 'Längsta svit (dagar)', text: {
+    sv: ['Längsta svit', ' dagar', ' dag'], en: ['Longest Streak', ' days', ' day'], es: ['Racha más larga', ' días', ' día'],
+    de: ['Längste Serie', ' Tage', ' Tag'], fr: ['Plus longue série', ' jours', ' jour'], it: ['Serie più lunga', ' giorni', ' giorno'],
+    pt: ['Maior sequência', ' dias', ' dia'], pl: ['Najdłuższa seria', ' dni', ' dzień'], nl: ['Langste reeks', ' dagen', ' dag'],
+    nb: ['Lengste rekke', ' dager', ' dag'], da: ['Længste stime', ' dage', ' dag'], tr: ['En uzun seri', ' gün', ' gün'],
+    id: ['Rentetan terpanjang', ' hari', ' hari'], vi: ['Chuỗi dài nhất', ' ngày', ' ngày'], ar: ['أطول سلسلة', ' يومًا', ' يوم'] } },
+  { id: 'imperium.lb.ar_vid_makten', ref: 'Flest år vid makten', text: {
+    sv: ['Flest år vid makten', ' år', ' år'], en: ['Most Years in Power', ' years', ' year'], es: ['Más años en el poder', ' años', ' año'],
+    de: ['Längste Herrschaft', ' Jahre', ' Jahr'], fr: ['Plus long règne', ' ans', ' an'], it: ['Regno più lungo', ' anni', ' anno'],
+    pt: ['Mais anos no poder', ' anos', ' ano'], pl: ['Najdłuższe rządy', ' lat', ' rok'], nl: ['Langste heerschappij', ' jaar', ' jaar'],
+    nb: ['Flest år ved makten', ' år', ' år'], da: ['Flest år ved magten', ' år', ' år'], tr: ['En uzun iktidar', ' yıl', ' yıl'],
+    id: ['Terlama berkuasa', ' tahun', ' tahun'], vi: ['Cầm quyền lâu nhất', ' năm', ' năm'], ar: ['أطول حكم', ' سنة', ' سنة'] } },
+];
+
+// kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt
+{
+  let summa = 0;
+  for (const p of [...PRESTATIONER, ...TOPPLISTOR]) {
+    for (const l of SPRAK) if (!p.text[l]) throw new Error(`${p.id}: saknar ${l}`);
+    if (/\p{Extended_Pictographic}/u.test(JSON.stringify(p.text))) throw new Error(`${p.id}: emojier`);
+    for (const [l, [t]] of Object.entries(p.text)) if ([...t].length > 30) throw new Error(`${p.id} ${l}: titeln är ${[...t].length} tecken`);
+    if (p.poang) { if (p.poang > 100) throw new Error(`${p.id}: över 100 poäng`); summa += p.poang; }
+  }
+  if (summa > 1000) throw new Error(`prestationerna har ${summa} poäng (högst 1000)`);
+}
+const texterPa = (p) => Object.entries(LOC).map(([k, locale]) => [locale, p.text[k === 'mx' ? 'es' : k]]);
+
+async function detalj() {
+  try { return (await get(`/v1/apps/${APP}/gameCenterDetail`)).data; } catch (e) { if (e.status === 404) return null; throw e; }
+}
+
+const OM = process.argv.includes('--om');
+const [, , cmd, a1] = process.argv.filter((x) => x !== '--om');
+
+if (cmd === 'forutsattning') {
+  const bid = (await get(`/v1/bundleIds?filter[identifier]=${BUNDLE}&limit=5`)).data.find((b) => b.attributes.identifier === BUNDLE);
+  const caps = await alla(`/v1/bundleIds/${bid.id}/bundleIdCapabilities`);
+  console.log('förmågor på App ID:', caps.map((c) => c.attributes.capabilityType).join(', '));
+  if (!caps.some((c) => c.attributes.capabilityType === 'GAME_CENTER')) {
+    await steg('GAME_CENTER på App ID:t', async () => {
+      await call('POST', '/v1/bundleIdCapabilities', { data: { type: 'bundleIdCapabilities', attributes: { capabilityType: 'GAME_CENTER' }, relationships: { bundleId: rel('bundleIds', bid.id) } } });
+      return 'påslagen';
+    });
+  }
+  for (const p of await alla(`/v1/bundleIds/${bid.id}/profiles?limit=50`)) {
+    if (p.attributes.profileType !== 'IOS_APP_STORE') continue;
+    const inn = Buffer.from(p.attributes.profileContent, 'base64').toString('latin1');
+    console.log(`profil ${p.attributes.name} ${p.attributes.profileState}: game-center ${inn.includes('com.apple.developer.game-center') ? 'JA' : 'NEJ'}, aps ${inn.includes('aps-environment') ? 'JA' : 'NEJ'}`);
+  }
+}
+
+if (cmd === 'lage') {
+  const d = await detalj();
+  if (!d) { console.log('Game Center är inte påslaget för appen'); process.exit(0); }
+  console.log('gameCenterDetail', d.id, JSON.stringify(d.attributes));
+  for (const x of await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboards?limit=200`)) console.log(' topplista', x.attributes.vendorIdentifier, x.id, x.attributes.referenceName);
+  for (const x of await alla(`/v1/gameCenterDetails/${d.id}/gameCenterAchievements?limit=200`)) {
+    const lok = await alla(`/v1/gameCenterAchievements/${x.id}/localizations?limit=50`);
+    let bilder = 0;
+    for (const l of lok) { try { const b = (await get(`/v1/gameCenterAchievementLocalizations/${l.id}/gameCenterAchievementImage`)).data; if (b?.attributes?.assetDeliveryState?.state === 'COMPLETE') bilder++; } catch { /* ingen */ } }
+    console.log(' prestation', x.attributes.vendorIdentifier, x.id, `${x.attributes.points}p`, `${lok.length} språk, ${bilder} bilder klara`);
+  }
+}
+
+if (cmd === 'skapa') {
+  let d = await detalj();
+  if (!d) {
+    await steg('Game Center på appen', async () => {
+      d = (await call('POST', '/v1/gameCenterDetails', { data: { type: 'gameCenterDetails', relationships: { app: rel('apps', APP) } } })).data;
+      return d.id;
+    });
+  }
+  if (!d) throw new Error('inget gameCenterDetail');
+  const harLb = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboards?limit=200`);
+  for (const t of TOPPLISTOR) {
+    let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
+    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
+    await steg(`topplista ${t.id}`, async () => {
+      if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return 'finns'; }
+      lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
+      return `skapad ${lb.id}`;
+    });
+    if (!lb) continue;
+    const lok = await alla(`/v1/gameCenterLeaderboards/${lb.id}/localizations?limit=50`);
+    for (const [locale, [name, formatterSuffix, formatterSuffixSingular]] of texterPa(t)) {
+      const f = lok.find((x) => x.attributes.locale === locale);
+      await steg(`  ${t.id} ${locale}`, async () => {
+        const at = { name, formatterSuffix, formatterSuffixSingular };
+        if (f) { await call('PATCH', `/v1/gameCenterLeaderboardLocalizations/${f.id}`, { data: { type: 'gameCenterLeaderboardLocalizations', id: f.id, attributes: at } }); return 'uppdaterad'; }
+        await call('POST', '/v1/gameCenterLeaderboardLocalizations', { data: { type: 'gameCenterLeaderboardLocalizations', attributes: { locale, ...at }, relationships: { gameCenterLeaderboard: rel('gameCenterLeaderboards', lb.id) } } });
+        return 'ny';
+      });
+    }
+  }
+  const harA = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterAchievements?limit=200`);
+  for (const p of PRESTATIONER) {
+    let a = harA.find((x) => x.attributes.vendorIdentifier === p.id);
+    await steg(`prestation ${p.id}`, async () => {
+      if (a) { await call('PATCH', `/v1/gameCenterAchievements/${a.id}`, { data: { type: 'gameCenterAchievements', id: a.id, attributes: { referenceName: p.ref, points: p.poang, showBeforeEarned: true, repeatable: false } } }); return 'finns'; }
+      a = (await call('POST', '/v1/gameCenterAchievements', { data: { type: 'gameCenterAchievements', attributes: { referenceName: p.ref, vendorIdentifier: p.id, points: p.poang, showBeforeEarned: true, repeatable: false }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
+      return `skapad ${a.id}`;
+    });
+    if (!a) continue;
+    const lok = await alla(`/v1/gameCenterAchievements/${a.id}/localizations?limit=50`);
+    for (const [locale, [name, besk]] of texterPa(p)) {
+      const f = lok.find((x) => x.attributes.locale === locale);
+      await steg(`  ${p.id} ${locale}`, async () => {
+        const at = { name, beforeEarnedDescription: besk, afterEarnedDescription: besk };
+        if (f) { await call('PATCH', `/v1/gameCenterAchievementLocalizations/${f.id}`, { data: { type: 'gameCenterAchievementLocalizations', id: f.id, attributes: at } }); return 'uppdaterad'; }
+        await call('POST', '/v1/gameCenterAchievementLocalizations', { data: { type: 'gameCenterAchievementLocalizations', attributes: { locale, ...at }, relationships: { gameCenterAchievement: rel('gameCenterAchievements', a.id) } } });
+        return 'ny';
+      });
+    }
+  }
+}
+
+if (cmd === 'bilder') {
+  const mapp = a1 || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'store', 'gamecenter');
+  const d = await detalj();
+  if (!d) throw new Error('Game Center är inte påslaget – kör skapa först');
+  const harA = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterAchievements?limit=200`);
+  for (const p of PRESTATIONER) {
+    const a = harA.find((x) => x.attributes.vendorIdentifier === p.id);
+    const fil = path.join(mapp, p.id.split('.').pop() + '.png');
+    if (!a || !fs.existsSync(fil)) { console.log(`✗ ${p.id}: ${a ? 'bild saknas ' + fil : 'prestationen finns inte'}`); process.exitCode = 1; continue; }
+    const buf = fs.readFileSync(fil);
+    for (const l of await alla(`/v1/gameCenterAchievements/${a.id}/localizations?limit=50`)) {
+      await steg(`  ${p.id} ${l.attributes.locale}`, async () => {
+        try {
+          const g = (await get(`/v1/gameCenterAchievementLocalizations/${l.id}/gameCenterAchievementImage`)).data;
+          // en bild som redan är klar hos Apple byts bara med --om (så att en avbruten körning kan fortsätta)
+          if (g && !OM && ['COMPLETE', 'UPLOAD_COMPLETE'].includes(g.attributes?.assetDeliveryState?.state)) return 'finns redan';
+          if (g) await call('DELETE', `/v1/gameCenterAchievementImages/${g.id}`);
+        } catch (e) { if (e.status !== 404) throw e; }
+        const res = (await call('POST', '/v1/gameCenterAchievementImages', { data: { type: 'gameCenterAchievementImages', attributes: { fileName: path.basename(fil), fileSize: buf.length }, relationships: { gameCenterAchievementLocalization: rel('gameCenterAchievementLocalizations', l.id) } } })).data;
+        for (const op of res.attributes.uploadOperations) {
+          const h = Object.fromEntries(op.requestHeaders.map((x) => [x.name, x.value]));
+          const r = await fetch(op.url, { method: op.method, headers: h, body: buf.subarray(op.offset, op.offset + op.length) });
+          if (!r.ok) throw new Error(`uppladdning ${r.status}`);
+        }
+        await call('PATCH', `/v1/gameCenterAchievementImages/${res.id}`, { data: { type: 'gameCenterAchievementImages', id: res.id, attributes: { uploaded: true } } });
+        return path.basename(fil);
+      });
+    }
+  }
+}
+
+if (cmd === 'koppla') {
+  // Game Center på appversionen; nya topplistor och prestationer följer med versionen in till App Review
+  if (!a1) throw new Error('ange versionen, t.ex. 1.5');
+  const v = (await get(`/v1/apps/${APP}/appStoreVersions?filter[versionString]=${a1}&filter[platform]=IOS&limit=5`)).data[0];
+  if (!v) throw new Error(`ingen appversion ${a1}`);
+  let gv = null;
+  try { gv = (await get(`/v1/appStoreVersions/${v.id}/gameCenterAppVersion`)).data; } catch (e) { if (e.status !== 404) throw e; }
+  if (!gv) {
+    await steg(`Game Center på version ${a1}`, async () => {
+      gv = (await call('POST', '/v1/gameCenterAppVersions', { data: { type: 'gameCenterAppVersions', relationships: { appStoreVersion: rel('appStoreVersions', v.id) } } })).data;
+      return gv.id;
+    });
+  } else console.log(`✓ Game Center finns redan på version ${a1} (${gv.id})`);
+  const d = await detalj();
+  for (const [typ, lista, relTyp] of [['gameCenterLeaderboards', TOPPLISTOR, 'gameCenterLeaderboard'], ['gameCenterAchievements', PRESTATIONER, 'gameCenterAchievement']]) {
+    const finns = await alla(`/v1/gameCenterDetails/${d.id}/${typ}?limit=200`);
+    const slapptyp = relTyp + 'Releases';
+    const slappta = new Set();
+    try { for (const r of await alla(`/v1/gameCenterDetails/${d.id}/${typ === 'gameCenterLeaderboards' ? 'leaderboardReleases' : 'achievementReleases'}?limit=200&include=${relTyp}`)) slappta.add(r.relationships?.[relTyp]?.data?.id); } catch { /* inga än */ }
+    for (const x of lista) {
+      const o = finns.find((f) => f.attributes.vendorIdentifier === x.id);
+      if (!o) { console.log(`✗ ${x.id} finns inte – kör skapa`); process.exitCode = 1; continue; }
+      if (slappta.has(o.id)) { console.log(`✓ ${x.id} redan med`); continue; }
+      await steg(`${x.id} med i inskicket`, async () => {
+        await call('POST', `/v1/${slapptyp}`, { data: { type: slapptyp, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id), [relTyp]: rel(typ, o.id) } } });
+        return 'ok';
+      });
+    }
+  }
+}
