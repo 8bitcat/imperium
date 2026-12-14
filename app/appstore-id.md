@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Gencatan Senjata Natal dan Game Center:
+Venus – dunia baru:
 
-- Gencatan Senjata Natal 20–31 Desember: dua belas hadiah, misi Natal setiap hari, dan peti pada malam Natal dan malam Tahun Baru
-- Game Center: papan peringkat dan 13 pencapaian – taklukkan Eropa, bertahan sepuluh tahun, dan lainnya
-- Salju di menu saat Natal mendekat
+- Venus: 322 wilayah nyata dari peta Magellan NASA dengan nama-nama IAU
+- Istana Vesper, spesies alien terkuat sejauh ini – jatuhkan Takhta Awan dan mainkan mereka
+- Dua belas relik di Bulan, Mars, dan Venus – temukan semuanya untuk kilau emas kekaisaranmu
+- Kilau kekaisaran: tepi bercahaya di sekeliling kekaisaranmu di bola dunia
+- Enam pencapaian baru dan papan peringkat Kekaisaran antariksa terbesar di Game Center
 ```

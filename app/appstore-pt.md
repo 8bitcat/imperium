@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-A trégua de Natal e Game Center:
+Vénus, um mundo novo:
 
-- A trégua de Natal de 20 a 31 de dezembro: doze presentes, uma missão de Natal por dia e baús na véspera de Natal e no Réveillon
-- Game Center: placares e 13 conquistas – conquiste a Europa, sobreviva dez anos e mais
-- Neve no menu quando o Natal se aproxima
+- Vénus: 322 territórios reais do mapa Magalhães da NASA com os nomes da UAI
+- A Corte de Vesper, a espécie alienígena mais forte até agora: derrube o Trono das Nuvens e jogue com ela
+- Doze relíquias na Lua, em Marte e em Vénus: encontre todas e ganhe o brilho dourado do império
+- Brilho do império: contornos luminosos à volta do seu império no globo
+- Seis novas conquistas e a classificação Maior império espacial no Game Center
 ```

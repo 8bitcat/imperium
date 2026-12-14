@@ -6,7 +6,7 @@ import {
   BODIES, RESOURCES, PACKS, ALIENS, OUTPOST, loadBody, bodyData, spaceState, ownerOf, countOwned, yieldOf,
   launchCost, whyNotLaunch, launch, whyNotReinforce, reinforce, packCost, whyNotOutpost, outpost, outpostCost,
   whyNotFortify, fortify, fortifyCost, station, whyNotAttack, battleSetup, battleResult, compOfUnits, isUnlocked,
-  alienPower, garOf,
+  alienPower, garOf, RELICS, RELIC_BONUS, RELIC_SET, relicTid, relicAt, relicMul,
 } from './space.js';
 import { alienIcon, ALIEN_ART_TYPES } from './aliens-art.js';
 
@@ -21,6 +21,9 @@ const TYPE_SV = {
   Patera: 'VULKANKRATER (PATERA)', Chasma: 'KANJON (CHASMA)', Labyrinthus: 'LABYRINT', Chaos: 'KAOSTERRÄNG',
   Mensa: 'BORDSBERG (MENSA)', Cavus: 'SÄNKA (CAVUS)', Collis: 'KULLAR (COLLIS)', Fossa: 'SPRICKDAL (FOSSA)',
   Scopulus: 'BRANT (SCOPULUS)', 'Albedo Feature': 'KLASSISKT LANDSKAP (ALBEDO)',
+  // 1.6 Venus
+  Corona: 'KORONA (CORONA)', Tessera: 'VECKAT HÖGLAND (TESSERA)', Regio: 'REGION (REGIO)', Fluctus: 'LAVAFÄLT (FLUCTUS)',
+  Farrum: 'PANNKAKSVULKAN (FARRUM)',
 };
 const comp = (units) => {
   const c = compOfUnits(units);
@@ -177,13 +180,13 @@ class BodyGlobe extends Globe {
 
 // ---------------------------------------------------------------- vyn
 let API = null;
-let cur = null;              // 'moon' | 'mars'
+let cur = null;              // 'moon' | 'mars' | 'venus'
 const globes = {};           // key → BodyGlobe
 const imgs = {};
 let sel = null;              // valt territorium
 let pack = 'kar';
 let mode3d = true;
-let tab = 'kropp';           // kropp | arter
+let tab = 'kropp';           // kropp | arter | reliker
 
 function loadImg(src) {
   return new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
@@ -206,7 +209,7 @@ async function ensureGlobe(key) {
   g.rot = [-B.globe.start[0], -B.globe.start[1]];
   g.zoom = 1;
   g._applyProjection();
-  g.onSelect = (c) => { sel = c ? c.id : null; renderPanel(); };
+  g.onSelect = (c) => { sel = c ? c.id : null; if (sel) tab = 'kropp'; renderPanel(); };
   if (mode3d) g.setMode3D(true);
   globes[key] = g;
   return g;
@@ -240,10 +243,13 @@ function markersFor(key) {
   if (!D) return [];
   const at = (tid) => D.byId.get(tid)?.c;
   const out = [];
-  if (b.alien.capital && !b.alien.defeated && (b.alien.arrived || key === 'mars')) out.push({ ll: at(b.alien.capital), icons: '\u{1F451}' + ALIENS[BODIES[key].alien].icon });
+  if (b.alien.capital && !b.alien.defeated && (b.alien.arrived || BODIES[key].occupied)) out.push({ ll: at(b.alien.capital), icons: '\u{1F451}' + ALIENS[BODIES[key].alien].icon });
   for (const tr of b.trips) if (tr.tid) out.push({ ll: at(tr.tid), icons: '\u{1F6F0}\u{FE0F}' });
   if (b.pending) out.push({ ll: at(b.pending.tid), icons: '\u{1F680}\u{2694}\u{FE0F}' });
   for (const tid of Object.keys(b.work)) out.push({ ll: at(tid), icons: '\u{1F3D7}\u{FE0F}' });
+  // 1.6 relikerna: platsen syns med ✨ tills reliken är funnen
+  const got = spaceState(s).relics;
+  for (const r of RELICS) if (r.body === key && !got.includes(r.id)) out.push({ ll: at(relicTid(r)), icons: '\u{2728}' });
   return out.filter((m) => m.ll);
 }
 
@@ -277,7 +283,18 @@ async function openBody(key) {
   const s = API.s();
   const sp = spaceState(s);
   if (!sp.seenIntro[key]) { sp.seenIntro[key] = true; tab = 'kropp'; }
+  if (key === 'venus') markSeen();
   renderPanel();
+}
+// 1.6 «NYTT»: Venus-fliken och 🚀 bär märket tills Venus har öppnats en gång (utanför sparfilerna, gäller alla partier)
+const NYTT_KEY = 'imperium.nytt.venus';
+const seenNew = () => { try { return localStorage.getItem(NYTT_KEY) === '1'; } catch { return true; } };
+function markSeen() { try { localStorage.setItem(NYTT_KEY, '1'); } catch { /* fullt */ } updateNewBadge(); }
+export function updateNewBadge() {
+  const on = !seenNew();
+  $('#spacebtn')?.classList.toggle('spnew', on);
+  $('#spacetabs [data-body="venus"]')?.classList.toggle('spnew', on);
+  document.querySelector('#mrail [data-v="rymden"]')?.classList.toggle('spnew', on);   // appens sidomeny
 }
 
 export function openSpace(key = null) {
@@ -297,13 +314,16 @@ function placeTabs() {
   const ctx = API.ctx?.();
   for (const b of document.querySelectorAll('#spacetabs [data-body]')) {
     const k = b.dataset.body;
-    b.classList.toggle('splocked', k !== 'earth' && !!ctx && (!isUnlocked(ctx, k) || spaceGateLocked()));
+    b.classList.toggle('splocked', k !== 'earth' && !!ctx && (!isUnlocked(ctx, k) || spaceGateLocked(k)));
   }
+  updateNewBadge();
 }
 addEventListener('resize', () => { if ($('#spaceview')?.classList.contains('show')) placeTabs(); });
 // V5.34.1 KÖPET (Carl 12-11: «lägg det som ett ingame köp, att öppna upp dem för 1.99$»): i iPhone-appen öppnas
 // rymden med ett engångsköp (app/www-app/app.js sätter window.__imperiumSpaceGate). På webben finns inget lås.
-const spaceGateLocked = () => { try { return !!window.__imperiumSpaceGate?.locked(); } catch { return false; } };
+// 1.6: Venus är ett eget köp – locked(key) och open(key, klar). Webben har inget lås.
+const spaceGateLocked = (key = cur) => { try { return !!window.__imperiumSpaceGate?.locked(key); } catch { return false; } };
+const buyLabel = (key) => key === 'venus' ? '\u{1F512} \u{1F7E1} ÖPPNA VENUS OCH VESPERHOVET' : '\u{1F512} \u{1F680} ÖPPNA RYMDEN: MÅNEN OCH MARS';
 // V5.34.1 (Carl 12-11: «vinner man mot dem ska man kunna börja som dem i framtida spel»): en besegrad art sparas
 // utanför sparfilerna och kan väljas i faktionsvalet i alla nya spel (main.js openFactionPick).
 export const ARTER_KEY = 'imperium.arter';
@@ -349,17 +369,23 @@ function renderPanel() {
   const money = API.money;
   if (!D) { el.innerHTML = '<div class="sploading">LADDAR …</div>'; return; }
   const c = countOwned(s, key);
-  let h = `<div class="sptabs2"><button data-tab="kropp" class="${tab === 'kropp' ? 'on' : ''}">${B.icon} ${B.name}</button><button data-tab="arter" class="${tab === 'arter' ? 'on' : ''}">\u{1F47D} DE FRÄMMANDE</button></div>`;
+  const got = spaceState(s).relics;
+  let h = `<div class="sptabs2"><button data-tab="kropp" class="${tab === 'kropp' ? 'on' : ''}">${B.icon} ${B.name}</button><button data-tab="arter" class="${tab === 'arter' ? 'on' : ''}">\u{1F47D} DE FRÄMMANDE</button><button data-tab="reliker" class="${tab === 'reliker' ? 'on' : ''}">\u{1F3FA} RELIKER ${got.length}/${RELICS.length}</button></div>`;
   if (tab === 'arter') {
-    h += `<div class="spintro">Två främmande arter. Båda är starkare än oss, förband för förband. Vi vinner på antal, forskning (rymden, infanteriet, pansaret och flyget gör dina förband starkare) och terräng. Den som tar en arts huvudstad kan ta över dess teknik.</div>`;
-    h += alienCard('xhol', ctx) + alienCard('karmin', ctx);
+    h += `<div class="spintro">Tre främmande arter, en på varje värld, och var och en starkare än den förra. Vi vinner på antal, forskning (rymden, infanteriet, pansaret och flyget gör dina förband starkare) och terräng. Den som tar en arts huvudstad kan ta över dess teknik.</div>`;
+    h += alienCard('xhol', ctx) + alienCard('karmin', ctx) + alienCard('vesper', ctx);
     el.innerHTML = h;
+    bindPanel();
+    return;
+  }
+  if (tab === 'reliker') {
+    el.innerHTML = h + relicsHtml();
     bindPanel();
     return;
   }
   const unlocked = isUnlocked(ctx, key);
   h += `<div class="spstat">
-    <div><b style="color:${API.myColor()}">\u{25A0}</b> DINA <b>${c.me}</b> · <b style="color:${A.color}">\u{25A0}</b> ${A.short} <b>${c.alien}</b>${key === 'moon' ? ` · FRIA <b>${c.free}</b>` : ''} <span class="spdim">/ ${c.total} TERRITORIER</span></div>
+    <div><b style="color:${API.myColor()}">\u{25A0}</b> DINA <b>${c.me}</b> · <b style="color:${A.color}">\u{25A0}</b> ${A.short} <b>${c.alien}</b>${!B.occupied ? ` · FRIA <b>${c.free}</b>` : ''} <span class="spdim">/ ${c.total} TERRITORIER</span></div>
     ${b.landed ? `<div>AVKASTNING: <b>+${b.income.money} \u{1F4B0}</b> <b>+${b.income.rp} \u{1F52C}</b> PER DAG</div>` : ''}
     ${b.landed || b.corps.length ? `<div>RYMDKÅREN: <b>${comp(b.corps)}</b> <span class="spdim">(${b.corps.length} FÖRBAND)</span></div>` : ''}
     ${b.trips.map((t) => `<div class="spamber">\u{1F680} ${t.kind === 'land' ? 'EXPEDITIONEN' : 'FÖRSTÄRKNINGEN'} LANDAR DAG ${t.arrive} (OM ${Math.max(0, t.arrive - ctx.day)} DAGAR)${t.tid ? ' PÅ ' + esc(D.byId.get(t.tid)?.n.toUpperCase()) : ''}</div>`).join('')}
@@ -368,7 +394,7 @@ function renderPanel() {
 
   if (!unlocked) {
     h += `<div class="spintro">${esc(B.blurb)}</div><div class="splock">\u{1F512} ${B.needText}<br><span class="spdim">DIN RYMDFORSKNING: NIVÅ ${ctx.research?.space || 0}</span></div>`;
-    if (spaceGateLocked()) h += btn('\u{1F512} \u{1F680} ÖPPNA RYMDEN: MÅNEN OCH MARS', null, 'buyspace', 'amber');
+    if (spaceGateLocked()) h += btn(buyLabel(key), null, 'buyspace', 'amber');
   } else if (b.pending) {
     const t = D.byId.get(b.pending.tid);
     const o = ownerOf(s, key, b.pending.tid);
@@ -381,7 +407,7 @@ function renderPanel() {
       return `<div class="sppack ${pack === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><span>${comp(lc.units)}</span><span>${money(lc.money)} · ${lc.man} \u{1F9CD}</span><i>${esc(p.desc)}</i></div>`;
     }).join('')}</div>`;
     h += `<div class="sph">2. VÄLJ LANDNINGSPLATS PÅ KLOTET</div>`;
-    if (spaceGateLocked()) h += btn('\u{1F512} \u{1F680} ÖPPNA RYMDEN: MÅNEN OCH MARS', null, 'buyspace', 'amber');
+    if (spaceGateLocked()) h += btn(buyLabel(key), null, 'buyspace', 'amber');
     else h += btn(`\u{1F680} SKJUT UPP — RESAN TAR ${B.travel} DAGAR`, whyNotLaunch(ctx, key, sel, pack), 'launch', 'amber');
   }
 
@@ -407,7 +433,7 @@ function alienLine(key, b, A, ctx, D) {
     if (!b.landed) return `<div class="spdim">INGEN ANNAN FINNS PÅ MÅNEN … ÄN.</div>`;
     if (!al.arrived) return al.warned ? `<div class="spred">\u{1F4E1} NÅGOT NÄRMAR SIG MÅNEN. FÖRBERED FÖRSVARET.</div>` : `<div class="spdim">\u{1F4E1} RADIOTELESKOPEN LYSSNAR. ALLT ÄR TYST.</div>`;
   } else if (!b.landed) {
-    return `<div class="spred">${A.icon} ${A.name} HÅLLER HELA MARS.</div>`;
+    return `<div class="spred">${A.icon} ${A.name} HÅLLER HELA ${BODIES[key].name}.</div>`;
   }
   const cap = al.capital ? D.byId.get(al.capital)?.n.toUpperCase() : '?';
   return `<div class="spred">${A.icon} ${A.name} · ${A.capitalName}: ${esc(cap)} · STYRKA ×${alienPower(API.s(), key, ctx.day).toFixed(2)}</div>`;
@@ -425,6 +451,8 @@ function terrInfo(key, tid, ctx) {
     <div>${R.icon} ${R.name}: <b>+${y.money.toFixed(1)} \u{1F4B0} +${y.rp.toFixed(1)} \u{1F52C}</b> PER DAG</div>
     <div class="spdim">${esc(R.why)}</div>
     <div>ÄGARE: ${owner}</div>`;
+  const rel = relicAt(key, tid);
+  if (rel) h += spaceState(s).relics.includes(rel.id) ? `<div class="spok">${rel.icon} RELIKEN ${rel.name} ÄR DIN</div>` : `<div class="spamber">\u{2728} HÄR FINNS EN RELIK: ${rel.icon} ${rel.name} — TA TERRITORIET</div>`;
   if (o === 'me') {
     h += `<div>GARNISON: <b>${comp(b.gar[tid])}</b></div>`;
     const fc = fortifyCost(key, 'INF');
@@ -457,7 +485,7 @@ function act(a) {
   const fail = (why) => { if (why) API.toast(why, 'red'); };
   const [verb, arg] = a.split(':');
   if (verb === 'buyspace') {
-    window.__imperiumSpaceGate?.open(() => { placeTabs(); refreshSpace(); });
+    window.__imperiumSpaceGate?.open(key, () => { placeTabs(); refreshSpace(); });
     return;
   }
   if (verb === 'launch') {
@@ -485,6 +513,7 @@ function act(a) {
       const A = ALIENS[setup.alien];
       if (out.won) {
         API.toast(`${B.icon} SEGER! ${out.name.toUpperCase()} ÄR DITT`, 'amber', 7000);
+        API.onCapture?.(key, out);
         if (out.defeated) {
           API.toast(`${A.icon} ${A.defeated}`, 'amber', 14000);
           API.toast(`${A.icon} DU KAN NU TA ÖVER ${A.name}S TEKNIK — SE \u{1F47D} DE FRÄMMANDE`, 'amber', 12000);
@@ -504,6 +533,24 @@ function act(a) {
   }
   API.renderRes();
   refreshSpace();
+}
+
+// 1.6 RELIKERNA: samlingen med alla tolv, var de finns och vad de ger
+function relicsHtml() {
+  const s = API.s(), got = spaceState(s).relics;
+  const pct = Math.round((relicMul(s) - 1) * 100);
+  let h = `<div class="spintro">Tolv reliker ligger på riktiga platser: fyra på månen, fyra på Mars och fyra på Venus. Ta territoriet så är reliken din (✨ på klotet visar var). Varje relik ger +${Math.round(RELIC_BONUS * 100)} % avkastning i hela rymden. Hela samlingen gör dig till RELIKERNAS VÄKTARE: +${Math.round(RELIC_SET.yield * 100)} % till, +${RELIC_SET.rp} \u{1F52C} om dagen och den gyllene glansen på ditt rike.</div>`;
+  h += `<div class="sph">SAMLINGEN ${got.length}/${RELICS.length} · +${pct} % I RYMDEN</div><div class="sprelicbar"><div style="width:${Math.round(got.length / RELICS.length * 100)}%"></div></div>`;
+  h += '<div class="sprelics">';
+  for (const r of RELICS) {
+    const has = got.includes(r.id);
+    const B = BODIES[r.body], tid = relicTid(r), t = tid && bodyData(r.body)?.byId.get(tid);
+    const where = `${B.icon} ${B.name}${t ? ' · ' + esc(t.n.toUpperCase()) : ''}`;
+    h += `<div class="sprelic ${has ? 'got' : ''}"><b>${has ? r.icon : '\u{2753}'} ${r.name}</b><i>${where}</i>${has ? esc(r.text) : 'INTE FUNNEN ÄN.'}</div>`;
+  }
+  h += '</div>';
+  if (got.length >= RELICS.length) h += `<div class="spok">\u{1F3DB}\u{FE0F} DU ÄR RELIKERNAS VÄKTARE. DEN GYLLENE GLANSEN KAN VÄLJAS UNDER RIKETS FÄRG.</div>`;
+  return h;
 }
 
 // ---------------------------------------------------------------- start
@@ -528,6 +575,7 @@ export const spaceIsOpen = () => $('#spaceview')?.classList.contains('show');
 // testkrokar (tools/check-space.mjs)
 export const spaceDebug = {
   globe: () => globes[cur], cur: () => cur,
-  select(tid) { sel = tid; globes[cur]?.select(tid); renderPanel(); },
+  select(tid) { sel = tid; if (tid) tab = 'kropp'; globes[cur]?.select(tid); renderPanel(); },
   render: () => renderPanel(),
+  tab(t) { tab = t; renderPanel(); },
 };

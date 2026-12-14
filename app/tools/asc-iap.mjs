@@ -34,6 +34,9 @@ const REVIEW = 'Open the main menu → SHOP (or the cart button 🛒 in the tool
 const SKU = BUNDLE + '.';
 const REVIEW_FX = 'Non-consumable faction unlock. Start a solo game: main menu → CONQUER THE WORLD → tap any country → MAKE HOME COUNTRY. The faction list shows SHADOW CORPS, SUN LEGION and WOLF HORDE with a lock; tapping one opens the purchase (that faction alone, or ALL THREE FACTIONS as a bundle). After purchase the faction can be chosen; its soldiers have their own 3D models in battles and its stats are balanced against the four free factions (no gameplay advantage overall). Also listed in the SHOP. RESTORE PURCHASES restores it.';
 const REVIEW_RYMD = 'Non-consumable unlock of SPACE (the Moon and Mars, 656 territories and two alien species). In a solo game (main menu → CONQUER THE WORLD → tap a country → MAKE HOME COUNTRY → pick a faction), tap 🚀 SPACE in the left menu (or 🚀 in the resource bar at the top). The MOON tab shows the button UNLOCK SPACE: THE MOON AND MARS, which opens the purchase. Launching an expedition also needs in-game research (Space tier V for the Moon, tier VII for Mars), so the purchase unlocks the expansion and the research decides when you can fly. Also listed in the SHOP. RESTORE PURCHASES restores it. The web version of the game stays free.';
+// 1.6 UTBYGGNADEN
+const REVIEW_VENUS = 'Non-consumable unlock of VENUS (322 real territories named by the IAU, the Vesper Court alien species and four relics). In a solo game (main menu → CONQUER THE WORLD → tap a country → MAKE HOME COUNTRY → pick a faction), tap 🚀 SPACE in the left menu (or 🚀 in the resource bar) and open the VENUS tab. The button UNLOCK VENUS AND THE VESPER COURT opens the purchase. Launching to Venus also needs in-game research (Space tier IX), so the purchase unlocks the content and the research decides when you can fly. ALL OF SPACE is the same content plus the Moon and Mars as a bundle. Also listed in the SHOP. RESTORE PURCHASES restores it. The web version of the game stays free.';
+const REVIEW_GLANS = 'Non-consumable cosmetic: six glowing borders for the player\'s empire on the globe (no gameplay effect). Four of them can also be earned by playing (collect all 12 relics in space, or defeat each alien species); NEON and PLASMA are only in this pack. In a solo game, the colour picker (shown when you choose your faction, under YOUR COUNTRY\'S COLOUR) has the row YOUR EMPIRE\'S GLOW; tapping a locked glow opens the purchase. Also listed in the SHOP. RESTORE PURCHASES restores it.';
 const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no',
   da: 'da', tr: 'tr', id: 'id', vi: 'vi', ar: 'ar-SA' };
 // namn ≤ 30, beskrivning ≤ 45 tecken. Priser i SEK (Sverige är basland), Apple väljer närmaste prispunkt.
@@ -70,6 +73,16 @@ const PRODUKTER = [
   // Carl 12-11: «lägg det som ett ingame köp, att öppna upp dem för 1.99$» – rymden (månen och Mars) i appen
   { namn: 'Rymden', sku: SKU + 'rymden', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 1.99, bild: 'rymden', review: REVIEW_RYMD, loc: {
     sv: ['Rymden: månen och Mars', 'Två nya världar och två främmande arter.'], en: ['Space: the Moon and Mars', 'Two new worlds and two alien species.'] } },
+  // 1.6 (Kontrolltornet «Expandera allt» 12-14): priserna följer butiken – en värld som rymden (1,99 $), paketet som
+  // alla tre faktionerna (2,99 $), kosmetika som en faktion (0,99 $), förbrukningsvaran som startpaketet (49 kr)
+  { namn: 'Venus', sku: SKU + 'venus', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 1.99, bild: 'venus', review: REVIEW_VENUS, loc: {
+    sv: ['Venus och Vesperhovet', 'Ny värld: 322 territorier, ny art.'], en: ['Venus and the Vesper Court', 'New world: 322 territories, new species.'] } },
+  { namn: 'Hela rymden', sku: SKU + 'rymden.alla', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 2.99, bild: 'venus', review: REVIEW_VENUS, loc: {
+    sv: ['Hela rymden', 'Månen, Mars och Venus tillsammans.'], en: ['All of Space', 'The Moon, Mars and Venus together.'] } },
+  { namn: 'Glanspaketet', sku: SKU + 'glans', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'glans', review: REVIEW_GLANS, loc: {
+    sv: ['Glanspaketet', 'Sex glödande kanter runt ditt rike.'], en: ['Glow Pack', 'Six glowing borders for your empire.'] } },
+  { namn: 'Expeditionspaketet', sku: SKU + 'paket.expedition', typ: 'CONSUMABLE', pris: 49, loc: {
+    sv: ['Expeditionspaketet', 'Ett års inkomst och rekryter.'], en: ['Expedition Pack', 'A year of income and recruits.'] } },
 ];
 // de 13 andra språken (1.1): app/iap-sprak.json {"<sku-slut>": {"es": [namn, beskrivning], …}}
 {

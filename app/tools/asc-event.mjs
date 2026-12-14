@@ -36,6 +36,7 @@ const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', mx: 'es-MX', de: 'de-DE', fr: 
 // text per språk: [namn ≤30, kort ≤50, lång ≤120] – Apple tillåter inga emojier
 const ES = ['El presupuesto del Estado', 'Fija el presupuesto y las penas de tu país', 'Decide cuánto reciben escuelas, policía, defensa e investigación, lanza obras y elige la pena de 19 delitos.'];
 const JUL_ES = ['La tregua de Navidad', 'Doce regalos y una misión navideña cada día', 'Abre un regalo cada día del 20 al 31 de diciembre, cumple la misión del día y gana los cofres en Navidad y Año Nuevo.'];
+const VENUS_ES = ['Venus se abre', 'Un mundo nuevo y la especie más fuerte', 'Aterriza en Venus, toma 322 territorios reales del mapa de la NASA, derroca a la Corte de Vesper y halla doce reliquias.'];
 export const EVENTS = {
   // 1.2 = webbspelet 5.24–5.26: budgeten bärs av ekonomin (40 reglage), statliga byggprojekt och straffen för 19 brott.
   // Länken öppnar nationspanelens BUDGET (www-app/app.js DJUPLÄNKAR). Från en vecka efter 1.2:s inskick, 30 dagar.
@@ -83,6 +84,30 @@ export const EVENTS = {
       id: ['Gencatan Senjata Natal', 'Dua belas hadiah dan misi Natal setiap hari', 'Buka satu hadiah setiap hari 20–31 Desember, selesaikan misi harian, dan ambil peti saat Natal dan Tahun Baru.'],
       vi: ['Hưu chiến Giáng sinh', 'Mười hai món quà và nhiệm vụ mỗi ngày', 'Mở một món quà mỗi ngày từ 20 đến 31/12, làm nhiệm vụ trong ngày và nhận rương vào Giáng sinh và Giao thừa.'],
       ar: ['هدنة عيد الميلاد', 'اثنتا عشرة هدية ومهمة عيد ميلاد كل يوم', 'افتح هدية كل يوم من 20 إلى 31 ديسمبر، وأكمل مهمة اليوم، واحصل على الصناديق في عيد الميلاد ورأس السنة.'],
+    },
+  },
+  // 1.6 = VENUS (Kontrolltornet «Expandera allt» 12-14, E5): händelsen som lanserar utbyggnaden. Länken öppnar rymden på
+  // fliken VENUS. Rekommenderat val: efter Julfreden (inga två händelser samtidigt), syns 31 dec, pågår 1–31 januari.
+  venus: {
+    ref: 'Venus öppnar 2027', lank: 'imperium://venus', badge: 'MAJOR_UPDATE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2026-12-31T08:00:00Z', start: '2027-01-01T08:00:00Z', slut: '2027-01-31T08:00:00Z',
+    text: {
+      sv: ['Venus öppnar', 'En ny värld och den starkaste arten hittills', 'Landa på Venus, ta 322 riktiga territorier ur NASA:s karta, störta Vesperhovet och hitta tolv reliker i rymden.'],
+      en: ['Venus Opens', 'A new world and the strongest species yet', "Land on Venus, take 322 real territories from NASA's map, topple the Vesper Court and find twelve relics in space."],
+      es: VENUS_ES,
+      mx: VENUS_ES,
+      de: ['Venus öffnet sich', 'Eine neue Welt und die stärkste Spezies bisher', 'Lande auf der Venus, erobere 322 echte Gebiete der NASA-Karte, stürze den Vesperhof und finde zwölf Relikte.'],
+      fr: ["Vénus s'ouvre", "Un nouveau monde et l'espèce la plus forte", 'Pose-toi sur Vénus, prends 322 vrais territoires de la carte NASA, renverse la Cour de Vesper, trouve douze reliques.'],
+      it: ['Venere si apre', 'Un nuovo mondo e la specie più forte finora', 'Atterra su Venere, prendi 322 territori reali della mappa NASA, abbatti la Corte di Vesper e trova dodici reliquie.'],
+      pt: ['Vénus abre', 'Um mundo novo e a espécie mais forte até agora', 'Pouse em Vénus, conquiste 322 territórios reais do mapa da NASA, derrube a Corte de Vesper e ache doze relíquias.'],
+      pl: ['Wenus otwarta', 'Nowy świat i najsilniejszy gatunek do tej pory', 'Wyląduj na Wenus, zajmij 322 prawdziwe terytoria z mapy NASA, obal Dwór Vespera i znajdź dwanaście reliktów.'],
+      nl: ['Venus gaat open', 'Een nieuwe wereld en de sterkste soort tot nu', 'Land op Venus, neem 322 echte gebieden van de NASA-kaart in, versla het Vesperhof en vind twaalf relikwieën.'],
+      nb: ['Venus åpner', 'En ny verden og den sterkeste arten så langt', 'Land på Venus, ta 322 ekte territorier fra NASAs kart, styrt Vesperhoffet og finn tolv relikvier i verdensrommet.'],
+      da: ['Venus åbner', 'En ny verden og den stærkeste art indtil nu', 'Land på Venus, tag 322 ægte territorier fra NASAs kort, styrt Vesperhoffet og find tolv relikvier i rummet.'],
+      tr: ['Venüs açılıyor', 'Yeni bir dünya ve şimdiye kadarki en güçlü tür', "Venüs'e in, NASA haritasından 322 gerçek bölgeyi al, Vesper Sarayı'nı devir ve uzayda on iki kalıntı bul."],
+      id: ['Venus Dibuka', 'Dunia baru dan spesies terkuat sejauh ini', 'Mendarat di Venus, rebut 322 wilayah nyata dari peta NASA, jatuhkan Istana Vesper, dan temukan dua belas relik.'],
+      vi: ['Sao Kim mở cửa', 'Thế giới mới và loài mạnh nhất từ trước đến nay', 'Đáp xuống Sao Kim, chiếm 322 lãnh thổ thật từ bản đồ NASA, lật đổ Triều Vesper và tìm mười hai thánh tích.'],
+      ar: ['الزهرة تُفتح', 'عالم جديد وأقوى نوع حتى الآن', 'اهبط على الزهرة، واستولِ على 322 إقليمًا حقيقيًا من خريطة ناسا، وأسقط بلاط فيسبر، واعثر على اثنتي عشرة قطعة أثرية.'],
     },
   },
 };

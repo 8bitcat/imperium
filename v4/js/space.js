@@ -3,14 +3,15 @@
 //
 // state.solo.space = {
 //   v: 1,
-//   bodies: { moon: Body, mars: Body },
+//   bodies: { moon: Body, mars: Body, venus: Body },   // venus från app 1.6
 //   unlocked: ['xhol', …],      // besegrade arter vars faktion du kan ta över
-//   seenIntro: { moon, mars },
+//   seenIntro: { moon, mars, venus },
+//   relics: ['apollo', …],      // 1.6: funna reliker (space-data.js RELICS), relicsDone = dagen samlingen blev hel
 // }
 // Body = {
 //   landed, firstDay,            // första landningen
 //   trips: [{ arrive, tid, units, kind: 'land' | 'reinforce' }],
-//   owner: { tid: 'me' | 'xhol' | 'karmin' },   // saknas = fritt
+//   owner: { tid: 'me' | 'xhol' | 'karmin' | 'vesper' },   // saknas = fritt (eller artens, på en ockuperad kropp)
 //   gar: { tid: [units] },       // garnisonerna (främmande skapas först när de behövs)
 //   corps: [units],              // rymdkåren som anfaller (står i dina territorier)
 //   work: { tid: dag },          // utposter som byggs
@@ -19,7 +20,7 @@
 //   income: { money, rp },       // senaste dagens avkastning (visas)
 //   stats: { won, lost, raidsWon, raidsLost },
 // }
-import { BODIES, RESOURCES, PACKS, UNIT_PRICE, OUTPOST, FORTIFY, ALIENS, CAPITAL_HINT, STRONGHOLDS, BATTLE_MAPS } from './space-data.js';
+import { BODIES, RESOURCES, PACKS, UNIT_PRICE, OUTPOST, FORTIFY, ALIENS, CAPITAL_HINT, STRONGHOLDS, BATTLE_MAPS, RELICS, RELIC_BONUS, RELIC_SET } from './space-data.js';
 
 // ---------------------------------------------------------------- territorierna (data/moon.json, data/mars.json)
 const DATA = {};          // key → { list, byId, meanA, topo }
@@ -48,14 +49,15 @@ export function spaceState(s) {
   for (const k of Object.keys(BODIES)) s.space.bodies[k] ||= newBody();
   s.space.unlocked ||= [];
   s.space.seenIntro ||= {};
+  s.space.relics ||= [];
   return s.space;
 }
-// Mars är ockuperat från början: varje territorium som inte är ditt tillhör Karminväldet
+// Mars och Venus är ockuperade från början (BODIES.occupied): varje territorium som inte är ditt tillhör arten
 export function ownerOf(s, key, tid) {
   const b = spaceState(s).bodies[key];
   const o = b.owner[tid];
   if (o) return o;
-  if (key === 'mars' && !b.freed?.[tid]) return 'karmin';
+  if (BODIES[key].occupied && !b.freed?.[tid]) return BODIES[key].alien;
   return null;
 }
 const mine = (s, key, tid) => ownerOf(s, key, tid) === 'me';
@@ -100,13 +102,54 @@ export function countOwned(s, key) {
 
 // ---------------------------------------------------------------- avkastningen
 export function techMul(ctx) { return 1 + 0.15 * Math.max(0, (ctx.research?.space || 0) - 5); }
+// 1.6 relikerna: +3 % per relik och +25 % för hela samlingen
+export function relicMul(s) {
+  const n = (s?.space?.relics || []).length;
+  return 1 + RELIC_BONUS * n + (n >= RELICS.length ? RELIC_SET.yield : 0);
+}
 export function yieldOf(ctx, key, tid) {
   const D = DATA[key], t = D?.byId.get(tid);
   if (!t) return { money: 0, rp: 0 };
   const R = RESOURCES[t.k] || RESOURCES.METALL;
   const size = Math.max(0.5, Math.min(2.2, Math.sqrt(t.a / D.meanA)));
-  const m = size * techMul(ctx);
+  const m = size * techMul(ctx) * relicMul(ctx.s);
   return { money: R.money * m, rp: R.rp * m };
+}
+
+// ---------------------------------------------------------------- relikerna (1.6)
+const RAD = Math.PI / 180;
+const relicCache = {};
+// territoriet vars mitt ligger närmast relikens riktiga plats
+export function relicTid(r) {
+  if (relicCache[r.id]) return relicCache[r.id];
+  const D = DATA[r.body];
+  if (!D) return null;
+  const [lo, la] = r.ll;
+  let best = null, bd = -2;
+  for (const t of D.list) {
+    const [tl, ta] = t.c;
+    const d = Math.sin(la * RAD) * Math.sin(ta * RAD) + Math.cos(la * RAD) * Math.cos(ta * RAD) * Math.cos((lo - tl) * RAD);
+    if (d > bd) { bd = d; best = t.id; }
+  }
+  return (relicCache[r.id] = best);
+}
+export function relicAt(key, tid) { return RELICS.find((r) => r.body === key && relicTid(r) === tid) || null; }
+export function relicsDone(s) { return (s?.space?.relics || []).length >= RELICS.length; }
+// anropas varje gång ett territorium blir ditt; svarar med reliken om det fanns en
+function claimRelic(ctx, key, tid) {
+  const sp = spaceState(ctx.s);
+  const r = relicAt(key, tid);
+  if (!r || sp.relics.includes(r.id)) return null;
+  sp.relics.push(r.id);
+  const n = sp.relics.length;
+  ctx.toast(`${r.icon} RELIK FUNNEN: ${r.name} (${n}/${RELICS.length}) — +${Math.round(RELIC_BONUS * 100)} % AVKASTNING I RYMDEN`, 'amber', 9000);
+  ctx.news?.(`${r.icon} RELIK FUNNEN: ${r.name}`);
+  if (n >= RELICS.length && !sp.relicsDone) {
+    sp.relicsDone = ctx.day;
+    ctx.toast(`\u{1F3DB}\u{FE0F} RELIKERNAS VÄKTARE! HELA SAMLINGEN ÄR DIN — +${Math.round(RELIC_SET.yield * 100)} % I RYMDEN, +${RELIC_SET.rp} \u{1F52C} OM DAGEN OCH DEN GYLLENE GLANSEN`, 'amber', 14000);
+  }
+  ctx.onRelic?.(r, n);
+  return r;
 }
 
 // ---------------------------------------------------------------- de främmande arterna
@@ -302,6 +345,7 @@ export function battleResult(ctx, setup, r) {
   if (setup.landing) b.pending = null;
   if (won) {
     b.owner[setup.tid] = 'me';
+    out.relic = claimRelic(ctx, setup.key, setup.tid);
     b.gar[setup.tid] = [mk('INF')];   // ett lätt förband stannar och håller territoriet
     b.corps = setup.landing ? [...b.corps, ...surv] : surv;
     b.stats.won++;
@@ -352,6 +396,7 @@ export function tickSpace(ctx) {
       const o = ownerOf(s, key, trip.tid);
       if (!o || o === 'me') {
         b.owner[trip.tid] = 'me';
+        claimRelic(ctx, key, trip.tid);
         b.gar[trip.tid] = [mk('INF')];
         b.corps.push(...trip.units);
         if (!b.landed) { b.landed = true; b.firstDay = ctx.day; }
@@ -371,6 +416,7 @@ export function tickSpace(ctx) {
       b.owner[tid] = 'me';
       b.gar[tid] = [mk('INF')];
       ctx.toast(`${B.icon} NY UTPOST: ${nm(tid)}`, 'amber', 4500);
+      claimRelic(ctx, key, tid);
     }
 
     // de främmande
@@ -393,7 +439,7 @@ export function tickSpace(ctx) {
           }
         }
       }
-      if (key === 'mars' && b.landed && !al.arrived) {
+      if (B.occupied && b.landed && !al.arrived) {
         al.arrived = true; al.since ??= ctx.day;
         al.capital = chooseCapital(s, key);
         ctx.toast(`${A.icon} ${A.arrival.land.replace('{land}', nm(al.capital))}`, 'red', 10000);
@@ -452,10 +498,11 @@ export function tickSpace(ctx) {
   }
   // avkastningen landar i statskassan som hela tal (resten sparas till nästa dag)
   sp.acc ||= { money: 0, rp: 0 };
+  if (relicsDone(s)) rp += RELIC_SET.rp;
   sp.acc.money += money; sp.acc.rp += rp;
   const wm = Math.floor(sp.acc.money), wr = Math.floor(sp.acc.rp);
   sp.acc.money -= wm; sp.acc.rp -= wr;
   s.res.money += wm; s.res.rp += wr;
 }
 
-export { BODIES, RESOURCES, PACKS, ALIENS, OUTPOST };
+export { BODIES, RESOURCES, PACKS, ALIENS, OUTPOST, RELICS, RELIC_BONUS, RELIC_SET };

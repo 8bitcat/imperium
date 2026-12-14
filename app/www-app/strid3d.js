@@ -33,20 +33,22 @@ const KLASS = { MEK: 'mek', TANK: 'vagn', HELI: 'heli', JAKT: 'jakt' };
 const FIENDE = { GRAS: 'jarn', SNO: 'vinter', OKEN: 'sol', DJUNGEL: 'ask', SAVANN: 'sol', TAIGA: 'vinter', HOGLAND: 'stjarn', STEPP: 'varg' };
 export const SOLDAT = { jarngardet: 'soldat', vintergardet: 'soldat_vinter', askgardet: 'soldat_ask', stjarnsamvaldet: 'soldat_stjarn',
   // köpfaktionerna (Carl 12-08): deras soldater byts inte mot forskningens modeller – utrustningen är det man köpt
-  skuggkaren: 'soldat_skugg', sollegionen: 'soldat_sol', vargharen: 'soldat_varg', xhol: 'soldat_xhol', karmin: 'soldat_karmin' };
-const EGEN_SOLDAT = new Set(['skuggkaren', 'sollegionen', 'vargharen', 'xhol', 'karmin']);
+  skuggkaren: 'soldat_skugg', sollegionen: 'soldat_sol', vargharen: 'soldat_varg', xhol: 'soldat_xhol', karmin: 'soldat_karmin', vesper: 'soldat_vesper' };
+const EGEN_SOLDAT = new Set(['skuggkaren', 'sollegionen', 'vargharen', 'xhol', 'karmin', 'vesper']);
 // de främmande arterna (Carl 12-11: «här får allt vara utomjordiskt.. ska vara egna blendermodeller»): Xholsvärmen
 // (månen) och Karminväldet (Mars) har egna modeller rakt igenom: soldat_<art> och <klass>_<art>, ingen forskning byter dem.
 // Fienden i rymden känns igen på förbandsnamnen som webbspelet skickar med (BattleA enemyNames), annars på biomet.
-const ARTER = { xhol: 'xhol', karmin: 'karmin' };
-const ART_BIOM = { MANE: 'xhol', MARS: 'karmin' };
+// 1.6: Vesperhovet på Venus (soldat_fx_vesper.py, alien_fordon.py vesper_*)
+const ARTER = { xhol: 'xhol', karmin: 'karmin', vesper: 'vesper' };
+const ART_BIOM = { MANE: 'xhol', MARS: 'karmin', VENUS: 'vesper' };
 export function artFor(o, biom) {
   const n = o?.enemyNames?.INF;
   if (n) for (const [k, a] of Object.entries(ALIENS)) if (a.unitNames?.INF === n) return k;
   return ART_BIOM[biom] || null;
 }
 // Rödvakten är tre meter lång: modellen är 2,1 m som de andra soldaterna och skalas upp en fjärdedel till
-const SOLDAT_SKALA = { soldat_karmin: 1.25 };
+// Syravakten (Vesperhovet) är ungefär 2,4 m: modellen är 2,05 m och skalas upp en sjättedel
+const SOLDAT_SKALA = { soldat_karmin: 1.25, soldat_vesper: 1.15 };
 export const fiendeKort = (biom) => { const f = FIENDE[biom] || 'jarn', min = KORT[window.IMPERIUM?.solo?.faction]; return f === min ? (f === 'jarn' ? 'ask' : 'jarn') : f; };
 const NATUR = {
   GRAS: { trad: ['trad_gras_1', 'trad_gras_3', 'trad_gran_1'], buske: ['buske_gras_1', 'buske_gras_2'], sten: ['sten_gras_1', 'sten_gras_2', 'sten_gras_3'], hus: ['hus_gras_1', 'hus_gras_3'], gras: 'gras_gras', rand: [['kulle_gras_1', 0.9]] },
@@ -72,6 +74,11 @@ const NATUR = {
     extra: [['sten_mane_2', 0.6], ['kristall_mane_3', 0.45]], rand: [['kristall_mane_1', 0.45], ['kristall_mane_2', 0.5], ['sten_mane_2', 1.8], ['bas_mane_1', 0.42]] },
   MARS: { trad: ['basalt_mars_1', 'basalt_mars_2'], buske: ['basalt_mars_3', 'sten_mars_2'], sten: ['sten_mars_1', 'sten_mars_2'], hus: ['bas_mars_1'], gras: 'grus_mars',
     extra: [['sten_mars_2', 0.6], ['basalt_mars_3', 0.5]], rand: [['basalt_mars_1', 0.55], ['basalt_mars_2', 0.5], ['sten_mars_2', 1.8], ['bas_mars_1', 0.42]] },
+  // 1.6 VENUS (natur_venus.py): svavelkristaller, lavapelare, basaltklippor och tryckkupolbasen. Terrängnamnen i
+  // battlemaps.js: 1 SVAVELKRISTALLER, 2 KLIPPOR, 6 TRYCKKUPOL, 7 SLUTTNING, 9 LAVABLOCK, 11 BAS
+  VENUS: { trad: ['kristall_venus_1', 'kristall_venus_2'], buske: ['lavapelare_venus_1', 'kristall_venus_3'], sten: ['sten_venus_1', 'sten_venus_2'], hus: ['bas_venus_1'], gras: 'grus_venus',
+    klippa: [['klippa_venus_1', 0.45]], extra: [['sten_venus_2', 0.6], ['kristall_venus_3', 0.45], ['lavapelare_venus_1', 0.45]],
+    rand: [['kristall_venus_1', 0.45], ['lavapelare_venus_2', 0.5], ['sten_venus_2', 1.8], ['bas_venus_1', 0.42]] },
 };
 
 const varld = (x, y, h = 0) => new THREE.Vector3((x - W / 2) * S, h, (y - H / 2) * S);
@@ -243,7 +250,7 @@ const KLASS_STORLEK = { mek: 5.2, vagn: 6.2, heli: 6.8, jakt: 6.6 };
 const storlek = (namn) => STORLEK[namn] || KLASS_STORLEK[namn.split('_')[0]] || 6;
 // spårljusets färg: Skynets maskiner skjuter rött, Stjärnsamväldets cyan
 const ELD = { soldat_skynet: 0xff4a3a, skynet_vagn: 0xff4a3a, skynet_dronare: 0xff4a3a, soldat_stjarn: 0x8ff6ff, svavartank: 0x8ff6ff, landkryssare: 0x8ff6ff };
-const eld = (namn, typ) => ELD[namn] ?? (namn.endsWith('_stjarn') || namn.endsWith('_xhol') ? 0x8ff6ff : namn.endsWith('_karmin') ? (typ === 'INF' ? 0xffc04a : 0xff6a2a) : typ === 'INF' ? 0xffd24f : MARKFORDON(typ) ? 0xffa23c : 0xff7a3c);
+const eld = (namn, typ) => ELD[namn] ?? (namn.endsWith('_stjarn') || namn.endsWith('_xhol') ? 0x8ff6ff : namn.endsWith('_karmin') ? (typ === 'INF' ? 0xffc04a : 0xff6a2a) : namn.endsWith('_vesper') ? (typ === 'TANK' ? 0xffd23a : 0xb6ff3a) : typ === 'INF' ? 0xffd24f : MARKFORDON(typ) ? 0xffa23c : 0xff7a3c);
 const forskat = (typ) => window.IMPERIUM?.solo?.nation?.research?.[GREN[typ]] || 0;
 // mallen för en enhetstyp: soldat, markfordon eller flygare
 export const mallFor = (typ) => (typ === 'INF' ? soldatMall : MARKFORDON(typ) ? vagnMall : luftMall);

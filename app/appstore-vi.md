@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Hưu chiến Giáng sinh và Game Center:
+Sao Kim – một thế giới mới:
 
-- Hưu chiến Giáng sinh 20–31/12: mười hai món quà, mỗi ngày một nhiệm vụ Giáng sinh và rương vào đêm Giáng sinh và đêm Giao thừa
-- Game Center: bảng xếp hạng và 13 thành tựu – chinh phục châu Âu, tồn tại mười năm và hơn thế
-- Tuyết rơi trong menu khi Giáng sinh đến gần
+- Sao Kim: 322 lãnh thổ thật từ bản đồ Magellan của NASA với tên của IAU
+- Triều Vesper, loài ngoài hành tinh mạnh nhất từ trước đến nay – lật đổ Ngai Mây và chơi bằng họ
+- Mười hai thánh tích trên Mặt Trăng, Sao Hỏa và Sao Kim – tìm đủ để đế chế có hào quang vàng
+- Hào quang đế chế: viền phát sáng quanh đế chế của bạn trên quả địa cầu
+- Sáu thành tựu mới và bảng xếp hạng Đế chế vũ trụ lớn nhất trong Game Center
 ```

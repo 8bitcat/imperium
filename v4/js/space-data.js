@@ -33,6 +33,22 @@ export const BODIES = {
     biome: 'MARS',
     globe: { relief: 0.03, rim: [0.85, 0.45, 0.22], atmo: [[0.30, 0.10, 0.04], [0.85, 0.48, 0.26]], atmoScale: 1.06, start: [-70, -8] },
     blurb: 'Den riktiga Marskartan: 345 territorier från Olympus Mons till Hellas. Varje territorium är redan ockuperat. Du måste landa och slå dig fram.',
+    occupied: true,             // varje territorium som inte är ditt tillhör arten från början
+  },
+  // 1.6 VENUS (Kontrolltornet «Expandera allt» 12-14): den tredje världen och den svåraste. 322 territorier ur IAU:s
+  // namn och NASA Magellans radarkarta. Vesperhovet äger allt, är starkare än Karminväldet och anfaller oftare.
+  venus: {
+    key: 'venus', name: 'VENUS', icon: '\u{1F7E1}', file: 'data/venus.json',
+    tex: 'assets/space/venus.jpg', height: 'assets/space/venus-h.png',
+    unlock: 'venus', needText: 'FORSKA FRAM INTERPLANETÄR NATION (RYMDEN, NIVÅ IX)',
+    travel: 25,                 // Venus är närmare än Mars
+    launchDays: 60, launchMin: 8000,
+    unitMul: 6,                 // trycket och hettan: varje förband kostar sex gånger jordens pris
+    alien: 'vesper', alienArrives: null,
+    biome: 'VENUS',
+    globe: { relief: 0.026, rim: [1.0, 0.78, 0.36], atmo: [[0.42, 0.30, 0.08], [1.0, 0.86, 0.50]], atmoScale: 1.09, start: [10, 30] },
+    blurb: 'Den riktiga Venuskartan: 322 territorier från Maxwell Montes till Aphrodite Terra, uppkallade efter IAU:s namn och ritade ur NASA Magellans radar. 460 grader, nittio gånger jordens tryck och moln av svavelsyra. Vesperhovet äger allt.',
+    occupied: true,
   },
 };
 
@@ -53,7 +69,14 @@ export const RESOURCES = {
   MINERAL: { icon: '\u{1FAA8}', name: 'MINERALER', money: 0.8, rp: 0.4,
     why: 'Lera, sulfater och salter ur de lager som vatten avsatte för länge sedan.' },
   GEOTERMI: { icon: '\u{1F30B}', name: 'GEOTERMI', money: 0.7, rp: 0.7,
-    why: 'Värmen under Tharsis och Elysium ger kraft åt hela kolonier.' },
+    why: 'Värmen under Tharsis och Elysium ger kraft åt hela kolonier. På Venus stiger heta plymer under koronorna.' },
+  // 1.6 Venus: rikare än Mars, men varje förband där kostar mer
+  SVAVEL: { icon: '\u{1F7E8}', name: 'SVAVEL', money: 1.4, rp: 0.5,
+    why: 'Venus vulkaner sprutar svavel och molnen består av svavelsyra – råvaran till gödsel, batterier och sprängämnen.' },
+  KOL: { icon: '\u{26AB}', name: 'KOL UR LUFTEN', money: 1.2, rp: 0.6,
+    why: 'Atmosfären är 96 procent koldioxid. Ur den gör man kolfiber och grafen, och syret blir över.' },
+  TUNGMETALL: { icon: '\u{1F947}', name: 'TUNGMETALLER', money: 2.0, rp: 0.4,
+    why: 'Högt upp på bergen ligger en glänsande «metallsnö» av blysulfid och vismut som har kokat ut ur stenen.' },
 };
 
 // ---------------------------------------------------------------- rymdkåren
@@ -138,6 +161,38 @@ export const ALIENS = {
     },
     defeated: 'DET SOVANDE RÅDET HAR FALLIT. KARMINVÄLDET DRAR SIG NER I TUNNLARNA OCH SLUTAR ANFALLA.',
   },
+  // 1.6: den tredje arten och den svåraste (stigande svårighet: Xhol < Karmin < Vesper)
+  vesper: {
+    key: 'vesper', name: 'VESPERHOVET', short: 'VESPER', icon: '\u{1FABC}', color: '#ffd23a', ink: '#4a3a05',
+    body: 'venus',
+    home: 'Venus molnhav, femtio kilometer över ytan',
+    desc: 'Svävande varelser av gyllene kitin och genomskinliga membran som har levt i Venus svavelsyramoln längre än det har funnits liv på jorden. När de stiger ner till den glödheta ytan bär de tryckskal. Hovet styrs av Molntronen på Maxwell Montes, den svalaste platsen på planeten.',
+    lore: [
+      'Vesperhovet andas svavelsyra och dricker solljus. Molnen som skymmer Venus är deras städer.',
+      'De pratar med ljus: membranen blinkar i mönster som våra teleskop länge trodde var blixtar.',
+      'Molntronen på Maxwell Montes har aldrig fallit. Hovet har sett tre andra arter försöka.',
+      'De kallar människorna för De kalla. Ingen av oss överlever en timme på ytan utan skydd, och det vet de.',
+    ],
+    tactics: 'Starkast av alla arter. Lång räckvidd, tåliga tryckskal och flygare som läker i molnen. Svagast på nära håll mot pansar.',
+    capitalName: 'MOLNTRONEN',
+    combat: { INF: 3, MEK: 3, TANK: 4, HELI: 3, JAKT: 3 },
+    up: { INF: { hp: 30, rng: 1 }, MEK: { hp: 30, heal: 1 }, TANK: { hp: 45, rng: 1 }, HELI: { hp: 25, heal: 2 }, JAKT: { hp: 25, mv: 1 } },
+    unitNames: { INF: 'SYRAVAKTEN', MEK: 'SVAVELKRÄFTAN', TANK: 'TRYCKKOLOSSEN', HELI: 'MOLNMANETEN', JAKT: 'SOLSEGLAREN' },
+    unitDesc: {
+      INF: 'Varelser i gyllene kitin med ett genomskinligt huvud. Syralansen fräter igenom stål.',
+      MEK: 'Sexbent kräfta med guldskal. Huvudet med syrakanonen vrider sig mot målet.',
+      TANK: 'En svävande pansarkupol byggd för nittio atmosfärers tryck. Spyr smält svavel.',
+      HELI: 'En jättelik manet med lysande tentakler. Den läker i molnen.',
+      JAKT: 'Tunna segel av guld runt en glödande kärna. Snabbast av allt som flyger på Venus.',
+    },
+    mix: { INF: 4, MEK: 2, TANK: 2, HELI: 2, JAKT: 1 },
+    spreadEvery: 0, raidEvery: 5, growth: 0.011, startTerr: 0, capitalGarrison: 40,
+    arrival: {
+      warn: '',
+      land: 'MOLNEN ÖVER {land} BÖRJAR BLINKA. VESPERHOVET HAR SETT DIG.',
+    },
+    defeated: 'MOLNTRONEN HAR FALLIT. VESPERHOVET STIGER UPP I MOLNEN OCH SLUTAR ANFALLA.',
+  },
 };
 
 // Huvudstäderna ligger på riktiga platser: modersskeppet växer där Xhol landar (i Apollo- eller Hertzsprung-
@@ -145,10 +200,12 @@ export const ALIENS = {
 export const CAPITAL_HINT = {
   xhol: ['Hertzsprung', 'Apollo', 'Korolev', 'Mare Moscoviense', 'Mendeleev'],
   karmin: ['Valles Marineris', 'Melas Chasma', 'Coprates Chasma', 'Candor Chasma', 'Ius Chasma'],
+  vesper: ['Maxwell Montes', 'Lakshmi Planum', 'Ishtar Terra'],
 };
 export const STRONGHOLDS = {
   karmin: ['Olympus Mons', 'Ascraeus Mons', 'Pavonis Mons', 'Arsia Mons', 'Elysium Mons', 'Hellas Planitia', 'Noctis Labyrinthus', 'Tharsis Montes', 'Alba Mons', 'Utopia Planitia'],
   xhol: [],
+  vesper: ['Beta Regio', 'Atla Regio', 'Ovda Regio', 'Thetis Regio', 'Alpha Regio', 'Lakshmi Planum', 'Artemis Chasma', 'Sapas Mons', 'Gula Mons', 'Ishtar Terra', 'Aphrodite Terra', 'Lada Terra'],
 };
 
 // Stridens biom och karta efter territoriets slag (battlemaps.js MALLAR.MANE / MALLAR.MARS)
@@ -157,4 +214,26 @@ export const BATTLE_MAPS = {
     KREEP: ['kraterfaltet', 'mare_slatten'], IS: ['polkratern', 'hoglandet'] },
   mars: { JARN: ['hoglandet_mars', 'kraterfaltet_mars'], MINERAL: ['kanjonen', 'dynfaltet', 'kraterfaltet_mars'],
     IS: ['polarkappan', 'dynfaltet'], GEOTERMI: ['vulkanen', 'kanjonen'] },
+  venus: { SVAVEL: ['svavelfaltet', 'vulkanen_venus'], KOL: ['lavaslatten', 'tesseran'], GEOTERMI: ['koronan', 'vulkanen_venus'],
+    TUNGMETALL: ['tesseran', 'metallberget'], METALL: ['tesseran', 'lavaslatten', 'koronan'] },
 };
+
+// 1.6 RELIKERNA (E3): tolv fynd på riktiga platser, fyra per värld. Du får reliken när du tar territoriet som ligger
+// närmast platsen (ll = [lon, lat]). Varje relik ger +3 % avkastning i rymden, och hela samlingen ger RELIKERNAS VÄKTARE:
+// +25 % avkastning i rymden, 3 forskningspoäng om dagen och den gyllene glansen till riket (kosmetika, se main.js).
+export const RELICS = [
+  { id: 'apollo', body: 'moon', ll: [23.47, 0.67], icon: '\u{1F6A9}', name: 'APOLLO 11:S FLAGGA', text: 'Den första flaggan på månen, blekt av femtio år i solen.' },
+  { id: 'tycho', body: 'moon', ll: [-11.36, -43.31], icon: '\u{1F4A0}', name: 'TYCHOS KRISTALL', text: 'En skärva av Xhols första kristall, frusen i kraterns centralberg.' },
+  { id: 'kopernikus', body: 'moon', ll: [-20.08, 9.62], icon: '\u{1F52D}', name: 'KOPERNIKUS KIKARE', text: 'Ett instrument ingen kan förklara. Det pekar alltid mot Venus.' },
+  { id: 'isen', body: 'moon', ll: [0, -89.5], icon: '\u{1F9CA}', name: 'DEN EVIGA ISEN', text: 'Is som aldrig har sett solen, fyra miljarder år gammal.' },
+  { id: 'olympus', body: 'mars', ll: [-133.8, 18.65], icon: '\u{1F30B}', name: 'OLYMPUS GLÖD', text: 'En bit lava som fortfarande är varm. Ingen vet varför.' },
+  { id: 'curiosity', body: 'mars', ll: [137.8, -5.4], icon: '\u{1F916}', name: 'CURIOSITYS HJUL', text: 'Ett hjul från roboten som körde på Mars i över tio år.' },
+  { id: 'jezero', body: 'mars', ll: [77.5, 18.4], icon: '\u{1F41A}', name: 'JEZEROS SNÄCKA', text: 'Ett fossil ur deltat där en flod en gång rann ut i en sjö.' },
+  { id: 'kronikan', body: 'mars', ll: [-59.2, -13.9], icon: '\u{1F4DC}', name: 'RÅDETS KRÖNIKA', text: 'Karminväldets historia, ristad i bränd lera för hundra miljoner år sedan.' },
+  { id: 'kronan', body: 'venus', ll: [3.3, 65.2], icon: '\u{1F451}', name: 'MOLNTRONENS KRONA', text: 'Vesperhovets krona av gyllene kitin, från den högsta toppen på Venus.' },
+  { id: 'venera', body: 'venus', ll: [-56.3, -7.5], icon: '\u{1F4F7}', name: 'VENERAS KAMERA', text: 'Kameran från den sovjetiska sonden som tog de första bilderna från ytan.' },
+  { id: 'bagen', body: 'venus', ll: [135, -40], icon: '\u{1F3F9}', name: 'ARTEMIS BÅGE', text: 'En båge av svavelkristall från den största ringen på Venus.' },
+  { id: 'spegeln', body: 'venus', ll: [86, -3], icon: '\u{1FA9E}', name: 'APHRODITES SPEGEL', text: 'En spegel av slipad tungmetall som visar jorden, även genom molnen.' },
+];
+export const RELIC_BONUS = 0.03;                 // +3 % avkastning i rymden per relik
+export const RELIC_SET = { yield: 0.25, rp: 3 }; // hela samlingen

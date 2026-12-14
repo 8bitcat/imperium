@@ -494,6 +494,13 @@
   /* V5.8: färgväljaren för ditt land */
   #colorpick { margin: 4px 0 10px; }
   #colorpick .cptitle { font-size: 7px; line-height: 1.6; color: var(--amber); margin-bottom: 6px; text-align: left; }
+  /* 1.6 RIKETS GLANS (glans.js) */
+  .glanslist { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+  .glanslist .glans { font-family: inherit; font-size: 7px; line-height: 1.5; color: var(--holo); background: var(--panel); border: 2px solid var(--holo-dim); padding: 4px 6px; cursor: pointer; text-align: left; }
+  .glanslist .glans[style] { box-shadow: 0 0 6px var(--gl); }
+  .glanslist .glans.on { color: var(--amber); border-color: var(--amber); }
+  .glanslist .glans.locked { opacity: 0.6; box-shadow: none; }
+  .glanslist .glans i { display: block; font-style: normal; color: var(--holo-dim); }
   .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
   .sw {
     width: 20px; height: 20px; padding: 0; cursor: pointer; position: relative;
@@ -611,6 +618,19 @@
   #spacetabs button { font-family: inherit; font-size: 8px; color: var(--holo); background: var(--panel); border: 2px solid var(--holo-dim); padding: 7px 10px; cursor: pointer; }
   #spacetabs button.on { color: var(--amber); border-color: var(--amber); }
   #spacetabs button.splocked::after { content: ' \1F512'; }
+  /* 1.6: «NYTT» på Venus tills fliken har öppnats (och på 🚀 i resursraden) */
+  #spacetabs button.spnew::before, #spacebtn.spnew::after { content: 'NYTT'; font-size: 6px; color: #1a1200; background: #ffd23a; padding: 1px 3px; margin-right: 4px; }
+  #spacebtn.spnew, #mrail button.spnew { position: relative; }
+  #mrail button.spnew::after { content: 'NYTT'; position: absolute; top: 1px; right: 2px; font-size: 6px; color: #1a1200; background: #ffd23a; padding: 1px 3px; pointer-events: none; }
+  #spacebtn.spnew::after { position: absolute; top: -6px; right: -10px; margin: 0; pointer-events: none; }
+  .sprelics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
+  .sprelic { border: 2px solid var(--holo-dim); padding: 6px; font-size: 8px; line-height: 1.5; }
+  .sprelic.got { border-color: #ffd23a; background: rgba(255, 210, 58, 0.08); }
+  .sprelic.got b { color: #ffd23a; }
+  .sprelic:not(.got) { opacity: 0.75; }
+  .sprelic i { display: block; color: var(--holo-dim); font-style: normal; }
+  .sprelicbar { height: 8px; background: rgba(255,255,255,0.08); border: 1px solid var(--holo-dim); margin: 4px 0 8px; }
+  .sprelicbar > div { height: 100%; background: #ffd23a; }
   #spacepanel { top: 84px; right: 10px; width: min(380px, 44vw); max-height: calc(100vh - 110px); overflow-y: auto; z-index: 3; font-size: 8px; line-height: 1.9; }
   #spacecredit { position: absolute; left: 10px; bottom: 22px; z-index: 3; font-size: 6px; color: var(--holo-dim); }
   .sptabs2 { display: flex; gap: 4px; margin-bottom: 8px; }
@@ -1417,7 +1437,7 @@
   <button id="pausebtn">&#9208; PAUS</button>
   <button id="savebtn" title="SPARADE SPEL">&#128190;</button>
   <button id="tickerbtn" title="NYHETSBANDET">&#128250;</button>
-  <button id="spacebtn" title="RYMDEN: MÅNEN OCH MARS">&#128640;</button>
+  <button id="spacebtn" title="RYMDEN: MÅNEN, MARS OCH VENUS">&#128640;</button>
 </div>
 
 <!-- V5.33 RYMDEN: månen och Mars som egna klot (space-ui.js) -->
@@ -1427,12 +1447,13 @@
     <button data-body="earth">&#127757; JORDEN</button>
     <button data-body="moon">&#127765; MÅNEN</button>
     <button data-body="mars">&#128308; MARS</button>
+    <button data-body="venus">&#128993; VENUS</button>
     <button id="space3d" title="3D ELLER PIXLAR">3D</button>
     <button id="spacezoomin" title="ZOOMA IN">+</button>
     <button id="spacezoomout" title="ZOOMA UT">&minus;</button>
   </div>
   <div id="spacepanel" class="panel"></div>
-  <div id="spacecredit">KARTOR: NASA LRO/LOLA · VIKING · MGS MOLA · NAMN: IAU/USGS</div>
+  <div id="spacecredit">KARTOR: NASA LRO/LOLA · VIKING · MGS MOLA · MAGELLAN · NAMN: IAU/USGS</div>
 </div>
 
 <div id="roster" class="panel">

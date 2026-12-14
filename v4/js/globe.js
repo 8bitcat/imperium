@@ -1975,6 +1975,15 @@ export class Globe {
       for (const om of this._ownerMeshes) {
         s.beginPath(); this.spath(om.mesh);
         s.strokeStyle = ownerEdge(om.color); s.lineWidth = 1.1; s.stroke();
+        // 1.6 RIKETS GLANS (glans.js): ditt rike får en glödande kant i den valda glansen
+        const gl = this.realmGlow;
+        if (gl && om.color === gl.color) {
+          s.save();
+          s.shadowColor = gl.glow; s.shadowBlur = gl.blur;
+          s.strokeStyle = gl.glow; s.lineWidth = 2.6; s.stroke();
+          s.shadowBlur = 0; s.strokeStyle = gl.edge; s.lineWidth = 0.9; s.stroke();
+          s.restore();
+        }
       }
     }
 

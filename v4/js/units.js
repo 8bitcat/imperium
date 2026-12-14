@@ -344,6 +344,16 @@ export const BIOMES = {
     water: '#2a120a', water2: '#40200f',
     wall: '#e6ddd0', roof: '#b0b8c0', pine: false,
   },
+  // 1.6 VENUS: svart och brun lava under ett gult dis, svavelkristaller och glödande lavafloder
+  VENUS: {
+    name: 'VENUS', sky: '#d8a64a', space: true,
+    ground: '#a0803c', ground2: '#967636', tuft: '#7a5c28', speck: '#e8c860', pit: '#4a3416',
+    tree1: '#fff2a0', tree2: '#ffd23a', tree3: '#a8860e', trunk: '#4a3a05',
+    mount: '#4e3a28', mount2: '#6e5236', mountShade: '#2e2216', snowcap: '#ff7a1a',
+    road: '#7a5e30', roadEdge: '#5e4624',
+    water: '#ff6a14', water2: '#ffc23a',
+    wall: '#e8d8a8', roof: '#b08a3a', pine: false,
+  },
 };
 
 // ---------- detaljerade pixelsprites (16×14-rutnät, skala s) ----------

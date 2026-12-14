@@ -152,6 +152,79 @@ def gava():
     spara('julfreden', im)
 
 
+# 1.6 VENUS (Kontrolltornet 12-14)
+SVAVEL, LAVA, SYRA = (255, 210, 58), (255, 106, 20), (182, 255, 58)
+
+
+def klot(d, cx, cy, r, f, skugga):
+    for y in range(-r, r + 1):
+        for x in range(-r, r + 1):
+            if x * x + y * y <= r * r:
+                d.point((cx + x, cy + y), fill=skugga if x + y > r * 0.6 else f)
+
+
+def venus_landning():
+    im, d = ny()
+    klot(d, 16, 19, 9, SVAVEL, (200, 140, 30))
+    ruta(d, 10, 16, 6, 1, (230, 170, 40)); ruta(d, 17, 21, 6, 1, (230, 170, 40))
+    # flaggan på toppen
+    ruta(d, 15, 5, 1, 7, VIT); ruta(d, 16, 5, 5, 3, ROD)
+    spara('venus_landning', im)
+
+
+def vesper_besegrad():
+    im, d = ny()
+    # molntronen: en gyllene klocka (maneten) som spricker
+    ruta(d, 10, 8, 12, 2, SVAVEL); ruta(d, 8, 10, 16, 6, SVAVEL); ruta(d, 8, 16, 16, 2, (200, 140, 30))
+    for x in (9, 12, 15, 18, 21):
+        ruta(d, x, 18, 1, 6 + (x % 3), SYRA)
+    for i in range(7):
+        d.point((16 - i // 2 + (i % 2), 8 + i), fill=BG)   # sprickan
+    ruta(d, 13, 12, 2, 2, SYRA); ruta(d, 18, 12, 2, 2, SYRA)
+    spara('vesper_besegrad', im)
+
+
+def tre_arter():
+    im, d = ny()
+    klot(d, 8, 16, 4, (190, 190, 200), GRA)
+    klot(d, 16, 16, 4, (220, 90, 50), (150, 50, 30))
+    klot(d, 24, 16, 4, SVAVEL, (200, 140, 30))
+    tal(d, '3', 15, 23, GUL)
+    spara('tre_arter', im)
+
+
+def urna(d, x, y, f=GUL):
+    ruta(d, x + 2, y, 4, 1, f); ruta(d, x + 3, y + 1, 2, 1, f)
+    ruta(d, x + 1, y + 2, 6, 1, f); ruta(d, x, y + 3, 8, 5, f); ruta(d, x + 1, y + 8, 6, 1, f); ruta(d, x + 2, y + 9, 4, 1, AMBER)
+    ruta(d, x + 2, y + 4, 4, 1, AMBER)
+
+
+def relik_forsta():
+    im, d = ny()
+    urna(d, 12, 10)
+    for x, y in [(8, 8), (24, 9), (10, 22), (23, 21)]:
+        d.point((x, y), fill=VIT)
+    spara('relik_forsta', im)
+
+
+def reliker_alla():
+    im, d = ny()
+    for i in range(12):
+        x, y = 5 + (i % 4) * 6, 4 + (i // 4) * 6
+        ruta(d, x + 1, y, 2, 1, GUL); ruta(d, x, y + 1, 4, 4, GUL if i % 3 else SVAVEL); ruta(d, x + 1, y + 5, 2, 1, AMBER)
+    tal(d, '12', 13, 23, VIT)
+    spara('reliker_alla', im)
+
+
+def hela_venus():
+    im, d = ny()
+    klot(d, 16, 16, 11, SVAVEL, (200, 140, 30))
+    for y in range(6, 27, 4):
+        ruta(d, 8, y, 16, 1, (230, 170, 40))
+    ruta(d, 12, 12, 8, 8, ROD); ruta(d, 13, 13, 6, 6, (240, 70, 60))   # ditt rikes färg över hela klotet
+    spara('hela_venus', im)
+
+
 if __name__ == '__main__':
     forsta_landet()
     for n in (5, 10, 25):
@@ -161,4 +234,5 @@ if __name__ == '__main__':
     kolv(); rulle(); byggnad()
     flamma(7); flamma(30)
     gava()
+    venus_landning(); vesper_besegrad(); tre_arter(); relik_forsta(); reliker_alla(); hela_venus()
     print('klart:', sorted(os.listdir(UT)))

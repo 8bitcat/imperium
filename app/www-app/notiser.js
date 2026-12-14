@@ -38,8 +38,15 @@
   const RUM_URL = 'https://8bitcat.github.io/imperium/rum/?k=';
   const APPSTORE = 'https://apps.apple.com/app/id6840295031';
 
+  const nyVarld = () => { try { return localStorage.getItem('imperium.nytt.venus') !== '1'; } catch { return false; } };
   // vad som är nytt i varje version (visas en gång, första gången versionen öppnas)
   const NYHETER = {
+    '1.6': [
+      '\u{1F7E1} NY VÄRLD: VENUS – 322 RIKTIGA TERRITORIER UR NASA:S KARTA OCH VESPERHOVET, DEN STARKASTE ARTEN HITTILLS',
+      '\u{1F3FA} TOLV RELIKER PÅ MÅNEN, MARS OCH VENUS – HITTA ALLA OCH FÅ RIKETS GYLLENE GLANS',
+      '\u{2728} RIKETS GLANS: SEX GLÖDANDE KANTER RUNT DITT RIKE PÅ JORDGLOBEN',
+      '\u{1F3C6} SEX NYA PRESTATIONER OCH TOPPLISTAN RYMDRIKET I GAME CENTER',
+    ],
     '1.5': [
       '\u{1F384} JULFREDEN 20–31 DECEMBER: TOLV LUCKOR MED JULGÅVOR OCH ETT JULUPPDRAG VARJE DAG',
       '\u{1F3C6} GAME CENTER: TOPPLISTOR OCH 13 PRESTATIONER – TRYCK PÅ GAME CENTER I MENYN',
@@ -213,7 +220,10 @@
     const lista = [
       { id: 9001, title: `\u{1F525} DAG ${dag + 1} I RAD VÄNTAR`, body: `ÖPPNA IMPERIUM OCH HÄMTA ${nasta.ikon} ${nasta.namn}. ${dag >= 2 ? `DIN SVIT ÄR ${dag} DAGAR – HÅLL DEN VID LIV!` : 'BÖRJA EN SVIT – DAG 7 ÄR KISTAN.'}`, schedule: { at: kl(1, t) } },
       { id: 9003, title: `\u{1F451} ${rikeNamn()} SAKNAR DIG`, body: saknarText(), schedule: { at: kl(3, t) } },
-      { id: 9004, title: '\u{1F30D} DITT IMPERIUM VÄNTAR', body: `DIN BÄSTA SVIT ÄR ${st.basta || 1} DAGAR. BÖRJA EN NY I DAG – DAG 1 GER EN STATSKASSA.`, schedule: { at: kl(7, t) } },
+      // 1.6: den som slutat spela och aldrig öppnat Venus får veta att en ny värld är öppen (E6, «Ny värld öppen!»)
+      nyVarld()
+        ? { id: 9004, title: '\u{1F7E1} NY VÄRLD ÖPPEN!', body: 'VENUS OCH VESPERHOVET VÄNTAR: 322 NYA TERRITORIER, TOLV RELIKER ATT HITTA OCH EN TREDJE FRÄMMANDE ART.', schedule: { at: kl(7, t) } }
+        : { id: 9004, title: '\u{1F30D} DITT IMPERIUM VÄNTAR', body: `DIN BÄSTA SVIT ÄR ${st.basta || 1} DAGAR. BÖRJA EN NY I DAG – DAG 1 GER EN STATSKASSA.`, schedule: { at: kl(7, t) } },
     ];
     // kvällen i morgon: sviten bryts vid midnatt (bara när det finns en svit att förlora, och inte samma timme)
     if (dag >= 2 && t < 21) lista.push({ id: 9002, title: `\u{23F3} DIN SVIT PÅ ${dag} DAGAR BRYTS I NATT`, body: `ETT TRYCK RÄDDAR DEN – OCH DAG ${dag + 1} GER ${nasta.ikon} ${nasta.namn}.`, schedule: { at: kl(1, 21) } });

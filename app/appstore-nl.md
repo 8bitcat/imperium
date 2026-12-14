@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Het kerstbestand en Game Center:
+Venus – een nieuwe wereld:
 
-- Het kerstbestand van 20 tot 31 december: twaalf cadeaus, elke dag een kerstmissie en kisten op kerstavond en oudejaarsavond
-- Game Center: ranglijsten en 13 prestaties – verover Europa, overleef tien jaar en meer
-- Sneeuw in het menu als kerst nadert
+- Venus: 322 echte gebieden uit NASA's Magellankaart met de namen van de IAU
+- Het Vesperhof, de sterkste buitenaardse soort tot nu toe – versla de Wolkentroon en speel als hen
+- Twaalf relikwieën op de Maan, Mars en Venus – vind ze allemaal voor de gouden glans van je rijk
+- Rijksglans: gloeiende randen rond je rijk op de wereldbol
+- Zes nieuwe prestaties en het klassement Grootste ruimterijk in Game Center
 ```

@@ -328,7 +328,7 @@ export const RESEARCH = {
       { name: 'Lunar Mining', mods: { research: 20, income: 20, factory: 14 } },
       { name: 'Mars Expedition', desc: 'MÄNNISKOR PÅ EN ANNAN PLANET — ÖPPNAR MARS, SOM REDAN ÄR OCKUPERAT', mods: { research: 32, approval: 16, ideopower: 16 }, unlock: 'mars' },
       { name: 'Asteroid Industry', desc: 'ETT ENDA KLOT AV JÄRN ÄR VÄRT MER ÄN HELA JORDENS GRUVOR', mods: { income: 36, factory: 30, gdp: 20 } },
-      { name: 'Interplanetary Nation', desc: 'RIKET SLUTAR INTE VID ATMOSFÄREN', mods: { research: 48, income: 46, ideopower: 24, approval: 20 } },
+      { name: 'Interplanetary Nation', desc: 'RIKET SLUTAR INTE VID ATMOSFÄREN — ÖPPNAR VENUS, DÄR VESPERHOVET VÄNTAR I MOLNEN', mods: { research: 48, income: 46, ideopower: 24, approval: 20 }, unlock: 'venus' },
     ],
   },
   infrastructure: {

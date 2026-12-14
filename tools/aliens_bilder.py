@@ -19,6 +19,12 @@ SRC = os.environ.get('ALIEN_RENDERS', 'D:/GamesProjects/ImperiumUE/Saved/AlienRe
 SHOW = os.path.join(ROOT, 'tools', 'out', 'aliens-showcase')
 WEB = os.path.join(ROOT, 'v4', 'assets', 'aliens')
 TYPER = ['INF', 'MEK', 'TANK', 'HELI', 'JAKT']
+# art → himlakropp (marken i visningsbilderna); välj en art med ALIEN_ARTER=vesper
+ARTER = {'xhol': 'mane', 'karmin': 'mars', 'vesper': 'venus'}
+if os.environ.get('ALIEN_ARTER'):
+    ARTER = {k: ARTER[k] for k in os.environ['ALIEN_ARTER'].split(',')}
+YTA = {'mane': (62, 62, 64), 'mars': (112, 48, 26), 'venus': (138, 92, 34)}
+LJUS = {'mane': (190, 200, 210), 'mars': (255, 150, 90), 'venus': (255, 214, 110)}
 KLASS = {'INF': 'INFANTERI', 'MEK': 'LÄTT MEKANISERAT', 'TANK': 'TUNGT PANSAR', 'HELI': 'ATTACKFLYG', 'JAKT': 'JAKTFLYG'}
 
 
@@ -26,7 +32,9 @@ def arter():
     """Namn och färger ur v4/js/space-data.js (ALIENS), så att bilderna följer spelets data."""
     s = open(os.path.join(ROOT, 'v4', 'js', 'space-data.js'), encoding='utf-8').read()
     ut = {}
-    for k in ('xhol', 'karmin'):
+    for k in ARTER:
+        if f"key: '{k}'" not in s:
+            continue
         i = s.index(f"key: '{k}'")
         blk = s[i:i + 4000]
         namn = re.search(r"name: '([^']+)'", blk).group(1)
@@ -73,7 +81,7 @@ def rymd(w, h, farg, seed, kropp, horisont=0.45):
     # planetens kant: en stor båge längst ned, mörkare mot horisonten, med en tunn ljus atmosfär
     R = w * 1.6
     cx, cy = w * 0.5, h * (1 - horisont) + R
-    yta = (62, 62, 64) if kropp == 'mane' else (112, 48, 26)
+    yta = YTA[kropp]
     pl = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(pl).ellipse((cx - R, cy - R, cx + R, cy + R), fill=(*yta, 255))
     # marken ljusnar mot betraktaren (ett svagt ljus framifrån)
@@ -92,7 +100,7 @@ def rymd(w, h, farg, seed, kropp, horisont=0.45):
     skugga = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     skugga.putalpha(kant.point(lambda v: int(v * 0.7)))
     out.alpha_composite(skugga)
-    ljus = (190, 200, 210) if kropp == 'mane' else (255, 150, 90)
+    ljus = LJUS[kropp]
     rand = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(rand).ellipse((cx - R, cy - R, cx + R, cy + R), outline=(*ljus, 210), width=max(2, w // 300))
     out.alpha_composite(rand.filter(ImageFilter.GaussianBlur(w / 220)))
@@ -138,7 +146,7 @@ def stall(bild, im, ruta, botten, cx=None):
 
 def visning(art, A, typ, src):
     W = H = 1024
-    kropp = 'mane' if art == 'xhol' else 'mars'
+    kropp = ARTER[art]
     bild = rymd(W, H, A['farg'], hash((art, typ)) & 0xffff, kropp, horisont=0.42)
     bild.alpha_composite(glod(W, H, A['farg'], W // 2, int(H * 0.62), W * 0.42, 0.22))
     flyger = typ in ('HELI', 'JAKT')
@@ -156,8 +164,8 @@ def visning(art, A, typ, src):
 
 def grupp(art, A, src):
     W, H = 1600, 1000
-    kropp = 'mane' if art == 'xhol' else 'mars'
-    bild = rymd(W, H, A['farg'], 7 if art == 'xhol' else 9, kropp, horisont=0.5)
+    kropp = ARTER[art]
+    bild = rymd(W, H, A['farg'], {'xhol': 7, 'karmin': 9}.get(art, 11), kropp, horisont=0.5)
     bild.alpha_composite(glod(W, H, A['farg'], W // 2, int(H * 0.6), W * 0.4, 0.22))
     stall(bild, Image.open(src).convert('RGBA'), (1440, 760), H * 0.93)
     d = ImageDraw.Draw(bild)

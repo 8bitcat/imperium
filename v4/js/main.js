@@ -44,8 +44,9 @@ import { countryIncomeOf, armySizeOf, econOf, WEALTH_TIER } from './economy.js';
 import { CASUS_BELLI, justifyDays, seizeAmount, FEDERATION_FORMS, HISTORICAL_EMPIRES, DYNAMIC_GOALS, formableEmpires, empireProgress, empireComplete } from './war.js';
 import { FACTIONS } from './factions.js';
 import { applyFaction, setEnemySkin, setOwnSkin } from './units.js';
-import { initSpaceUI, openSpace, refreshSpace, spaceIsOpen, spaceDebug, beatenAliens } from './space-ui.js';   // V5.33 RYMDEN
-import { tickSpace, spaceState, BODIES as SPACE_BODIES, ALIENS } from './space.js';
+import { initSpaceUI, openSpace, refreshSpace, spaceIsOpen, spaceDebug, beatenAliens, updateNewBadge } from './space-ui.js';   // V5.33 RYMDEN
+import { tickSpace, spaceState, BODIES as SPACE_BODIES, ALIENS, RELICS, ownerOf as spaceOwnerOf, relicTid as spaceRelicTid } from './space.js';
+import { GLANS, glansHtml, bindGlans, chosenGlans, markRelicsDone, glansOpen } from './glans.js';   // 1.6 RIKETS GLANS
 import { alienTile, alienBig } from './aliens-art.js';
 import { pickLeader, leaderDesc } from './leaders.js';
 import { RELIGIONS, religionOf, startPercent, PHASES, phaseOf, phaseIndex, pushCost, dailyRate, garrisonNeeded } from './integration.js';
@@ -125,9 +126,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.35.1';
-export const VERSION_DATE = '2026-12-12';
-export const VERSION_NAME = 'PERSONKULTEN';
+export const VERSION = '5.36.0';
+export const VERSION_DATE = '2026-12-14';
+export const VERSION_NAME = 'VENUS';
 
 const globe = new Globe($('#globe'));
 
@@ -356,6 +357,7 @@ function renderTopbar() {
 
 function applyState() {
   applyIdent();   // V5.12: nya namn på kartan
+  applyGlans();   // 1.6: rikets glans
   globe.setClaims(claimsMap());
   globe.setPartials(partialsMap());
   updateLabelOverrides();
@@ -4527,6 +4529,8 @@ function spaceCtx() {
     s, day: s.clock.day, mpd: moneyPerDay(), research: s.nation?.research || {},
     hasUnlock: (k) => hasUnlock(s.nation, k), canAfford, money,
     toast, news: (t) => logEvent(t, { mine: true }), autoResolve, myBoost: spaceBoost(),
+    // 1.6 relikerna: hela samlingen låser upp DEN GYLLENE GLANSEN (i alla partier)
+    onRelic: (r, n) => { if (n >= RELICS.length) { markRelicsDone(); renderColorPick(); } },
   };
 }
 // stridsbonusen i rymden: samma som på jorden, och de sena rymdnivåerna ger mer (asteroidindustrin, interplanetär nation)
@@ -4606,6 +4610,7 @@ initSpaceUI({
   fight: fightSpace,
   setFaction: takeAlienFaction,
 });
+updateNewBadge();   // 1.6: «NYTT» på 🚀 tills Venus har öppnats
 $('#spacebtn').addEventListener('click', () => {
   if (!state.solo?.nation) { toast('STARTA ETT PARTI FÖRST', 'red'); return; }
   openSpace();
@@ -11427,10 +11432,23 @@ function renderColorPick() {
   const cur = soloColor();
   box.innerHTML = '<div class="cptitle">\u{1F3A8} DITT LANDS FÄRG — ALLT FRÅN VITT TILL SVART</div>'
     + '<div class="swatches">' + COLOR_SWATCHES.map((c) => `<button class="sw${c === cur ? ' on' : ''}" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')
-    + `<label class="sw swc" title="EGEN FÄRG">+<input type="color" value="${cur}"></label></div>`;
+    + `<label class="sw swc" title="EGEN FÄRG">+<input type="color" value="${cur}"></label></div>`
+    + glansHtml();
   box.querySelectorAll('.sw[data-c]').forEach((b) => b.addEventListener('click', () => setSoloColor(b.dataset.c)));
   const inp = box.querySelector('input[type=color]');
   inp.addEventListener('input', () => setSoloColor(inp.value));
+  bindGlans(box, (why, g) => {
+    if (why === 'shop') toast('\u{2728} NEONGRÄNSEN OCH PLASMAKANTEN FINNS I GLANSPAKETET I IPHONE-APPEN IMPERIUM', 'amber', 6000);
+    else if (why === 'locked') toast(`\u{1F512} ${g.name}: ${g.how}`, 'amber', 6000);
+    applyGlans();
+    renderColorPick();
+  });
+}
+// 1.6 RIKETS GLANS (glans.js): globen ritar en glödande kant runt ägarmeshen i din färg
+function applyGlans() {
+  const g = state.mode === 'solo' ? chosenGlans() : null;
+  globe.realmGlow = g ? { glow: g.glow, edge: g.edge, blur: g.blur, color: soloColor() } : null;
+  globe.sceneDirty = true;
 }
 
 // ---------- faktionsvalet (M9) ----------
@@ -11609,8 +11627,9 @@ const TERR_META = {
   12: { icon: '\u{26F2}', name: 'TORG / PARK', def: 0 },
 };
 
-const TERR_META_SPACE = {   // V5.33: samma regler, månens och Mars namn
+const TERR_META_SPACE = {   // V5.33: samma regler, månens och Mars namn (1.6: och Venus)
   MANE: { 0: ['\u{1F311}', 'REGOLIT'], 1: ['\u{1F48E}', 'KRISTALLER'], 2: ['\u{26F0}\u{FE0F}', 'MASSIV'], 3: ['\u{1F6DE}', 'ROVERSPÅR'], 4: ['\u{1F573}\u{FE0F}', 'RIMA (KLYFTA)'], 5: ['\u{1F309}', 'BRYGGA'], 6: ['\u{1F3E0}', 'BAS'], 7: ['\u{1F30B}', 'KRATERRAND'], 8: ['\u{1F32B}\u{FE0F}', 'STOFTGROP'], 9: ['\u{1F6F0}\u{FE0F}', 'VRAKDELAR'], 10: ['\u{1F9CA}', 'IS'], 12: ['\u{1F6EC}', 'LANDNINGSPLATTA'] },
+  VENUS: { 0: ['\u{1F7EB}', 'LAVASLÄTT'], 1: ['\u{1F48E}', 'SVAVELKRISTALLER'], 2: ['\u{26F0}\u{FE0F}', 'KLIPPOR'], 3: ['\u{1F6DE}', 'SPÅR'], 4: ['\u{1F525}', 'LAVAFLOD'], 5: ['\u{1F309}', 'BRYGGA'], 6: ['\u{1F3E0}', 'TRYCKKUPOL'], 7: ['\u{1F30B}', 'SLUTTNING'], 8: ['\u{1F32B}\u{FE0F}', 'ASKA'], 9: ['\u{1FAA8}', 'LAVABLOCK'], 10: ['\u{1F7E8}', 'SVAVELSJÖ'], 12: ['\u{1F6EC}', 'LANDNINGSPLATTA'] },
   MARS: { 0: ['\u{1F7E4}', 'STOFTSLÄTT'], 1: ['\u{1FAA8}', 'BASALTPELARE'], 2: ['\u{26F0}\u{FE0F}', 'KLIPPOR'], 3: ['\u{1F6DE}', 'ROVERSPÅR'], 4: ['\u{1F573}\u{FE0F}', 'RAVIN'], 5: ['\u{1F309}', 'BRYGGA'], 6: ['\u{1F3E0}', 'BAS'], 7: ['\u{1F30B}', 'SLUTTNING'], 8: ['\u{1F32B}\u{FE0F}', 'LÖST STOFT'], 9: ['\u{1FAA8}', 'LAVABLOCK'], 10: ['\u{1F9CA}', 'KOLDIOXIDIS'], 12: ['\u{1F6EC}', 'LANDNINGSPLATTA'] },
 };
 function renderTerrBadge(t, biome = null) {
@@ -14157,7 +14176,10 @@ window.__imperium = {
   agencyState, setAgencyBudget, newBoss, foundAgency, tickAgencies, agencyCtx, renderAgencyTab, openDesigner,   // V5.21
 };
 // V5.33 RYMDEN: testkrokar
-window.__imperium.space = { ctx: () => spaceCtx(), state: () => spaceState(state.solo), open: openSpace, refresh: refreshSpace, ui: spaceDebug, gamePayload: () => gamePayload() };
+window.__imperium.space = { ctx: () => spaceCtx(), state: () => spaceState(state.solo), open: openSpace, refresh: refreshSpace, ui: spaceDebug, gamePayload: () => gamePayload(),
+  // 1.6 (tools/check-venus.mjs)
+  ownerOf: (key, tid) => spaceOwnerOf(state.solo, key, tid), day: () => spaceDay(), relicTid: (id) => spaceRelicTid(RELICS.find((r) => r.id === id)) };
+window.__imperium.renderColorPick = renderColorPick;
 // 5.35 SMÅSTÄDERNA: testkrokar
 window.__imperium.towns = { tick: () => tickTowns(), pop: () => tickPopulation(), founded: () => savedTowns(), reserve: (c) => townReserve[c] || [], step: TOWN_STEP };
 // SOCIALA MEDIER: testkrokar

@@ -160,6 +160,61 @@ export const PRESTATIONER = [
     da: ['Julefreden', 'Hent alle tolv julegaver under julebegivenheden.'], tr: ['Noel ateşkesi', 'Etkinlik boyunca on iki Noel hediyesinin hepsini al.'],
     id: ['Gencatan Natal', 'Ambil kedua belas hadiah Natal selama acara.'], vi: ['Hưu chiến Giáng sinh', 'Nhận đủ mười hai món quà Giáng sinh trong sự kiện.'],
     ar: ['هدنة عيد الميلاد', 'اجمع هدايا عيد الميلاد الاثنتي عشرة خلال الحدث.'] } },
+  // 1.6 UTBYGGNADEN (Kontrolltornet «Expandera allt» 12-14): Venus, Vesperhovet och relikerna
+  { id: 'imperium.ach.venus_landning', ref: 'Landat på Venus', poang: 30, text: {
+    sv: ['Landat på Venus', 'Vinn en landning på Venus.'], en: ['Touchdown on Venus', 'Win a landing on Venus.'],
+    es: ['Aterrizaje en Venus', 'Gana un aterrizaje en Venus.'], de: ['Landung auf der Venus', 'Gewinne eine Landung auf der Venus.'],
+    fr: ['Atterrissage sur Vénus', 'Remporte un atterrissage sur Vénus.'], it: ['Atterraggio su Venere', 'Vinci uno sbarco su Venere.'],
+    pt: ['Pouso em Vênus', 'Vença um pouso em Vênus.'], pl: ['Lądowanie na Wenus', 'Wygraj lądowanie na Wenus.'],
+    nl: ['Landing op Venus', 'Win een landing op Venus.'], nb: ['Landet på Venus', 'Vinn en landing på Venus.'],
+    da: ['Landet på Venus', 'Vind en landing på Venus.'], tr: ["Venüs'e iniş", "Venüs'te bir çıkarmayı kazan."],
+    id: ['Mendarat di Venus', 'Menangkan pendaratan di Venus.'], vi: ['Đổ bộ lên Sao Kim', 'Thắng một trận đổ bộ lên Sao Kim.'],
+    ar: ['الهبوط على الزهرة', 'انتصر في عملية هبوط على الزهرة.'] } },
+  { id: 'imperium.ach.vesper_besegrad', ref: 'Molntronen faller', poang: 80, text: {
+    sv: ['Molntronen faller', 'Ta Molntronen på Maxwell Montes och besegra Vesperhovet.'], en: ['The Cloud Throne Falls', 'Take the Cloud Throne on Maxwell Montes and defeat the Vesper Court.'],
+    es: ['Cae el Trono de Nubes', 'Toma el Trono de Nubes en Maxwell Montes y derrota a la Corte Vésper.'], de: ['Der Wolkenthron fällt', 'Erobere den Wolkenthron auf Maxwell Montes und besiege den Vesperhof.'],
+    fr: ['Le Trône des nuées tombe', 'Prends le Trône des nuées sur Maxwell Montes et vaincs la Cour de Vesper.'], it: ['Cade il Trono delle Nubi', 'Conquista il Trono delle Nubi su Maxwell Montes e sconfiggi la Corte di Vesper.'],
+    pt: ['O Trono das Nuvens cai', 'Tome o Trono das Nuvens em Maxwell Montes e derrote a Corte Vésper.'], pl: ['Upadek Tronu Chmur', 'Zdobądź Tron Chmur na Maxwell Montes i pokonaj Dwór Vesper.'],
+    nl: ['De Wolkentroon valt', 'Neem de Wolkentroon op Maxwell Montes in en versla het Vesperhof.'], nb: ['Skytronen faller', 'Ta Skytronen på Maxwell Montes og beseir Vesperhoffet.'],
+    da: ['Skytronen falder', 'Indtag Skytronen på Maxwell Montes og besejr Vesperhoffet.'], tr: ['Bulut Tahtı düşüyor', "Maxwell Montes'teki Bulut Tahtı'nı al ve Vesper Sarayı'nı yen."],
+    id: ['Takhta Awan jatuh', 'Rebut Takhta Awan di Maxwell Montes dan kalahkan Istana Vesper.'], vi: ['Ngai Mây sụp đổ', 'Chiếm Ngai Mây trên Maxwell Montes và đánh bại Triều Vesper.'],
+    ar: ['سقوط عرش السحاب', 'استولِ على عرش السحاب في جبال ماكسويل واهزم بلاط فسبر.'] } },
+  { id: 'imperium.ach.tre_arter', ref: 'Tre världar, tre arter', poang: 100, text: {
+    sv: ['Tre världar, tre arter', 'Besegra arterna på månen, Mars och Venus.'], en: ['Three Worlds, Three Species', 'Defeat the alien species on the Moon, Mars and Venus.'],
+    es: ['Tres mundos, tres especies', 'Derrota a las especies de la Luna, Marte y Venus.'], de: ['Drei Welten, drei Arten', 'Besiege die Arten auf Mond, Mars und Venus.'],
+    fr: ['Trois mondes, trois espèces', 'Vaincs les espèces de la Lune, de Mars et de Vénus.'], it: ['Tre mondi, tre specie', 'Sconfiggi le specie della Luna, di Marte e di Venere.'],
+    pt: ['Três mundos, três espécies', 'Derrote as espécies da Lua, de Marte e de Vênus.'], pl: ['Trzy światy, trzy gatunki', 'Pokonaj obce gatunki na Księżycu, Marsie i Wenus.'],
+    nl: ['Drie werelden, drie soorten', 'Versla de soorten op de maan, Mars en Venus.'], nb: ['Tre verdener, tre arter', 'Beseir artene på månen, Mars og Venus.'],
+    da: ['Tre verdener, tre arter', 'Besejr arterne på Månen, Mars og Venus.'], tr: ['Üç dünya, üç tür', "Ay, Mars ve Venüs'teki türleri yen."],
+    id: ['Tiga dunia, tiga spesies', 'Kalahkan spesies di Bulan, Mars, dan Venus.'], vi: ['Ba thế giới, ba giống loài', 'Đánh bại các giống loài trên Mặt Trăng, Sao Hỏa và Sao Kim.'],
+    ar: ['ثلاثة عوالم وثلاثة أجناس', 'اهزم الأجناس الفضائية على القمر والمريخ والزهرة.'] } },
+  { id: 'imperium.ach.relik_forsta', ref: 'Första reliken', poang: 15, text: {
+    sv: ['Första reliken', 'Hitta en relik i rymden.'], en: ['First Relic', 'Find a relic in space.'],
+    es: ['Primera reliquia', 'Encuentra una reliquia en el espacio.'], de: ['Erstes Relikt', 'Finde ein Relikt im Weltraum.'],
+    fr: ['Première relique', "Trouve une relique dans l'espace."], it: ['Prima reliquia', 'Trova una reliquia nello spazio.'],
+    pt: ['Primeira relíquia', 'Encontre uma relíquia no espaço.'], pl: ['Pierwszy relikt', 'Znajdź relikt w kosmosie.'],
+    nl: ['Eerste relikwie', 'Vind een relikwie in de ruimte.'], nb: ['Første relikvie', 'Finn en relikvie i verdensrommet.'],
+    da: ['Første relikvie', 'Find en relikvie i rummet.'], tr: ['İlk kalıntı', 'Uzayda bir kalıntı bul.'],
+    id: ['Relik pertama', 'Temukan sebuah relik di luar angkasa.'], vi: ['Thánh tích đầu tiên', 'Tìm một thánh tích ngoài không gian.'],
+    ar: ['الأثر الأول', 'اعثر على أثر في الفضاء.'] } },
+  { id: 'imperium.ach.reliker_alla', ref: 'Relikernas väktare (alla 12)', poang: 80, text: {
+    sv: ['Relikernas väktare', 'Samla alla tolv reliker på månen, Mars och Venus.'], en: ['Keeper of the Relics', 'Collect all twelve relics on the Moon, Mars and Venus.'],
+    es: ['Guardián de las reliquias', 'Reúne las doce reliquias de la Luna, Marte y Venus.'], de: ['Hüter der Relikte', 'Sammle alle zwölf Relikte auf Mond, Mars und Venus.'],
+    fr: ['Gardien des reliques', 'Rassemble les douze reliques de la Lune, de Mars et de Vénus.'], it: ['Custode delle reliquie', 'Raccogli tutte le dodici reliquie su Luna, Marte e Venere.'],
+    pt: ['Guardião das relíquias', 'Reúna as doze relíquias da Lua, de Marte e de Vênus.'], pl: ['Strażnik reliktów', 'Zbierz wszystkie dwanaście reliktów na Księżycu, Marsie i Wenus.'],
+    nl: ['Hoeder van de relikwieën', 'Verzamel alle twaalf relikwieën op de maan, Mars en Venus.'], nb: ['Relikvienes vokter', 'Samle alle tolv relikviene på månen, Mars og Venus.'],
+    da: ['Relikviernes vogter', 'Saml alle tolv relikvier på Månen, Mars og Venus.'], tr: ['Kalıntıların bekçisi', "Ay, Mars ve Venüs'teki on iki kalıntının hepsini topla."],
+    id: ['Penjaga relik', 'Kumpulkan kedua belas relik di Bulan, Mars, dan Venus.'], vi: ['Người giữ thánh tích', 'Thu thập đủ mười hai thánh tích trên Mặt Trăng, Sao Hỏa và Sao Kim.'],
+    ar: ['حارس الآثار', 'اجمع الآثار الاثني عشر على القمر والمريخ والزهرة.'] } },
+  { id: 'imperium.ach.hela_venus', ref: 'Hela Venus', poang: 60, text: {
+    sv: ['Hela Venus', 'Ta alla 322 territorier på Venus.'], en: ['All of Venus', 'Hold all 322 territories on Venus.'],
+    es: ['Todo Venus', 'Conquista los 322 territorios de Venus.'], de: ['Die ganze Venus', 'Halte alle 322 Gebiete auf der Venus.'],
+    fr: ['Toute Vénus', 'Contrôle les 322 territoires de Vénus.'], it: ['Tutta Venere', 'Controlla tutti i 322 territori di Venere.'],
+    pt: ['Vênus inteira', 'Domine os 322 territórios de Vênus.'], pl: ['Cała Wenus', 'Zajmij wszystkie 322 terytoria na Wenus.'],
+    nl: ['Heel Venus', 'Bezit alle 322 gebieden op Venus.'], nb: ['Hele Venus', 'Hold alle 322 territorier på Venus.'],
+    da: ['Hele Venus', 'Hold alle 322 territorier på Venus.'], tr: ["Venüs'ün tamamı", "Venüs'teki 322 bölgenin hepsini elinde tut."],
+    id: ['Seluruh Venus', 'Kuasai ke-322 wilayah di Venus.'], vi: ['Toàn bộ Sao Kim', 'Nắm giữ cả 322 vùng lãnh thổ trên Sao Kim.'],
+    ar: ['الزهرة كلها', 'سيطر على كل الأقاليم الـ322 على الزهرة.'] } },
 ];
 
 // ---------- topplistorna: [namn, ändelse (många), ändelse (en)] ----------
@@ -182,6 +237,13 @@ export const TOPPLISTOR = [
     pt: ['Mais anos no poder', ' anos', ' ano'], pl: ['Najdłuższe rządy', ' lat', ' rok'], nl: ['Langste heerschappij', ' jaar', ' jaar'],
     nb: ['Flest år ved makten', ' år', ' år'], da: ['Flest år ved magten', ' år', ' år'], tr: ['En uzun iktidar', ' yıl', ' yıl'],
     id: ['Terlama berkuasa', ' tahun', ' tahun'], vi: ['Cầm quyền lâu nhất', ' năm', ' năm'], ar: ['أطول حكم', ' سنة', ' سنة'] } },
+  // 1.6: flest territorier på månen, Mars och Venus tillsammans
+  { id: 'imperium.lb.rymdriket', ref: 'Största rymdriket (territorier)', text: {
+    sv: ['Största rymdriket', ' territorier', ' territorium'], en: ['Largest Space Empire', ' territories', ' territory'], es: ['Mayor imperio espacial', ' territorios', ' territorio'],
+    de: ['Größtes Weltraumreich', ' Gebiete', ' Gebiet'], fr: ['Plus grand empire spatial', ' territoires', ' territoire'], it: ['Impero spaziale più grande', ' territori', ' territorio'],
+    pt: ['Maior império espacial', ' territórios', ' território'], pl: ['Największe imperium kosmiczne', ' terytoriów', ' terytorium'], nl: ['Grootste ruimterijk', ' gebieden', ' gebied'],
+    nb: ['Største romrike', ' territorier', ' territorium'], da: ['Største rumrige', ' territorier', ' territorium'], tr: ['En büyük uzay imparatorluğu', ' bölge', ' bölge'],
+    id: ['Kekaisaran antariksa terbesar', ' wilayah', ' wilayah'], vi: ['Đế chế vũ trụ lớn nhất', ' vùng', ' vùng'], ar: ['أكبر إمبراطورية فضائية', ' إقليمًا', ' إقليم'] } },
 ];
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt

@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-La tregua de Navidad y Game Center:
+Venus, un mundo nuevo:
 
-- La tregua de Navidad, del 20 al 31 de diciembre: doce regalos, una misión navideña cada día y cofres en Nochebuena y Nochevieja
-- Game Center: clasificaciones y 13 logros – conquista Europa, sobrevive diez años y más
-- Nieve en el menú cuando se acerca la Navidad
+- Venus: 322 territorios reales del mapa Magallanes de la NASA con los nombres de la UAI
+- La Corte de Vesper, la especie alienígena más fuerte hasta ahora: derrota al Trono de Nubes y juega con ella
+- Doce reliquias en la Luna, Marte y Venus: encuéntralas todas y gana el brillo dorado
+- Brillo del imperio: bordes luminosos alrededor de tu imperio en el globo
+- Seis logros nuevos y la clasificación Mayor imperio espacial en Game Center
 ```

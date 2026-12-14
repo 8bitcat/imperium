@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-La tregua di Natale e Game Center:
+Venere, un nuovo mondo:
 
-- La tregua di Natale dal 20 al 31 dicembre: dodici regali, una missione di Natale ogni giorno e forzieri alla Vigilia e a Capodanno
-- Game Center: classifiche e 13 obiettivi – conquista l’Europa, sopravvivi dieci anni e altro
-- Neve nel menu quando arriva il Natale
+- Venere: 322 territori reali dalla mappa Magellano della NASA con i nomi dell'IAU
+- La Corte di Vesper, la specie aliena più forte finora: abbatti il Trono delle Nubi e gioca con loro
+- Dodici reliquie sulla Luna, su Marte e su Venere: trovale tutte per lo splendore dorato dell'impero
+- Splendore dell'impero: bordi luminosi intorno al tuo impero sul globo
+- Sei nuovi obiettivi e la classifica Impero spaziale più grande in Game Center
 ```

@@ -67,6 +67,22 @@
     if (basta > 0) poang[T('langsta_svit')] = basta;
     const jul = lsJson('imperium.app.jul');
     if (new Set(jul?.gavor || []).size >= 12) klara.push(P('julfreden'));
+    // 1.6 VENUS och relikerna (v4/js/space.js): partiets rymd + de besegrade arterna (utanför sparfilerna)
+    const sp = s?.space;
+    if (sp) {
+      const ven = sp.bodies?.venus;
+      if (ven?.landed) klara.push(P('venus_landning'));
+      if (ven?.alien?.defeated) klara.push(P('vesper_besegrad'));
+      if (ven?.allMine) klara.push(P('hela_venus'));
+      const rel = (sp.relics || []).length;
+      if (rel >= 1) klara.push(P('relik_forsta'));
+      if (rel >= 12) klara.push(P('reliker_alla'));
+      let terr = 0;
+      for (const b of Object.values(sp.bodies || {})) terr += Object.values(b?.owner || {}).filter((o) => o === 'me').length;
+      if (terr > 0) poang[T('rymdriket')] = terr;
+    }
+    const arter = lsJson('imperium.arter') || [];
+    if (['xhol', 'karmin', 'vesper'].every((a) => arter.includes(a))) klara.push(P('tre_arter'));
     return { klara, poang };
   }
 

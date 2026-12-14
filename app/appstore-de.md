@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Weihnachtsfrieden und Game Center:
+Venus – eine neue Welt:
 
-- Weihnachtsfrieden vom 20. bis 31. Dezember: zwölf Geschenke, jeden Tag eine Weihnachtsmission und Truhen an Heiligabend und Silvester
-- Game Center: Bestenlisten und 13 Erfolge – erobere Europa, überlebe zehn Jahre und mehr
-- Schnee im Menü, wenn Weihnachten naht
+- Venus: 322 echte Gebiete aus der Magellan-Karte der NASA mit den Namen der IAU
+- Der Vesperhof, die bisher stärkste außerirdische Spezies – stürze den Wolkenthron und spiele selbst als sie
+- Zwölf Relikte auf Mond, Mars und Venus – finde alle für den goldenen Glanz deines Reiches
+- Reichsglanz: leuchtende Grenzen um dein Reich auf dem Globus
+- Sechs neue Erfolge und die Bestenliste Größtes Weltraumreich in Game Center
 ```

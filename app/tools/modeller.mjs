@@ -25,7 +25,8 @@ const ENHETER = ['soldat', 'soldat_ask', 'soldat_vinter', 'soldat_stjarn', 'sold
   // V5.29: fraktionernas egna fordon (Carl 12-08), lätt mekaniserat, stridsvagn, helikopter och stridsflygplan
   ...['mek', 'vagn', 'heli', 'jakt'].flatMap((k) => ['jarn', 'vinter', 'ask', 'stjarn', 'skugg', 'sol', 'varg'].map((f) => `${k}_${f}`)),
   // de främmande arterna (Carl 12-11): Xholsvärmen på månen och Karminväldet på Mars, egna modeller rakt igenom
-  'soldat_xhol', 'soldat_karmin', ...['mek', 'vagn', 'heli', 'jakt'].flatMap((k) => ['xhol', 'karmin'].map((f) => `${k}_${f}`))];
+  // och (1.6) Vesperhovet på Venus
+  'soldat_xhol', 'soldat_karmin', 'soldat_vesper', ...['mek', 'vagn', 'heli', 'jakt'].flatMap((k) => ['xhol', 'karmin', 'vesper'].map((f) => `${k}_${f}`))];
 // fraktionsfordonen är byggda för närbilder (25–60k trianglar); på telefonen räcker ungefär så här många per fordon
 const FORDON_MAL = 24000;
 const arFordon = (n) => /^(mek|vagn|heli|jakt)_/.test(n);
@@ -67,6 +68,9 @@ const NATUR = {
   // V5.34 RYMDEN (12-11): månens och Mars natur för de främmande arternas strider (natur_rymd.py)
   kristall_mane_1: 2000, kristall_mane_2: 2000, kristall_mane_3: 800, sten_mane_1: 300, sten_mane_2: 400, grus_mane: 200, bas_mane_1: 3000,
   basalt_mars_1: 2500, basalt_mars_2: 2000, basalt_mars_3: 1000, sten_mars_1: 300, sten_mars_2: 400, grus_mars: 200, bas_mars_1: 3000,
+  // 1.6 VENUS: svavelkristaller, lavapelare, basaltklippan och tryckkupolbasen (natur_venus.py)
+  kristall_venus_1: 2000, kristall_venus_2: 2000, kristall_venus_3: 800, lavapelare_venus_1: 1000, lavapelare_venus_2: 2500,
+  sten_venus_1: 300, sten_venus_2: 400, klippa_venus_1: 1500, grus_venus: 200, bas_venus_1: 3500,
 };
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

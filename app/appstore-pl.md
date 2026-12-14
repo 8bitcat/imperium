@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Rozejm bożonarodzeniowy i Game Center:
+Wenus – nowy świat:
 
-- Rozejm bożonarodzeniowy 20–31 grudnia: dwanaście prezentów, świąteczna misja codziennie i skrzynie w Wigilię i Sylwestra
-- Game Center: rankingi i 13 osiągnięć – podbij Europę, przetrwaj dziesięć lat i więcej
-- Śnieg w menu, gdy zbliżają się święta
+- Wenus: 322 prawdziwe terytoria z mapy Magellan NASA z nazwami IAU
+- Dwór Vespera, najsilniejszy obcy gatunek do tej pory – obal Tron Chmur i graj nim
+- Dwanaście reliktów na Księżycu, Marsie i Wenus – znajdź wszystkie, a imperium zyska złoty blask
+- Blask imperium: świecące granice wokół twojego imperium na globie
+- Sześć nowych osiągnięć i ranking Największe imperium kosmiczne w Game Center
 ```

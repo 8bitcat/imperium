@@ -46,6 +46,17 @@
     // som en faktion (fids) så att återställning och återkallade köp fungerar likadant.
     { id: 'rymden', sku: SKU + 'rymden', typ: 'faktion', fids: ['rymden'], namn: '\u{1F680} RYMDEN: MÅNEN OCH MARS',
       text: '656 RIKTIGA TERRITORIER OCH TVÅ FRÄMMANDE ARTER – FÖR ALLTID' },
+    // 1.6 UTBYGGNADEN (Kontrolltornet «Expandera allt» 12-14): priserna följer butiken – en värld 1,99 $ som rymden,
+    // paketet 2,99 $ som alla tre faktionerna, kosmetika 0,99 $ som en faktion, förbrukningsvaran 49 kr som startpaketet.
+    { id: 'venus', sku: SKU + 'venus', typ: 'faktion', fids: ['venus'], namn: '\u{1F7E1} VENUS OCH VESPERHOVET', nytt: true,
+      text: '322 RIKTIGA TERRITORIER, DEN STARKASTE ARTEN OCH FYRA RELIKER – FÖR ALLTID' },
+    { id: 'rymd-alla', sku: SKU + 'rymden.alla', typ: 'faktion', fids: ['rymden', 'venus'], namn: '\u{1F30C} HELA RYMDEN: MÅNEN, MARS OCH VENUS', nytt: true,
+      text: 'TRE VÄRLDAR, 978 TERRITORIER OCH TRE FRÄMMANDE ARTER – BILLIGARE TILLSAMMANS' },
+    { id: 'glans', sku: SKU + 'glans', typ: 'faktion', fids: ['glans'], namn: '\u{2728} GLANSPAKETET', nytt: true,
+      text: 'ALLA SEX GLANSER RUNT DITT RIKE PÅ JORDGLOBEN – NEON OCH PLASMA FINNS BARA HÄR' },
+    { id: 'expedition', sku: SKU + 'paket.expedition', typ: 'paket', namn: '\u{1F6F0}\u{FE0F} EXPEDITIONSPAKETET', nytt: true,
+      text: 'ETT ÅRS INKOMST OCH ETT ÅRS REKRYTER – RÄCKER TILL EN UPPSKJUTNING MOT VENUS',
+      innehall: [{ typ: 'pengar', dagar: 120 }, { typ: 'man', dagar: 120 }] },
     { id: 'kassa-liten', sku: SKU + 'kassa.liten', typ: 'pengar', dagar: 60, namn: 'STATSKASSAN', text: 'ETT HALVÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-stor', sku: SKU + 'kassa.stor', typ: 'pengar', dagar: 360, namn: 'STORA STATSKASSAN', text: 'TRE ÅRS INKOMST RAKT I KASSAN' },
     { id: 'kassa-riks', sku: SKU + 'kassa.riks', typ: 'pengar', dagar: 1200, namn: 'RIKSBANKEN', text: 'TIO ÅRS INKOMST RAKT I KASSAN' },
@@ -167,6 +178,8 @@
   const belopp = (delar) => delar.map(del).join(' + ');
   const tack = ({ p, v }) => p.typ === 'ingenreklam' ? 'TACK! INGA FLER ANNONSER.'
     : p.id === 'rymden' ? 'TACK! RYMDEN ÄR ÖPPEN – SKJUT UPP MOT MÅNEN.'
+    : p.id === 'venus' || p.id === 'rymd-alla' ? 'TACK! VENUS ÄR ÖPPEN – FORSKA FRAM RYMDEN IX OCH SKJUT UPP.'
+    : p.id === 'glans' ? 'TACK! ALLA SEX GLANSER ÄR DINA – VÄLJ UNDER DITT LANDS FÄRG.'
     : p.typ === 'faktion' ? 'TACK! FAKTIONEN ÄR DIN – VÄLJ DEN NÄR DU GÖR ETT LAND TILL DITT HEMLAND.'
     : v.length ? `TACK! +${belopp(v)}`
       : 'TACK! KÖPET KOMMER IN NÄR DU SPELAR ETT SOLOSPEL.';
@@ -264,7 +277,7 @@
       const har = agd(p);
       const v = vardeFor(p);
       const mer = v.length ? ` (+${belopp(v)})` : '';
-      b.innerHTML = `${p.namn}${har ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
+      b.innerHTML = `${p.nytt && !har ? '<span class="abnytt">NYTT</span> ' : ''}${p.namn}${har ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
         + `<span style="float:right">${har ? 'KÖPT' : pr[p.sku] || ''}</span>`;
       b.disabled = har || !native();
       b.addEventListener('click', async () => {
@@ -313,7 +326,11 @@
   window.__imperiumFactionGate = { locked: (fid) => !agerFaktion(fid), open: faktionsKop };
 
   // ---------- rymden (space-ui.js: uppskjutningen och flikarnas lås) ----------
-  function rymdKop(klar) {
+  // 1.6: samma ruta för månen/Mars ('rymden') och Venus ('venus'); paketet HELA RYMDEN visas under när det lönar sig.
+  // space-ui.js anropar open(kropp, klar); en äldre webbkod anropar open(klar).
+  function rymdKop(kropp, klar) {
+    if (typeof kropp === 'function') { klar = kropp; kropp = null; }
+    const fid = kropp === 'venus' ? 'venus' : 'rymden';
     let ov = $('#apprymd');
     if (!ov) {
       ov = document.createElement('div');
@@ -321,24 +338,29 @@
       ov.className = 'overlay';
       document.body.appendChild(ov);
     }
-    const p = PRODUKTER.find((x) => x.id === 'rymden');
+    const p = PRODUKTER.find((x) => x.id === fid);
+    const alla = PRODUKTER.find((x) => x.id === 'rymd-alla');
+    const visaAlla = !agd(alla) && !agerFaktion('rymden') && !tidigRymd();
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${p.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
       <button class="btn amber" id="arkop">${p.namn}<span style="float:right" id="arpris"></span></button>
+      ${visaAlla ? `<button class="btn" id="arkopalla">${alla.namn}<br><span style="font-size:7px;opacity:.8">${alla.text}</span><span style="float:right" id="arprisalla"></span></button>` : ''}
       <div class="err" id="armsg"></div>
       <button class="btn" id="arstang">STÄNG</button>
     </div>`;
     ov.classList.add('show');
     const stang = () => ov.classList.remove('show');
     $('#arstang').addEventListener('click', stang);
-    hamtaPriser().then((pr) => { if (pr) $('#arpris').textContent = pr[p.sku] || ''; });
-    $('#arkop').addEventListener('click', async () => {
-      $('#armsg').textContent = '…';
-      const svar = await kopa(p);
-      $('#armsg').textContent = svar;
-      if (agerFaktion('rymden')) { setTimeout(() => { stang(); klar?.(); }, 1200); meddela(svar); }
-    });
+    hamtaPriser().then((pr) => { if (pr) { $('#arpris').textContent = pr[p.sku] || ''; if ($('#arprisalla')) $('#arprisalla').textContent = pr[alla.sku] || ''; } });
+    for (const [knapp, vara] of [['#arkop', p], ['#arkopalla', alla]]) {
+      $(knapp)?.addEventListener('click', async () => {
+        $('#armsg').textContent = '…';
+        const svar = await kopa(vara);
+        $('#armsg').textContent = svar;
+        if (agerFaktion(fid)) { setTimeout(() => { stang(); klar?.(); }, 1200); meddela(svar); }
+      });
+    }
   }
   // utanför iPhone-appen (webbläsaren under utveckling) finns inget att köpa – då är rymden öppen
   // 1.4 hade rymden gratis: den som redan skjutit upp, landat eller besegrat en art där behåller den utan köp
@@ -354,7 +376,40 @@
       return ja;
     } catch { return false; }
   };
-  window.__imperiumSpaceGate = { locked: () => native() && !agerFaktion('rymden') && !tidigRymd(), open: rymdKop };
+  // 1.6: Venus är ett eget köp (eller HELA RYMDEN); månen och Mars som förut
+  window.__imperiumSpaceGate = {
+    locked: (kropp) => native() && (kropp === 'venus' ? !agerFaktion('venus') : !agerFaktion('rymden') && !tidigRymd()),
+    open: rymdKop,
+  };
+  // 1.6 RIKETS GLANS (v4/js/glans.js): GLANSPAKETET öppnar alla sex
+  function glansKop(klar) {
+    let ov = $('#appglans');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appglans';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    const p = PRODUKTER.find((x) => x.id === 'glans');
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">${p.namn}</div>
+      <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
+      <button class="btn amber" id="agkop">${p.namn}<span style="float:right" id="agpris"></span></button>
+      <div class="err" id="agmsg"></div>
+      <button class="btn" id="agstang">STÄNG</button>
+    </div>`;
+    ov.classList.add('show');
+    const stang = () => ov.classList.remove('show');
+    $('#agstang').addEventListener('click', stang);
+    hamtaPriser().then((pr) => { if (pr) $('#agpris').textContent = pr[p.sku] || ''; });
+    $('#agkop').addEventListener('click', async () => {
+      $('#agmsg').textContent = '…';
+      const svar = await kopa(p);
+      $('#agmsg').textContent = svar;
+      if (agerFaktion('glans')) { setTimeout(() => { stang(); klar?.(); }, 1200); meddela(svar); }
+    });
+  }
+  window.__imperiumGlansGate = { owned: () => agerFaktion('glans'), open: glansKop };
 
   // oppnaButik('pengar'|'pp'|'man'|'rp') visar det som saknas först; från en knapp kommer ett Event, och då visas allt som vanligt
   let butikTyp = null;
@@ -828,7 +883,8 @@
   //   imperium://nation     ÖVERSIKT
   // Står spelet i startmenyn fortsätter länken det sparade partiet (FORTSÄTT SPELET) om det finns ett, annars stannar
   // appen i menyn. På webben fungerar samma sak med ?lank=budget (och testet anropar window.__imperiumLank).
-  const LANKAR = { budget: ['budget'], straffen: ['brott', 'straffen'], lagar: ['lagar'], forskning: ['forskning'], nation: ['oversikt'] };
+  // 1.6: imperium://venus öppnar rymden på fliken VENUS (händelsen «Venus öppnar» i App Store)
+  const LANKAR = { budget: ['budget'], straffen: ['brott', 'straffen'], lagar: ['lagar'], forskning: ['forskning'], nation: ['oversikt'], venus: ['@venus'], rymden: ['@venus'] };
   let lankTimer = null;
   function oppnaLank(url) {
     const m = /^(?:imperium:\/\/|\/?)([a-z]+)/i.exec(String(url || '').trim());
@@ -848,6 +904,11 @@
       clearInterval(lankTimer);
       document.querySelectorAll('#appfler, #appbutik, #appsprak').forEach((o) => o.classList.remove('show'));
       stangMeny();
+      if (mal[0] === '@venus') {
+        if (!$('#spaceview')?.classList.contains('show')) $('#spacebtn')?.click();
+        setTimeout(() => document.querySelector('#spacetabs [data-body="venus"]')?.click(), 250);
+        return;
+      }
       if (!$('#nation')?.classList.contains('show')) $('#nationbtn')?.click();
       setTimeout(() => {
         document.querySelector(`.nattab[data-tab="${mal[0]}"]`)?.click();

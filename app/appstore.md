@@ -66,11 +66,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Julfreden och Game Center:
+Venus – en ny värld:
 
-- Julfreden 20–31 december: tolv luckor med julgåvor, ett juluppdrag varje dag och kistor på julafton och nyårsafton
-- Game Center: topplistor och 13 prestationer – erövra Europa, överlev tio år och mer
-- Snö i menyn när julen närmar sig
+- Venus: 322 riktiga territorier ur NASA:s Magellankarta och IAU:s namn
+- Vesperhovet, den starkaste främmande arten hittills – besegra Molntronen och spela som dem
+- Tolv reliker på månen, Mars och Venus – hitta alla och få rikets gyllene glans
+- Rikets glans: glödande kanter runt ditt rike på jordgloben
+- Sex nya prestationer och topplistan Största rymdriket i Game Center
 ```

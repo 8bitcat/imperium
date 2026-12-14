@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-La trêve de Noël et Game Center :
+Vénus, un nouveau monde :
 
-- La trêve de Noël du 20 au 31 décembre : douze cadeaux, une mission de Noël chaque jour et des coffres le 24 et le 31 décembre
-- Game Center : classements et 13 succès – conquiers l’Europe, survis dix ans et plus
-- De la neige dans le menu à l’approche de Noël
+- Vénus : 322 vrais territoires tirés de la carte Magellan de la NASA, avec les noms de l'UAI
+- La Cour de Vesper, l'espèce extraterrestre la plus forte à ce jour : renversez le Trône des Nuages et jouez-la
+- Douze reliques sur la Lune, Mars et Vénus : trouvez-les toutes pour l'éclat doré de votre empire
+- Éclat de l'empire : des bordures lumineuses autour de votre empire sur le globe
+- Six nouveaux succès et le classement Plus grand empire spatial dans Game Center
 ```

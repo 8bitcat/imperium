@@ -820,6 +820,11 @@ export class BattleA {
       for (let i = 0; i < 5; i++) R((h * (i + 3) * 7) % 29 + 1, (h * (i + 5) * 11) % 29 + 1, 1 + (i % 2), 1, i % 2 ? B.speck : B.tuft);
       if (h % 5 === 0) { ell(10 + h % 11, 9 + h % 13, 4, 3, B.tuft); ell(10 + h % 11, 8 + h % 13, 3, 2, B.pit); }
       if (mars && h % 4 === 1) R(4 + h % 9, 22 + h % 5, 14, 1, B.speck);   // vindstrimmor i stoftet
+      if (this.biomeKey === 'VENUS' && h % 3 === 1) {
+        // sprickor i den stelnade lavan – var tredje glöder
+        const glod = h % 9 === 4 ? B.water : B.pit;
+        R(3 + h % 11, 6 + h % 17, 9, 1, glod); R(8 + h % 7, 7 + h % 17, 1, 5, glod);
+      }
     }
     if (t === 1) {
       if (mars) {

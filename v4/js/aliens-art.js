@@ -1,6 +1,6 @@
 // IMPERIUM V5.33 RYMDEN — de främmande arternas förband.
 // V5.34 (Carl 2026-12-11: «visa upp utomjordiska faktionernas enheter.. ska vara egna blendermodeller»): bilderna är
-// renderingar av arternas egna Blender-modeller (ImperiumUE: soldat_fx_xhol/karmin.py, alien_fordon.py → tools/
+// renderingar av arternas egna Blender-modeller (ImperiumUE: soldat_fx_xhol/karmin/vesper.py, alien_fordon.py → tools/
 // render_aliens.py → tools/aliens_bilder.py) i assets/aliens/<art>-<TYP>.png, nosen åt vänster. Pixelgrafiken nedan
 // (16×16 teckenkartor: . = genomskinligt, d = kontur, b = mörk, a = grundfärg, c = ljus, e = glöd/ögon, f = andrafärg)
 // ritas medan bilden laddas och om den inte går att ladda.
@@ -8,6 +8,8 @@
 const PAL = {
   xhol: { d: '#06222a', b: '#127c94', a: '#3fd4ee', c: '#c8fbff', e: '#ffffff', f: '#a98cff' },
   karmin: { d: '#2a0904', b: '#7a2412', a: '#c8502c', c: '#f0a27a', e: '#ffd23e', f: '#e8d2a8' },
+  // 1.6 Vesperhovet: gyllene kitin, syragrön glöd, ljusgröna membran (f)
+  vesper: { d: '#2e2404', b: '#9a7414', a: '#ffd23a', c: '#fff3b8', e: '#b6ff3a', f: '#d8ff9a' },
 };
 
 const ART = {
@@ -201,6 +203,103 @@ const ART = {
       '..dd............',
       '................',
       '................',
+      '................',
+      '................',
+    ],
+  },
+  vesper: {
+    // SYRAVAKTEN: en krigare i gyllene kitin med ett genomskinligt klockhuvud och en syralans
+    INF: [
+      '.....ffff.......',
+      '....fccfff...e..',
+      '....fceeff...a..',
+      '....ffffff...a..',
+      '....dbbbbd...a..',
+      '....f.ff.f...a..',
+      '....daaaad...a..',
+      '...daaeaaadd.a..',
+      '..bdaaeaaadbba..',
+      '..b.daaaad...a..',
+      '....dbbbbd...a..',
+      '....da..ad...b..',
+      '...dba..abd.....',
+      '...da....ad.....',
+      '..dda....add....',
+      '................',
+    ],
+    // SVAVELKRÄFTAN: en sexbent kräfta med guldskal, klor och ögonstjälkar
+    MEK: [
+      '................',
+      '................',
+      '..........e.e...',
+      '..........d.d...',
+      '....ddddddddd...',
+      '..fdaaaaaaaaad..',
+      '.ffdacaaacaaaadd',
+      'ffbdaaaaaaaaabcd',
+      '..dbbbbbbbbbbd.c',
+      '..d.d.d..d.d.d..',
+      '.b..b..b.b..b..b',
+      '.d..d..d.d..d..d',
+      '................',
+      '................',
+      '................',
+      '................',
+    ],
+    // TRYCKKOLOSSEN: en svävande pansarkupol med svavelkastare och lysande kärna under
+    TANK: [
+      '................',
+      '.......ff.......',
+      '......dccd......',
+      '......dbbdaaaac.',
+      '....dddddddd....',
+      '...dacaaaacad...',
+      '..dacaaaaaacad..',
+      '.daaaaaaaaaaaad.',
+      '.dbebebebebebed.',
+      '.dbbbbbbbbbbbbd.',
+      '..ddbbbbbbbbdd..',
+      '...fdfdfdfdfdf..',
+      '....f.f.e.f.f...',
+      '.....e.eee.e....',
+      '.......eee......',
+      '................',
+    ],
+    // MOLNMANETEN: en manet med genomskinlig klocka, guldkant och lysande tentakler
+    HELI: [
+      '......dddd......',
+      '....ddaaaadd....',
+      '...dfffaafffd...',
+      '..dffceeecffd...',
+      '..dfceeeeecfd...',
+      '.dffcceeeccffd..',
+      '.dbabababababd..',
+      '..f.e.fff.e.f...',
+      '..e.f.fef.f.e...',
+      '.f..e.fef.e..f..',
+      '.e..f..e..f..e..',
+      '..f.e.....e.f...',
+      '..e..f...f..e...',
+      '...f.......f....',
+      '................',
+      '................',
+    ],
+    // SOLSEGLAREN: tunna guldsegel runt en glödande kärna
+    JAKT: [
+      '................',
+      'cc..............',
+      '.dcc............',
+      '.daacc..........',
+      '..daaacc........',
+      '...daaaacc......',
+      '....dbbaafeef...',
+      'ee.dbbbbbeeeeaac',
+      'e..dbbbbbeeeebd.',
+      '....dbbaafeef...',
+      '...daaaacc......',
+      '..daaacc........',
+      '.daacc..........',
+      'dcc.............',
       '................',
       '................',
     ],

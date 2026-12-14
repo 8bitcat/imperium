@@ -571,9 +571,58 @@ MALLAR.MARS = [
     k.hus(k.int(1, 2), { x0: 5, x1: 7, y0: y - 1, y1: y + 1 });
   } },
 ];
+// 1.6 VENUS: lavaslätter, svavelkristaller, koronornas ringar och de veckade tesserorna. 4 = lavaflod (som en ravin),
+// 10 = svavelsjö (som isen: tunga fordon kommer inte fram), 9 = stelnade lavablock, 1 = svavelkristaller.
+MALLAR.VENUS = [
+  { id: 'lavaslatten', namn: 'LAVASLÄTTEN', gen: (k) => {
+    for (let i = 0; i < 2; i++) { let x = k.int(3, 9), y = k.p(0.5) ? 0 : ROWS - 1; for (let n = 0; n < 6; n++) { if (k.get(x, y) === 0) k.set(x, y, 9); y += y < 4 ? 1 : -1; x += k.int(-1, 1); } }   // stelnade lavaströmmar
+    k.stro(8, 0.05); k.stro(1, 0.025);
+    k.vagH(k.int(2, 5), { drift: 0.25 });
+  } },
+  { id: 'svavelfaltet', namn: 'SVAVELFÄLTET', gen: (k) => {
+    for (let i = 0; i < 2; i++) k.blob(k.int(3, 9), k.int(1, 6), 1.2 + k.r() * 0.8, 0.8 + k.r() * 0.6, 10, { pa: [0] });
+    k.stro(1, 0.09); k.stro(8, 0.04);
+    k.vagH(k.int(2, 5), { drift: 0.3 });
+  } },
+  { id: 'vulkanen_venus', namn: 'SKÖLDVULKANEN', gen: (k) => {
+    const cx = k.int(5, 7), cy = k.int(2, 5);
+    k.blob(cx, cy, 3.4, 2.5, 7, { pa: [0] });
+    krater(k, cx, cy, 1.1, { topp: false, golv: 10 });
+    for (let i = 0; i < 4; i++) { let x = cx + k.int(-1, 1), y = cy; for (let n = 0; n < 4; n++) { y += k.p(0.5) ? 1 : -1; x += k.int(-1, 1); if (k.get(x, y) === 0 || k.get(x, y) === 7) k.set(x, y, 9); } }
+    k.stro(1, 0.03);
+    k.vagH(k.val([0, 1, 6, 7]), { drift: 0.2 });
+  } },
+  { id: 'koronan', namn: 'KORONAN', gen: (k) => {
+    const cx = k.int(5, 7) + k.r() - 0.5, cy = k.int(3, 4);
+    // ringen av sprickor och åsar runt en sänka
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+      const d = Math.hypot((x - cx) / 1.2, y - cy);
+      if (d <= 3.1 && d >= 2.2) { if (k.get(x, y) === 0) k.set(x, y, k.p(0.25) ? 2 : 7); }
+      else if (d < 1.4 && k.get(x, y) === 0 && k.p(0.6)) k.set(x, y, 8);
+    }
+    k.stro(1, 0.03);
+    k.vagH(k.val([0, 7]), { drift: 0 });
+  } },
+  { id: 'tesseran', namn: 'TESSERAN', gen: (k) => {
+    k.massor(3, 9, { djup: [1, 2], slant: 0.8 });
+    const fas = k.r() * 6.3;
+    for (let y = 0; y < ROWS; y++) for (let x = 2; x <= 10; x++) if (k.get(x, y) === 0 && Math.sin(x * 1.3 + y * 0.4 + fas) > 0.7) k.set(x, y, 7);   // vecken
+    k.stro(9, 0.03);
+    const y = k.vagH(k.int(3, 4), { drift: 0.25, lo: 2, hi: 5 });
+    k.hus(k.int(1, 2), { x0: 5, x1: 7, y0: y - 1, y1: y + 1 });
+  } },
+  { id: 'metallberget', namn: 'METALLBERGET', gen: (k) => {
+    k.massor(4, 8, { djup: [1, 2], slant: 0.6 });
+    kratrar(k, 1, { min: 1, max: 1.4, golv: 10 });
+    k.stro(1, 0.04, { x0: 1, x1: 11 });
+    k.flodV(k.int(5, 7), { drift: 0.4 });
+    k.vagH(k.int(2, 5), { drift: 0.2, lo: 2, hi: 5 });
+  } },
+];
 export const TERR_NAME_BY_BIOME = {
   MANE: { 0: 'REGOLIT', 1: 'KRISTALLER', 2: 'MASSIV', 3: 'ROVERSPÅR', 4: 'RIMA (KLYFTA)', 5: 'BRYGGA', 6: 'BAS', 7: 'KRATERRAND', 8: 'STOFTGROP', 9: 'VRAKDELAR', 10: 'IS', 11: 'BAS', 12: 'LANDNINGSPLATTA' },
   MARS: { 0: 'STOFTSLÄTT', 1: 'BASALTPELARE', 2: 'KLIPPOR', 3: 'ROVERSPÅR', 4: 'RAVIN', 5: 'BRYGGA', 6: 'BAS', 7: 'SLUTTNING', 8: 'LÖST STOFT', 9: 'LAVABLOCK', 10: 'KOLDIOXIDIS', 11: 'BAS', 12: 'LANDNINGSPLATTA' },
+  VENUS: { 0: 'LAVASLÄTT', 1: 'SVAVELKRISTALLER', 2: 'KLIPPOR', 3: 'SPÅR', 4: 'LAVAFLOD', 5: 'BRYGGA', 6: 'TRYCKKUPOL', 7: 'SLUTTNING', 8: 'ASKA', 9: 'LAVABLOCK', 10: 'SVAVELSJÖ', 11: 'BAS', 12: 'LANDNINGSPLATTA' },
 };
 
 const gator = (k, rader, kolumner, { flod = false } = {}) => {

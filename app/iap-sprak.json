@@ -754,5 +754,221 @@
       "الفضاء: القمر والمريخ",
       "عالمان جديدان ونوعان من الكائنات الفضائية."
     ]
+  },
+  "venus": {
+    "es": [
+      "Venus y la Corte de Vesper",
+      "Mundo nuevo: 322 territorios y una especie."
+    ],
+    "de": [
+      "Venus und der Vesperhof",
+      "Neue Welt: 322 Gebiete, neue Spezies."
+    ],
+    "fr": [
+      "Vénus et la Cour de Vesper",
+      "Nouveau monde : 322 territoires."
+    ],
+    "it": [
+      "Venere e la Corte di Vesper",
+      "Nuovo mondo: 322 territori, nuova specie."
+    ],
+    "pt": [
+      "Vénus e a Corte de Vesper",
+      "Novo mundo: 322 territórios e nova espécie."
+    ],
+    "pl": [
+      "Wenus i Dwór Vespera",
+      "Nowy świat: 322 terytoria, nowy gatunek."
+    ],
+    "nl": [
+      "Venus en het Vesperhof",
+      "Nieuwe wereld: 322 gebieden, nieuwe soort."
+    ],
+    "nb": [
+      "Venus og Vesperhoffet",
+      "Ny verden: 322 territorier, ny art."
+    ],
+    "da": [
+      "Venus og Vesperhoffet",
+      "Ny verden: 322 territorier, ny art."
+    ],
+    "tr": [
+      "Venüs ve Vesper Sarayı",
+      "Yeni dünya: 322 bölge, yeni tür."
+    ],
+    "id": [
+      "Venus dan Istana Vesper",
+      "Dunia baru: 322 wilayah, spesies baru."
+    ],
+    "vi": [
+      "Sao Kim và Triều Vesper",
+      "Thế giới mới: 322 lãnh thổ, loài mới."
+    ],
+    "ar": [
+      "الزهرة وبلاط فيسبر",
+      "عالم جديد: 322 إقليمًا ونوع جديد."
+    ]
+  },
+  "rymden.alla": {
+    "es": [
+      "Todo el espacio",
+      "La Luna, Marte y Venus juntos."
+    ],
+    "de": [
+      "Der ganze Weltraum",
+      "Mond, Mars und Venus zusammen."
+    ],
+    "fr": [
+      "Tout l'espace",
+      "La Lune, Mars et Vénus ensemble."
+    ],
+    "it": [
+      "Tutto lo spazio",
+      "La Luna, Marte e Venere insieme."
+    ],
+    "pt": [
+      "Todo o espaço",
+      "A Lua, Marte e Vénus juntos."
+    ],
+    "pl": [
+      "Cały kosmos",
+      "Księżyc, Mars i Wenus razem."
+    ],
+    "nl": [
+      "De hele ruimte",
+      "De Maan, Mars en Venus samen."
+    ],
+    "nb": [
+      "Hele kosmos",
+      "Månen, Mars og Venus sammen."
+    ],
+    "da": [
+      "Hele rummet",
+      "Månen, Mars og Venus samlet."
+    ],
+    "tr": [
+      "Tüm uzay",
+      "Ay, Mars ve Venüs bir arada."
+    ],
+    "id": [
+      "Seluruh angkasa",
+      "Bulan, Mars dan Venus sekaligus."
+    ],
+    "vi": [
+      "Toàn bộ vũ trụ",
+      "Mặt Trăng, Sao Hỏa và Sao Kim."
+    ],
+    "ar": [
+      "الفضاء كله",
+      "القمر والمريخ والزهرة معًا."
+    ]
+  },
+  "glans": {
+    "es": [
+      "Pack de brillo",
+      "Seis bordes brillantes para tu imperio."
+    ],
+    "de": [
+      "Glanzpaket",
+      "Sechs leuchtende Ränder für dein Reich."
+    ],
+    "fr": [
+      "Pack d'éclat",
+      "Six bordures lumineuses pour ton empire."
+    ],
+    "it": [
+      "Pacchetto splendore",
+      "Sei bordi luminosi per il tuo impero."
+    ],
+    "pt": [
+      "Pacote de brilho",
+      "Seis contornos brilhantes para o império."
+    ],
+    "pl": [
+      "Pakiet blasku",
+      "Sześć świecących granic imperium."
+    ],
+    "nl": [
+      "Glanspakket",
+      "Zes gloeiende randen voor je rijk."
+    ],
+    "nb": [
+      "Glanspakken",
+      "Seks glødende kanter rundt riket ditt."
+    ],
+    "da": [
+      "Glanspakken",
+      "Seks glødende kanter om dit rige."
+    ],
+    "tr": [
+      "Parıltı paketi",
+      "İmparatorluğun için altı parlak kenar."
+    ],
+    "id": [
+      "Paket kilau",
+      "Enam tepi bercahaya untuk kekaisaranmu."
+    ],
+    "vi": [
+      "Gói hào quang",
+      "Sáu viền phát sáng cho đế chế."
+    ],
+    "ar": [
+      "حزمة البريق",
+      "ست حواف متوهجة لإمبراطوريتك."
+    ]
+  },
+  "paket.expedition": {
+    "es": [
+      "Pack de expedición",
+      "Un año de ingresos y reclutas."
+    ],
+    "de": [
+      "Expeditionspaket",
+      "Ein Jahr Einkommen und Rekruten."
+    ],
+    "fr": [
+      "Pack d'expédition",
+      "Un an de revenus et de recrues."
+    ],
+    "it": [
+      "Pacchetto spedizione",
+      "Un anno di entrate e reclute."
+    ],
+    "pt": [
+      "Pacote de expedição",
+      "Um ano de receitas e recrutas."
+    ],
+    "pl": [
+      "Pakiet ekspedycji",
+      "Rok dochodów i rekrutów."
+    ],
+    "nl": [
+      "Expeditiepakket",
+      "Een jaar inkomsten en rekruten."
+    ],
+    "nb": [
+      "Ekspedisjonspakken",
+      "Et års inntekt og rekrutter."
+    ],
+    "da": [
+      "Ekspeditionspakken",
+      "Et års indtægt og rekrutter."
+    ],
+    "tr": [
+      "Sefer paketi",
+      "Bir yıllık gelir ve asker."
+    ],
+    "id": [
+      "Paket ekspedisi",
+      "Pendapatan dan rekrut setahun."
+    ],
+    "vi": [
+      "Gói viễn chinh",
+      "Thu nhập và tân binh một năm."
+    ],
+    "ar": [
+      "حزمة الحملة",
+      "دخل ومجندون لعام كامل."
+    ]
   }
 }

@@ -163,6 +163,8 @@
       <button data-v="rymden"><span class="mi">\u{1F680}</span><span class="ml">RYMDEN</span></button>
       <button data-v="mer"><span class="mi">\u{2630}</span><span class="ml">MER</span></button>`;
     document.body.appendChild(r);
+    // 1.6: NYTT på RYMDEN tills Venus har öppnats (space-ui.js updateNewBadge tar bort det)
+    try { if (localStorage.getItem('imperium.nytt.venus') !== '1') r.querySelector('[data-v="rymden"]').classList.add('spnew'); } catch { /* privat läge */ }
     r.addEventListener('click', (e) => {
       const v = e.target.closest('[data-v]')?.dataset.v;
       if (!v) return;

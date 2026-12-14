@@ -67,13 +67,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-The Christmas Truce and Game Center:
+Venus – a new world:
 
-- The Christmas Truce, December 20–31: twelve gifts, a Christmas mission every day and chests on Christmas Eve and New Year's Eve
-- Game Center: leaderboards and 13 achievements – conquer Europe, survive ten years and more
-- Snow in the menu as Christmas draws near
+- Venus: 322 real territories from NASA's Magellan map and the IAU names
+- The Vesper Court, the strongest alien species yet – defeat the Cloud Throne and play as them
+- Twelve relics on the Moon, Mars and Venus – find them all for your empire's golden glow
+- Empire glow: glowing borders around your empire on the globe
+- Six new achievements and the Largest Space Empire leaderboard in Game Center
 ```
 
 **Notes** (App Review, English)

@@ -64,11 +64,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.5)
+**What's New** (1.6)
 ```
-Noel Ateşkesi ve Game Center:
+Venüs – yeni bir dünya:
 
-- 20–31 Aralık Noel Ateşkesi: on iki hediye, her gün bir yılbaşı görevi ve Noel arifesi ile yılbaşı gecesinde sandıklar
-- Game Center: lider tabloları ve 13 başarım – Avrupa’yı fethet, on yıl hayatta kal ve dahası
-- Noel yaklaşırken menüde kar
+- Venüs: NASA'nın Magellan haritasından, IAU adlarıyla 322 gerçek bölge
+- Vesper Sarayı, şimdiye kadarki en güçlü uzaylı tür – Bulut Tahtı'nı devir ve onlarla oyna
+- Ay, Mars ve Venüs'te on iki kalıntı – hepsini bul, imparatorluğun altın parıltıyı kazansın
+- İmparatorluk parıltısı: küre üzerinde imparatorluğunun etrafında parlayan sınırlar
+- Game Center'da altı yeni başarı ve En büyük uzay imparatorluğu sıralaması
 ```

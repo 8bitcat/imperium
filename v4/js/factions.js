@@ -95,4 +95,14 @@ export const FACTIONS = {
     cost: { INF: 1.7, MEK: 1.5, TANK: 1.8, HELI: 1.3, JAKT: 1.5 },
     unitNames: { INF: 'RÖDVAKTEN', MEK: 'DAMMKRYPAREN', TANK: 'BASALTKOLOSSEN', HELI: 'STORMSEGLAREN', JAKT: 'SANDSKÄRAN' },
   },
+  // 1.6 VENUS: Vesperhovet (Molntronen på Maxwell Montes). Starkast av arterna och dyrast att bygga.
+  vesper: {
+    name: 'VESPERHOVET', icon: '\u{1FABC}', alien: true, art: 'vesper',
+    desc: 'Syravakterna och molnmaneterna flyger nu under din flagga. Starka överallt och läker i luften — men varje varelse kostar en förmögenhet.',
+    color: '#ffd23a', kenneyRow: 9,
+    mods: { research: 6, ideopower: 6, manpower: -10 },
+    combat: { INF: 3, MEK: 3, TANK: 3, HELI: 3, JAKT: 2 },
+    cost: { INF: 2.0, MEK: 1.8, TANK: 2.0, HELI: 1.8, JAKT: 1.8 },
+    unitNames: { INF: 'SYRAVAKTEN', MEK: 'SVAVELKRÄFTAN', TANK: 'TRYCKKOLOSSEN', HELI: 'MOLNMANETEN', JAKT: 'SOLSEGLAREN' },
+  },
 };
