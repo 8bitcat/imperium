@@ -1,0 +1,99 @@
+{
+  "name": "heli_vesper",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "heli_vesper_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 8220,
+      "materials": [
+        "Vesper_Membrane",
+        "Glow_Vesper",
+        "Vesper_Pearl",
+        "Vesper_Gold",
+        "Vesper_GoldDark",
+        "Team",
+        "Vesper_MembraneGreen"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.199,
+          -2.199,
+          0.439
+        ],
+        "max": [
+          2.199,
+          2.199,
+          3.965
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "krans",
+      "file": "heli_vesper_krans.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        2.6
+      ],
+      "tris": 2464,
+      "materials": [
+        "Vesper_Membrane",
+        "Glow_Vesper"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.105,
+          -2.121,
+          -2.507
+        ],
+        "max": [
+          2.105,
+          2.121,
+          -0.274
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 10684,
+  "bounds_model": {
+    "min": [
+      -2.199,
+      -2.199,
+      0.093
+    ],
+    "max": [
+      2.199,
+      2.199,
+      3.965
+    ]
+  },
+  "mittlinje_z": 2.6,
+  "skala": 1.0,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "krans",
+      "pos": [
+        0.0,
+        0.0,
+        2.5999999046325684
+      ],
+      "axel": [
+        0,
+        0,
+        1
+      ],
+      "varv": 0.3
+    }
+  ],
+  "fakta": "MOLNMANETEN (Vesperhovet): en j\u00e4ttelik manet med lysande tentakler och ett skal av guld. Den l\u00e4ker i molnen.",
+  "fraktion": "vesper",
+  "art": "vesper"
+}

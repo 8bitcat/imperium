@@ -1,0 +1,48 @@
+{
+  "name": "sten_venus_2",
+  "file": "sten_venus_2.glb",
+  "glb": "sten_venus_2.glb",
+  "mass": 0,
+  "size_model": [
+    1.174,
+    1.097,
+    0.201
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.672,
+      -0.532,
+      -0.019
+    ],
+    "max": [
+      0.503,
+      0.565,
+      0.181
+    ]
+  },
+  "size": [
+    1.097,
+    0.201,
+    1.174
+  ],
+  "sockets": {},
+  "tris": 46,
+  "materials": [
+    "Venussten",
+    "Venussten_Mork"
+  ],
+  "islands": 2,
+  "bounds": {
+    "min": [
+      -0.565,
+      -0.019,
+      -0.672
+    ],
+    "max": [
+      0.532,
+      0.181,
+      0.503
+    ]
+  }
+}

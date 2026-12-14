@@ -1,0 +1,125 @@
+{
+  "name": "vagn_vesper",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "vagn_vesper_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 7176,
+      "materials": [
+        "Vesper_Gold",
+        "Vesper_Chitin",
+        "Vesper_GoldDark",
+        "Glow_Vesper_Gold",
+        "Glow_Vesper",
+        "Vesper_Membrane",
+        "Vesper_MembraneGreen",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -2.663,
+          -2.172,
+          -0.15
+        ],
+        "max": [
+          2.663,
+          2.172,
+          2.93
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "torn",
+      "file": "vagn_vesper_torn.glb",
+      "pivot_model": [
+        -0.35,
+        0.0,
+        2.87
+      ],
+      "tris": 1138,
+      "materials": [
+        "Vesper_Gold",
+        "Glow_Vesper",
+        "Vesper_GoldDark",
+        "Team"
+      ],
+      "bounds_model": {
+        "min": [
+          -1.01,
+          -0.91,
+          -0.05
+        ],
+        "max": [
+          1.01,
+          0.91,
+          1.0
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "kanon",
+      "file": "vagn_vesper_kanon.glb",
+      "pivot_model": [
+        0.3,
+        0.0,
+        3.17
+      ],
+      "tris": 1120,
+      "materials": [
+        "Vesper_MembraneGreen",
+        "Glow_Vesper",
+        "Vesper_Gold",
+        "Vesper_GoldDark"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.53,
+          -0.32,
+          -0.32
+        ],
+        "max": [
+          2.6,
+          0.32,
+          0.32
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 9434,
+  "bounds_model": {
+    "min": [
+      -2.663,
+      -2.172,
+      -0.15
+    ],
+    "max": [
+      2.9,
+      2.172,
+      3.87
+    ]
+  },
+  "torn_pivot": [
+    -0.3499999940395355,
+    0.0,
+    2.869999885559082
+  ],
+  "kanon_pivot": [
+    0.30000001192092896,
+    0.0,
+    3.1700000762939453
+  ],
+  "mynning_x": 2.9,
+  "svav": true,
+  "svav_hojd": 0.3,
+  "fakta": "TRYCKKOLOSSEN (Vesperhovet): en sv\u00e4vande pansarkupol byggd f\u00f6r nittio atmosf\u00e4rers tryck. Spyr sm\u00e4lt svavel.",
+  "fraktion": "vesper",
+  "art": "vesper"
+}

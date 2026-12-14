@@ -1,0 +1,123 @@
+{
+  "name": "mek_vesper",
+  "parts": [
+    {
+      "part": "skrov",
+      "file": "mek_vesper_skrov.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 8030,
+      "materials": [
+        "Vesper_Chitin",
+        "Vesper_Gold",
+        "Glow_Vesper",
+        "Vesper_GoldDark",
+        "Team",
+        "Vesper_MembraneGreen",
+        "Vesper_Membrane"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.95,
+          -2.45,
+          0.0
+        ],
+        "max": [
+          3.15,
+          2.45,
+          2.525
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "torn",
+      "file": "mek_vesper_torn.glb",
+      "pivot_model": [
+        1.05,
+        0.0,
+        1.3
+      ],
+      "tris": 1012,
+      "materials": [
+        "Vesper_Gold",
+        "Vesper_GoldDark",
+        "Vesper_Chitin",
+        "Glow_Vesper"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.435,
+          -0.515,
+          -0.309
+        ],
+        "max": [
+          0.958,
+          0.515,
+          0.715
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "kanon",
+      "file": "mek_vesper_kanon.glb",
+      "pivot_model": [
+        1.2,
+        0.0,
+        1.72
+      ],
+      "tris": 672,
+      "materials": [
+        "Vesper_GoldDark",
+        "Vesper_MembraneGreen",
+        "Glow_Vesper",
+        "Vesper_Gold"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.566,
+          -0.195,
+          -0.18
+        ],
+        "max": [
+          1.27,
+          0.195,
+          0.22
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 9714,
+  "bounds_model": {
+    "min": [
+      -3.95,
+      -2.45,
+      0.0
+    ],
+    "max": [
+      3.15,
+      2.45,
+      2.525
+    ]
+  },
+  "torn_pivot": [
+    1.0499999523162842,
+    0.0,
+    1.2999999523162842
+  ],
+  "kanon_pivot": [
+    1.2000000476837158,
+    0.0,
+    1.7200000286102295
+  ],
+  "mynning_x": 2.45,
+  "svav": false,
+  "fakta": "SVAVELKR\u00c4FTAN (Vesperhovet): sexbent kr\u00e4fta med guldskal. Huvudet med syrakanonen vrider sig mot m\u00e5let.",
+  "fraktion": "vesper",
+  "art": "vesper"
+}

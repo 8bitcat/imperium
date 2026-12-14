@@ -1,0 +1,50 @@
+{
+  "name": "klippa_venus_1",
+  "file": "klippa_venus_1.glb",
+  "glb": "klippa_venus_1.glb",
+  "mass": 0,
+  "size_model": [
+    4.304,
+    4.497,
+    2.278
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.111,
+      -2.309,
+      -0.124
+    ],
+    "max": [
+      2.193,
+      2.188,
+      2.154
+    ]
+  },
+  "size": [
+    4.497,
+    2.278,
+    4.304
+  ],
+  "sockets": {},
+  "tris": 200,
+  "materials": [
+    "Glow_Magma",
+    "Svavel",
+    "Venussten",
+    "Venussten_Mork"
+  ],
+  "islands": 12,
+  "bounds": {
+    "min": [
+      -2.188,
+      -0.124,
+      -2.111
+    ],
+    "max": [
+      2.309,
+      2.154,
+      2.193
+    ]
+  }
+}

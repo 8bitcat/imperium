@@ -1,0 +1,98 @@
+{
+  "name": "jakt_vesper",
+  "parts": [
+    {
+      "part": "kropp",
+      "file": "jakt_vesper_kropp.glb",
+      "pivot_model": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tris": 2276,
+      "materials": [
+        "Vesper_Gold",
+        "Vesper_GoldDark",
+        "Glow_Vesper_Gold",
+        "Vesper_Membrane",
+        "Team",
+        "Vesper_Sail"
+      ],
+      "bounds_model": {
+        "min": [
+          -3.802,
+          -3.569,
+          0.736
+        ],
+        "max": [
+          3.9,
+          3.569,
+          3.442
+        ]
+      },
+      "sockets_model": {}
+    },
+    {
+      "part": "krans",
+      "file": "jakt_vesper_krans.glb",
+      "pivot_model": [
+        1.85,
+        0.0,
+        2.0
+      ],
+      "tris": 60,
+      "materials": [
+        "Vesper_Gold",
+        "Glow_Vesper_Gold"
+      ],
+      "bounds_model": {
+        "min": [
+          -0.078,
+          -0.574,
+          -0.574
+        ],
+        "max": [
+          0.078,
+          0.58,
+          0.574
+        ]
+      },
+      "sockets_model": {}
+    }
+  ],
+  "tris": 2336,
+  "bounds_model": {
+    "min": [
+      -3.802,
+      -3.569,
+      0.736
+    ],
+    "max": [
+      3.9,
+      3.569,
+      3.442
+    ]
+  },
+  "mittlinje_z": 2.0,
+  "skala": 1.0,
+  "svav": false,
+  "snurr": [
+    {
+      "del": "krans",
+      "pos": [
+        1.850000023841858,
+        0.0,
+        2.0
+      ],
+      "axel": [
+        1,
+        0,
+        0
+      ],
+      "varv": 0.6
+    }
+  ],
+  "fakta": "SOLSEGLAREN (Vesperhovet): tunna segel av guld runt en gl\u00f6dande k\u00e4rna. Snabbast av allt som flyger p\u00e5 Venus.",
+  "fraktion": "vesper",
+  "art": "vesper"
+}

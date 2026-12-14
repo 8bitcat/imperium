@@ -1,0 +1,52 @@
+{
+  "name": "bas_venus_1",
+  "file": "bas_venus_1.glb",
+  "glb": "bas_venus_1.glb",
+  "mass": 0,
+  "size_model": [
+    10.208,
+    10.058,
+    9.02
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -3.708,
+      -6.35,
+      -0.17
+    ],
+    "max": [
+      6.5,
+      3.708,
+      8.85
+    ]
+  },
+  "size": [
+    10.058,
+    9.02,
+    10.208
+  ],
+  "sockets": {},
+  "tris": 2120,
+  "materials": [
+    "Bas_Tak",
+    "Bas_Vagg",
+    "Glow_Vesper",
+    "Venussten_Mork",
+    "Vesper_Gold",
+    "Vesper_GoldDark"
+  ],
+  "islands": 36,
+  "bounds": {
+    "min": [
+      -3.708,
+      -0.17,
+      -3.708
+    ],
+    "max": [
+      6.35,
+      8.85,
+      6.5
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "lavapelare_venus_2",
+  "file": "lavapelare_venus_2.glb",
+  "glb": "lavapelare_venus_2.glb",
+  "mass": 0,
+  "size_model": [
+    4.548,
+    5.167,
+    8.664
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -2.113,
+      -2.172,
+      -0.413
+    ],
+    "max": [
+      2.435,
+      2.995,
+      8.251
+    ]
+  },
+  "size": [
+    5.167,
+    8.664,
+    4.548
+  ],
+  "sockets": {},
+  "tris": 450,
+  "materials": [
+    "Glow_Magma",
+    "Venus_Aska",
+    "Venussten",
+    "Venussten_Mork"
+  ],
+  "islands": 15,
+  "bounds": {
+    "min": [
+      -2.995,
+      -0.413,
+      -2.113
+    ],
+    "max": [
+      2.172,
+      8.251,
+      2.435
+    ]
+  }
+}

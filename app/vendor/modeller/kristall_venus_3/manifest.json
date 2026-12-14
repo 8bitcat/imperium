@@ -1,0 +1,49 @@
+{
+  "name": "kristall_venus_3",
+  "file": "kristall_venus_3.glb",
+  "glb": "kristall_venus_3.glb",
+  "mass": 0,
+  "size_model": [
+    1.46,
+    1.837,
+    1.882
+  ],
+  "sockets_model": {},
+  "bounds_model": {
+    "min": [
+      -0.87,
+      -0.754,
+      -0.219
+    ],
+    "max": [
+      0.59,
+      1.083,
+      1.663
+    ]
+  },
+  "size": [
+    1.837,
+    1.882,
+    1.46
+  ],
+  "sockets": {},
+  "tris": 142,
+  "materials": [
+    "Svavel",
+    "Svavel_Ljus",
+    "Venussten_Mork"
+  ],
+  "islands": 11,
+  "bounds": {
+    "min": [
+      -1.083,
+      -0.219,
+      -0.87
+    ],
+    "max": [
+      0.754,
+      1.663,
+      0.59
+    ]
+  }
+}
