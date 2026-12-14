@@ -23,7 +23,7 @@ export const BODIES = {
     blurb: 'Den riktiga månkartan: 311 territorier, var och ett uppkallat efter en plats som IAU har gett namn åt. Landa var du vill. Ingen äger något här, än så länge.',
   },
   mars: {
-    key: 'mars', name: 'MARS', icon: '\u{1F534}', file: 'data/mars.json',
+    key: 'mars', name: 'MARS\u200B', icon: '\u{1F534}', file: 'data/mars.json',
     tex: 'assets/space/mars.jpg', height: 'assets/space/mars-h.png',
     unlock: 'mars', needText: 'FORSKA FRAM MARSEXPEDITIONEN (RYMDEN, NIVÅ VII)',
     travel: 40,
@@ -38,7 +38,7 @@ export const BODIES = {
   // 1.6 VENUS (Kontrolltornet «Expandera allt» 12-14): den tredje världen och den svåraste. 322 territorier ur IAU:s
   // namn och NASA Magellans radarkarta. Vesperhovet äger allt, är starkare än Karminväldet och anfaller oftare.
   venus: {
-    key: 'venus', name: 'VENUS', icon: '\u{1F7E1}', file: 'data/venus.json',
+    key: 'venus', name: 'VENUS\u200B', icon: '\u{1F7E1}', file: 'data/venus.json',
     tex: 'assets/space/venus.jpg', height: 'assets/space/venus-h.png',
     unlock: 'venus', needText: 'FORSKA FRAM INTERPLANETÄR NATION (RYMDEN, NIVÅ IX)',
     travel: 25,                 // Venus är närmare än Mars

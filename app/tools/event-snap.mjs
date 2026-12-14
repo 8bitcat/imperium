@@ -16,8 +16,8 @@ const WWW = path.join(APP, 'www');
 const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
 const { chromium } = createRequire(import.meta.url)(PW);
 const ID = process.argv[2];
-const LANKAR = { budget: 'imperium://budget', jul: 'imperium://jul' };
-if (!LANKAR[ID]) throw new Error('node event-snap.mjs budget|jul [locale,…]');
+const LANKAR = { budget: 'imperium://budget', jul: 'imperium://jul', venus: 'imperium://venus' };
+if (!LANKAR[ID]) throw new Error('node event-snap.mjs budget|jul|venus [locale,…]');
 const SPRAK = { sv: 'sv', 'en-US': 'en', 'es-ES': 'es', 'es-MX': 'es', 'de-DE': 'de', 'fr-FR': 'fr', pl: 'pl', it: 'it', 'pt-BR': 'pt', 'nl-NL': 'nl', no: 'nb', da: 'da', id: 'id', tr: 'tr', vi: 'vi', 'ar-SA': 'ar' };
 const valda = (process.argv[3] || Object.keys(SPRAK).join(',')).split(',');
 const UT = path.join(APP, 'store', 'event', ID);
@@ -61,6 +61,21 @@ for (const locale of valda) {
   await page.evaluate(() => { const s = window.IMPERIUM.solo; if (s?.clock) s.clock.paused = true; document.querySelectorAll('.overlay.show').forEach((o) => o.classList.remove('show')); });
   const dir = path.join(UT, locale);
   fs.mkdirSync(dir, { recursive: true });
+  // venus (1.6): Rymden IX klar, länken öppnar rymden på fliken VENUS; klotet vänt mot Ishtar Terra (Molntronen)
+  if (ID === 'venus') {
+    await page.evaluate(() => { const s = window.IMPERIUM.solo; s.nation.research.space = 9; });
+    await page.evaluate((l) => window.__imperiumLank(l), LANKAR[ID]);
+    await page.waitForFunction(() => document.querySelector('#spaceview.show') && window.__imperium?.space?.ui?.globe()?.countries?.length === 322, null, { timeout: 60000 });
+    await page.evaluate(() => { const g = window.__imperium.space.ui.globe(); g?.animateTo?.([0, 45], 1.1, 10); });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: path.join(dir, 'kort.jpg'), type: 'jpeg', quality: 92 });
+    await page.setViewportSize({ width: 540, height: 960 });
+    await page.waitForTimeout(2000);
+    await page.screenshot({ path: path.join(dir, 'sida.jpg'), type: 'jpeg', quality: 92 });
+    console.log(`${locale}: ${path.relative(process.cwd(), dir)} (kort.jpg, sida.jpg)${fel.length ? ' – sidfel: ' + fel[0] : ''}`);
+    await ctx.close();
+    continue;
+  }
   if (ID === 'jul') {
     await page.evaluate(() => window.__jul.visa());
     await page.waitForTimeout(1500);
