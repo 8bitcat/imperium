@@ -288,10 +288,13 @@ async function openBody(key) {
 }
 // 1.6 «NYTT»: Venus-fliken och 🚀 bär märket tills Venus har öppnats en gång (utanför sparfilerna, gäller alla partier)
 const NYTT_KEY = 'imperium.nytt.venus';
+const NY = { tag: 'NYTT' };   // (en egenskap med text: appens språkverktyg tar med ordet)
 const seenNew = () => { try { return localStorage.getItem(NYTT_KEY) === '1'; } catch { return true; } };
 function markSeen() { try { localStorage.setItem(NYTT_KEY, '1'); } catch { /* fullt */ } updateNewBadge(); }
 export function updateNewBadge() {
   const on = !seenNew();
+  // märket ritas av CSS (content: attr(data-ny)), så att texten följer spelarens språk i appen
+  for (const el of document.querySelectorAll('#spacebtn, #spacetabs [data-body="venus"], #mrail [data-v="rymden"]')) el.dataset.ny = NY.tag;
   $('#spacebtn')?.classList.toggle('spnew', on);
   $('#spacetabs [data-body="venus"]')?.classList.toggle('spnew', on);
   document.querySelector('#mrail [data-v="rymden"]')?.classList.toggle('spnew', on);   // appens sidomeny

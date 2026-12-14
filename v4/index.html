@@ -619,9 +619,9 @@
   #spacetabs button.on { color: var(--amber); border-color: var(--amber); }
   #spacetabs button.splocked::after { content: ' \1F512'; }
   /* 1.6: «NYTT» på Venus tills fliken har öppnats (och på 🚀 i resursraden) */
-  #spacetabs button.spnew::before, #spacebtn.spnew::after { content: 'NYTT'; font-size: 6px; color: #1a1200; background: #ffd23a; padding: 1px 3px; margin-right: 4px; }
+  #spacetabs button.spnew::before, #spacebtn.spnew::after { content: attr(data-ny); font-size: 6px; color: #1a1200; background: #ffd23a; padding: 1px 3px; margin-right: 4px; }
   #spacebtn.spnew, #mrail button.spnew { position: relative; }
-  #mrail button.spnew::after { content: 'NYTT'; position: absolute; top: 1px; right: 2px; font-size: 6px; color: #1a1200; background: #ffd23a; padding: 1px 3px; pointer-events: none; }
+  #mrail button.spnew::after { content: attr(data-ny); position: absolute; top: 1px; right: 2px; font-size: 6px; color: #1a1200; background: #ffd23a; padding: 1px 3px; pointer-events: none; }
   #spacebtn.spnew::after { position: absolute; top: -6px; right: -10px; margin: 0; pointer-events: none; }
   .sprelics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0; }
   .sprelic { border: 2px solid var(--holo-dim); padding: 6px; font-size: 8px; line-height: 1.5; }

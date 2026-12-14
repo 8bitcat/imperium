@@ -57,9 +57,9 @@ body:has(#appmeny.oppen) #toasts { display: none; }
 /* belöningen efter en händelse (app.js BELÖNINGEN) */
 #appbelon { z-index: 9000; }
 /* köpfaktionerna: köprutan över faktionsvalet */
-#appfx { z-index: 9200; }
-#appfx .card { max-width: 460px; }
-#appfx .btn { display: block; width: 100%; text-align: left; line-height: 1.7; margin: 6px 0; }
+#appfx, #appglans, #apprymd { z-index: 9200; }
+#appfx .card, #appglans .card, #apprymd .card { max-width: 460px; }
+#appfx .btn, #appglans .btn, #apprymd .btn { display: block; width: 100%; text-align: left; line-height: 1.7; margin: 6px 0; }
 #appbelon .card { max-width: 460px; }
 #appbelon .ab-rader { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 10px 0 6px; font-size: 9px; line-height: 1.8; text-align: left; color: #e8f6ff; }
 #appmsg {

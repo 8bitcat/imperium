@@ -24,6 +24,7 @@
 //     i startmenyn och i ☰, och DJUPLÄNKAR imperium://budget … för App Store-händelserna (test: tools/marknad-test.mjs).
 (() => {
   'use strict';
+  const NYTT = { tag: 'NYTT' };   // märket på 1.6-köpen (en egenskap, så att språkverktyget tar med ordet)
   // rummets värd körs i en dold iframe (?server=1, main.js createRoom) – där finns ingen butik och ingen reklam
   if (/[?&]server=1/.test(location.search)) return;
   const CFG = window.IM_APP || {};
@@ -277,7 +278,7 @@
       const har = agd(p);
       const v = vardeFor(p);
       const mer = v.length ? ` (+${belopp(v)})` : '';
-      b.innerHTML = `${p.nytt && !har ? '<span class="abnytt">NYTT</span> ' : ''}${p.namn}${har ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
+      b.innerHTML = `${p.nytt && !har ? `<span class="abnytt">${NYTT.tag}</span> ` : ''}${p.namn}${har ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
         + `<span style="float:right">${har ? 'KÖPT' : pr[p.sku] || ''}</span>`;
       b.disabled = har || !native();
       b.addEventListener('click', async () => {
