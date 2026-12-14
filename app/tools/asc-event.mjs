@@ -196,6 +196,16 @@ if (cmd === 'skicka') {
   const ev = (await finns()).find((x) => x.attributes.referenceName === E?.ref);
   if (!ev) throw new Error('händelsen finns inte');
   await steg(`${a1} → App Review`, async () => {
+    // ett osänt utkast som redan har händelsen (ett tidigare försök stoppades, t.ex. av MAX_IN_REVIEW_SUBMISSIONS):
+    // skicka det i stället för att skapa ett nytt (annars ITEM_PART_OF_ANOTHER_SUBMISSION, 1.6 12-14)
+    const utkast = (await alla(`/v1/reviewSubmissions?filter[app]=${APP}&filter[platform]=IOS&limit=50`)).filter((r) => r.attributes.state === 'READY_FOR_REVIEW');
+    for (const r of utkast) {
+      const items = await alla(`/v1/reviewSubmissions/${r.id}/items?include=appEvent&limit=50`);
+      if (items.some((i) => i.relationships?.appEvent?.data?.id === ev.id)) {
+        await call('PATCH', `/v1/reviewSubmissions/${r.id}`, { data: { type: 'reviewSubmissions', id: r.id, attributes: { submitted: true } } });
+        return `inskickad (${r.id}, utkastet från förra försöket)`;
+      }
+    }
     const sub = await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: APP } } } } });
     await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.data.id } }, appEvent: { data: { type: 'appEvents', id: ev.id } } } } });
     await call('PATCH', `/v1/reviewSubmissions/${sub.data.id}`, { data: { type: 'reviewSubmissions', id: sub.data.id, attributes: { submitted: true } } });
