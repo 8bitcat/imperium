@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Ein ruhigeres Spiel:
+Weihnachtsfrieden und Game Center:
 
-- Werbung und Belohnungsvideos sind pausiert – keine Unterbrechungen nach Ereignissen
-- Mehr Spiele von 8bitcat unter MEHR SPIELE
-- Bewerte Imperium direkt im Menü
+- Weihnachtsfrieden vom 20. bis 31. Dezember: zwölf Geschenke, jeden Tag eine Weihnachtsmission und Truhen an Heiligabend und Silvester
+- Game Center: Bestenlisten und 13 Erfolge – erobere Europa, überlebe zehn Jahre und mehr
+- Schnee im Menü, wenn Weihnachten naht
 ```

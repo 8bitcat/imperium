@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Daha sakin bir oyun:
+Noel Ateşkesi ve Game Center:
 
-- Reklamlar ve ödüllü videolar duraklatıldı – olaylardan sonra kesinti yok
-- DAHA FAZLA OYUN bölümünde 8bitcat’ten daha fazla oyun
-- Imperium’u doğrudan menüden değerlendir
+- 20–31 Aralık Noel Ateşkesi: on iki hediye, her gün bir yılbaşı görevi ve Noel arifesi ile yılbaşı gecesinde sandıklar
+- Game Center: lider tabloları ve 13 başarım – Avrupa’yı fethet, on yıl hayatta kal ve dahası
+- Noel yaklaşırken menüde kar
 ```

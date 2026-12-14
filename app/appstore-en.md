@@ -67,13 +67,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-A calmer game:
+The Christmas Truce and Game Center:
 
-- Ads and reward videos are paused – no interruptions after events
-- More games from 8bitcat under MORE GAMES
-- Rate Imperium straight from the menu
+- The Christmas Truce, December 20–31: twelve gifts, a Christmas mission every day and chests on Christmas Eve and New Year's Eve
+- Game Center: leaderboards and 13 achievements – conquer Europe, survive ten years and more
+- Snow in the menu as Christmas draws near
 ```
 
 **Notes** (App Review, English)

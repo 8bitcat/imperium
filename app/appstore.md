@@ -66,11 +66,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Lugnare spel:
+Julfreden och Game Center:
 
-- Reklamen och belöningsfilmerna är pausade – inga avbrott efter händelserna
-- Fler spel från 8bitcat under FLER SPEL
-- Betygsätt Imperium direkt från menyn
+- Julfreden 20–31 december: tolv luckor med julgåvor, ett juluppdrag varje dag och kistor på julafton och nyårsafton
+- Game Center: topplistor och 13 prestationer – erövra Europa, överlev tio år och mer
+- Snö i menyn när julen närmar sig
 ```

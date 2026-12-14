@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Et roligere spill:
+Julefreden og Game Center:
 
-- Reklame og belønningsvideoer er satt på pause – ingen avbrudd etter hendelsene
-- Flere spill fra 8bitcat under FLERE SPILL
-- Vurder Imperium rett fra menyen
+- Julefreden 20.–31. desember: tolv luker med julegaver, et juleoppdrag hver dag og kister på julaften og nyttårsaften
+- Game Center: topplister og 13 prestasjoner – erobre Europa, overlev ti år og mer
+- Snø i menyen når julen nærmer seg
 ```

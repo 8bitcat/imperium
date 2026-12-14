@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Chơi yên tĩnh hơn:
+Hưu chiến Giáng sinh và Game Center:
 
-- Quảng cáo và video phần thưởng đang tạm dừng – không còn gián đoạn sau các sự kiện
-- Thêm trò chơi của 8bitcat trong mục THÊM TRÒ CHƠI
-- Đánh giá Imperium ngay từ menu
+- Hưu chiến Giáng sinh 20–31/12: mười hai món quà, mỗi ngày một nhiệm vụ Giáng sinh và rương vào đêm Giáng sinh và đêm Giao thừa
+- Game Center: bảng xếp hạng và 13 thành tựu – chinh phục châu Âu, tồn tại mười năm và hơn thế
+- Tuyết rơi trong menu khi Giáng sinh đến gần
 ```

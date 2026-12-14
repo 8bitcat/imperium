@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Permainan yang lebih tenang:
+Gencatan Senjata Natal dan Game Center:
 
-- Iklan dan video hadiah dijeda – tidak ada gangguan setelah peristiwa
-- Lebih banyak game dari 8bitcat di LEBIH BANYAK GAME
-- Beri nilai Imperium langsung dari menu
+- Gencatan Senjata Natal 20–31 Desember: dua belas hadiah, misi Natal setiap hari, dan peti pada malam Natal dan malam Tahun Baru
+- Game Center: papan peringkat dan 13 pencapaian – taklukkan Eropa, bertahan sepuluh tahun, dan lainnya
+- Salju di menu saat Natal mendekat
 ```

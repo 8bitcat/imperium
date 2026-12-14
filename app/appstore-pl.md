@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Spokojniejsza gra:
+Rozejm bożonarodzeniowy i Game Center:
 
-- Reklamy i filmy z nagrodą są wstrzymane – bez przerw po wydarzeniach
-- Więcej gier od 8bitcat w WIĘCEJ GIER
-- Oceń Imperium prosto z menu
+- Rozejm bożonarodzeniowy 20–31 grudnia: dwanaście prezentów, świąteczna misja codziennie i skrzynie w Wigilię i Sylwestra
+- Game Center: rankingi i 13 osiągnięć – podbij Europę, przetrwaj dziesięć lat i więcej
+- Śnieg w menu, gdy zbliżają się święta
 ```

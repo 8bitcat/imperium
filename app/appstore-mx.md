@@ -67,11 +67,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Un juego más tranquilo:
+La tregua de Navidad y Game Center:
 
-- Los anuncios y los videos de recompensa están en pausa: sin interrupciones después de los eventos
-- Más juegos de 8bitcat en MÁS JUEGOS
-- Califica Imperium directamente desde el menú
+- La tregua de Navidad, del 20 al 31 de diciembre: doce regalos, una misión navideña cada día y cofres en Nochebuena y Año Nuevo
+- Game Center: tablas de clasificación y 13 logros – conquista Europa, sobrevive diez años y más
+- Nieve en el menú cuando se acerca la Navidad
 ```

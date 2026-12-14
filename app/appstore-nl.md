@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Een rustiger spel:
+Het kerstbestand en Game Center:
 
-- Advertenties en beloningsvideo’s zijn gepauzeerd – geen onderbrekingen na gebeurtenissen
-- Meer games van 8bitcat onder MEER GAMES
-- Beoordeel Imperium direct vanuit het menu
+- Het kerstbestand van 20 tot 31 december: twaalf cadeaus, elke dag een kerstmissie en kisten op kerstavond en oudejaarsavond
+- Game Center: ranglijsten en 13 prestaties – verover Europa, overleef tien jaar en meer
+- Sneeuw in het menu als kerst nadert
 ```

@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.4.2)
+**What's New** (1.5)
 ```
-Un jeu plus calme :
+La trêve de Noël et Game Center :
 
-- Les publicités et les vidéos récompensées sont en pause – plus d’interruptions après les événements
-- Plus de jeux de 8bitcat dans PLUS DE JEUX
-- Notez Imperium directement depuis le menu
+- La trêve de Noël du 20 au 31 décembre : douze cadeaux, une mission de Noël chaque jour et des coffres le 24 et le 31 décembre
+- Game Center : classements et 13 succès – conquiers l’Europe, survis dix ans et plus
+- De la neige dans le menu à l’approche de Noël
 ```
