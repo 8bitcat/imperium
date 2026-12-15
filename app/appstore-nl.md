@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Nodig een vriend uit deelt nu de App Store-link met je kamercode, en Meer games toont altijd onze nieuwste games.
+
 Venus – een nieuwe wereld:
 
 - Venus: 322 echte gebieden uit NASA's Magellankaart met de namen van de IAU

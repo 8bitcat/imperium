@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Freunde einladen teilt jetzt den App-Store-Link mit deinem Raumcode, und Mehr Spiele zeigt immer unsere neuesten Spiele.
+
 Venus – eine neue Welt:
 
 - Venus: 322 echte Gebiete aus der Magellan-Karte der NASA mit den Namen der IAU

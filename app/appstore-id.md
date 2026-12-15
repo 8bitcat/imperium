@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Undang teman kini membagikan tautan App Store beserta kode room Anda, dan Game lainnya selalu menampilkan game terbaru kami.
+
 Venus – dunia baru:
 
 - Venus: 322 wilayah nyata dari peta Magellan NASA dengan nama-nama IAU

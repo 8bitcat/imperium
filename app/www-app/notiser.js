@@ -15,8 +15,8 @@
 //     notis den dagen (så att alla som spelat på sistone får veta när en ny version eller ett nytt steg kommer), och en
 //     nyhet från de senaste dagarna visas i appen. Filen ändras i repot, ingen ny app behövs.
 //   • BJUD IN EN KOMPIS: rummets ruta (RUM ABCD — BJUD IN KOMPISAR) får knappen 📨 BJUD IN EN KOMPIS, som öppnar
-//     telefonens dela-ruta (Meddelanden, WhatsApp …) med länken https://8bitcat.github.io/imperium/rum/?k=ABCD. Sidan
-//     öppnar appen (imperium://rum/ABCD) eller App Store, och appen går direkt in i rummet med det sparade namnet.
+//     telefonens dela-ruta (Meddelanden, WhatsApp …) med appens App Store-länk och rummets kod i texten (12-15).
+//     Gamla inbjudningar (8bitcat.github.io/imperium/rum/?k=ABCD → imperium://rum/ABCD) går fortfarande in i rummet.
 (() => {
   'use strict';
   if (/[?&]server=1/.test(location.search)) return;
@@ -35,8 +35,8 @@
   const NAMN = 'imperium.app.namn';
   const RUMLANK = 'imperium.app.rumlank';
   const NYHET_URL = 'https://8bitcat.github.io/imperium/nyheter.json';
-  const RUM_URL = 'https://8bitcat.github.io/imperium/rum/?k=';
-  const APPSTORE = 'https://apps.apple.com/app/id6840295031';
+  const APPSTORE_ID = '6840295031';
+  const APPSTORE = 'https://apps.apple.com/app/id' + APPSTORE_ID;   // (samma länk som flerspel8.dela delar)
 
   const nyVarld = () => { try { return localStorage.getItem('imperium.nytt.venus') !== '1'; } catch { return false; } };
   // vad som är nytt i varje version (visas en gång, första gången versionen öppnas)
@@ -385,23 +385,54 @@
   }
 
   // ---------- bjud in en kompis ----------
+  // (Carl 12-15, Kontrolltornet «Dela + Fler spel»: allt som delas till en kompis är appens riktiga App Store-länk,
+  // aldrig en webbsida. Rummets kod står i texten; kompisen hämtar appen, trycker SPELA MED KOMPISAR och skriver koden.
+  // flerspel8.js (kopierad oförändrad från appar-8bitcat/klient) delar via Capacitor Share → navigator.share → kopiera.
+  // Den gamla rum-länken (8bitcat.github.io/imperium/rum/?k=…&v=<vän-id>) delas inte längre; sidan finns kvar för
+  // länkar som redan skickats, och imperium://rum/ABCD?v=… fungerar fortfarande.)
+  const delaText = (kod) => `\u{2694}\u{FE0F} SPELA IMPERIUM MED MIG! HÄMTA APPEN, TRYCK SPELA MED KOMPISAR OCH SKRIV MIN KOD: ${kod}`;
+  async function delaApp(kod) {
+    const F = window.flerspel8;
+    const text = delaText(kod);
+    let svar = 'avbruten';
+    try { svar = F ? await F.dela({ id: APPSTORE_ID, text, titel: 'IMPERIUM' }) : 'avbruten'; } catch { /* nedan */ }
+    if (svar === 'kopierad') meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000);
+    else if (svar !== 'delad' && !F) meddela(`GE DIN KOMPIS KODEN ${kod}`, 5000);
+    return svar;
+  }
   async function bjudIn(kod) {
-    // (vanner.js: länken får ditt vän-id, så att den som går in blir din vän och får en notis när du öppnar ett rum)
-    const V = window.__vanner;
-    const url = RUM_URL + encodeURIComponent(kod) + (V?.vid ? '&v=' + V.vid() : '');
-    V?.bjudIn?.();
-    const text = `\u{2694}\u{FE0F} SPELA IMPERIUM MED MIG! MITT RUM HAR KODEN ${kod}. TRYCK PÅ LÄNKEN SÅ HAMNAR DU I RUMMET:`;
-    const P = plug('Share');
-    try {
-      if (P?.share) { await P.share({ title: 'IMPERIUM', text, url, dialogTitle: 'BJUD IN EN KOMPIS' }); return; }
-      if (navigator.share) { await navigator.share({ title: 'IMPERIUM', text, url }); return; }
-    } catch (e) { if (/cancel|abort/i.test(String(e?.message || e))) return; }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000); }
-    catch { meddela(`GE DIN KOMPIS KODEN ${kod}`, 5000); }
+    window.__vanner?.bjudIn?.();   // (frågan om notiser, så att dina vänner kan få «kompis väntar»)
+    return delaApp(kod);
+  }
+  // rummets ruta i appen: webbspelets QR och KOPIERA LÄNKEN pekar på capacitor://localhost/…?room= (sidan i appen,
+  // som ingen kompis kan öppna). I appen visar QR-rutan App Store-länken, och KOPIERA LÄNKEN kopierar inbjudan med den.
+  function rumRutan() {
+    const kod = $('#qrcodeTxt')?.textContent.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(kod || '')) return;
+    const img = $('#qrimg img');
+    if (img && window.qrcode && img.dataset.app !== APPSTORE) {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(APPSTORE);
+        qr.make();
+        img.src = qr.createDataURL(5, 2);
+        img.dataset.app = APPSTORE;
+      } catch { /* QR:en får vara */ }
+    }
+    const u = $('#qrurl');
+    const kort = APPSTORE.replace(/^https?:\/\//, '');
+    if (u && u.textContent !== kort) u.textContent = kort;   // (annars väcker ändringen observatören igen)
+    const c = $('#qrcopy');
+    if (c) c.onclick = async () => {
+      try { await navigator.clipboard.writeText(`${delaText(kod)} ${APPSTORE}`); meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000); }
+      catch { meddela(`GE DIN KOMPIS KODEN ${kod}`, 5000); }
+    };
   }
   function kopplaRum() {
     const qp = $('#qrpanel');
     if (!qp) return;
+    // (showRoomCode i main.js skriver koden, QR:en och onclick i samma svep; observatören körs efteråt och vinner)
+    new MutationObserver(rumRutan).observe(qp, { childList: true, characterData: true, subtree: true });
     const knapp = document.createElement('button');
     knapp.id = 'appbjudin';
     knapp.className = 'btn amber';

@@ -825,37 +825,45 @@
   // appens språk → språket i App Store Connect (svenskan heter likadant; utan träff: engelska)
   const ASC_SPRAK = { en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no', da: 'da', tr: 'tr', vi: 'vi', ar: 'ar-SA' };
   const butikLank = (id) => `https://apps.apple.com/app/id${id}?pt=129555837&ct=imperium-flerspel&mt=8`;
-  function flerSpel() {
+  // 12-15 (Kontrolltornet «Dela + Fler spel»): listan kommer från https://appar.8bitcat.io/flerspel (App Store direkt,
+  // bara våra spel som är ute, nyast först, utan Imperium) via flerspel8.hamta. Den inbyggda listan är bara reserv
+  // utan nät, och den visas medan listan hämtas. Apples ikoner (mzstatic); reservlistan har appens egna.
+  const BUNDLE = 'io.eightbitcat.imperium';
+  function reservSpel() {
     const sprak = window.IM_LANG || '';
     const loc = sprak === 'sv' || sprak === 'id' ? sprak : ASC_SPRAK[sprak] || 'en-US';
     return (window.IM_FLERSPEL || []).filter((a) => a.id !== APP_ID && (!a.bara || a.bara === sprak))
-      .map((a) => ({ id: a.id, namn: a.namn[loc] || a.namn['*'] || a.namn['en-US'] || Object.values(a.namn)[0], lank: butikLank(a.id) }));
+      .map((a) => ({ id: a.id, bundle: '', namn: a.namn[loc] || a.namn['*'] || a.namn['en-US'] || Object.values(a.namn)[0],
+        ikon: `app/flerspel/${a.id}.jpg`, url: butikLank(a.id) }));
   }
-  function oppnaFler() {
-    let ov = $('#appfler');
-    if (!ov) {
-      ov = document.createElement('div');
-      ov.id = 'appfler';
-      ov.className = 'overlay';
-      ov.innerHTML = '<div class="card"><div class="logo" style="font-size:14px"></div><div class="tagline"></div><div id="aflist"></div><button id="afclose" class="btn amber"></button></div>';
-      document.body.appendChild(ov);
-      ov.querySelector('.logo').innerHTML = '&#127918; FLER SPEL';
-      ov.querySelector('.tagline').textContent = 'FLER SPEL FRÅN 8BITCAT';
-      ov.querySelector('#afclose').textContent = 'STÄNG';
-      ov.querySelector('#afclose').addEventListener('click', () => ov.classList.remove('show'));
-    }
-    const lista = ov.querySelector('#aflist');
+  let flerHamtad = null;   // (senaste svaret från flerspel8.hamta – den sparar själv i 12 h)
+  async function hamtaFler() {
+    const reserv = reservSpel();
+    if (!window.flerspel8?.hamta) return reserv;
+    try {
+      const l = await window.flerspel8.hamta({ app: 'imperium', bundle: BUNDLE, reserv });
+      return (Array.isArray(l) && l.length ? l : reserv).filter((a) => a && a.id !== APP_ID && a.url);
+    } catch { return reserv; }
+  }
+  function ritaFler(lista, appar) {
     lista.innerHTML = '';
-    for (const app of flerSpel()) {
+    for (const app of appar) {
       const a = document.createElement('a');
       a.className = 'btn';
       a.dataset.app = app.id;
-      a.href = app.lank;
+      a.href = app.url;
       a.target = '_blank';
       a.rel = 'noopener';
       const ikon = document.createElement('img');
-      ikon.src = `app/flerspel/${app.id}.jpg`;
+      ikon.src = app.ikon || `app/flerspel/${app.id}.jpg`;
       ikon.alt = '';
+      ikon.loading = 'lazy';
+      // utan nät laddas inte Apples ikon: appens egen om den finns, annars bara namnet
+      ikon.addEventListener('error', () => {
+        const egen = `app/flerspel/${app.id}.jpg`;
+        if (!ikon.dataset.egen && (window.IM_FLERSPEL || []).some((x) => x.id === app.id)) { ikon.dataset.egen = '1'; ikon.src = egen; }
+        else ikon.style.visibility = 'hidden';
+      });
       const namn = document.createElement('span');
       namn.className = 'afnamn';
       namn.dir = 'auto';
@@ -872,8 +880,31 @@
       });
       lista.appendChild(a);
     }
-    ov.classList.add('show');
   }
+  function oppnaFler() {
+    let ov = $('#appfler');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appfler';
+      ov.className = 'overlay';
+      ov.innerHTML = '<div class="card"><div class="logo" style="font-size:14px"></div><div class="tagline"></div><div id="aflist"></div><button id="afclose" class="btn amber"></button></div>';
+      document.body.appendChild(ov);
+      ov.querySelector('.logo').innerHTML = '&#127918; FLER SPEL';
+      ov.querySelector('.tagline').textContent = 'FLER SPEL FRÅN 8BITCAT';
+      ov.querySelector('#afclose').textContent = 'STÄNG';
+      ov.querySelector('#afclose').addEventListener('click', () => ov.classList.remove('show'));
+    }
+    const lista = ov.querySelector('#aflist');
+    ritaFler(lista, flerHamtad || reservSpel());
+    ov.classList.add('show');
+    const varv = (oppnaFler.varv = (oppnaFler.varv | 0) + 1);
+    hamtaFler().then((appar) => {
+      if (varv !== oppnaFler.varv) return;   // (rutan har öppnats igen sedan dess)
+      flerHamtad = appar;
+      ritaFler(lista, appar);
+    });
+  }
+  window.__imperiumFler = { hamta: hamtaFler, reserv: reservSpel };   // provkörningen
 
   // ---------- DJUPLÄNKAR (1.2): imperium://budget öppnar appen på rätt ställe ----------
   // App Store-händelserna (app/tools/asc-event.mjs) kräver en länk. Info.plist har schemat imperium:// (tools/ios-plist.mjs)

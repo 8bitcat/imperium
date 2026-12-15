@@ -49,9 +49,12 @@ const ATTRAPP = (forinstallt) => {
   try { if (forinstallt && !sessionStorage.getItem('__satt')) { localStorage.setItem('imperium.app.betyg', forinstallt); sessionStorage.setItem('__satt', '1'); } } catch { /* */ }
 };
 
-async function sida(lang, forinstallt) {
-  const ctx = await browser.newContext({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  await ctx.route('**/*', (r) => (r.request().url().startsWith(BAS) ? r.continue() : r.abort()));
+// natet: släpp igenom appar.8bitcat.io (Fler spel-listan) och Apples ikoner – annars är telefonen «utan nät»
+async function sida(lang, forinstallt, natet = false) {
+  const ctx = await browser.newContext({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: lang === 'sv' ? 'sv-SE' : 'en-US' });
+  const slapp = (u) => u.startsWith(BAS) || (natet && /^https:\/\/(appar\.8bitcat\.io|[a-z0-9-]+\.mzstatic\.com)\//.test(u));
+  await ctx.route('**/*', (r) => (slapp(r.request().url()) ? r.continue() : r.abort()));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BAS });
   await ctx.addInitScript(ATTRAPP, forinstallt || null);
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);
@@ -143,8 +146,8 @@ const betyg = (page) => page.evaluate(() => ({ fragor: window.__fragor, lage: JS
   await ctx.close();
 }
 
-// ---- 4. FLER SPEL: svenska (med Pixelskolan) och engelska (utan), aldrig Imperium, länkarna med kampanjkoden ----
-// (1.4.2: spelen som kom ut efter 1.2, samma namn i alla butiker)
+// ---- 4. FLER SPEL UTAN NÄT: den inbyggda reservlistan, svenska (med Pixelskolan) och engelska (utan), aldrig
+// Imperium, länkarna med kampanjkoden (1.4.2: spelen som kom ut efter 1.2, samma namn i alla butiker) ----
 const NYA = ['Last Fire: Survive the Night', 'Moon Dust Inc', '2011 Jupiter Incident Lite', 'Add & Conquer', 'Survive the Sea', 'Kurvkungen', 'Strength Stretching'];
 for (const [lang, vantat, rubrik] of [
   ['sv', ['Pixelcity', 'Mobilfabriken', ...NYA, 'Momiji: Lär dig japanska', 'Pixelskolan', 'Elprisprognos: Elpris idag'], 'FLER SPEL'],
@@ -170,6 +173,69 @@ for (const [lang, vantat, rubrik] of [
   const klickat = await page.evaluate(() => window.__flerLankar);
   ok(klickat.length === 1 && klickat[0].includes('id6818844405'), `${lang}: ett tryck öppnar App Store-länken`);
   ok(!sidfel.length, `${lang}: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
+// ---- 5. FLER SPEL MED NÄT (12-15): listan från appar.8bitcat.io/flerspel med Apples ikoner, utan Imperium ----
+{
+  const { ctx, page, sidfel } = await sida('sv', null, true);
+  await page.click('#btnFler');
+  await page.waitForSelector('#appfler.show');
+  // först reservlistan, sedan byts den mot serverns lista (Apples ikoner på mzstatic)
+  await page.waitForFunction(() => [...document.querySelectorAll('#aflist img')].some((i) => i.src.includes('mzstatic.com')), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  const r = await page.evaluate(() => ({
+    namn: [...document.querySelectorAll('#aflist .afnamn')].map((x) => x.textContent),
+    lankar: [...document.querySelectorAll('#aflist a')].map((x) => x.href),
+    ikoner: [...document.querySelectorAll('#aflist img')].map((x) => ({ src: x.src, ok: x.complete && x.naturalWidth > 0 })),
+  }));
+  ok(r.namn.length >= 10, `med nät: FLER SPEL visar ${r.namn.length} spel från servern (${r.namn.slice(0, 5).join(', ')} …)`);
+  ok(r.ikoner.length && r.ikoner.every((i) => i.src.includes('mzstatic.com') && i.ok), `med nät: Apples ikoner laddade (${r.ikoner.filter((i) => i.ok).length}/${r.ikoner.length})`);
+  ok(r.lankar.every((u) => /^https:\/\/apps\.apple\.com\/[a-z]{2}\/app\/id\d+/.test(u)) && !r.lankar.some((u) => u.includes('6840295031')), 'med nät: länkarna går till App Store och aldrig Imperium själv');
+  await page.screenshot({ path: path.join(SHOTS, 'marknad-flerspel-natet.png') });
+  await page.click('#aflist a');
+  const klickat = await page.evaluate(() => window.__flerLankar);
+  ok(klickat.length === 1 && klickat[0] === r.lankar[0], `med nät: ett tryck öppnar ${klickat[0]}`);
+  ok(!sidfel.length, `med nät: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
+// ---- 6. DELA (12-15): BJUD IN EN KOMPIS delar App Store-länken med rummets kod i texten, aldrig en webbsida ----
+const ALLA_WEBB = /8bitcat\.github\.io|\.8bitcat\.io|capacitor:|localhost/;
+for (const lang of ['sv', 'en']) {
+  const { ctx, page, sidfel } = await sida(lang);
+  // a) Capacitor Share (telefonens delningsruta)
+  await page.evaluate(() => { window.__delat = []; window.Capacitor.Plugins.Share = { share: (o) => { window.__delat.push(o); return Promise.resolve({}); } }; });
+  const svar = await page.evaluate(() => window.__notiser.bjudIn('QX7K'));
+  const d = await page.evaluate(() => window.__delat[0] || {});
+  ok(svar === 'delad' && d.url === 'https://apps.apple.com/app/id6840295031', `${lang}: delningsrutan får App Store-länken (${d.url})`);
+  ok(String(d.text).includes('QX7K') && !ALLA_WEBB.test(`${d.text} ${d.url}`), `${lang}: texten har koden och ingen webbsida: «${d.text}»`);
+  // b) utan Share och navigator.share: länken kopieras
+  await page.evaluate(() => { delete window.Capacitor.Plugins.Share; try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch { /* */ } });
+  const svar2 = await page.evaluate(() => window.__notiser.bjudIn('QX7K'));
+  const kopia = await page.evaluate(() => navigator.clipboard.readText());
+  ok(svar2 === 'kopierad' && kopia.endsWith(' https://apps.apple.com/app/id6840295031') && kopia.includes('QX7K'), `${lang}: utan delningsruta kopieras «${kopia}»`);
+  // c) rummets ruta: QR och KOPIERA LÄNKEN (webbspelets showRoomCode skriver capacitor://localhost/…?room=)
+  await page.evaluate(() => {
+    const url = location.origin + location.pathname + '?room=QX7K';
+    document.querySelector('#qrcodeTxt').textContent = 'QX7K';
+    const qr = window.qrcode(0, 'M'); qr.addData(url); qr.make();
+    const img = new Image(); img.src = qr.createDataURL(5, 2); img.width = img.height = 120;
+    document.querySelector('#qrimg').replaceChildren(img);
+    document.querySelector('#qrurl').textContent = url.replace(/^https?:\/\//, '');
+    document.querySelector('#qrcopy').style.display = 'block';
+    document.querySelector('#qrcopy').onclick = () => navigator.clipboard.writeText(url);
+    document.querySelector('#qrpanel').classList.add('show');
+  });
+  await page.waitForTimeout(300);
+  const rum = await page.evaluate(() => ({ url: document.querySelector('#qrurl').textContent, qr: document.querySelector('#qrimg img')?.dataset.app }));
+  ok(rum.url === 'apps.apple.com/app/id6840295031' && rum.qr === 'https://apps.apple.com/app/id6840295031', `${lang}: rummets ruta visar och QR-kodar App Store-länken (${rum.url})`);
+  await page.evaluate(() => document.querySelector('#qrcopy').click());
+  await page.waitForTimeout(300);
+  const kopia2 = await page.evaluate(() => navigator.clipboard.readText());
+  ok(kopia2.endsWith(' https://apps.apple.com/app/id6840295031') && kopia2.includes('QX7K') && !ALLA_WEBB.test(kopia2.replace('https://apps.apple.com/app/id6840295031', '')), `${lang}: KOPIERA LÄNKEN kopierar «${kopia2}»`);
+  await page.screenshot({ path: path.join(SHOTS, `marknad-dela-${lang}.png`) });
+  ok(!sidfel.length, `${lang} dela: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
   await ctx.close();
 }
 

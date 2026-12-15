@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Invitar a un amigo ahora comparte el enlace de la App Store con el código de tu sala, y Más juegos siempre muestra nuestros juegos más nuevos.
+
 Venus, un mundo nuevo:
 
 - Venus: 322 territorios reales del mapa Magallanes de la NASA con los nombres de la UAI

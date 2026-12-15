@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Arkadaşını davet et artık oda kodunla birlikte App Store bağlantısını paylaşıyor; Daha fazla oyun her zaman en yeni oyunlarımızı gösteriyor.
+
 Venüs – yeni bir dünya:
 
 - Venüs: NASA'nın Magellan haritasından, IAU adlarıyla 322 gerçek bölge

@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Inviter en ven deler nu App Store-linket med din rumkode, og Flere spil viser altid vores nyeste spil.
+
 Venus – en ny verden:
 
 - Venus: 322 ægte territorier fra NASAs Magellan-kort med IAU-navnene

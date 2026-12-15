@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Zaproś znajomego udostępnia teraz link do App Store z kodem twojego pokoju, a Więcej gier zawsze pokazuje nasze najnowsze gry.
+
 Wenus – nowy świat:
 
 - Wenus: 322 prawdziwe terytoria z mapy Magellan NASA z nazwami IAU

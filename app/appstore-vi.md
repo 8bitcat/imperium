@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6)
+**What's New** (1.6.1)
 ```
+Mời bạn bè giờ chia sẻ liên kết App Store kèm mã phòng của bạn, và Thêm trò chơi luôn hiển thị các trò chơi mới nhất của chúng tôi.
+
 Sao Kim – một thế giới mới:
 
 - Sao Kim: 322 lãnh thổ thật từ bản đồ Magellan của NASA với tên của IAU
