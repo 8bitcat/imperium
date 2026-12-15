@@ -32,10 +32,23 @@ ok(w2.ok && w2.redan, 'samma rum igen inom 10 min → ingen ny notis');
 ok((await post('/vantar', { ...A, kod: 'abc' })).s === 400, 'fel rumskod nekas');
 ok((await post('/ta-bort', { ...A, med: C.vid })).ok && (await post('/vanner', C)).vanner.length === 0, 'A tar bort C åt båda hållen');
 ok((await post('/avregistrera', B)).ok && !(await post('/vanner', A)).vanner[0].push, 'B stänger av notiserna');
+// 12-15: vänkoden (app 1.6.2) – gamla /bli-vanner med `med` ovan fungerar som förut
+const kA = await post('/vankod', A), kA2 = await post('/vankod', A);
+ok(kA.ok && /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/.test(kA.kod) && kA2.kod === kA.kod, `A får en vänkod, samma varje gång (${kA.kod})`);
+const D = ny('TEST-D');
+const kD = await post('/vankod', { ...D, lang: 'sv' });
+ok(kD.ok && kD.kod !== kA.kod, 'en ny telefon skapas av /vankod och får en egen kod');
+ok((await post('/vankod', { ...D, hemlig: hex(16) })).s === 403, 'vänkoden: fel nyckel nekas');
+const vk = await post('/bli-vanner', { ...D, kod: kA.kod.toLowerCase().replace(/(...)/, '$1-') });
+ok(vk.ok && vk.namn === 'Carl','D blir vän med A genom att skriva A:s kod (gemener och bindestreck går bra)');
+ok((await post('/vanner', A)).vanner.some((v) => v.vid === D.vid), 'vänkoden: vänskapen gäller åt båda hållen');
+ok((await post('/bli-vanner', { ...D, kod: kD.kod })).s === 400, 'inte vän med sin egen kod');
+ok((await post('/bli-vanner', { ...D, kod: 'ZZZZZZ' })).s === 404, 'okänd vänkod');
+ok((await post('/bli-vanner', { ...C, med: A.vid })).ok, 'det gamla sättet (med) fungerar fortfarande');
 // städa: låtsasspelarna raderas (admin-nyckeln i .secrets, finns den inte får de ligga kvar tills de glöms)
 try {
   const adm = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
-  for (const p of [A, B, C]) {
+  for (const p of [A, B, C, D]) {
     const r = await (await fetch(BAS + '/admin/radera', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm }, body: JSON.stringify({ vid: p.vid }) })).json();
     ok(r.ok && r.fanns, `${p.namn} raderad`);
   }

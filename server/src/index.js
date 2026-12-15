@@ -11,6 +11,11 @@
 //   POST /registrera  {vid, hemlig, namn, token?, lang}   skapar spelaren första gången, sedan namn/pushkod/språk
 //   POST /avregistrera {vid, hemlig}                      tar bort pushkoden (notiserna av)
 //   POST /bli-vanner  {vid, hemlig, med}                  vän med spelaren `med` åt båda hållen → { ok, namn }
+//                     {vid, hemlig, kod}                  (12-15, app 1.6.2) samma sak med kompisens VÄNKOD i stället
+//   POST /vankod      {vid, hemlig, namn?, lang?}         (12-15) min vänkod (6 tecken, skapas första gången, och
+//                                                         spelaren skapas om den inte finns) → { ok, kod }
+//     Vänkoden finns för att inbjudan sedan app 1.6.1 är App Store-länken (inte rum/?k=…&v=<vid>): koden står i
+//     delningstexten och skrivs in under 🤝 VÄNNER. Gamla appar och länkar (med) fungerar precis som förut.
 //   POST /vanner      {vid, hemlig}                       → { ok, vanner: [{ vid, namn, push }] }
 //   POST /ta-bort     {vid, hemlig, med}                  vänskapen tas bort åt båda hållen
 //   POST /vantar      {vid, hemlig, namn, kod}            rummet är öppet → notis till alla vänner med pushkod
@@ -28,6 +33,11 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 const svar = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 const ren = (v, n = 16) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, n);
 const VID = /^[0-9a-f]{16}$/, HEMLIG = /^[0-9a-f]{32}$/, KOD = /^[A-Z0-9]{4}$/, TOKEN = /^[0-9a-f]{64,200}$/i;
+// vänkoden: 6 tecken utan de som förväxlas (0/O, 1/I/L) – 31^6 ≈ 900 miljoner koder
+const VK_ALFA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', VANKOD = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
+const nyVankod = () => [...crypto.getRandomValues(new Uint8Array(6))].map((x) => VK_ALFA[x % VK_ALFA.length]).join('');
+const tvatta = (k) => String(k || '').toUpperCase().replace(/[\s-]/g, '');   // (mellanslag och bindestreck får skrivas)
+const MAX_FORSOK = 30;   // felaktiga vänkoder per spelare och timme
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const MAX_VANNER = 100, VANTA_MS = 10 * 60 * 1000, PAUS_MS = 5 * 60 * 1000, GLOM_MS = 180 * 864e5;
@@ -90,6 +100,10 @@ export class Vanner {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS spelare (vid TEXT PRIMARY KEY, h TEXT NOT NULL, namn TEXT, token TEXT, lang TEXT, t INTEGER)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS van (a TEXT NOT NULL, b TEXT NOT NULL, t INTEGER, PRIMARY KEY (a, b))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS vantat (vid TEXT NOT NULL, kod TEXT NOT NULL, t INTEGER, PRIMARY KEY (vid, kod))`);
+    // 12-15: vänkoden (kolumnen läggs till i den befintliga tabellen; gamla spelare får sin kod första gången de frågar)
+    if (!this.rader('PRAGMA table_info(spelare)').some((c) => c.name === 'vk')) this.sql.exec('ALTER TABLE spelare ADD COLUMN vk TEXT');
+    this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS spelare_vk ON spelare (vk)');
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS forsok (vid TEXT NOT NULL, t INTEGER NOT NULL)`);
   }
   rad(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   rader(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -116,7 +130,7 @@ export class Vanner {
       // (nyckeln kontrolleras av Workern nedan innan anropet når hit)
       const v = String(d.vid || '').toLowerCase();
       const fanns = !!this.rad('SELECT 1 AS j FROM spelare WHERE vid = ?', v);
-      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
+      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM forsok WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
       return svar({ ok: true, fanns });
     }
     if (url.pathname === '/admin/nyhet') {
@@ -139,7 +153,7 @@ export class Vanner {
       });
       return svar({ ok: true, mottagare: till.length, skickade: ok, per, fel: res.filter((r) => r.status !== 'fulfilled' || r.value.status !== 200).map((r) => r.value?.reason || r.value?.status || 'fel').slice(0, 10) });
     }
-    const jag = await this.jag(d, url.pathname === '/registrera' || url.pathname === '/bli-vanner');
+    const jag = await this.jag(d, url.pathname === '/registrera' || url.pathname === '/bli-vanner' || url.pathname === '/vankod');
     if (!jag) return svar({ ok: false, fel: 'okänd spelare' }, 403);
     const vid = jag.vid;
     this.sql.exec('UPDATE spelare SET t = ? WHERE vid = ?', nu, vid);
@@ -152,8 +166,29 @@ export class Vanner {
       return svar({ ok: true, push: !!token });
     }
     if (url.pathname === '/avregistrera') { this.sql.exec('UPDATE spelare SET token = NULL WHERE vid = ?', vid); return svar({ ok: true }); }
+    if (url.pathname === '/vankod') {
+      if (ren(d.namn) && !jag.namn) this.sql.exec('UPDATE spelare SET namn = ? WHERE vid = ?', ren(d.namn), vid);
+      if (ren(d.lang, 8) && !jag.lang) this.sql.exec('UPDATE spelare SET lang = ? WHERE vid = ?', ren(d.lang, 8), vid);
+      if (jag.vk) return svar({ ok: true, kod: jag.vk });
+      for (let i = 0; i < 20; i++) {
+        const k = nyVankod();
+        if (this.rad('SELECT 1 AS j FROM spelare WHERE vk = ?', k)) continue;
+        this.sql.exec('UPDATE spelare SET vk = ? WHERE vid = ?', k, vid);
+        return svar({ ok: true, kod: k });
+      }
+      return svar({ ok: false, fel: 'ingen ledig kod' }, 503);
+    }
     if (url.pathname === '/bli-vanner') {
-      const med = String(d.med || '');
+      let med = String(d.med || '');
+      if (d.kod != null && !d.med) {
+        // vänkoden (12-15): högst MAX_FORSOK fel per timme, så att ingen kan gissa sig fram till andras koder
+        const kod = tvatta(d.kod);
+        if ((this.rad('SELECT COUNT(*) AS n FROM forsok WHERE vid = ? AND t > ?', vid, nu - 3600e3)?.n || 0) >= MAX_FORSOK) return svar({ ok: false, fel: 'för många försök' }, 429);
+        const hit = VANKOD.test(kod) ? this.rad('SELECT vid FROM spelare WHERE vk = ?', kod) : null;
+        if (!hit) { this.sql.exec('INSERT INTO forsok (vid, t) VALUES (?, ?)', vid, nu); return svar({ ok: false, fel: 'okänd kod' }, 404); }
+        med = hit.vid;
+        if (med === vid) return svar({ ok: false, fel: 'din egen kod' }, 400);
+      }
       if (!VID.test(med) || med === vid) return svar({ ok: false, fel: 'fel vän-id' }, 400);
       const v = this.rad('SELECT vid, namn FROM spelare WHERE vid = ?', med);
       if (!v) return svar({ ok: false, fel: 'okänd vän' }, 404);
@@ -199,6 +234,7 @@ export class Vanner {
     const gamla = this.rader('SELECT vid FROM spelare WHERE t < ?', nu - GLOM_MS).map((x) => x.vid);
     for (const v of gamla) { this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v); }
     this.sql.exec('DELETE FROM vantat WHERE t < ?', nu - 864e5);
+    this.sql.exec('DELETE FROM forsok WHERE t < ?', nu - 3600e3);
   }
 }
 
