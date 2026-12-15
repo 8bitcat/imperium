@@ -1,0 +1,2 @@
+# skalskript ska alltid ha LF (bash i Git Bash/WSL tål inte CR)
+*.sh text eol=lf
