@@ -56,7 +56,8 @@ function hamtaBuf(karta, f) {
       for (const u of kallor(f)) {
         try {
           const r = await fetch(u);
-          if (!r.ok) continue;
+          // iPhone: Capacitors filserver svarar ljudfiler med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
+          if (!r.ok && r.status !== 0) continue;
           return await avkoda(await r.arrayBuffer());
         } catch (e) { /* reserven */ }
       }
