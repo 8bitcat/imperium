@@ -1,5 +1,16 @@
 # Överlämning (Imperium-appen)
 
+> **VAKTEN FÖR 1.6.2 – STARTA OM DEN OM SESSIONEN ÄR BORTA** (den dör med fönstret; den första kördes i imperium-dd 12-15 04:11).
+> Från repots rot i Git Bash, som bakgrundsjobb:
+>
+> ```bash
+> bash tools/vakt162.sh
+> ```
+>
+> Den gör ett koll-anrop var 30:e minut. När 1.6.1 är godkänd skapar den 1.6.2 och kör `version`, `bygge` (bygge 28) och `skicka`
+> (AFTER_APPROVAL). Den stannar om 1.6.1 avvisas och ger upp efter 5 dygn. Loggen hamnar i `tools/out/vakt162.log`.
+> Kolla först att 1.6.2 inte redan är inskickad (`node app/tools/asc-app.mjs koll`), och kör aldrig två vakter samtidigt.
+
 Nästa punkter, i ordning. Bocka av och skriv beslutet i BESLUT.md när en punkt är gjord.
 
 ## 1. 1.6.2 skickas in direkt när 1.6.1 är godkänd
