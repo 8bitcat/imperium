@@ -1,38 +1,59 @@
-# Överlämning (Imperium-appen)
+# Överlämning (Imperium-appen) – 2026-12-15, fönstret stängt av Kontrolltornet
 
-> **VAKTEN FÖR 1.6.2 – STARTA OM DEN OM SESSIONEN ÄR BORTA** (den dör med fönstret; den första kördes i imperium-dd 12-15 04:11).
-> Från repots rot i Git Bash, som bakgrundsjobb:
->
-> ```bash
-> bash tools/vakt162.sh
-> ```
->
-> Den gör ett koll-anrop var 30:e minut. När 1.6.1 är godkänd skapar den 1.6.2 och kör `version`, `bygge` (bygge 28) och `skicka`
-> (AFTER_APPROVAL). Den stannar om 1.6.1 avvisas och ger upp efter 5 dygn. Loggen hamnar i `tools/out/vakt162.log`.
-> Kolla först att 1.6.2 inte redan är inskickad (`node app/tools/asc-app.mjs koll`), och kör aldrig två vakter samtidigt.
+**Läget nu:** 1.6.1 bygge 27 väntar hos Apple (WAITING_FOR_REVIEW, inskick c542cdd0, AFTER_APPROVAL; senast kollat 12-15 04:11).
+1.6.2 bygge 28 (vänkoden) är VALID och ligger i TestFlight men är **inte inskickad** – Apple tar bara en version i granskning åt
+gången (409 vid `ny-version` medan 1.6.1 granskas). Ingen vakt kör: vakten stoppades 12-15 på tornets begäran (Carl: dela-fönstren
+ska inte stå öppna). **Tornet väcker sessionen när Apple ändrar läget på 1.6.1.**
 
-Nästa punkter, i ordning. Bocka av och skriv beslutet i BESLUT.md när en punkt är gjord.
+## När du väcks: gör så här
 
-## 1. 1.6.2 skickas in direkt när 1.6.1 är godkänd
+**1.6.1 godkänd** (READY_FOR_SALE, PENDING_DEVELOPER_RELEASE, PROCESSING_FOR_APP_STORE eller PENDING_APPLE_RELEASE):
 
-- 1.6.1 bygge 27 (dela App Store-länken + Fler spel) står WAITING_FOR_REVIEW, inskick c542cdd0, AFTER_APPROVAL.
-- 1.6.2 (vänkoden, 7368ad2) byggs i BYGGKO bygg:82.
-- Apple har bara en appversion i granskning åt gången. Gör därför så här när 1.6.1 är READY_FOR_SALE:
-  1. `node app/tools/asc-app.mjs ny-version --direkt` (package.json står på 1.6.2), sedan `version`, `bygge` och `skicka`.
-  2. Kolla läget med enstaka GET (`asc-app.mjs koll`), inte i slinga. ASC-nyckeln delas av alla appar.
+```bash
+node app/tools/asc-app.mjs koll                 # kolla först att 1.6.2 inte redan finns
+node app/tools/asc-app.mjs ny-version --direkt  # package.json står på 1.6.2
+node app/tools/asc-app.mjs version              # What's New (1.6.2) ur app/appstore*.md, 16 språk
+node app/tools/asc-app.mjs bygge                # kopplar bygge 28
+node app/tools/asc-app.mjs skicka               # AFTER_APPROVAL
+```
 
-## 2. PPO-testet på 1.6.2, inte 1.6.1
+Samma steg finns i `tools/vakt162.sh` (kan köras en gång i stället, den kollar var 30:e minut och stoppar vid avslag).
+Skriv sedan en rad i BESLUT.md, uppdatera memory `project_release_1.6.1-dela.md` och svara tornet («Nu: … · Nästa: …»).
+Fråga inte Carl – inskick sker med rekommenderade val.
 
-Testet 8a501d5c («Skarmbilder: krig eller styre», 66 %) godkändes på 1.6 och avbryts när 1.6.1 går ut. 1.6.2 följer strax efter,
-och varje nytt släpp avbryter testet igen, så det ska läggas på **1.6.2** (överlämning från imperium-55 / imperium-e7).
-- Kör `node app/tools/asc-ppo.mjs lage` när 1.6.2 är READY_FOR_SALE.
-- Vid behov `skapa`/`bilder` med samma två varianter, «Krig först» och «Styr landet», på 16 språk.
-- Sedan `skicka 1.6.2` och, när Apple har godkänt testet, `starta 1.6.2`.
+**1.6.1 avvisad** (REJECTED / METADATA_REJECTED): läs Apples skäl i ASC (Resolution Center), rätta, och skicka in igen.
+Rör inte 1.6.2 förrän 1.6.1 är godkänd. Säg till tornet.
+
+## Därefter: PPO-testet på 1.6.2
+
+Testet 8a501d5c («Skarmbilder: krig eller styre», 66 %, godkänt på 1.6) avbryts när 1.6.1 går ut. Lägg det på **1.6.2**
+(överlämning från imperium-55, BESLUT.md 4b7efab):
+- `node app/tools/asc-ppo.mjs lage` när 1.6.2 är READY_FOR_SALE.
+- Vid behov `skapa`/`bilder` med samma två varianter, «Krig först» och «Styr landet», 16 språk.
+- `skicka 1.6.2`, och när Apple godkänt testet `starta 1.6.2`.
 - Släpp ingen ny version medan testet går (minst 14 dagar), utom på Carls uttryckliga uppdrag.
 
-## ✓ Klart: vänkoden (2026-12-15)
+## Klart
 
-- **Servern:** imperium.8bitcat.io har `/vankod` och `/bli-vanner {kod}` (5294ecb, driftsatt version a944173f, provet mot den riktiga
-  servern ALLT GRÖNT). Det är bakåtkompatibelt: `/bli-vanner {med}`, gamla appar och gamla länkar fungerar som förut.
-- **Appen 1.6.2:** 🤝 VÄNNER finns i startmenyn, ☰-menyn och rummets ruta. Där syns din kod, du kan skriva in kompisens kod och se dina
-  vänner. Inbjudan har «BLI MIN VÄN: TRYCK VÄNNER OCH SKRIV XXXXXX» på 14 språk. Prov: `marknad-test.mjs` avsnitt 7.
+- **1.6.1 – Dela + Fler spel:** all delning ger `https://apps.apple.com/app/id6840295031` (koden i texten, `flerspel8.dela`),
+  QR-koden och KOPIERA LÄNKEN pekar dit. Fler spel läser `appar.8bitcat.io/flerspel` via `flerspel8.hamta`, inbyggd lista som reserv.
+  Commits a372118, 4374eb1, 31f17c4. Bygge 27 VALID, TestFlight IN_BETA_TESTING, Carl INSTALLED.
+- **1.6.2 – vänkoden:** servern imperium.8bitcat.io har `/vankod` och `/bli-vanner {kod}` (5294ecb, driftsatt a944173f,
+  bakåtkompatibelt med `{med}`). Appen har 🤝 VÄNNER i startmenyn, ☰ och rummets ruta; inbjudan har «BLI MIN VÄN …» på 14 språk
+  (7368ad2). Bygge 28 VALID (byggkön bygg:82), inskickskoll 0 fel, TestFlight IN_BETA_TESTING, Carl INSTALLED.
+
+## Väntar på
+
+- Apple: granskningen av 1.6.1. Inget i byggkön eller på grafikkortet.
+
+## Öppna frågor
+
+- Inga. inskickskollens tre varningar (ATT, «Sega»/«Mario» i texten, iPad) är samma kända falsklarm som i 1.6.
+
+## Bevis
+
+- `node app/tools/marknad-test.mjs` – ALLT GRÖNT (avsnitt 4–7: Fler spel utan/med nät, delning sv/en, VÄNNER mot mockad server);
+  skärmbilderna `marknad-*.png` i testets utmapp.
+- `node server/test.mjs` mot https://imperium.8bitcat.io – ALLT GRÖNT, städar efter sig.
+- Byggloggar i byggkön (bygg:80 = 1.6.1, bygg:82 = 1.6.2). BESLUT.md 12-15 03:50 och 04:12.
+- Ej mina, lämnade ocommittade: `.gitignore`, `ios-linux/inskickskoll.py`, `ios-linux/paketera.sh`, `.smoke-venus/`, `app/grep.exe.stackdump`.
