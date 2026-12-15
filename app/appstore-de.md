@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Freunde: Jeder Spieler hat jetzt einen Freundescode. Teile ihn oder gib unter Freunde den Code deines Freundes ein, dann bekommt ihr eine Mitteilung, wenn der andere einen Raum öffnet.
 Freunde einladen teilt jetzt den App-Store-Link mit deinem Raumcode, und Mehr Spiele zeigt immer unsere neuesten Spiele.
 
 Venus – eine neue Welt:

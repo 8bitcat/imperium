@@ -50,12 +50,13 @@ const ATTRAPP = (forinstallt) => {
 };
 
 // natet: släpp igenom appar.8bitcat.io (Fler spel-listan) och Apples ikoner – annars är telefonen «utan nät»
-async function sida(lang, forinstallt, natet = false) {
+async function sida(lang, forinstallt, natet = false, fore = null) {
   const ctx = await browser.newContext({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: lang === 'sv' ? 'sv-SE' : 'en-US' });
   const slapp = (u) => u.startsWith(BAS) || (natet && /^https:\/\/(appar\.8bitcat\.io|[a-z0-9-]+\.mzstatic\.com)\//.test(u));
   await ctx.route('**/*', (r) => (slapp(r.request().url()) ? r.continue() : r.abort()));
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BAS });
   await ctx.addInitScript(ATTRAPP, forinstallt || null);
+  if (fore) await fore(ctx);   // (t.ex. en attrapp av vänservern, innan sidan laddas)
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);
   const sidfel = [];
@@ -236,6 +237,51 @@ for (const lang of ['sv', 'en']) {
   ok(kopia2.endsWith(' https://apps.apple.com/app/id6840295031') && kopia2.includes('QX7K') && !ALLA_WEBB.test(kopia2.replace('https://apps.apple.com/app/id6840295031', '')), `${lang}: KOPIERA LÄNKEN kopierar «${kopia2}»`);
   await page.screenshot({ path: path.join(SHOTS, `marknad-dela-${lang}.png`) });
   ok(!sidfel.length, `${lang} dela: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
+  await ctx.close();
+}
+
+// ---- 7. VÄNKODEN (1.6.2): 🤝 VÄNNER visar din kod, lägger till en vän med kod, och inbjudan har vänkoden ----
+// (vänservern är en attrapp: /vankod ger SPRK42, koden «BRV7NX» finns och tillhör «LISA»)
+for (const lang of ['sv', 'en']) {
+  const anrop = [];
+  const { ctx, page, sidfel } = await sida(lang, null, false, (c) => c.route('https://imperium.8bitcat.io/**', async (r) => {
+    const p = new URL(r.request().url()).pathname, d = JSON.parse(r.request().postData() || '{}');
+    anrop.push({ p, d });
+    const json = (o, s = 200) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(o) });
+    if (p === '/vankod') return json({ ok: true, kod: 'SPRK42' });
+    if (p === '/registrera') return json({ ok: true, push: false });
+    if (p === '/bli-vanner') return d.kod === 'BRV7NX' ? json({ ok: true, namn: 'Lisa' }) : json({ ok: false, fel: 'okänd kod' }, 404);
+    if (p === '/vanner') return json({ ok: true, vanner: anrop.some((a) => a.p === '/bli-vanner' && a.d.kod === 'BRV7NX') ? [{ vid: 'a'.repeat(16), namn: 'Lisa', push: true }] : [] });
+    return json({ ok: false }, 404);
+  }));
+  const knapp = await page.evaluate(() => ({ start: !!document.querySelector('#btnVanner'), meny: !!document.querySelector('#appmeny [data-van]'), text: document.querySelector('#btnVanner')?.textContent }));
+  ok(knapp.start && knapp.meny, `${lang}: knappen ${knapp.text} finns i startmenyn och ☰-menyn`);
+  ok(!anrop.length, `${lang}: ingen registreras hos vänservern bara av att starta appen (${anrop.length} anrop)`);
+  await page.click('#btnVanner');
+  await page.waitForSelector('#appvan.show');
+  await page.waitForFunction(() => document.querySelector('#avkod')?.textContent === 'SPRK42', null, { timeout: 8000 }).catch(() => {});
+  const kod = await page.evaluate(() => document.querySelector('#avkod').textContent);
+  ok(kod === 'SPRK42', `${lang}: VÄNNER visar din vänkod (${kod})`);
+  await page.fill('#avin', 'zzz999');
+  await page.click('#avlagg');
+  await page.waitForTimeout(600);
+  const fel1 = await page.evaluate(() => document.querySelector('#avsvar').textContent);
+  ok(fel1 && !/^…$/.test(fel1), `${lang}: fel kod → «${fel1}»`);
+  await page.fill('#avin', 'brv-7nx');
+  await page.click('#avlagg');
+  await page.waitForFunction(() => /LISA/.test(document.querySelector('#avsvar')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  const r = await page.evaluate(() => ({ svar: document.querySelector('#avsvar').textContent, lista: document.querySelector('#avlista').textContent }));
+  ok(/LISA/.test(r.svar) && /LISA/.test(r.lista), `${lang}: kompisens kod (brv-7nx) gör er till vänner: «${r.svar}» · listan «${r.lista.trim()}»`);
+  ok(anrop.some((a) => a.p === '/bli-vanner' && a.d.kod === 'BRV7NX' && /^[0-9a-f]{16}$/.test(a.d.vid)), `${lang}: servern fick koden tvättad (BRV7NX) och ditt vän-id`);
+  await page.screenshot({ path: path.join(SHOTS, `marknad-vanner-${lang}.png`) });
+  await page.click('#avstang');
+  // inbjudan: rumskoden och vänkoden i texten, App Store-länken som länk
+  await page.evaluate(() => { window.__delat = []; window.Capacitor.Plugins.Share = { share: (o) => { window.__delat.push(o); return Promise.resolve({}); } }; });
+  await page.evaluate(() => window.__notiser.bjudIn('QX7K'));
+  const d = await page.evaluate(() => window.__delat[0] || {});
+  ok(d.url === 'https://apps.apple.com/app/id6840295031' && /QX7K/.test(d.text) && /SPRK42/.test(d.text) && !ALLA_WEBB.test(d.text), `${lang}: inbjudan har rumskoden och vänkoden: «${d.text}»`);
+  ok(!sidfel.length, `${lang} vänner: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
   await ctx.close();
 }
 

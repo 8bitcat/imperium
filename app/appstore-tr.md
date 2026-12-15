@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Arkadaşlar: artık her oyuncunun bir arkadaş kodu var. Kodunu paylaş ya da arkadaşının kodunu Arkadaşlar bölümüne gir; biri oda açtığında diğerine bildirim gider.
 Arkadaşını davet et artık oda kodunla birlikte App Store bağlantısını paylaşıyor; Daha fazla oyun her zaman en yeni oyunlarımızı gösteriyor.
 
 Venüs – yeni bir dünya:

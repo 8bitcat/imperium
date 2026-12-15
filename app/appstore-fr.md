@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Amis : chaque joueur a désormais un code ami. Partage-le ou saisis celui de ton ami dans Amis, et vous serez prévenus quand l'autre ouvre un salon.
 Inviter un ami partage désormais le lien App Store avec le code de ton salon, et Plus de jeux affiche toujours nos derniers jeux.
 
 Vénus, un nouveau monde :

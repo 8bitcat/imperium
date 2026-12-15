@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Teman: setiap pemain kini punya kode teman. Bagikan kodenya atau masukkan kode temanmu di Teman, lalu kalian akan dapat notifikasi saat yang lain membuka room.
 Undang teman kini membagikan tautan App Store beserta kode room Anda, dan Game lainnya selalu menampilkan game terbaru kami.
 
 Venus – dunia baru:

@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Venner: alle spillere har nå en vennekode. Del den eller skriv inn kompisens kode under Venner, så får dere et varsel når den andre åpner et rom.
 Inviter en venn deler nå App Store-lenken med romkoden din, og Flere spill viser alltid de nyeste spillene våre.
 
 Venus – en ny verden:

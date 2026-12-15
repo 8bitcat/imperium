@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Amici: ogni giocatore ora ha un codice amico. Condividilo o inserisci quello del tuo amico in Amici e riceverete una notifica quando l'altro apre una stanza.
 Invita un amico ora condivide il link dell'App Store con il codice della tua stanza, e Altri giochi mostra sempre i nostri giochi più recenti.
 
 Venere, un nuovo mondo:

@@ -64,8 +64,9 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.1)
+**What's New** (1.6.2)
 ```
+Vrienden: elke speler heeft nu een vriendcode. Deel hem of vul de code van je vriend in bij Vrienden, dan krijgen jullie een melding als de ander een kamer opent.
 Nodig een vriend uit deelt nu de App Store-link met je kamercode, en Meer games toont altijd onze nieuwste games.
 
 Venus – een nieuwe wereld:

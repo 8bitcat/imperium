@@ -185,3 +185,15 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #appfler #aflist img { width: 36px; height: 36px; border-radius: 8px; }
   #appfler #aflist .btn { padding: 5px 10px; margin: 4px 0; }
 }
+
+/* ---- 🤝 VÄNNER (vanner.js, 1.6.2): din vänkod, kompisens kod och dina vänner ---- */
+#appvan { z-index: 9000; }
+#appvan .card { max-width: 420px; max-height: 92vh; overflow-y: auto; }
+#appvan .tagline { margin-top: 12px; }
+#appvan #avkod { font-size: 22px; letter-spacing: 6px; color: #ffb02e; text-shadow: 0 0 10px rgba(255, 176, 46, .45); margin: 10px 0 8px; }
+#appvan #avin { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 10px; font: inherit; font-size: 14px; letter-spacing: 4px;
+  text-align: center; text-transform: uppercase; color: #e8f6ff; background: #06121c; border: 2px solid #2a6a8a; outline: none; }
+#appvan #avin:focus { border-color: #5fd4ff; }
+#appvan #avsvar { min-height: 14px; margin: 6px 0; line-height: 1.6; }
+#appvan #avlista { margin: 6px 0 10px; font-size: 9px; line-height: 2; opacity: .9; }
+#appvan .btn { width: 100%; margin: 4px 0; }

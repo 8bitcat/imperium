@@ -100,6 +100,133 @@
     }
   }
 
+  // ---------- VÄNKODEN (12-15, app 1.6.2) ----------
+  // Sedan 1.6.1 är inbjudan App Store-länken (inte rum/?k=…&v=<vid>), så vän-id:t följer inte med. I stället har
+  // varje telefon en vänkod på 6 tecken (servern: POST /vankod), som står i delningstexten (notiser.js) och skrivs in
+  // under 🤝 VÄNNER (startmenyn, ☰-menyn och rummets ruta). POST /bli-vanner {kod} gör er till vänner åt båda hållen.
+  let kodLofte = null;
+  function minKod() {
+    if (st.vk) return Promise.resolve(st.vk);
+    kodLofte ||= post('/vankod', { namn: namn(), lang: window.IM_LANG || 'sv' }).then((r) => {
+      kodLofte = null;
+      if (r?.ok && r.kod) { st.vk = r.kod; st.kand = true; spara(); }
+      return st.vk || null;
+    });
+    return kodLofte;
+  }
+  // → { ok, namn } eller { ok: false, text } (texten visas i rutan)
+  async function laggTillKod(kod) {
+    const k = String(kod || '').toUpperCase().replace(/[\s-]/g, '');
+    if (!/^[A-Z0-9]{6}$/.test(k)) return { ok: false, text: 'OKÄND VÄNKOD – KOLLA STAVNINGEN' };
+    if (st.vk && k === st.vk) return { ok: false, text: 'DET ÄR DIN EGEN VÄNKOD' };
+    await sakra();
+    const r = await post('/bli-vanner', { kod: k, namn: namn() });
+    if (!r) return { ok: false, text: 'INGEN ANSLUTNING – FÖRSÖK IGEN SENARE' };
+    if (r.ok) { registrera({ fraga: true }); return { ok: true, namn: String(r.namn || '').toUpperCase() }; }
+    const fel = { 'okänd kod': 'OKÄND VÄNKOD – KOLLA STAVNINGEN', 'din egen kod': 'DET ÄR DIN EGEN VÄNKOD', 'för många försök': 'FÖR MÅNGA FÖRSÖK – VÄNTA EN STUND', 'för många vänner': 'FÖR MÅNGA VÄNNER' };
+    return { ok: false, text: fel[r.fel] || 'INGEN ANSLUTNING – FÖRSÖK IGEN SENARE' };
+  }
+  const vanText = (vk) => `\u{1F91D} BLI MIN VÄN I IMPERIUM! HÄMTA APPEN, TRYCK VÄNNER OCH SKRIV MIN VÄNKOD: ${vk}`;
+  async function delaKod() {
+    const vk = await minKod();
+    if (!vk) return void meddela('INGEN ANSLUTNING – FÖRSÖK IGEN SENARE', 4000);
+    const svar = window.flerspel8 ? await window.flerspel8.dela({ id: '6840295031', text: vanText(vk), titel: 'IMPERIUM' }).catch(() => 'avbruten') : 'avbruten';
+    if (svar === 'kopierad') meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000);
+    registrera({ fraga: true });
+  }
+  // rutan 🤝 VÄNNER: din kod, kompisens kod och dina vänner (ritad som FLER SPEL: .overlay .card)
+  async function oppnaVanner() {
+    let ov = $('#appvan');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appvan';
+      ov.className = 'overlay';
+      ov.innerHTML = '<div class="card"><div class="logo" style="font-size:14px"></div><div class="tagline" id="avrub1"></div>'
+        + '<div id="avkod" dir="ltr"></div><button id="avdela" class="btn amber"></button>'
+        + '<div class="tagline" id="avrub2"></div><input id="avin" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr">'
+        + '<button id="avlagg" class="btn"></button><div id="avsvar" class="qrhow"></div>'
+        + '<div class="tagline" id="avrub3"></div><div id="avlista"></div><button id="avstang" class="btn amber"></button></div>';
+      document.body.appendChild(ov);
+      ov.querySelector('.logo').textContent = '\u{1F91D} VÄNNER';
+      ov.querySelector('#avrub1').textContent = 'DIN VÄNKOD';
+      ov.querySelector('#avdela').textContent = '\u{1F4E8} DELA DIN VÄNKOD';
+      ov.querySelector('#avrub2').textContent = 'KOMPISENS VÄNKOD';
+      ov.querySelector('#avin').placeholder = 'ABC123';
+      ov.querySelector('#avlagg').textContent = '\u{1F91D} LÄGG TILL VÄN';
+      ov.querySelector('#avrub3').textContent = 'DINA VÄNNER';
+      ov.querySelector('#avstang').textContent = 'STÄNG';
+      ov.querySelector('#avstang').addEventListener('click', () => ov.classList.remove('show'));
+      ov.querySelector('#avdela').addEventListener('click', delaKod);
+      const lagg = async () => {
+        const f = ov.querySelector('#avin'), ut = ov.querySelector('#avsvar');
+        ut.textContent = '…';
+        const r = await laggTillKod(f.value);
+        if (r.ok) {
+          ut.textContent = `\u{1F91D} ${T('DU OCH')} ${r.namn || '?'} ${T('ÄR NU VÄNNER – NI FÅR EN NOTIS NÄR DEN ANDRA ÖPPNAR ETT RUM')}`;
+          f.value = '';
+          ritaVanner();
+        } else ut.textContent = r.text;
+      };
+      ov.querySelector('#avlagg').addEventListener('click', lagg);
+      ov.querySelector('#avin').addEventListener('keydown', (e) => { if (e.key === 'Enter') lagg(); });
+    }
+    ov.querySelector('#avsvar').textContent = '';
+    ov.classList.add('show');
+    const kodEl = ov.querySelector('#avkod');
+    kodEl.textContent = st.vk || '…';
+    const vk = await minKod();
+    kodEl.textContent = vk || '?';
+    if (!vk) ov.querySelector('#avsvar').textContent = 'INGEN ANSLUTNING – FÖRSÖK IGEN SENARE';
+    ritaVanner();
+  }
+  async function ritaVanner() {
+    const l = $('#avlista');
+    if (!l) return;
+    const r = await post('/vanner', {});
+    const v = r?.ok ? r.vanner || [] : [];
+    l.textContent = '';
+    if (!v.length) { l.textContent = r?.ok ? 'INGA VÄNNER ÄN – DELA DIN VÄNKOD' : ''; return; }
+    for (const x of v) {
+      const d = document.createElement('div');
+      d.className = 'avvan';
+      d.dir = 'auto';
+      d.textContent = `${x.push ? '\u{1F514}' : '\u{1F515}'} ${String(x.namn || '?').toUpperCase()}`;
+      l.appendChild(d);
+    }
+  }
+  // knapparna: startmenyn (efter SPELA MED KOMPISAR), ☰-menyn i spelet och rummets ruta
+  function vanKnappar() {
+    const join = $('#btnJoin');
+    if (join && !$('#btnVanner')) {
+      const b = document.createElement('button');
+      b.id = 'btnVanner';
+      b.className = 'btn';
+      b.textContent = '\u{1F91D} VÄNNER';
+      b.addEventListener('click', oppnaVanner);
+      join.after(b);
+    }
+    const meny = $('#appmeny');
+    if (meny && !meny.querySelector('[data-van]')) {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.dataset.van = '1';
+      b.textContent = '\u{1F91D} VÄNNER';
+      b.addEventListener('click', () => { meny.classList.remove('oppen'); oppnaVanner(); });
+      const ut = meny.querySelector('[data-g="ut"]');
+      if (ut) ut.before(b); else meny.appendChild(b);
+    }
+    const qp = $('#qrpanel');
+    if (qp && !$('#appvanknapp')) {
+      const b = document.createElement('button');
+      b.id = 'appvanknapp';
+      b.className = 'btn';
+      b.textContent = '\u{1F91D} VÄNNER';
+      b.addEventListener('click', oppnaVanner);
+      ($('#appbjudin') || $('#qrcopy') || qp.lastElementChild)?.after(b);
+    }
+    if (!$('#btnVanner') || !$('#appmeny')?.querySelector('[data-van]') || !$('#appvanknapp')) setTimeout(vanKnappar, 500);
+  }
+
   // ---------- kompis väntar: värdens rum är öppet ----------
   let sagtKod = null;
   async function rumOppet(kod) {
@@ -129,6 +256,7 @@
   function koppla() {
     if (!$('#menu') || !window.__notiser) return setTimeout(koppla, 300);
     kopplaRum();
+    vanKnappar();   // (vänkoden hämtas först när spelaren bjuder in eller öppnar VÄNNER – ingen registreras av att bara starta)
     const A = plug('App');
     try {
       A?.addListener?.('appUrlOpen', (e) => lank(e?.url))?.catch?.(() => {});
@@ -148,5 +276,6 @@
     vanner: () => post('/vanner', {}),
     las: () => ({ ...st, hemlig: undefined }),
     registrera, lank, rumOppet,
+    minKod, laggTillKod, oppna: oppnaVanner, delaKod,
   };
 })();

@@ -390,10 +390,15 @@
   // flerspel8.js (kopierad oförändrad från appar-8bitcat/klient) delar via Capacitor Share → navigator.share → kopiera.
   // Den gamla rum-länken (8bitcat.github.io/imperium/rum/?k=…&v=<vän-id>) delas inte längre; sidan finns kvar för
   // länkar som redan skickats, och imperium://rum/ABCD?v=… fungerar fortfarande.)
-  const delaText = (kod) => `\u{2694}\u{FE0F} SPELA IMPERIUM MED MIG! HÄMTA APPEN, TRYCK SPELA MED KOMPISAR OCH SKRIV MIN KOD: ${kod}`;
+  // 1.6.2: med vänkoden (vanner.js) i texten blir kompisen din vän under 🤝 VÄNNER; utan nät delas texten utan den
+  const delaText = (kod, vk) => (vk
+    ? `\u{2694}\u{FE0F} SPELA IMPERIUM MED MIG! HÄMTA APPEN, TRYCK SPELA MED KOMPISAR OCH SKRIV MIN KOD: ${kod} · BLI MIN VÄN: TRYCK VÄNNER OCH SKRIV ${vk}`
+    : `\u{2694}\u{FE0F} SPELA IMPERIUM MED MIG! HÄMTA APPEN, TRYCK SPELA MED KOMPISAR OCH SKRIV MIN KOD: ${kod}`);
+  // vänkoden, men aldrig mer än 3 sekunders väntan innan delningsrutan öppnas
+  const vanKod = () => Promise.race([window.__vanner?.minKod?.() || Promise.resolve(null), new Promise((r) => setTimeout(() => r(null), 3000))]).catch(() => null);
   async function delaApp(kod) {
     const F = window.flerspel8;
-    const text = delaText(kod);
+    const text = delaText(kod, await vanKod());
     let svar = 'avbruten';
     try { svar = F ? await F.dela({ id: APPSTORE_ID, text, titel: 'IMPERIUM' }) : 'avbruten'; } catch { /* nedan */ }
     if (svar === 'kopierad') meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000);
@@ -409,6 +414,7 @@
   function rumRutan() {
     const kod = $('#qrcodeTxt')?.textContent.trim().toUpperCase();
     if (!/^[A-Z0-9]{4}$/.test(kod || '')) return;
+    window.__vanner?.minKod?.();   // (hämtas i förväg, så att kopiera/dela inte väntar på nätet efter trycket)
     const img = $('#qrimg img');
     if (img && window.qrcode && img.dataset.app !== APPSTORE) {
       try {
@@ -424,7 +430,7 @@
     if (u && u.textContent !== kort) u.textContent = kort;   // (annars väcker ändringen observatören igen)
     const c = $('#qrcopy');
     if (c) c.onclick = async () => {
-      try { await navigator.clipboard.writeText(`${delaText(kod)} ${APPSTORE}`); meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000); }
+      try { await navigator.clipboard.writeText(`${delaText(kod, await vanKod())} ${APPSTORE}`); meddela('LÄNKEN ÄR KOPIERAD – KLISTRA IN DEN TILL DIN KOMPIS', 4000); }
       catch { meddela(`GE DIN KOMPIS KODEN ${kod}`, 5000); }
     };
   }
