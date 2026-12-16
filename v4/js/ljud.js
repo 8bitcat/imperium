@@ -36,7 +36,7 @@ function hamtaManifest() {
         const t = setTimeout(() => ctl?.abort(), 6000);
         const r = await fetch(b + 'ljud.json', { cache: 'no-cache', signal: ctl?.signal });
         clearTimeout(t);
-        if (!r.ok) continue;
+        if (!r.ok && r.status !== 0) continue;   // iPhone: appens egen kopia kan svara med status 0
         manifest = await r.json(); bas = b;
         return manifest;
       } catch (e) { /* nästa källa */ }
@@ -58,7 +58,9 @@ function hamtaBuf(karta, f) {
           const r = await fetch(u);
           // iPhone: Capacitors filserver svarar ljudfiler med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
           if (!r.ok && r.status !== 0) continue;
-          return await avkoda(await r.arrayBuffer());
+          const ab = await r.arrayBuffer();
+          if (!ab.byteLength) continue;   // status 0 utan innehåll = filen fanns inte
+          return await avkoda(ab);
         } catch (e) { /* reserven */ }
       }
       karta.delete(f);
