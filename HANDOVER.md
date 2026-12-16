@@ -1,5 +1,10 @@
 # Överlämning (Imperium-appen) – 2026-12-15, fönstret stängt av Kontrolltornet
 
+**16 dec 02:55 (ljudet, superprio):** 1.6.2 är ombyggd som **bygge 29** = vänkoden + ljudrättningen (d111aa1, 55ac04b:
+Capacitors status 0 på ljudfiler gjorde appen tyst på iPhone). Bygge 29 VALID, IN_BETA_TESTING, Carl INSTALLED. 1.6.1 ligger
+kvar i granskning (inte tillbakadragen). `asc-app.mjs bygge` kopplar senaste VALID = 29 – stegen nedan gäller oförändrat.
+Bygge 28 ska inte skickas in.
+
 **Läget nu:** 1.6.1 bygge 27 väntar hos Apple (WAITING_FOR_REVIEW, inskick c542cdd0, AFTER_APPROVAL; senast kollat 12-15 04:11).
 1.6.2 bygge 28 (vänkoden) är VALID och ligger i TestFlight men är **inte inskickad** – Apple tar bara en version i granskning åt
 gången (409 vid `ny-version` medan 1.6.1 granskas). Ingen vakt kör: vakten stoppades 12-15 på tornets begäran (Carl: dela-fönstren

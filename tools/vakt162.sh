@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vakt: skickar in Imperium 1.6.2 (bygge 28, AFTER_APPROVAL) så fort 1.6.1 är godkänd. Ett koll-anrop var 30:e minut.
+# Vakt: skickar in Imperium 1.6.2 (bygge 29 = vänkoden + ljudet på iPhone, AFTER_APPROVAL; `bygge` tar senaste VALID) så fort 1.6.1 är godkänd. Ett koll-anrop var 30:e minut.
 # Slutar när 1.6.2 är inskickad, när 1.6.1 avvisas eller efter 5 dygn. Loggar i tools/out/vakt162.log (git-ignorerad).
 cd /d/GamesProjects/imperium || exit 1
 mkdir -p "$(dirname "$0")/out"; LOGG="$(dirname "$0")/out/vakt162.log"
