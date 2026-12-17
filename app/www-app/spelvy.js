@@ -1,0 +1,367 @@
+// SPELVYN PÅ EN STÅENDE TELEFON (apprapporten 17 dec, Carls val u2–u4, a1, m11, s2). Webbspelet v4 ändras inte:
+// allt här lägger sig ovanpå det, och bara när telefonen står (body.svp). Liggande telefon och iPad är som förut.
+//   • TOPPRADEN visar riket (flagga, namn, antal länder) i stället för «IMPERIUM V5.36.0 // GEOSCAPE». Innan ett
+//     hemland är valt står «TRYCK PÅ ETT LAND FÖR ATT VÄLJA» där.
+//   • RESURSRADEN går över hela bredden med stora knappar: PAUS, FART (×1 → ×2 → ×4) och SPARA. Ett år tar 4 minuter
+//     i ×1 och 1 minut i ×4. Medan ett krig rättfärdigas går tiden ×4 av sig själv om spelaren inte valt något annat
+//     och inget annat väntar (m11). En händelse pausar spelet som förut.
+//   • LAPPKÖN (a1): spelets lappar (#toasts) visas en åt gången under resursraden, glider in och ut och säger «1 TILL»
+//     när fler väntar. Röda varningar går först. Inga lappar medan en ruta med val ligger framme eller guiden syns.
+//     Versionslappen och «KARTDETALJ …» visas inte alls.
+//   • ⚙ KARTLAGER samlar de nio kartknapparna (STÄDER, TERRÄNG … TILLGÅNGAR) som förut låg i tre rader över landets ruta.
+//   • LANDETS RUTA är en låda nedifrån, halvöppen från början. Tryck eller dra i kanten för att öppna den helt.
+//     Knapparna ligger överst: GÖR TILL HEMLAND (fast längst ner medan hemlandet väljs, u2), i det egna landet
+//     BYGG UT, BYGG FÖRBAND, STÄDER och NATION (u3), och i ett grannland styrkan mot din armé, en varning när fienden
+//     är mycket starkare och RÄTTFÄRDIGA KRIG med pris och tid på knappen (u4). Fakta om landet ligger under.
+//   • Medan hemlandet väljs: en rad om hur svår starten är, och fakta under MER OM LANDET ▾.
+//   • De fasta knapparna (meny.js) ligger längst ner som en flikrad, där tummen når dem.
+(() => {
+  'use strict';
+  if (/[?&]server=1/.test(location.search)) return;
+  const $ = (s, r = document) => r.querySelector(s);
+  const S = () => window.IMPERIUM;
+  const solo = () => S()?.solo;
+  const API = () => window.__imperium || {};
+  const STAND = matchMedia('(max-width: 820px) and (orientation: portrait)');
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* privat läge */ } return null; };
+
+  // webbspelets moduler (samma instans som main.js använder, eftersom adressen är densamma)
+  let M = {};
+  Promise.all([import('../js/war.js'), import('../js/units.js'), import('../js/real.js'), import('../js/economy.js')])
+    .then(([war, units, real, eco]) => { M = { war, units, real, eco }; })
+    .catch((e) => console.warn('spelvy: modulerna', e));
+
+  const iSpel = () => S()?.mode === 'solo' && !!solo()?.home && !$('#menu')?.classList.contains('show');
+  const valjer = () => S()?.mode === 'solo' && !solo()?.home && !$('#menu')?.classList.contains('show') && !!Object.keys(S()?.cities || {}).length;
+  const flagga = (cid) => {
+    const a2 = S()?.facts?.[cid]?.a2;
+    return a2 && /^[A-Z]{2}$/i.test(a2) ? String.fromCodePoint(...[...a2.toUpperCase()].map((c) => 0x1F1A5 + c.charCodeAt(0))) : '\u{1F3F3}\u{FE0F}';
+  };
+  const namn = (cid) => (API().globe?.getCountry?.(cid)?.name || '').toUpperCase();
+
+  // ---------- toppraden ----------
+  function toppraden() {
+    let el = $('#svrike');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'svrike';
+      $('#topbar')?.appendChild(el);
+    }
+    let t = '';
+    if (iSpel()) {
+      const s = solo();
+      const n = Object.keys(s.claims || {}).length;
+      const rike = (s.ident?.renamed || s.nation?.formation?.name || namn(s.home)).toUpperCase();
+      t = `${flagga(s.home)} ${rike} · ${n} ${n === 1 ? 'LAND' : 'LÄNDER'}`;
+    } else if (valjer()) t = '\u{1F30D} VÄLJ DITT HEMLAND';
+    if (el.textContent !== t) el.textContent = t;
+    document.body.classList.toggle('svtopp', !!t);
+  }
+
+  // ---------- fart: ×1, ×2, ×4 ----------
+  const FART = 'imperium.app.fart';
+  const FARTER = [1, 2, 4];
+  let fartVald = +(ls(FART) || 1);
+  if (!FARTER.includes(fartVald)) fartVald = 1;
+  const rattfardigar = () => Object.values(solo()?.wars || {}).some((w) => w?.status === 'justifying');
+  const autoFart = () => fartVald === 1 && rattfardigar() && !document.querySelector('.overlay.show, #nation.show, #mgora.show, #msheet.show');
+  const fart = () => (autoFart() ? 4 : fartVald);
+  function fartKnapp() {
+    const pb = $('#pausebtn');
+    if (!pb) return;
+    let b = $('#svfart');
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'svfart';
+      b.type = 'button';
+      pb.after(b);
+      const br = document.createElement('i');
+      br.className = 'svbr';
+      pb.before(br);
+      b.addEventListener('click', () => {
+        fartVald = FARTER[(FARTER.indexOf(fartVald) + 1) % FARTER.length];
+        ls(FART, String(fartVald));
+        const c = solo()?.clock;
+        if (c?.paused) { c.paused = false; API().renderResbar?.(); }
+        tick();
+      });
+    }
+    const f = fart();
+    const t = `${f === 1 ? '\u{25B6}' : f === 2 ? '\u{23E9}' : '\u{23ED}\u{FE0F}'} ×${f}${autoFart() ? ' AUTO' : ''}`;
+    if (b.textContent !== t) b.textContent = t;
+    b.classList.toggle('on', f > 1);
+    const c = solo()?.clock;
+    if (c) {
+      const ms = 2000 / f;
+      if (c.msPerDay !== ms) { c.acc = Math.min(c.acc || 0, ms - 1); c.msPerDay = ms; }
+    }
+  }
+
+  // ---------- lappkön ----------
+  const KO = [];
+  let visas = null, visasTills = 0;
+  const BORT = /^(IMPERIUM V\d|KARTDETALJ)/;
+  const viktig = (cls) => /\bred\b/.test(cls);
+  const valFramme = () => !!document.querySelector('.overlay.show:not(#loading), #waralert.show, #msheet.show, #appmeny.oppen, #appguide.show')
+    || document.documentElement.classList.contains('gaktiv');
+  function taEmot(n) {
+    if (n.nodeType !== 1 || !n.classList.contains('toast') || n.classList.contains('svk')) return;
+    if (!document.body.classList.contains('svp')) return;
+    const text = (n.textContent || '').trim();
+    const cls = n.className.replace(/\b(toast|out)\b/g, '').trim();
+    n.remove();   // spelets egen timer tar bort en lapp som inte längre finns – det gör inget
+    if (!text || BORT.test(text)) return;
+    if (visas?.text === text || KO.some((k) => k.text === text)) return;
+    const k = { text, cls, t: Date.now() };
+    if (viktig(cls)) KO.splice(KO.findIndex((x) => !viktig(x.cls)) + 1 || KO.length, 0, k);
+    else KO.push(k);
+    while (KO.length > 12) KO.splice(KO.findIndex((x) => !viktig(x.cls)), 1);
+    tick();
+  }
+  function ko() {
+    const box = $('#toasts');
+    if (!box) return;
+    const nu = Date.now();
+    if (visas && nu < visasTills && !valFramme()) { raknare(); return; }
+    if (visas) {
+      const el = visas.el;
+      visas = null;
+      el.classList.add('svut');
+      setTimeout(() => el.remove(), 260);
+    }
+    if (valFramme()) return;
+    // gamla världslappar är inte intressanta längre
+    for (let i = KO.length - 1; i >= 0; i--) if (!viktig(KO[i].cls) && nu - KO[i].t > 45000) KO.splice(i, 1);
+    const k = KO.shift();
+    if (!k) return;
+    const el = document.createElement('div');
+    el.className = `toast svk ${k.cls}`;
+    el.innerHTML = '<span class="svkt"></span><span class="svkn"></span>';
+    el.querySelector('.svkt').textContent = k.text;
+    box.appendChild(el);
+    const ms = Math.min(5200, Math.max(2200, 1400 + k.text.length * 45)) * (KO.length > 4 ? 0.6 : 1);
+    visas = { ...k, el };
+    visasTills = nu + ms;
+    raknare();
+  }
+  function raknare() {
+    const n = visas?.el?.querySelector('.svkn');
+    if (!n) return;
+    const t = KO.length ? `${KO.length} TILL` : '';
+    if (n.textContent !== t) n.textContent = t;
+  }
+  function vaktaLappar() {
+    const box = $('#toasts');
+    if (!box) { setTimeout(vaktaLappar, 500); return; }
+    new MutationObserver((ml) => { for (const m of ml) m.addedNodes.forEach(taEmot); }).observe(box, { childList: true });
+  }
+
+  // ---------- ⚙ KARTLAGER ----------
+  function kartlager() {
+    if ($('#svlager') || !$('#toggles')) return;
+    const b = document.createElement('button');
+    b.id = 'svlager';
+    b.type = 'button';
+    b.className = 'tbtn';
+    b.textContent = '\u{2699}\u{FE0F} KARTLAGER';
+    document.body.appendChild(b);
+    b.addEventListener('click', (e) => { e.stopPropagation(); document.body.classList.toggle('svlageroppen'); });
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('svlageroppen')) return;
+      if (e.target.closest('#toggles, #svlager')) return;
+      document.body.classList.remove('svlageroppen');
+    }, true);
+  }
+
+  // ---------- landets ruta som låda nedifrån ----------
+  function lada() {
+    const p = $('#infopanel');
+    if (!p || p.dataset.sv) return;
+    p.dataset.sv = '1';
+    const titel = p.querySelector('.ptitle');
+    if (titel) {
+      const h = document.createElement('span');
+      h.className = 'svhandtag';
+      h.innerHTML = '<i></i><b>DRA UPP FÖR MER</b>';
+      titel.prepend(h);
+      let y0 = null, dy = 0;
+      titel.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+      titel.addEventListener('touchmove', (e) => { if (y0 != null) dy = e.touches[0].clientY - y0; }, { passive: true });
+      titel.addEventListener('touchend', () => {
+        if (y0 == null) return;
+        if (dy < -24) p.classList.add('svhel');
+        else if (dy > 24) p.classList.remove('svhel');
+        y0 = null;
+      });
+      titel.addEventListener('click', (e) => {
+        if (e.target.closest('.pclose')) return;
+        if (Math.abs(dy) > 24) return;
+        p.classList.toggle('svhel');
+      });
+    }
+    const sum = document.createElement('div');
+    sum.id = 'svsum';
+    p.querySelector('#facthead')?.after(sum);
+    const snabb = document.createElement('div');
+    snabb.id = 'svsnabb';
+    snabb.innerHTML = `<button type="button" class="btn amber" data-s="bygg"></button>
+      <button type="button" class="btn" data-s="forband">\u{2694}\u{FE0F} BYGG FÖRBAND</button>
+      <button type="button" class="btn" data-s="stader">\u{1F3D9}\u{FE0F} STÄDER</button>
+      <button type="button" class="btn" data-s="nation">\u{1F3DB}\u{FE0F} NATION</button>`;
+    sum.after(snabb);
+    snabb.addEventListener('click', (e) => {
+      const v = e.target.closest('[data-s]')?.dataset.s;
+      if (!v) return;
+      if (v === 'bygg') $('#fdev .armybuild button')?.click();
+      else if (v === 'forband') {
+        p.classList.add('svhel');
+        setTimeout(() => { const f = $('#fbuild'); if (f) p.scrollTop = f.offsetTop - 40; }, 60);
+      } else if (v === 'stader') [...p.querySelectorAll('#fbuild button')].find((b) => /\u{1F3D9}/u.test(b.textContent))?.click();
+      else if (v === 'nation') $('#nationbtn')?.click();
+    });
+    const styrka = document.createElement('div');
+    styrka.id = 'svstyrka';
+    styrka.hidden = true;
+    snabb.after(styrka);
+    const mer = document.createElement('button');
+    mer.id = 'svmer';
+    mer.type = 'button';
+    mer.textContent = 'MER OM LANDET \u{25BE}';
+    styrka.after(mer);
+    mer.addEventListener('click', () => { p.classList.toggle('svmeroppen'); p.classList.add('svhel'); });
+    const pris = document.createElement('small');
+    pris.className = 'svpris';
+    $('#justifybtn')?.appendChild(pris);
+  }
+
+  // en rad om hur svår starten är (u2): grannarnas storlek mot landets, och ekonomin
+  function svarighet(cid) {
+    const g = API().globe, f = S()?.facts || {};
+    const p = f[cid]?.p || 5e6;
+    const nb = [...(g?.neighbors?.[cid] || [])].filter((n) => g.getCountry?.(n));
+    const storst = nb.reduce((m, n) => Math.max(m, f[n]?.p || 0), 0);
+    let inkomst = 0;
+    try { inkomst = M.eco?.countryIncomeOf?.(p, cid) || 0; } catch { /* */ }
+    let poang = 0;
+    if (!nb.length) poang -= 1;
+    if (storst > p * 4) poang += 2; else if (storst > p * 1.6) poang += 1;
+    if (nb.length >= 6) poang += 1;
+    if (p < 3e6) poang += 1;
+    if (inkomst && inkomst < 1.5) poang += 1; else if (inkomst > 6) poang -= 1;   // 💰 per dag, 1 = 100 mn $
+    if (!nb.length) return { cls: 'medel', t: '\u{1F3DD}\u{FE0F} LUGN START: INGA LANDGRÄNSER, MEN INGEN GRANNE ATT TA FÖRST' };
+    if (poang <= 0) return { cls: 'latt', t: '\u{2B50} LÄTT START: LUGNA GRANNAR, STARK EKONOMI' };
+    if (poang <= 2) return { cls: 'medel', t: '\u{2B50}\u{2B50} MEDEL: NÅGRA STARKA GRANNAR' };
+    return { cls: 'svar', t: '\u{2B50}\u{2B50}\u{2B50} SVÅR START: MÄKTIGA GRANNAR ELLER LITEN EKONOMI' };
+  }
+
+  // styrkan mot ett land (u4): spelets egen snabbstrid med samma förstärkningar som riktiga striden
+  function styrka(cid) {
+    const s = solo();
+    const units = M.units;
+    if (!s || !units) return null;
+    const c = API().globe?.getCountry?.(cid);
+    if (!c) return null;
+    const deras = s.countryArmies?.[cid]?.units || units.defenderArmy(c, S().facts?.[cid]);
+    const mina = (s.army?.units || []).filter((u) => u.hp > 0);
+    let boost = null;
+    try { boost = API().battleBoost?.() || null; } catch { /* */ }
+    const vinner = (a) => a.length && units.autoResolve(a, deras, boost, null).winner === 0;
+    let fler = 0;
+    if (!vinner(mina)) {
+      const extra = [...mina];
+      while (fler < 25) { fler++; extra.push(units.mkUnit(fler % 3 === 0 ? 'MEK' : 'INF', 0)); if (vinner(extra)) break; }
+      if (fler >= 25) fler = 25;
+    }
+    const sold = (u) => { try { return M.real.soldiersText(u); } catch { return ''; } };
+    return { mina: mina.length, deras: deras.length, minaS: sold(mina), derasS: sold(deras), vinner: vinner(mina), fler, mycket: deras.length >= Math.max(3, mina.length * 2.5) };
+  }
+
+  function ritaLada() {
+    const p = $('#infopanel');
+    if (!p?.dataset.sv) return;
+    const oppen = p.style.display === 'block';
+    document.body.classList.toggle('svlada', oppen);
+    if (!oppen) { p.classList.remove('svhel', 'svmeroppen'); return; }
+    const cid = API().selected?.()?.id;
+    const s = solo();
+    if (cid && p.dataset.cid !== String(cid)) { p.dataset.cid = String(cid); p.classList.remove('svhel', 'svmeroppen'); p.scrollTop = 0; }
+    const egen = !!(s?.claims && cid && s.claims[cid]);
+    const valj = $('#claimbtn')?.style.display === 'block';
+    if (p.classList.contains('svvalj') !== valj) p.classList.remove('svhel', 'svmeroppen');
+    p.classList.toggle('svvalj', valj);
+    p.classList.toggle('sveget', egen && !!s?.nation);
+    // raden under namnet
+    const sum = $('#svsum');
+    let sumT = '', sumC = '';
+    if (valj && cid) { const d = svarighet(cid); sumT = d.t; sumC = d.cls; }
+    if (sum && (sum.textContent !== sumT || sum.dataset.c !== sumC)) { sum.textContent = sumT; sum.dataset.c = sumC; }
+    // snabbknapparna i det egna landet
+    const bygg = $('#svsnabb [data-s="bygg"]');
+    if (bygg) {
+      const fb = $('#fdev .armybuild button');
+      const rad = fb ? (fb.innerText || '').split('\n').map((x) => x.trim()).filter(Boolean)[1] || '' : '';
+      const kost = rad.split(' + ')[0].trim();
+      const ny = `\u{1F528} BYGG UT${kost ? ' · ' + kost : ''}`;
+      if (bygg.textContent !== ny) bygg.textContent = ny;
+      bygg.disabled = !fb || fb.disabled;
+      const st = $('#svsnabb [data-s="stader"]');
+      if (st) st.hidden = ![...p.querySelectorAll('#fbuild button')].some((b) => /\u{1F3D9}/u.test(b.textContent));
+      const na = $('#svsnabb [data-s="nation"]');
+      if (na) na.hidden = $('#nationbtn')?.style.display !== 'block';
+    }
+    // styrkan och priset vid RÄTTFÄRDIGA KRIG
+    const jb = $('#justifybtn');
+    const box = $('#svstyrka');
+    const krig = jb?.style.display === 'block' || $('#attackbtn')?.style.display === 'block';
+    if (box) {
+      const st = krig && cid && !egen ? styrka(cid) : null;
+      let h = '';
+      if (st) {
+        h = `<div class="svsh">STYRKA</div>
+          <div class="svsr"><span>DU</span><b>${st.mina} FÖRBAND</b><i>${st.minaS}</i></div>
+          <div class="svsr"><span>${namn(cid)}</span><b>${st.deras} FÖRBAND</b><i>${st.derasS}</i></div>`;
+        if (!st.mina) h += `<div class="svsv">\u{26A0}\u{FE0F} DU HAR INGEN ARMÉ. BYGG ${st.fler} FÖRBAND FÖRST: \u{2694}\u{FE0F} ARMÉN</div>`;
+        else if (!st.vinner) h += `<div class="svsv">\u{26A0}\u{FE0F} DU FÖRLORAR TROLIGEN. BYGG ${st.fler} FÖRBAND TILL FÖRST.</div>`;
+        else h += '<div class="svsok">\u{2714}\u{FE0F} DU BÖR VINNA</div>';
+      }
+      if (box.dataset.h !== h) { box.innerHTML = h; box.dataset.h = h; }
+      box.hidden = !h;
+      p.classList.toggle('svvarnar', !!st && !st.vinner);
+    }
+    const pris = jb?.querySelector('.svpris');
+    if (pris && M.war && s?.stats?.justtime) {
+      const pp = Object.values(M.war.CASUS_BELLI).map((c) => c.ppCost).filter((x) => x > 0);
+      const lo = Math.min(...pp), hi = Math.max(...pp);
+      let dagar = 0;
+      try { dagar = M.war.justifyDays(s.stats.justtime.total); } catch { /* */ }
+      const t = `${lo === hi ? lo : lo + '–' + hi} \u{2696}\u{FE0F}${dagar ? ` · ${dagar} DAGAR` : ''}`;
+      if (pris.textContent !== t) pris.textContent = t;
+    }
+  }
+
+  // ---------- allt tillsammans ----------
+  function tick() {
+    const pa = STAND.matches;
+    document.body.classList.toggle('svp', pa);
+    if (!pa) return;
+    toppraden();
+    fartKnapp();
+    kartlager();
+    lada();
+    ritaLada();
+    ko();
+    document.body.classList.toggle('svvaljer', valjer());
+    document.body.classList.toggle('svispel', iSpel());
+  }
+  vaktaLappar();
+  STAND.addEventListener?.('change', tick);
+  setInterval(tick, 250);
+  // landets ruta ritas om av spelet: rita lådan direkt efteråt, inte först vid nästa varv
+  const vaktaRuta = () => {
+    const p = $('#infopanel');
+    if (!p) { setTimeout(vaktaRuta, 500); return; }
+    new MutationObserver(() => requestAnimationFrame(ritaLada)).observe(p, { attributes: true, attributeFilter: ['style'], subtree: true, childList: true });
+  };
+  vaktaRuta();
+  window.__spelvy = { tick, ko: () => ({ visas: visas?.text || null, vantar: KO.map((k) => k.text) }), styrka, svarighet, fart };
+})();
