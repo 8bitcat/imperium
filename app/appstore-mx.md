@@ -69,7 +69,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
-Nueva guía: cinco pasos cortos te llevan de tu primer inicio a tu primera victoria. Ábrela cuando quieras en ☰ → Guía. La música y el sonido ahora también suenan en iPhone.
+Nueva guía: cinco pasos cortos te llevan de tu primer inicio a tu primera victoria. Ábrela cuando quieras en el menú → Guía. La música y el sonido ahora también suenan en iPhone.
 Amigos: cada jugador tiene ahora un código de amigo. Compártelo o ingresa el de tu amigo en Amigos y recibirán un aviso cuando el otro abra una sala.
 Invitar a un amigo ahora comparte el enlace de la App Store con el código de tu sala, y Más juegos siempre muestra nuestros juegos más nuevos.
 

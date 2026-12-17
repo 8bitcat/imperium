@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
-Panduan baru: lima langkah singkat membawa Anda dari awal permainan ke kemenangan pertama. Buka lagi kapan saja lewat ☰ → Panduan. Musik dan suara kini juga berbunyi di iPhone.
+Panduan baru: lima langkah singkat membawa Anda dari awal permainan ke kemenangan pertama. Buka lagi kapan saja lewat menu → Panduan. Musik dan suara kini juga berbunyi di iPhone.
 Teman: setiap pemain kini punya kode teman. Bagikan kodenya atau masukkan kode temanmu di Teman, lalu kalian akan dapat notifikasi saat yang lain membuka room.
 Undang teman kini membagikan tautan App Store beserta kode room Anda, dan Game lainnya selalu menampilkan game terbaru kami.
 

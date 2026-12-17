@@ -66,7 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
-Ny guide: fem korte trin fører dig fra første start til din første sejr. Åbn den igen når som helst under ☰ → Guiden. Musik og lyd spiller nu også på iPhone.
+Ny guide: fem korte trin fører dig fra første start til din første sejr. Åbn den igen når som helst under menuen → Guiden. Musik og lyd spiller nu også på iPhone.
 Venner: alle spillere har nu en vennekode. Del den eller skriv din vens kode under Venner, så får I en notifikation, når den anden åbner et rum.
 Inviter en ven deler nu App Store-linket med din rumkode, og Flere spil viser altid vores nyeste spil.
 
