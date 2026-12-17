@@ -47,7 +47,9 @@
   const rail = (v) => $(`#mrail [data-v="${v}"]`);
   const forband = (s) => (s?.army?.units?.length || 0) + (s?.buildQueue || []).length;
   const lander = (s) => Object.keys(s?.claims || {}).length;
-  const forstaRad = (el) => (el?.innerText || el?.textContent || '').split('\n')[0].trim();
+  // knappens namn som det står på skärmen (på spelarens språk, utan ikonen först): «TRYCK PÅ …» stämmer alltid
+  const etikett = (el) => ((el?.querySelector?.('.ml') || el)?.innerText || el?.textContent || '').split('\n')[0].split(' — ')[0].replace(/^[^\p{L}\p{N}]+/u, '').replace(/[\s✕×]+$/u, '').trim();
+  const tryck = (el) => `TRYCK PÅ ${etikett(el)}`;
   const kostnad = (el) => { const m = (el?.textContent || '').match(/(\d[\d\s.,]*)\s*\u{2696}/u); return m ? parseInt(m[1].replace(/\D/g, ''), 10) || 0 : 0; };
   const vapenvila = (s, cid) => (s.truces?.[cid] || 0) > (s.clock?.day || 0);
 
@@ -147,7 +149,7 @@
     const s = solo();
     // ett parti som laddats om: först tillbaka in i spelet
     if (g.fas > 1 && !s?.home) {
-      if (syns('#menu') && visad($('#btnContinue'))) return { steg: g.fas, mal: $('#btnContinue'), text: 'TRYCK PÅ FORTSÄTT SPELET', sub: 'GUIDEN FORTSÄTTER DÄR DU VAR' };
+      if (syns('#menu') && visad($('#btnContinue'))) return { steg: g.fas, mal: $('#btnContinue'), text: tryck($('#btnContinue')).replace(/\s*[:(].*$/, ''), sub: 'GUIDEN FORTSÄTTER DÄR DU VAR' };
       if (syns('#menu')) nasta(1);
       else return null;
     }
@@ -159,10 +161,10 @@
         const k = [...document.querySelectorAll('#factionlist .cbcard')].find((c) => !c.textContent.includes('\u{1F512}'));
         return { steg: 1, mal: k, text: 'TRYCK PÅ EN FAKTION', sub: 'DEN BESTÄMMER DINA FÖRBAND OCH DERAS BONUSAR' };
       }
-      if (syns('#menu')) return { steg: 1, mal: $('#btnSolo'), text: 'TRYCK PÅ ERÖVRA VÄRLDEN', sub: 'DÅ BÖRJAR ETT NYTT PARTI' };
+      if (syns('#menu')) return { steg: 1, mal: $('#btnSolo'), text: tryck($('#btnSolo')), sub: 'DÅ BÖRJAR ETT NYTT PARTI' };
       if (s?.home) return null;
       const cb = $('#claimbtn');
-      if (visad(cb)) return { steg: 1, mal: cb, text: 'TRYCK PÅ GÖR TILL HEMLAND', sub: 'LANDET DU VALDE BLIR DITT RIKE' };
+      if (visad(cb)) return { steg: 1, mal: cb, text: tryck(cb), sub: 'LANDET DU VALDE BLIR DITT RIKE' };
       return { steg: 1, text: 'TRYCK PÅ ETT LAND PÅ JORDKLOTET', sub: 'DRA FÖR ATT SNURRA. LANDET DU TRYCKER PÅ BLIR DITT HEMLAND.', dim: false, plats: 'upp' };
     }
     if (!s?.nation) return null;
@@ -170,7 +172,7 @@
     if (g.fas === 2) {
       if (forband(s) > g.bas.forband) { nasta(3); return las(); }
       const sheetKnapp = $('#msheet.show .msbtn .btn.amber');
-      if (sheetKnapp && riketOppet()) return { steg: 2, mal: sheetKnapp, text: 'TRYCK PÅ BYGG', sub: 'FÖRBANDET ÄR KLART OM NÅGRA DAGAR' };
+      if (sheetKnapp && riketOppet()) return { steg: 2, mal: sheetKnapp, text: tryck(sheetKnapp), sub: 'FÖRBANDET ÄR KLART OM NÅGRA DAGAR' };
       if (riketOppet() && $('#natbody .armybtn')) {
         let ab = [...document.querySelectorAll('#natbody .armybtn')].find((b) => !b.disabled);
         if (!ab) {
@@ -178,9 +180,9 @@
           try { API().renderNationTab?.(); } catch { /* */ }
           ab = [...document.querySelectorAll('#natbody .armybtn')].find((b) => !b.disabled);
         }
-        if (ab) return { steg: 2, mal: ab, text: `TRYCK PÅ ${forstaRad(ab)}`, sub: 'ETT FÖRBAND KOSTAR PENGAR OCH REKRYTER' };
+        if (ab) return { steg: 2, mal: ab, text: tryck(ab), sub: 'ETT FÖRBAND KOSTAR PENGAR OCH REKRYTER' };
       }
-      return { steg: 2, mal: rail('armen'), text: 'TRYCK PÅ ARMÉN', sub: 'HÄR BYGGER DU FÖRBAND TILL KRIGET' };
+      return { steg: 2, mal: rail('armen'), text: tryck(rail('armen')), sub: 'HÄR BYGGER DU FÖRBAND TILL KRIGET' };
     }
 
     if (g.fas === 3) {
@@ -188,10 +190,10 @@
       const sheetKnapp = $('#msheet.show .msbtn .btn.amber');
       if (sheetKnapp && flik() === 'lagar') {
         bjudMakt(kostnad($('#msheet .msinner')));
-        return { steg: 3, mal: sheetKnapp, text: 'TRYCK PÅ ANTA LAGEN', sub: 'EN LAG KOSTAR POLITISK MAKT \u{2696}\u{FE0F}' };
+        return { steg: 3, mal: sheetKnapp, text: tryck(sheetKnapp), sub: 'EN LAG KOSTAR POLITISK MAKT \u{2696}\u{FE0F}' };
       }
       const ok = $('#lawconfirm .lcbtn.ok');
-      if (S()?.pendingLaw && visad(ok)) return { steg: 3, mal: ok, text: 'TRYCK PÅ GODKÄNN LAGEN', sub: 'DÅ TRÄDER LAGEN I KRAFT' };
+      if (S()?.pendingLaw && visad(ok)) return { steg: 3, mal: ok, text: tryck(ok), sub: 'DÅ TRÄDER LAGEN I KRAFT' };
       if (riketOppet() && flik() === 'lagar') {
         const alla = [...document.querySelectorAll('#natbody .lawcat')].filter((c) => c.style.display !== 'none');
         let o = null;
@@ -202,10 +204,11 @@
       }
       if (riketOppet() && $('#mgrupp')) {
         const pol = $('#mgrupp .mgr [data-g="politik"]');
-        if (pol && !pol.classList.contains('on')) return { steg: 3, mal: pol, text: 'TRYCK PÅ POLITIK', sub: 'HÄR FINNS LAGARNA OCH IDEOLOGIN' };
-        return { steg: 3, mal: $('#mgrupp .msub [data-f="lagar"]'), text: 'TRYCK PÅ LAGAR', sub: 'HÄR STIFTAR DU LAGAR' };
+        if (pol && !pol.classList.contains('on')) return { steg: 3, mal: pol, text: tryck(pol), sub: 'HÄR FINNS LAGARNA OCH IDEOLOGIN' };
+        const lg = $('#mgrupp .msub [data-f="lagar"]');
+        return { steg: 3, mal: lg, text: tryck(lg), sub: 'HÄR STIFTAR DU LAGAR' };
       }
-      return { steg: 3, mal: rail('riket'), text: 'TRYCK PÅ RIKET', sub: 'HÄR STYR DU DITT LAND' };
+      return { steg: 3, mal: rail('riket'), text: tryck(rail('riket')), sub: 'HÄR STYR DU DITT LAND' };
     }
 
     if (g.fas === 4) {
@@ -216,38 +219,38 @@
       if (syns('#cbchooser')) {
         const k = $('#cblist .cbcard');
         bjudMakt(kostnad(k));
-        return { steg: 4, mal: k, text: 'TRYCK PÅ ANNEKTERING', sub: 'DÅ BLIR LANDET DITT NÄR DU VINNER' };
+        return { steg: 4, mal: k, text: tryck(k?.querySelector('.cbn') || k), sub: 'DÅ BLIR LANDET DITT NÄR DU VINNER' };
       }
-      if (syns('#chooser')) return { steg: 4, mal: $('#chA'), text: 'TRYCK PÅ TAKTIK', sub: 'DU FLYTTAR DINA FÖRBAND I TURORDNING' };
+      if (syns('#chooser')) return { steg: 4, mal: $('#chA'), text: tryck($('#chA')), sub: 'DU FLYTTAR DINA FÖRBAND I TURORDNING' };
       if (S()?.pendingTarget) return { steg: 4, text: `ARMÉN MARSCHERAR MOT ${namn}`, sub: 'STRIDEN BÖRJAR NÄR ARMÉN ÄR FRAMME', dim: false, plats: 'upp' };
       const w = s.wars?.[g.mal];
       if (w?.status === 'justifying') return { steg: 4, text: w.days === 1 ? 'KRIGET RÄTTFÄRDIGAS – 1 DAG KVAR' : `KRIGET RÄTTFÄRDIGAS – ${w.days} DAGAR KVAR`, sub: 'TIDEN GÅR AV SIG SJÄLV. DU KAN STYRA RIKET UNDERTIDEN.', dim: false, plats: 'upp' };
-      if (riketOppet() || syns('#msheet')) return { steg: 4, mal: rail('kartan'), text: 'TRYCK PÅ KARTAN', sub: 'KRIGET STARTAR DU PÅ JORDKLOTET' };
+      if (riketOppet() || syns('#msheet')) return { steg: 4, mal: rail('kartan'), text: tryck(rail('kartan')), sub: 'KRIGET STARTAR DU PÅ JORDKLOTET' };
       valjLand(g.mal);
       if (!s.army) return null;
       bjudForband(s, g.mal);
       if (w) {
         const ab = $('#attackbtn');
-        if (visad(ab)) return { steg: 4, mal: ab, text: 'TRYCK PÅ ANFALL MED ARMÉN', sub: `KRIGET MOT ${namn} ÄR RÄTTFÄRDIGAT` };
+        if (visad(ab)) return { steg: 4, mal: ab, text: tryck(ab), sub: `KRIGET MOT ${namn} ÄR RÄTTFÄRDIGAT` };
         return { steg: 4, text: `KRIGET MOT ${namn} ÄR RÄTTFÄRDIGAT`, sub: 'VÄNTA TILLS ARMÉN ÄR REDO', dim: false, plats: 'upp' };
       }
       const jb = $('#justifybtn');
       const def = s.countryArmies?.[g.mal]?.units?.length;
       const sub = def != null ? `${namn} HAR BARA ${def} FÖRBAND – DU HAR ${s.army.units.length}` : `${namn} ÄR DITT SVAGASTE GRANNLAND`;
-      if (visad(jb)) return { steg: 4, mal: jb, text: 'TRYCK PÅ RÄTTFÄRDIGA KRIG', sub };
+      if (visad(jb)) return { steg: 4, mal: jb, text: tryck(jb), sub };
       return { steg: 4, text: `GUIDEN VISAR ${namn}`, sub, dim: false, plats: 'upp' };
     }
 
     if (g.fas === 5) {
       if (g.slut === 'ingen') return { text: 'GUIDEN ÄR KLAR', sub: 'INGET GRANNLAND GÅR ATT ANFALLA JUST NU. 📋 ATT GÖRA VISAR VAD SOM VÄNTAR, OCH GUIDEN FINNS KVAR UNDER ☰.', dim: true, knapp: 'klart', plats: 'mitt' };
-      if (S()?.battle || syns('#battle')) return { steg: 5, text: 'TRYCK PÅ DITT FÖRBAND, SEDAN PÅ EN FIENDE', sub: 'NÄR ALLA HAR GJORT SITT: TRYCK PÅ AVSLUTA DRAG. BESEGRA ALLA FIENDER.', dim: false, plats: 'ner', liten: true };
-      if (syns('#demands')) return { steg: 5, mal: $('#demConfirm'), text: 'TRYCK PÅ FASTSTÄLL KRAVEN', sub: 'DU VANN! NU BLIR LANDET DITT' };
+      if (S()?.battle || syns('#battle')) return { steg: 5, text: 'TRYCK PÅ DITT FÖRBAND, SEDAN PÅ EN FIENDE', sub: `NÄR ALLA HAR GJORT SITT: TRYCK PÅ ${etikett($('#bEndTurn'))}. BESEGRA ALLA FIENDER.`, dim: false, plats: 'ner', liten: true };
+      if (syns('#demands')) return { steg: 5, mal: $('#demConfirm'), text: tryck($('#demConfirm')), sub: 'DU VANN! NU BLIR LANDET DITT' };
       if (syns('#bresult')) {
         const seger = lander(s) > g.bas.lander;
         const forlust = !seger && !s.wars?.[g.mal];
         if (seger) g.slut = 'seger'; else if (forlust) g.slut = 'nederlag';
         spara();
-        return { steg: 5, mal: $('#bresBtn'), text: seger ? 'SEGER! TRYCK PÅ FORTSÄTT' : forlust ? 'NEDERLAG – TRYCK PÅ FORTSÄTT' : 'TRYCK PÅ FORTSÄTT',
+        return { steg: 5, mal: $('#bresBtn'), text: seger ? `SEGER! TRYCK PÅ ${etikett($('#bresBtn'))}` : forlust ? `NEDERLAG – TRYCK PÅ ${etikett($('#bresBtn'))}` : tryck($('#bresBtn')),
           sub: seger ? 'DITT FÖRSTA LAND ÄR ERÖVRAT' : forlust ? 'FIENDEN VANN DEN HÄR GÅNGEN' : 'ARMÉN DROG SIG TILLBAKA' };
       }
       if (g.slut === 'seger') return { text: 'DITT FÖRSTA LAND ÄR ERÖVRAT!', sub: 'NU ÄR VÄRLDEN DIN. 📋 ATT GÖRA VISAR VAD SOM VÄNTAR, OCH GUIDEN FINNS KVAR UNDER ☰.', dim: true, knapp: 'klart', plats: 'mitt' };
