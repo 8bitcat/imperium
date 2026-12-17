@@ -1,5 +1,21 @@
 # Överlämning (Imperium-appen) – 2026-12-17
 
+## 17 dec 10:55 – 1.6.1 avvisad (2.1 ATT) → 1.6.2 bygge 31 inskickad (imperium-7f)
+
+**Läget:** 1.6.2 (31) står **WAITING_FOR_REVIEW** i inskick c542cdd0 (samma inskick som 1.6.1, som döptes om) med AFTER_APPROVAL.
+ATT-frågan är rättad i 08c0255 (`app/www-app/app.js` SPÅRNINGSFRÅGAN, `gamecenter.js` väntar på `window.__imperiumATT`,
+prov `node app/tools/att-test.mjs`). Bygge 31 är VALID och IN_BETA_TESTING, Carl INSTALLED. Notes förklarar ATT överst.
+**Vakten `tools/vakt162.sh` är stoppad** (PID 37660, den skulle aldrig ha löst ut).
+**Väntar på Carl:** en skärminspelning från en riktig iPhone eller iPad: radera appen, installera från TestFlight, öppna den,
+ATT-frågan, svara och sedan menyn. Apple vill ha den i Notes (App Review Information). När den finns: ladda upp den
+(t.ex. som fil på Pages/GitHub-länk) och lägg länken i Notes med `asc-app.mjs granskning` efter att `appstore-en.md` Notes har uppdaterats.
+**Resolution Center:** svaret ligger som utkast i tråden ed6e38f0 (`D:\GamesProjects\appstore-oversikt\svara.rb`). iris-API:t kan
+inte skicka det (resolutionCenterMessages tar varken messageBody eller relationer vid CREATE). Det skickas med Skicka i ASC.
+**Den andra sessionens ocommittade stridsvy** (u5: spelvy.css/js, taktik3d.js) ligger orörd i arbetsträdet och ingår inte i bygge 31.
+**Inte pushat:** main ligger 15 commits före origin (äldre i18n- och spelvy-commits och mina). Webben v4 påverkas inte.
+**Godkänns 1.6.2:** lägg PPO-testet (se nedan) på 1.6.2. **Avvisas den:** läs `ruby D:/GamesProjects/appstore-oversikt/svara.rb c542cdd0-8265-4dbb-a9fa-6c8ee40b392e`,
+rätta, och skicka in igen med `PATCH reviewSubmissionItems/<id> {resolved:true}` + `PATCH reviewSubmissions/<id> {submitted:true}` (BESLUT.md 12-17 10:50).
+
 ## 17 dec 09:10 – förslagsrapport: lobbyer och egen server (sessionen stängd av Kontrolltornet)
 
 **Läget:** klart. Carl bad om ett UX- och köpförslag för lobbyer: en lista över pågående världar, antal online på
