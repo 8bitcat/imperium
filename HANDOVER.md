@@ -1,4 +1,16 @@
-# Överlämning (Imperium-appen) – 2026-12-15, fönstret stängt av Kontrolltornet
+# Överlämning (Imperium-appen) – 2026-12-17, guiden (grundregel 1c)
+
+**17 dec (guiden):** 1.6.2 är ombyggd som **bygge 30** = vänkoden + ljudrättningen + **guiden till första segern**
+(`app/www-app/guide.js`, 2e49847 + 7f8f23c, 14 språk; prov `node app/tools/guide-test.mjs [--lang en]`). Utan guiden fick
+1.6.2 inte skickas in. **Bygge 29 och 28 ska inte skickas in.** What's New (1.6.2) nämner guiden (e5f7114).
+1.6.1 väntade fortfarande på granskning (WAITING_FOR_REVIEW) 12-17. Bygge 30 är VALID, IN_BETA_TESTING, Carl INSTALLED.
+**Vakten `tools/vakt162.sh` kör** (startad 12-17 02:40 av sessionen «Imperium guide» som fristående Git Bash-process,
+PID 37660, så den lever vidare när sessionen stängs men inte efter en omstart av datorn; logg `tools/out/vakt162.log`): ett koll-anrop var 30:e minut, och när 1.6.1 är godkänd skapar den 1.6.2,
+fyller What's New, kopplar bygget **och kräver att det är bygge 30** och skickar in med AFTER_APPROVAL. Den stoppar vid
+avslag (exit 3) eller efter 5 dygn. Dör vakten (sessionen stängs): kör stegen nedan för hand, och kontrollera att
+`bygge` säger «✓ bygge 30».
+
+## Tidigare (2026-12-15, fönstret stängt av Kontrolltornet)
 
 **16 dec 02:55 (ljudet, superprio):** 1.6.2 är ombyggd som **bygge 29** = vänkoden + ljudrättningen (d111aa1, 55ac04b:
 Capacitors status 0 på ljudfiler gjorde appen tyst på iPhone). Bygge 29 VALID, IN_BETA_TESTING, Carl INSTALLED. 1.6.1 ligger
@@ -18,7 +30,7 @@ ska inte stå öppna). **Tornet väcker sessionen när Apple ändrar läget på 
 node app/tools/asc-app.mjs koll                 # kolla först att 1.6.2 inte redan finns
 node app/tools/asc-app.mjs ny-version --direkt  # package.json står på 1.6.2
 node app/tools/asc-app.mjs version              # What's New (1.6.2) ur app/appstore*.md, 16 språk
-node app/tools/asc-app.mjs bygge                # kopplar bygge 28
+node app/tools/asc-app.mjs bygge                # kopplar senaste VALID – ska vara bygge 30
 node app/tools/asc-app.mjs skicka               # AFTER_APPROVAL
 ```
 

@@ -15,6 +15,7 @@ for varv in $(seq 1 240); do
       if timeout 300 node app/tools/asc-app.mjs ny-version --direkt >>"$LOGG" 2>&1; then
         timeout 300 node app/tools/asc-app.mjs version >>"$LOGG" 2>&1 && \
         timeout 300 node app/tools/asc-app.mjs bygge 2>&1 | tee -a "$LOGG" | grep -q '✓ bygge 30 ' && \
+        { timeout 300 node app/tools/asc-gamecenter.mjs koppla 1.6.2 >>"$LOGG" 2>&1; true; } && \
         timeout 400 node app/tools/asc-app.mjs skicka >>"$LOGG" 2>&1 && { logg "KLART: 1.6.2 inskickad"; tail -4 "$LOGG"; exit 0; }
         logg "FEL: 1.6.2 skapad men inskicket misslyckades – se loggen"; tail -15 "$LOGG"; exit 2
       fi
