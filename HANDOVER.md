@@ -10,7 +10,8 @@ prov `node app/tools/att-test.mjs`). Bygge 31 är VALID och IN_BETA_TESTING, Car
 ATT-frågan, svara och sedan menyn. Apple vill ha den i Notes (App Review Information). När den finns: ladda upp den
 (t.ex. som fil på Pages/GitHub-länk) och lägg länken i Notes med `asc-app.mjs granskning` efter att `appstore-en.md` Notes har uppdaterats.
 **Resolution Center:** svaret ligger som utkast i tråden ed6e38f0 (`D:\GamesProjects\appstore-oversikt\svara.rb`). iris-API:t kan
-inte skicka det (resolutionCenterMessages tar varken messageBody eller relationer vid CREATE). Det skickas med Skicka i ASC.
+inte skicka det (resolutionCenterMessages tar varken messageBody eller relationer vid CREATE). Enligt App Store-läget låter vi det ligga,
+eftersom förklaringen i Notes räcker. Be inte Carl trycka.
 **Den andra sessionens ocommittade stridsvy** (u5: spelvy.css/js, taktik3d.js) ligger orörd i arbetsträdet och ingår inte i bygge 31.
 **Inte pushat:** main ligger 15 commits före origin (äldre i18n- och spelvy-commits och mina). Webben v4 påverkas inte.
 **Godkänns 1.6.2:** lägg PPO-testet (se nedan) på 1.6.2. **Avvisas den:** läs `ruby D:/GamesProjects/appstore-oversikt/svara.rb c542cdd0-8265-4dbb-a9fa-6c8ee40b392e`,
