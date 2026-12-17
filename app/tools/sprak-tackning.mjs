@@ -28,6 +28,8 @@ const browser = await chromium.launch({ args: ['--use-angle=d3d11'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 const fel = [];
 page.on('pageerror', (e) => fel.push(e.message));
+// appens egna rutor (sviten, notisfrågan, nytt i appen) skulle annars ligga över knapparna (som i sprak-test.mjs)
+await page.addInitScript(() => setInterval(() => { for (const id of ['appsvit', 'appnotisfraga', 'appnytt']) document.getElementById(id)?.classList.remove('show'); }, 50));
 await page.goto(`http://localhost:${srv.address().port}/?lang=xx`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(2500);
 
