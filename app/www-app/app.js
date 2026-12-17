@@ -485,6 +485,48 @@
     if (!reklamPa()) { laddad = false; belonLaddad = false; }   // avstängd medan spelet är öppet
   }
 
+  // ---------- SPÅRNINGSFRÅGAN (1.6.2, App Review 17 dec: 2.1 «unable to locate the App Tracking Transparency
+  // permission request … iPadOS 27») ----------
+  // Förut ställdes Apples fråga bara när reklambrytaren var på (den är av tills AdMob godkänner), efter Googles
+  // samtyckesruta och medan Game Centers inloggning kunde ligga över appen. iOS ignorerar frågan tyst när appen inte är
+  // aktiv eller en annan ruta visas, så granskaren såg den aldrig. Nu: alltid vid första start, oberoende av brytaren,
+  // först när appen är aktiv (+1,2 s), före Game Center, Googles samtycke och all reklam. Ignorerar iOS den ändå (läget
+  // står kvar som notDetermined) frågar vi igen om en stund och nästa gång appen blir aktiv.
+  const ATT_PAUS = 1200;
+  let attSlapp = () => {};
+  const attKlar = new Promise((r) => { attSlapp = r; });
+  window.__imperiumATT = attKlar;   // gamecenter.js väntar på den före inloggningen
+  const sov = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function appAktiv() {
+    for (let i = 0; i < 600; i++) {   // högst ~5 minuter, sedan går resten av appen vidare ändå
+      let aktiv = document.visibilityState === 'visible';
+      try { const s = await plug('App')?.getState?.(); if (s && s.isActive === false) aktiv = false; } catch { /* äldre */ }
+      if (aktiv) return true;
+      await sov(500);
+    }
+    return false;
+  }
+  let attPagar = false;
+  async function fragaSparning() {
+    const A = AD();
+    if (!A) { attSlapp(); return; }   // webbläsaren: ingen fråga, inget att vänta på
+    if (attPagar) return;
+    attPagar = true;
+    try {
+      for (let forsok = 0; forsok < 4; forsok++) {
+        if (!(await appAktiv())) return;
+        await sov(forsok ? 2500 : ATT_PAUS);
+        if (document.visibilityState !== 'visible') { forsok--; continue; }
+        const t = await A.trackingAuthorizationStatus().catch(() => null);
+        if (!t || t.status !== 'notDetermined') return;   // redan svarat (eller iOS utan ATT)
+        await A.requestTrackingAuthorization().catch(() => {});
+        const efter = await A.trackingAuthorizationStatus().catch(() => null);
+        window.__imperiumStat?.(`att_${efter?.status || 'okand'}`);
+        if (efter?.status !== 'notDetermined') return;
+      }
+    } finally { attPagar = false; attSlapp(); }
+  }
+
   // ---------- reklamen ----------
   const ANNONS_MELLAN = 180_000, ANNONS_FORST = 120_000;
   const start = Date.now();
@@ -501,7 +543,8 @@
     const A = AD();
     if (!A) return;   // också efter INGEN REKLAM: den belönade annonsen väljer spelaren själv (se BELÖNINGEN)
     try {
-      // 1) Googles samtycke (EU/EES/UK) 2) Apples spårningsfråga 3) AdMob
+      // 1) Apples spårningsfråga (SPÅRNINGSFRÅGAN nedan, alltid först) 2) Googles samtycke (EU/EES/UK) 3) AdMob
+      await attKlar;
       const info = await A.requestConsentInfo().catch(() => null);
       if (info && info.status === 'REQUIRED' && info.isConsentFormAvailable) await A.showConsentForm().catch(() => {});
       integritetsval = info?.privacyOptionsRequirementStatus === 'REQUIRED';   // då visar butiken knappen INTEGRITETSVAL
@@ -1002,6 +1045,11 @@
 
   // ---------- koppla in i webbspelet ----------
   function koppla() {
+    if (!koppla.att) {   // spårningsfrågan först av allt (SPÅRNINGSFRÅGAN), och igen när appen blir aktiv om iOS ignorerade den
+      koppla.att = true;
+      fragaSparning();
+      try { plug('App')?.addListener?.('appStateChange', (e) => { if (e?.isActive) fragaSparning(); })?.catch?.(() => {}); } catch { /* äldre */ }
+    }
     if (!$('#menu') || !$('#eventovl')) return setTimeout(koppla, 200);
     byggButik();
     kopplaBelon();

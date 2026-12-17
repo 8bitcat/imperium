@@ -144,7 +144,8 @@
   function starta() {
     if (!GC()) return;   // webbläsaren: ingen Game Center
     knappar();
-    loggaIn().then(vakt);
+    // Apples spårningsfråga först: Game Centers inloggningsruta ovanpå appen fick iOS att tyst hoppa över den (App Review 17 dec)
+    Promise.resolve(window.__imperiumATT).catch(() => {}).then(loggaIn).then(vakt);
     setInterval(vakt, 5000);
     // inloggningen kan bli klar senare (Apples ruta eller Inställningar): prova igen när appen kommer tillbaka
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !inloggad) loggaIn(); });
