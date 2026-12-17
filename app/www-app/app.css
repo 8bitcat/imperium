@@ -197,3 +197,35 @@ body:has(#appmeny.oppen) #toasts { display: none; }
 #appvan #avsvar { min-height: 14px; margin: 6px 0; line-height: 1.6; }
 #appvan #avlista { margin: 6px 0 10px; font-size: 9px; line-height: 2; opacity: .9; }
 #appvan .btn { width: 100%; margin: 4px 0; }
+
+/* ---- GUIDEN (guide.js, grundregel 1c): resten nedtonat, knappen lyser och har en hand, kortet där knappen inte är ---- */
+#appguide { position: fixed; inset: 0; z-index: 9500; pointer-events: none; }
+#appguide .gdim { position: fixed; background: rgba(2, 6, 12, 0.72); pointer-events: auto; }
+#appguide.utan .gdim, #appguide.hel .gdim, #appguide.utan .gring, #appguide.hel .gring, #appguide.utan .ghand, #appguide.hel .ghand { display: none; }
+#appguide.hel::before { content: ''; position: fixed; inset: 0; background: rgba(2, 6, 12, 0.72); pointer-events: auto; }
+#appguide .gring { position: fixed; border: 3px solid var(--amber); border-radius: 6px; box-shadow: 0 0 0 3px rgba(255,176,46,.25), 0 0 22px 4px rgba(255,176,46,.65); animation: gpuls 1.1s ease-in-out infinite; pointer-events: none; }
+@keyframes gpuls { 50% { box-shadow: 0 0 0 6px rgba(255,176,46,.12), 0 0 34px 10px rgba(255,176,46,.85); } }
+#appguide .ghand { position: fixed; font-size: 30px; line-height: 1; pointer-events: none; filter: drop-shadow(0 2px 3px #000); }
+#appguide .ghand.upp { animation: ghandU .8s ease-in-out infinite; }
+#appguide .ghand.ner { animation: ghandN .8s ease-in-out infinite; }
+@keyframes ghandU { 50% { transform: translateY(8px); } }
+@keyframes ghandN { 50% { transform: translateY(-8px); } }
+#appguide .gkort { position: fixed; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 20px - var(--sal) - var(--sar))); box-sizing: border-box;
+  background: #07111d; border: 2px solid var(--amber); box-shadow: 0 0 0 2px #000, 0 8px 30px rgba(0,0,0,.8), inset 0 0 18px rgba(255,176,46,.12);
+  padding: 11px 12px 10px; pointer-events: auto; text-align: center; font-family: 'Press Start 2P', monospace; }
+#appguide .gkort.upp { top: calc(var(--sat) + 58px); }
+#appguide .gkort.ner { bottom: calc(var(--sab) + 30px); }
+#appguide .gkort.mitt { top: 50%; transform: translate(-50%, -50%); }
+#appguide .gsteg { color: var(--holo); font-size: 7px; letter-spacing: 1px; margin-bottom: 7px; }
+#appguide .gtext { color: var(--amber); font-size: 11px; line-height: 1.6; text-shadow: 0 0 8px rgba(255,176,46,.45); }
+#appguide .gsub { color: #cfe9f5; font-size: 7px; line-height: 1.9; margin-top: 6px; }
+#appguide .gknappar { display: flex; gap: 8px; justify-content: center; margin-top: 9px; flex-wrap: wrap; }
+#appguide .gknappar .btn { margin: 0; font-size: 8px; padding: 9px 12px; min-height: 34px; }
+#appguide .ghoppa { opacity: .8; }
+#appguide.liten .gkort { padding: 7px 9px; width: min(360px, calc(100vw - 20px)); opacity: .94; }
+#appguide.liten .gtext { font-size: 8px; }
+#appguide.liten .gsub { font-size: 6px; margin-top: 3px; }
+#appguide.liten .gknappar { margin-top: 5px; }
+#appguide.liten .gknappar .btn { font-size: 6px; padding: 5px 8px; min-height: 26px; }
+@media (max-height: 500px) and (orientation: landscape) { #appguide .gkort.upp { top: calc(var(--sat) + 8px); } #appguide .gkort.ner { bottom: calc(var(--sab) + 8px); } }
+html.gaktiv #toasts { display: none; }   /* inga lappar medan guiden syns (apprapporten m5) */

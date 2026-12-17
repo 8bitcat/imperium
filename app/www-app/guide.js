@@ -1,0 +1,417 @@
+// GUIDEN TILL FÖRSTA SEGERN (grundregel 1c, Carl 12-15: «när den pekar på menyer att när man öppnar menyerna så kommer
+// man till nästa steg … bättre att göra för att ta dig framåt i tutorialen»; apprapporten 12-17, förslag u1).
+// Fem steg från första start till första erövrade landet:
+//   1 DITT HEMLAND  ERÖVRA VÄRLDEN → tryck på ett land → GÖR TILL HEMLAND → en faktion
+//   2 ARMÉN         ⚔️ ARMÉN → ett förband → BYGG
+//   3 LAGARNA       🏛️ RIKET → POLITIK → ★-valet (partiets linje) → ANTA LAGEN
+//   4 KRIGET        guiden väljer det svagaste grannlandet → RÄTTFÄRDIGA KRIG → ANNEKTERING → (dagarna går) → ANFALL
+//   5 STRIDEN       en rad om hur man strider → FASTSTÄLL KRAVEN → FORTSÄTT
+// Pekar ett steg på en knapp är resten av skärmen nedtonad och tar inte emot tryck, knappen lyser och har en hand,
+// och guiden går vidare först när spelaren har tryckt på just den (läget läses ur spelet var 250:e ms, guiden fångar
+// inga tryck själv). Bara rutorna som förklarar något har NÄSTA eller KLART. HOPPA ÖVER finns alltid, och 🎓 GUIDEN i
+// startmenyn och i ☰ öppnar den igen. Guiden bjuder på det som behövs (pengar, politisk makt, förband) så att inget
+// steg fastnar och första kriget går att vinna.
+// Visas av sig själv första gången: vid första starten (inga sparade partier) och annars när ett nytt parti startas.
+// Bara solo. Provkörningarna (webdriver) får den bara med ?guide=1.
+(() => {
+  'use strict';
+  if (/[?&]server=1/.test(location.search)) return;
+  const $ = (s, r = document) => r.querySelector(s);
+  const S = () => window.IMPERIUM;
+  const API = () => window.__imperium || {};
+  const solo = () => S()?.solo;
+  const NYCKEL = 'imperium.app.guide';        // 'klar' | 'hoppad' – guiden har visats
+  const LAGE = 'imperium.app.guide.nu';       // pågående guide (överlever en omladdning)
+  const PROV = /[?&]guide=1/.test(location.search);
+  const RUBRIK = ['', 'DITT HEMLAND', 'BYGG ARMÉN', 'STIFTA EN LAG', 'FÖRSTA KRIGET', 'VINN STRIDEN'];
+  const stat = (h) => { try { window.__imperiumStat?.(h); } catch { /* ingen statistik */ } };
+  const meddela = (t, ms = 4000) => { try { window.__appBelon?.meddela?.(t, ms); } catch { /* */ } };
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* privat läge */ } return null; };
+
+  let g = null;   // { fas, bas: {…}, mal, gav: {…}, slut }
+  try { g = JSON.parse(ls(LAGE) || 'null'); } catch { g = null; }
+  const spara = () => ls(LAGE, g ? JSON.stringify(g) : null);
+
+  // ---------- hjälpare för spelets läge ----------
+  const syns = (sel) => !!$(sel)?.classList.contains('show');
+  function synlig(el) {
+    if (!el || !el.isConnected) return false;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden';
+  }
+  const visad = (el) => !!el && el.style.display !== 'none' && synlig(el);
+  const riketOppet = () => syns('#nation');
+  const flik = () => $('#nation')?.dataset.tab || '';
+  const rail = (v) => $(`#mrail [data-v="${v}"]`);
+  const forband = (s) => (s?.army?.units?.length || 0) + (s?.buildQueue || []).length;
+  const lander = (s) => Object.keys(s?.claims || {}).length;
+  const forstaRad = (el) => (el?.innerText || el?.textContent || '').split('\n')[0].trim();
+  const kostnad = (el) => { const m = (el?.textContent || '').match(/(\d[\d\s.,]*)\s*\u{2696}/u); return m ? parseInt(m[1].replace(/\D/g, ''), 10) || 0 : 0; };
+  const vapenvila = (s, cid) => (s.truces?.[cid] || 0) > (s.clock?.day || 0);
+
+  // något annat ligger framför (en händelse, svitrutan, butiken, ☰ …): guiden väntar osynlig
+  const VANTADE = new Set(['menu', 'factionpick', 'cbchooser', 'demands', 'bresult', 'chooser']);
+  function annatFramfor() {
+    for (const o of document.querySelectorAll('.overlay.show')) if (!VANTADE.has(o.id)) return true;
+    if ($('#appmeny.oppen') || syns('#spaceview') || syns('#mgora')) return true;
+    const m = S()?.mode;
+    return m === 'tv' || m === 'player';
+  }
+
+  // ---------- gåvorna: så att inget steg fastnar ----------
+  function bjud(vad, fn) {
+    g.gav ||= {};
+    if (g.gav[vad]) return;
+    g.gav[vad] = 1;
+    fn();
+    spara();
+    try { API().refreshInfoPanel?.(); } catch { /* */ }
+  }
+  function bjudMakt(behov) {
+    const s = solo();
+    if (!s?.res || s.res.pp >= behov) return;
+    s.res.pp = behov + 5;
+    meddela('\u{1F381} GUIDEN BJUDER PÅ POLITISK MAKT \u{2696}\u{FE0F}');
+  }
+
+  // ---------- steg 4: det svagaste grannlandet ----------
+  function styrka(s, cid) {
+    const k = s.countryArmies?.[cid]?.units;
+    if (k) return vikt(k);
+    return Math.max(1, (S()?.facts?.[cid]?.p || 5e6) / 2.5e6);   // ingen armé räknad än: folkmängden som riktmärke
+  }
+  function kanAnfalla(s, cid) {
+    const G = API().globe;
+    if (!cid || cid === s.home || s.claims?.[cid] || !G?.getCountry(cid)) return false;
+    if ((s.allies || []).includes(cid) || vapenvila(s, cid)) return false;
+    if (s.aiOwned?.[cid] || s.aiEmpires?.[cid]?.owned?.length) return false;   // ett AI-imperium mobiliserar hela riket
+    return true;
+  }
+  function valjMal() {
+    const s = solo(), G = API().globe;
+    if (!s?.home || !G) return null;
+    let kand = [...(G.neighbors?.[s.home] || [])].filter((c) => kanAnfalla(s, c));
+    if (!kand.length) {   // ö-riken: de närmaste länderna
+      const hem = G.getCountry(s.home)?.centroid;
+      kand = (G.countries || []).map((c) => c.id).filter((c) => kanAnfalla(s, c) && G.getCountry(c)?.centroid && hem)
+        .sort((a, b) => window.d3.geoDistance(hem, G.getCountry(a).centroid) - window.d3.geoDistance(hem, G.getCountry(b).centroid))
+        .slice(0, 8);
+    }
+    kand.sort((a, b) => styrka(s, a) - styrka(s, b));
+    return kand[0] || null;
+  }
+  let senastVal = 0;
+  function valjLand(cid) {
+    const G = API().globe, c = G?.getCountry(cid);
+    if (!c) return;
+    if (G.selectedId === cid && visad($('#infopanel'))) return;
+    if (performance.now() - senastVal < 1500) return;
+    senastVal = performance.now();
+    G.select?.(cid);
+    G.onSelect?.(c);
+    try { G.animateTo?.(c.centroid, Math.max(2, G.zoom || 2), 1200); } catch { /* */ }
+  }
+  // förbandens styrka som i striden (unittypes.js UNIT_W): ett jaktplan väger mer än en skyttegrupp
+  const VIKT = { INF: 1, MEK: 1.4, TANK: 1.9, HELI: 2.1, JAKT: 2.6, FLYG: 2.6 };
+  const vikt = (units) => (units || []).reduce((a, u) => a + (VIKT[u.type] || 1) * ((u.hp ?? 10) / 10), 0);
+  function bjudForband(s, cid) {
+    const def = s.countryArmies?.[cid]?.units;
+    if (!def || !s.army) return;
+    // första kriget ska gå att vinna också för den som aldrig spelat taktik: minst tre gånger fiendens styrka.
+    // Helikoptrar och stridsvagnar, eftersom markförbanden biter dåligt på helikoptrar (units.js DMG)
+    const behov = vikt(def) * 3 + 2;
+    if (vikt(s.army.units) >= behov) return;
+    bjud('forband', () => {
+      let n = 0;
+      while (vikt(s.army.units) < behov && n < 16) { s.army.units.push({ type: n % 2 ? 'TANK' : 'HELI', side: 0, hp: 10 }); n++; }
+      meddela(n === 1 ? '\u{1F381} GUIDEN BJUDER PÅ 1 FÖRBAND' : `\u{1F381} GUIDEN BJUDER PÅ ${n} FÖRBAND`, 5000);
+    });
+  }
+
+  // ---------- vad visas nu? ----------
+  // { steg, text, sub, mal (element som ska tryckas), dim, knapp, plats: 'upp' | 'ner' | 'mitt', liten }
+  function nasta(fas) {
+    const s = solo();
+    g.fas = fas;
+    g.bas = { forband: forband(s), lagar: JSON.stringify(s?.nation?.laws || {}), lander: lander(s) };
+    if (fas === 3 || fas === 4) { try { $('#msheet.show .msx')?.click(); } catch { /* */ } }
+    if (fas === 4) {
+      if (riketOppet() || syns('#mgora')) rail('kartan')?.click();
+      g.mal = valjMal();
+    }
+    spara();
+  }
+  function las() {
+    const s = solo();
+    // ett parti som laddats om: först tillbaka in i spelet
+    if (g.fas > 1 && !s?.home) {
+      if (syns('#menu') && visad($('#btnContinue'))) return { steg: g.fas, mal: $('#btnContinue'), text: 'TRYCK PÅ FORTSÄTT SPELET', sub: 'GUIDEN FORTSÄTTER DÄR DU VAR' };
+      if (syns('#menu')) nasta(1);
+      else return null;
+    }
+    if (g.fas === 0) return { text: 'VÄLKOMMEN TILL IMPERIUM', sub: 'FEM KORTA STEG TILL DITT FÖRSTA ERÖVRADE LAND. TRYCK PÅ DET SOM LYSER.', dim: true, knapp: 'nasta', plats: 'mitt' };
+
+    if (g.fas === 1) {
+      if (s?.home && s.faction && !syns('#factionpick')) { nasta(2); return las(); }
+      if (syns('#factionpick')) {
+        const k = [...document.querySelectorAll('#factionlist .cbcard')].find((c) => !c.textContent.includes('\u{1F512}'));
+        return { steg: 1, mal: k, text: 'TRYCK PÅ EN FAKTION', sub: 'DEN BESTÄMMER DINA FÖRBAND OCH DERAS BONUSAR' };
+      }
+      if (syns('#menu')) return { steg: 1, mal: $('#btnSolo'), text: 'TRYCK PÅ ERÖVRA VÄRLDEN', sub: 'DÅ BÖRJAR ETT NYTT PARTI' };
+      if (s?.home) return null;
+      const cb = $('#claimbtn');
+      if (visad(cb)) return { steg: 1, mal: cb, text: 'TRYCK PÅ GÖR TILL HEMLAND', sub: 'LANDET DU VALDE BLIR DITT RIKE' };
+      return { steg: 1, text: 'TRYCK PÅ ETT LAND PÅ JORDKLOTET', sub: 'DRA FÖR ATT SNURRA. LANDET DU TRYCKER PÅ BLIR DITT HEMLAND.', dim: false, plats: 'upp' };
+    }
+    if (!s?.nation) return null;
+
+    if (g.fas === 2) {
+      if (forband(s) > g.bas.forband) { nasta(3); return las(); }
+      const sheetKnapp = $('#msheet.show .msbtn .btn.amber');
+      if (sheetKnapp && riketOppet()) return { steg: 2, mal: sheetKnapp, text: 'TRYCK PÅ BYGG', sub: 'FÖRBANDET ÄR KLART OM NÅGRA DAGAR' };
+      if (riketOppet() && $('#natbody .armybtn')) {
+        let ab = [...document.querySelectorAll('#natbody .armybtn')].find((b) => !b.disabled);
+        if (!ab) {
+          bjud('pengar', () => { s.res.money = Math.max(s.res.money || 0, 0) + 150; s.res.man = (s.res.man || 0) + 10; meddela('\u{1F381} GUIDEN BJUDER PÅ PENGAR OCH REKRYTER'); });
+          try { API().renderNationTab?.(); } catch { /* */ }
+          ab = [...document.querySelectorAll('#natbody .armybtn')].find((b) => !b.disabled);
+        }
+        if (ab) return { steg: 2, mal: ab, text: `TRYCK PÅ ${forstaRad(ab)}`, sub: 'ETT FÖRBAND KOSTAR PENGAR OCH REKRYTER' };
+      }
+      return { steg: 2, mal: rail('armen'), text: 'TRYCK PÅ ARMÉN', sub: 'HÄR BYGGER DU FÖRBAND TILL KRIGET' };
+    }
+
+    if (g.fas === 3) {
+      if (JSON.stringify(s.nation.laws || {}) !== g.bas.lagar) { nasta(4); return las(); }
+      const sheetKnapp = $('#msheet.show .msbtn .btn.amber');
+      if (sheetKnapp && flik() === 'lagar') {
+        bjudMakt(kostnad($('#msheet .msinner')));
+        return { steg: 3, mal: sheetKnapp, text: 'TRYCK PÅ ANTA LAGEN', sub: 'EN LAG KOSTAR POLITISK MAKT \u{2696}\u{FE0F}' };
+      }
+      const ok = $('#lawconfirm .lcbtn.ok');
+      if (S()?.pendingLaw && visad(ok)) return { steg: 3, mal: ok, text: 'TRYCK PÅ GODKÄNN LAGEN', sub: 'DÅ TRÄDER LAGEN I KRAFT' };
+      if (riketOppet() && flik() === 'lagar') {
+        const alla = [...document.querySelectorAll('#natbody .lawcat')].filter((c) => c.style.display !== 'none');
+        let o = null;
+        for (const c of alla) { o = c.querySelector('.lawopt.fav:not(.cur):not(.locked)'); if (o) break; }
+        if (o) return { steg: 3, mal: o, text: 'TRYCK PÅ VALET MED \u{2605}', sub: '\u{2605} ÄR DET DITT PARTI VILL HA – DET KOSTAR HALVA PRISET' };
+        for (const c of alla) { o = c.querySelector('.lawopt:not(.cur):not(.locked):not(.utopia):not(.brutal)'); if (o) break; }
+        return { steg: 3, mal: o, text: 'TRYCK PÅ LAGEN SOM LYSER', sub: 'LAGARNA STYR HUR DITT LAND MÅR' };
+      }
+      if (riketOppet() && $('#mgrupp')) {
+        const pol = $('#mgrupp .mgr [data-g="politik"]');
+        if (pol && !pol.classList.contains('on')) return { steg: 3, mal: pol, text: 'TRYCK PÅ POLITIK', sub: 'HÄR FINNS LAGARNA OCH IDEOLOGIN' };
+        return { steg: 3, mal: $('#mgrupp .msub [data-f="lagar"]'), text: 'TRYCK PÅ LAGAR', sub: 'HÄR STIFTAR DU LAGAR' };
+      }
+      return { steg: 3, mal: rail('riket'), text: 'TRYCK PÅ RIKET', sub: 'HÄR STYR DU DITT LAND' };
+    }
+
+    if (g.fas === 4) {
+      if (S()?.battle || syns('#battle')) { nasta(5); return las(); }
+      if (!g.mal || (!s.wars?.[g.mal] && !kanAnfalla(s, g.mal))) { g.mal = valjMal(); spara(); }
+      if (!g.mal) { nasta(5); g.slut = 'ingen'; return las(); }
+      const namn = (API().globe?.getCountry(g.mal)?.name || '').toUpperCase();
+      if (syns('#cbchooser')) {
+        const k = $('#cblist .cbcard');
+        bjudMakt(kostnad(k));
+        return { steg: 4, mal: k, text: 'TRYCK PÅ ANNEKTERING', sub: 'DÅ BLIR LANDET DITT NÄR DU VINNER' };
+      }
+      if (syns('#chooser')) return { steg: 4, mal: $('#chA'), text: 'TRYCK PÅ TAKTIK', sub: 'DU FLYTTAR DINA FÖRBAND I TURORDNING' };
+      if (S()?.pendingTarget) return { steg: 4, text: `ARMÉN MARSCHERAR MOT ${namn}`, sub: 'STRIDEN BÖRJAR NÄR ARMÉN ÄR FRAMME', dim: false, plats: 'upp' };
+      const w = s.wars?.[g.mal];
+      if (w?.status === 'justifying') return { steg: 4, text: w.days === 1 ? 'KRIGET RÄTTFÄRDIGAS – 1 DAG KVAR' : `KRIGET RÄTTFÄRDIGAS – ${w.days} DAGAR KVAR`, sub: 'TIDEN GÅR AV SIG SJÄLV. DU KAN STYRA RIKET UNDERTIDEN.', dim: false, plats: 'upp' };
+      if (riketOppet() || syns('#msheet')) return { steg: 4, mal: rail('kartan'), text: 'TRYCK PÅ KARTAN', sub: 'KRIGET STARTAR DU PÅ JORDKLOTET' };
+      valjLand(g.mal);
+      if (!s.army) return null;
+      bjudForband(s, g.mal);
+      if (w) {
+        const ab = $('#attackbtn');
+        if (visad(ab)) return { steg: 4, mal: ab, text: 'TRYCK PÅ ANFALL MED ARMÉN', sub: `KRIGET MOT ${namn} ÄR RÄTTFÄRDIGAT` };
+        return { steg: 4, text: `KRIGET MOT ${namn} ÄR RÄTTFÄRDIGAT`, sub: 'VÄNTA TILLS ARMÉN ÄR REDO', dim: false, plats: 'upp' };
+      }
+      const jb = $('#justifybtn');
+      const def = s.countryArmies?.[g.mal]?.units?.length;
+      const sub = def != null ? `${namn} HAR BARA ${def} FÖRBAND – DU HAR ${s.army.units.length}` : `${namn} ÄR DITT SVAGASTE GRANNLAND`;
+      if (visad(jb)) return { steg: 4, mal: jb, text: 'TRYCK PÅ RÄTTFÄRDIGA KRIG', sub };
+      return { steg: 4, text: `GUIDEN VISAR ${namn}`, sub, dim: false, plats: 'upp' };
+    }
+
+    if (g.fas === 5) {
+      if (g.slut === 'ingen') return { text: 'GUIDEN ÄR KLAR', sub: 'INGET GRANNLAND GÅR ATT ANFALLA JUST NU. 📋 ATT GÖRA VISAR VAD SOM VÄNTAR, OCH GUIDEN FINNS KVAR UNDER ☰.', dim: true, knapp: 'klart', plats: 'mitt' };
+      if (S()?.battle || syns('#battle')) return { steg: 5, text: 'TRYCK PÅ DITT FÖRBAND, SEDAN PÅ EN FIENDE', sub: 'NÄR ALLA HAR GJORT SITT: TRYCK PÅ AVSLUTA DRAG. BESEGRA ALLA FIENDER.', dim: false, plats: 'ner', liten: true };
+      if (syns('#demands')) return { steg: 5, mal: $('#demConfirm'), text: 'TRYCK PÅ FASTSTÄLL KRAVEN', sub: 'DU VANN! NU BLIR LANDET DITT' };
+      if (syns('#bresult')) {
+        const seger = lander(s) > g.bas.lander;
+        const forlust = !seger && !s.wars?.[g.mal];
+        if (seger) g.slut = 'seger'; else if (forlust) g.slut = 'nederlag';
+        spara();
+        return { steg: 5, mal: $('#bresBtn'), text: seger ? 'SEGER! TRYCK PÅ FORTSÄTT' : forlust ? 'NEDERLAG – TRYCK PÅ FORTSÄTT' : 'TRYCK PÅ FORTSÄTT',
+          sub: seger ? 'DITT FÖRSTA LAND ÄR ERÖVRAT' : forlust ? 'FIENDEN VANN DEN HÄR GÅNGEN' : 'ARMÉN DROG SIG TILLBAKA' };
+      }
+      if (g.slut === 'seger') return { text: 'DITT FÖRSTA LAND ÄR ERÖVRAT!', sub: 'NU ÄR VÄRLDEN DIN. 📋 ATT GÖRA VISAR VAD SOM VÄNTAR, OCH GUIDEN FINNS KVAR UNDER ☰.', dim: true, knapp: 'klart', plats: 'mitt' };
+      if (g.slut === 'nederlag') return { text: 'BYGG FLER FÖRBAND OCH FÖRSÖK IGEN', sub: 'NÄR VAPENVILAN ÄR SLUT KAN DU ANFALLA IGEN. GUIDEN FINNS KVAR UNDER ☰.', dim: true, knapp: 'klart', plats: 'mitt' };
+      if (S()?.pendingTarget) return { steg: 5, text: 'STRIDEN BÖRJAR SNART', sub: '', dim: false, plats: 'upp' };
+      g.fas = 4; spara();   // reträtt: kriget står kvar, anfall igen
+      return las();
+    }
+    return null;
+  }
+
+  // ---------- ritningen ----------
+  let rot = null, kort = null, ring = null, hand = null;
+  const dim = [];
+  function bygg() {
+    if (rot) return;
+    rot = document.createElement('div');
+    rot.id = 'appguide';
+    for (let i = 0; i < 4; i++) { const d = document.createElement('div'); d.className = 'gdim'; rot.appendChild(d); dim.push(d); }
+    ring = document.createElement('div'); ring.className = 'gring'; rot.appendChild(ring);
+    hand = document.createElement('div'); hand.className = 'ghand'; hand.textContent = '\u{1F446}'; rot.appendChild(hand);
+    kort = document.createElement('div');
+    kort.className = 'gkort';
+    kort.innerHTML = '<div class="gsteg"></div><div class="gtext"></div><div class="gsub"></div><div class="gknappar"><button class="btn amber gnasta"></button><button class="btn ghoppa"></button></div>';
+    kort.querySelector('.ghoppa').textContent = 'HOPPA ÖVER';
+    kort.querySelector('.gnasta').addEventListener('click', (e) => { e.stopPropagation(); trycktNasta(); });
+    kort.querySelector('.ghoppa').addEventListener('click', (e) => { e.stopPropagation(); hoppa(); });
+    rot.appendChild(kort);
+    document.body.appendChild(rot);
+  }
+  let nu = null, malEl = null, senastSkroll = 0;
+  function visa(v) {
+    bygg();
+    nu = v;
+    const harMal = !!(v.mal && synlig(v.mal));
+    malEl = harMal ? v.mal : null;
+    rot.className = (v.dim === false || (!harMal && v.dim !== true) ? 'utan' : harMal ? 'mal' : 'hel') + (v.liten ? ' liten' : '');
+    rot.style.display = '';
+    kort.querySelector('.gsteg').textContent = v.steg ? `GUIDE ${v.steg}/5 · ${RUBRIK[v.steg]}` : 'GUIDE';
+    kort.querySelector('.gtext').textContent = v.text || '';
+    const sub = kort.querySelector('.gsub');
+    sub.textContent = v.sub || '';
+    sub.style.display = v.sub ? '' : 'none';
+    const n = kort.querySelector('.gnasta');
+    n.style.display = v.knapp ? '' : 'none';
+    if (v.knapp === 'klart') n.textContent = 'KLART';
+    else if (v.knapp) n.textContent = 'NÄSTA';
+    kort.querySelector('.ghoppa').style.display = v.knapp === 'klart' ? 'none' : '';
+    // knappen utanför skärmen (en lång panel): skrolla fram den
+    if (malEl && performance.now() - senastSkroll > 700) {
+      const r = malEl.getBoundingClientRect();
+      // … eller när något annat ligger över den (kartlagerraden över landsfaktans nedre del)
+      const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const skymd = !e || !(e === malEl || malEl.contains(e));
+      if (r.top < 40 || r.bottom > innerHeight - 30 || skymd) { senastSkroll = performance.now(); try { malEl.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch { /* */ } }
+    }
+    placera();
+  }
+  function placera() {
+    if (!rot || rot.style.display === 'none' || !nu) return;
+    const W = innerWidth, H = innerHeight;
+    const r = malEl && malEl.isConnected ? malEl.getBoundingClientRect() : null;
+    const harMal = r && r.width > 2 && r.height > 2;
+    if (harMal && rot.classList.contains('mal')) {
+      const p = 5, t = Math.max(0, r.top - p), b = Math.min(H, r.bottom + p), l = Math.max(0, r.left - p), rr = Math.min(W, r.right + p);
+      const s = (d, x, y, w, h) => { d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.width = Math.max(0, w) + 'px'; d.style.height = Math.max(0, h) + 'px'; };
+      s(dim[0], 0, 0, W, t);
+      s(dim[1], 0, b, W, H - b);
+      s(dim[2], 0, t, l, b - t);
+      s(dim[3], rr, t, W - rr, b - t);
+      ring.style.cssText = `left:${l}px;top:${t}px;width:${rr - l}px;height:${b - t}px`;
+      const under = r.bottom + 46 < H;
+      hand.textContent = under ? '\u{1F446}' : '\u{1F447}';
+      hand.style.left = Math.round(Math.min(W - 40, Math.max(4, r.left + r.width / 2 - 16))) + 'px';
+      hand.style.top = Math.round(under ? r.bottom + 2 : r.top - 40) + 'px';
+      hand.className = 'ghand ' + (under ? 'upp' : 'ner');
+    } else {
+      dim.forEach((d) => { d.style.width = '0px'; d.style.height = '0px'; });
+    }
+    // kortet hamnar där knappen inte är
+    const plats = nu.plats || (harMal ? (r.top + r.height / 2 > H * 0.5 ? 'upp' : 'ner') : 'mitt');
+    kort.classList.remove('upp', 'ner', 'mitt');
+    kort.classList.add(plats);
+  }
+
+  // ---------- start, slut, NÄSTA ----------
+  function starta(fas, varifran) {
+    g = { fas: 0, bas: {}, gav: {} };
+    nasta(fas);
+    stat('guide_start');
+    if (varifran) stat('guide_' + varifran);
+  }
+  function sluta(hur) {
+    ls(NYCKEL, hur);
+    stat(hur === 'klar' ? 'guide_klar' : 'guide_hoppad');
+    g = null;
+    spara();
+    if (rot) rot.style.display = 'none';
+    nu = null; malEl = null;
+  }
+  function hoppa() {
+    sluta('hoppad');
+    meddela('\u{1F393} GUIDEN FINNS UNDER ☰ OM DU VILL SE DEN IGEN', 4500);
+  }
+  function trycktNasta() {
+    if (!g) return;
+    if (g.fas === 0) { nasta(1); tick(); return; }
+    sluta('klar');
+  }
+  function oppna() {   // 🎓 GUIDEN i startmenyn och ☰
+    const s = solo();
+    starta(s?.home && s.faction && !syns('#menu') ? 2 : 0, 'oppnad');
+    tick();
+  }
+
+  // ---------- loopen ----------
+  function tick() {
+    // spelets lappar (#toasts) visas inte medan guiden syns – de hamnar ändå i ☰ VÄRLDSHISTORIK
+    document.documentElement.classList.toggle('gaktiv', !!(g && rot && rot.style.display !== 'none' && nu));
+    if (!g) { if (rot) rot.style.display = 'none'; return; }
+    let v = null;
+    try { v = annatFramfor() ? null : las(); } catch (e) { console.warn('guiden', e); v = null; }
+    if (!g) return;
+    if (!v) { if (rot) rot.style.display = 'none'; nu = null; malEl = null; return; }
+    visa(v);
+  }
+  function ram() { placera(); requestAnimationFrame(ram); }
+
+  // ---------- knapparna 🎓 GUIDEN och första gången ----------
+  function knappar() {
+    const meny = $('#appmeny'), ut = meny?.querySelector('[data-g="ut"]');
+    if (ut && !$('#appguideknapp')) {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.id = 'appguideknapp';
+      b.textContent = '\u{1F393} GUIDEN';
+      b.addEventListener('click', (e) => { e.stopPropagation(); meny.classList.remove('oppen', 'frailen'); oppna(); });
+      ut.before(b);
+    }
+    const efter = $('#btnVanner') || $('#btnJoin');
+    if (efter && !$('#btnGuide')) {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.id = 'btnGuide';
+      b.textContent = '\u{1F393} GUIDEN';
+      b.addEventListener('click', oppna);
+      efter.after(b);
+    }
+    if (!$('#appguideknapp') || !$('#btnGuide') || !$('#btnVanner')) setTimeout(knappar, 600);
+  }
+  const forsta = () => !ls(NYCKEL) && !g && (!navigator.webdriver || PROV);
+  function koppla() {
+    if (!$('#menu') || !$('#btnSolo') || !window.IMPERIUM) return setTimeout(koppla, 250);
+    knappar();
+    // ett nytt parti: första gången startar guiden här
+    $('#btnSolo').addEventListener('click', () => { if (forsta()) starta(1, 'nytt'); }, true);
+    // första starten: inga sparade partier (FORTSÄTT syns inte) → välkomstrutan i startmenyn
+    setTimeout(() => {
+      if (forsta() && syns('#menu') && !visad($('#btnContinue'))) starta(0, 'forsta');
+    }, 2500);
+    setInterval(tick, 250);
+    requestAnimationFrame(ram);
+    addEventListener('resize', placera);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else koppla();
+  window.__guide = { las: () => g, nu: () => nu, starta, oppna, hoppa, nasta: trycktNasta, tick, valjMal };   // provkörningen
+})();
