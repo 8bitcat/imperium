@@ -66,6 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
+Yeni rehber: beş kısa adım seni ilk açılıştan ilk zaferine götürür. İstediğin zaman ☰ → Rehber ile yeniden aç. Müzik ve ses artık iPhone'da da çalıyor.
 Arkadaşlar: artık her oyuncunun bir arkadaş kodu var. Kodunu paylaş ya da arkadaşının kodunu Arkadaşlar bölümüne gir; biri oda açtığında diğerine bildirim gider.
 Arkadaşını davet et artık oda kodunla birlikte App Store bağlantısını paylaşıyor; Daha fazla oyun her zaman en yeni oyunlarımızı gösteriyor.
 

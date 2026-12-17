@@ -66,6 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
+Nouveau guide : cinq étapes courtes t'emmènent de ton premier lancement à ta première victoire. Rouvre-le quand tu veux via ☰ → Guide. La musique et le son fonctionnent aussi sur iPhone.
 Amis : chaque joueur a désormais un code ami. Partage-le ou saisis celui de ton ami dans Amis, et vous serez prévenus quand l'autre ouvre un salon.
 Inviter un ami partage désormais le lien App Store avec le code de ton salon, et Plus de jeux affiche toujours nos derniers jeux.
 

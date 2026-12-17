@@ -66,6 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
+Hướng dẫn mới: năm bước ngắn đưa bạn từ lần mở đầu tiên đến chiến thắng đầu tiên. Mở lại bất cứ lúc nào trong ☰ → Hướng dẫn. Nhạc và âm thanh giờ cũng phát trên iPhone.
 Bạn bè: mỗi người chơi giờ có một mã kết bạn. Chia sẻ mã hoặc nhập mã của bạn bè trong mục Bạn bè, và hai bạn sẽ nhận thông báo khi người kia mở phòng.
 Mời bạn bè giờ chia sẻ liên kết App Store kèm mã phòng của bạn, và Thêm trò chơi luôn hiển thị các trò chơi mới nhất của chúng tôi.
 

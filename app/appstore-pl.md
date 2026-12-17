@@ -66,6 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
+Nowy samouczek: pięć krótkich kroków prowadzi od pierwszego uruchomienia do pierwszego zwycięstwa. Otwórz go ponownie w ☰ → Samouczek. Muzyka i dźwięk działają teraz także na iPhonie.
 Znajomi: każdy gracz ma teraz kod znajomego. Udostępnij go lub wpisz kod znajomego w zakładce Znajomi, a dostaniecie powiadomienie, gdy drugi otworzy pokój.
 Zaproś znajomego udostępnia teraz link do App Store z kodem twojego pokoju, a Więcej gier zawsze pokazuje nasze najnowsze gry.
 

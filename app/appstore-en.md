@@ -69,6 +69,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
+New guide: five short steps take you from your first start to your first victory. Open it again anytime from ☰ → Guide. Music and sound now play on iPhone too.
 Friends: every player now has a friend code. Share it or enter your friend's code under Friends, and you'll get a notification when the other opens a room.
 Invite a friend now shares the App Store link with your room code, and More Games always shows our latest games.
 

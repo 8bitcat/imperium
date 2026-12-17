@@ -66,6 +66,7 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.2)
 ```
+Nieuwe tutorial: vijf korte stappen brengen je van je eerste start naar je eerste overwinning. Open hem altijd opnieuw via ☰ → Tutorial. Muziek en geluid spelen nu ook op iPhone.
 Vrienden: elke speler heeft nu een vriendcode. Deel hem of vul de code van je vriend in bij Vrienden, dan krijgen jullie een melding als de ander een kamer opent.
 Nodig een vriend uit deelt nu de App Store-link met je kamercode, en Meer games toont altijd onze nieuwste games.
 
