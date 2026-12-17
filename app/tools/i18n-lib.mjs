@@ -27,7 +27,8 @@ const NYCKELMETOD = new Set(['querySelector', 'querySelectorAll', 'getElementByI
 const SOKMETOD = new Set(['includes', 'indexOf', 'lastIndexOf', 'some', 'find', 'findIndex', 'filter', 'every', 'has']);
 const NYCKELFUNK = new Set(['$', '$$', 'qs', 'qsa', 'byId', 'el', 'fetch', 'RegExp', 'Number', 'parseInt', 'parseFloat',
   'Symbol', 'require', 'setTimeout', 'setInterval', 'flag', 'flagUrl', 'sfx', 'play', 'playSound', 'sound', 'icon', 'img',
-  'sprite', 'loadImage', 'css', 'cls', 'hasLaw', 'lawOpt', 'law', 'getLaw', 'stat', 'ind', 'mod', 'flagOf', 'hex']);
+  'sprite', 'loadImage', 'css', 'cls', 'hasLaw', 'lawOpt', 'law', 'getLaw', 'stat', 'ind', 'mod', 'flagOf', 'hex',
+  '__t', '__tt']);   // redan ett uppslag (build.mjs lappar in __t('…') på några ställen)
 
 // egenskaper vars värde aldrig översätts: koder, passens ord på landets språk, personnamn i ledarlistan
 export const BEHALL = new Set(['a3', 'word', 'abbr', 'code', 'id', 'key', 'kind', 'icon', 'emoji', 'color', 'col', 'cover',
@@ -36,7 +37,11 @@ export const BEHALL = new Set(['a3', 'word', 'abbr', 'code', 'id', 'key', 'kind'
   'translit', 'local', 'orig', 'n']);
 // filer med egna regler: myndigheternas rader är [slag, riktigt namn, SVENSKA, förkortning, …] – bara den svenska
 // regeln svarar true (översätt), false (rör inte) eller null (vanliga regler)
+// ord som social.js jämför (influencerns nisch: niche === 'POLITIK') men som också är rubriker för spelaren: RIKETs grupp
+// POLITIK (meny.js) och nationsvärdenas grupp SAMHÄLLE (stats.js). De översätts överallt utom i nischerna i social-data.js.
+const NISCH = new Set(['POLITIK', 'SAMHÄLLE']);
 const FILREGEL = {
+  'js/social-data.js': (node) => (NISCH.has(node.value) ? false : null),
   'js/agencies-data.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.indexOf(node) === 2; },
   // talens enheter: [1e9, 'MDR'] → "12,5 MDR"
   // ledarna: riktiga personnamn behålls, arketyperna (Spionmästaren, Järnkanslern …) översätts
@@ -157,6 +162,7 @@ export function samlaLogik(koder) {
         (p.type === 'CallExpression' && p.callee.type === 'MemberExpression' && SOKMETOD.has(p.callee.property?.name))) s.add(v);
     });
   }
+  for (const n of NISCH) s.delete(n);
   LOGIK = s;
   return s;
 }

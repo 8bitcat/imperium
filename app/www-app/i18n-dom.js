@@ -9,7 +9,7 @@
     var v = t(m[2]);
     return v === m[2] ? text : m[1] + v + m[3];
   }
-  if (window.IM_LANG !== 'sv') {
+  {   // också på svenska: index.html har några engelska källtexter och telefonorden (TRYCK i stället för HOVRA/KLICKA)
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: function (n) { var p = n.parentNode && n.parentNode.nodeName; return p === 'SCRIPT' || p === 'STYLE' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; },
     });

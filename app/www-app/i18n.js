@@ -1,6 +1,6 @@
 // Språken i IMPERIUM-appen. Laddas först i <head>, före allt annat (build.mjs).
 // build.mjs har bytt spelets texter mot __t("svensk text") och mallarna mot __tt("text med {0}", värde …);
-// här slås de upp i språkets ordlista (i18n/<id>.js, byggd ur tools/i18n/ut/<id>.json). Saknas en text visas svenskan.
+// här slås de upp i språkets ordlista (i18n/<id>.js, byggd ur tools/i18n/ut/<id>.json). Saknas en text visas källtexten (oftast svenska).
 // Språkvalet: ?lang= → det sparade valet → telefonens språk → engelska. Provkörningarna (webdriver) får svenska.
 (function () {
   var SPRAK = {
@@ -74,5 +74,6 @@
     var u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.href);
   };
   // ordlistan måste finnas innan spelets moduler körs: ett vanligt skript som skrivs in här körs före dem
-  if (L !== 'sv') document.write('<script src="i18n/' + L + '.js"><\/script>');
+  // också svenskan: webbspelets lagar, forskning och nationsvärden är skrivna på engelska och har en svensk ordlista (ut/sv.json)
+  document.write('<script src="i18n/' + L + '.js"><\/script>');
 })();

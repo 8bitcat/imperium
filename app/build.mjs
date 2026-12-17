@@ -167,7 +167,31 @@ js('main.js', (t) => {
     "(lost > 1 ? `\\u{1F480} ${lost} ENHETER FÖRLORADE I FÄLT — LOGISTIKEN RÄCKER INTE` : `\\u{1F480} ${lost} ENHET FÖRLORAD I FÄLT — LOGISTIKEN RÄCKER INTE`)", '«ENHET${…} FÖRLORAD»');
   byt("`\\u{1F4B0} LYDSTATSSKATT FRÅN ${n} LYDSTAT${n > 1 ? 'ER' : ''}: +${money(tax)} +${taxRp} \\u{1F52C} +${taxPp} \\u{2696}\\u{FE0F}`",
     "(n > 1 ? `\\u{1F4B0} LYDSTATSSKATT FRÅN ${n} LYDSTATER: +${money(tax)} +${taxRp} \\u{1F52C} +${taxPp} \\u{2696}\\u{FE0F}` : `\\u{1F4B0} LYDSTATSSKATT FRÅN ${n} LYDSTAT: +${money(tax)} +${taxRp} \\u{1F52C} +${taxPp} \\u{2696}\\u{FE0F}`)", '«LYDSTAT${…}»');
+  // händelsernas effekter med ikon först och värdet sist, «👍 FOLKETS STÖD +3 (TILLF.)» i stället för «+3 APPROVAL RATE (TILLF.)»
+  // (apprapporten 17 dec, m17: valet ska gå att förstå utan att läsa siffrorna)
+  byt("${v > 0 ? '+' : ''}${v} ${STATS[k].name.toUpperCase()}${tag}</span>",
+    "${STATS[k].icon} ${STATS[k].name.toUpperCase()} ${v > 0 ? '+' : ''}${v}${tag}</span>", 'händelsernas effekter (effectHtml)');
+  // forskningens nivåbeteckning T1, T2 … på spelarens språk (sv N1, de S1 …): __t('T') slås upp i ordlistan (nyckeln läggs till
+  // nedan). Nycklarna «KRÄVER FORSKNING: {0} T{1}» och «∞ T{0}–T{1} …» har översättarna redan fått byta bokstaven i.
+  const tAntal = t.split('name.toUpperCase()} T${m.tier}').length - 1;
+  if (tAntal !== 3) fel(`js/main.js: väntade 3 «name.toUpperCase()} T\${m.tier}», hittade ${tAntal}`);
+  t = t.replaceAll('name.toUpperCase()} T${m.tier}', "name.toUpperCase()} ${__t('T')}${m.tier}");
+  byt("`${t.endless ? '\\u{221E} ' : ''}T${i + 1}`", "`${t.endless ? '\\u{221E} ' : ''}${__t('T')}${i + 1}`", 'forskningsrutans «T${i + 1}»');
+  // barnens bortskämdhet: ordet MER skickades in som svensk text (för kort för att räknas som text) – MINDRE översattes redan
+  byt("${ch.famSpoil > 0 ? 'MER' : 'MINDRE'}", "${ch.famSpoil > 0 ? __t('MER') : 'MINDRE'}", '«MER» BORTSKÄMD');
   return t;
+});
+// menyernas platta (meny.js) känner igen «inget att visa» på webbens standardtext i förhandsrutan. Den texten säger nu
+// «TRYCK PÅ …» och är översatt, så jämförelsen görs mot ordlistans text i stället för mot ordet HOVRA.
+lappa('app/meny.js', "/^HOVRA|^<span class=\"dc\">\\s*<\\/span>$/.test(html)",
+  "html === __t('HOVRA ÖVER ETT ALTERNATIV FÖR ATT SE FÖRÄNDRINGEN MOT IDAG') || /^<span class=\"dc\">\\s*<\\/span>$/.test(html)");
+// ledarnas egenskaper i lapparna om världen («ÅLAND HAR VALT … — APPROVAL +8, RESEARCH +5»): nationsvärdets namn på spelarens
+// språk med ikon i stället för den interna nyckeln
+js('leaders.js', (t) => {
+  const u = "return Object.entries(l.m).map(([k, v]) => `${k.toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(', ');";
+  if (t.split(u).length !== 2) fel('js/leaders.js: hittade inte leaderDesc');
+  return "import { STATS } from './stats.js';\n" + t.replace(u,
+    "return Object.entries(l.m).map(([k, v]) => `${STATS[k] ? STATS[k].icon + ' ' + STATS[k].name.toUpperCase() : k.toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(', ');");
 });
 js('research.js', (t) => {
   const u = "`${1 + v} RUT${v ? 'OR' : 'A'}`";
@@ -229,6 +253,8 @@ sprakFiler.forEach((p, i) => {
 });
 for (const k of htmlTexter(fs.readFileSync(idx, 'utf8'))) (nycklar[k] ||= []).push('index.html');
 for (const k of ['SPRÅK', 'STÄNG']) nycklar[k] ||= ['app/i18n-dom.js'];
+nycklar.T ||= ['js/main.js'];     // forskningens nivåbeteckning (T1 …), se lappen i main.js ovan
+nycklar.MER ||= ['js/main.js'];   // barnen MER BORTSKÄMDA, se lappen i main.js ovan
 fs.mkdirSync(I18N, { recursive: true });
 fs.writeFileSync(path.join(I18N, 'nycklar.json'), JSON.stringify(nycklar));
 fs.mkdirSync(path.join(WWW, 'i18n'), { recursive: true });
