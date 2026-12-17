@@ -1,4 +1,26 @@
-# Överlämning (Imperium-appen) – 2026-12-17, guiden (grundregel 1c)
+# Överlämning (Imperium-appen) – 2026-12-17
+
+## 17 dec 09:10 – förslagsrapport: lobbyer och egen server (sessionen stängd av Kontrolltornet)
+
+**Läget:** klart. Carl bad om ett UX- och köpförslag för lobbyer: en lista över pågående världar, antal online på
+startsidan, publika rundor med kod, vänner som syns i världen och en egen server för $2. Rapporten är publicerad i tornet:
+**https://kingensdator.taildec823.ts.net/rapport/imperium-lobby/** (källa `D:\GamesProjects\kontrolltorn\app\rapporter\imperium-lobby\`,
+fem flikar, 28 förslag med rutan «Börja med detta»). **Ingen kod är ändrad.** Rekommenderade val står i BESLUT.md 12-17 09:05:
+$1.99 = 25 kr som engångsköp `io.eightbitcat.imperium.server` med molnsparning och stängd värld. Lobbyn byggs på vänservern
+(`/varld/oppna|puls|stang`, `/varldar`, `/online`). Under 3 online visar räknaren «N spelade i dag». AI fyller tomma länder, och
+Kvällens krig 20:00 ska motverka en tom lobby. Gamla appar behåller olistade rum.
+
+**Nästa steg:** vänta på Carls val i rapporten (tornet skickar valda förslag). Ordningen jag föreslår: p1 mätning → p2 servern →
+lobbyn (u1–u3) → Kvällens krig (s1) → egen server (p3/u7/u8) → vänner (u6).
+**Öppna frågor:** Mät storleken på en sparfil innan molnsparningen byggs (räkneexemplet utgår från 2 MB). Ingen ny kostnad
+tillkommer så länge R2 ryms i gratisnivån.
+**Bevis:** skärmbilder av dagens rumsflöde (rum 84UM, värd + kompis, 390×844) i rapportens `b/r1–r4-*.jpg`. Knapparna mätta
+med elementFromPoint (tabellen i fliken UX). Rapportsidan kontrollerad i Playwright: inga konsolfel, ingen sidledsskroll i
+390 px, 33 rutor. Skripten `rum.mjs`, `mat.mjs` och `koll.mjs` låg i sessionens scratchpad.
+**Inget pågår:** dev-servern på 8486 är stoppad. Ingen vakt, inget i byggkön och inget på grafikkortet från den här sessionen.
+Vakten `tools/vakt162.sh` (PID 37660, se nedan) körde fortfarande 09:10. Den är inte min och är inte rörd.
+
+## 17 dec 02:40 – guiden (grundregel 1c)
 
 **17 dec (guiden):** 1.6.2 är ombyggd som **bygge 30** = vänkoden + ljudrättningen + **guiden till första segern**
 (`app/www-app/guide.js`, 2e49847 + 7f8f23c, 14 språk; prov `node app/tools/guide-test.mjs [--lang en]`). Utan guiden fick
