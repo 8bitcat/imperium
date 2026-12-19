@@ -62,6 +62,12 @@ const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, 
 const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const MAX_VANNER = 100, VANTA_MS = 10 * 60 * 1000, PAUS_MS = 5 * 60 * 1000, GLOM_MS = 180 * 864e5;
 const LEVER_MS = 3 * 60 * 1000, ONLINE_MS = 2 * 60 * 1000;   // lobbyn: en värld syns 3 min efter sista pulsen
+import { kontrollera } from './kvitto.js';
+// EGEN SERVER och LOBBYFANAN (lobbyrapporten p3–p5): köpen och vad de ger. Krigsherre = båda (+ Glanspaketet i appen).
+const BUNDLE = 'io.eightbitcat.imperium';
+const RATT = { [BUNDLE + '.server']: ['server'], [BUNDLE + '.fana']: ['fana'], [BUNDLE + '.paket.krigsherre']: ['server', 'fana'] };
+const MAX_SVARLD = 3, MAX_MEDLEM = 24, DEL_MAX = 1900000, SPARA_MAX = 2200000;
+const FANOR = /^[a-z]{2,10}:[0-9a-f]{6}$/;   // lobbyfanan: emblem:färg
 
 // notisens text på telefonens språk (engelska för övriga)
 const TEXT = {
@@ -171,6 +177,14 @@ export class Vanner {
     kol('spelare', 'sedd', 'INTEGER'); kol('spelare', 'var', 'TEXT'); kol('spelare', 'kod', 'TEXT'); kol('spelare', 'land', 'TEXT');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS kvall (vid TEXT NOT NULL, dag TEXT NOT NULL, tz INTEGER, t INTEGER, skickad INTEGER, PRIMARY KEY (vid, dag))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS fragat (a TEXT NOT NULL, b TEXT NOT NULL, t INTEGER, PRIMARY KEY (a, b))`);
+    // 12-19 kväll: köpen (Apples kvitto), Egen server (världarna i molnet, medlemmarna, sparfilen i delar) och lobbyfanan
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS kop (otid TEXT NOT NULL, ratt TEXT NOT NULL, vid TEXT NOT NULL, env TEXT, t INTEGER, PRIMARY KEY (otid, ratt))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS svarld (id TEXT PRIMARY KEY, agare TEXT NOT NULL, namn TEXT, kod TEXT UNIQUE, oppna TEXT, regler TEXT,
+      live TEXT, livet INTEGER, sparad INTEGER, storlek INTEGER, delar INTEGER, ar INTEGER, spelare INTEGER, t0 INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS smedlem (id TEXT NOT NULL, vid TEXT NOT NULL, t INTEGER, PRIMARY KEY (id, vid))`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS sdata (id TEXT NOT NULL, del INTEGER NOT NULL, data TEXT, PRIMARY KEY (id, del))`);
+    kol('spelare', 'fana', 'TEXT');
+    kol('svarld', 'vard', 'TEXT'); kol('svarld', 'tagen', 'INTEGER');   // (s3: vem som är värd nu, och när någon tog över senast)
   }
   rad(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   rader(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -198,8 +212,18 @@ export class Vanner {
       // (nyckeln kontrolleras av Workern nedan innan anropet når hit)
       const v = String(d.vid || '').toLowerCase();
       const fanns = !!this.rad('SELECT 1 AS j FROM spelare WHERE vid = ?', v);
-      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM forsok WHERE vid = ?', v); this.sql.exec('DELETE FROM varld WHERE vid = ?', v); this.sql.exec('DELETE FROM kvall WHERE vid = ?', v); this.sql.exec('DELETE FROM fragat WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
+      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM forsok WHERE vid = ?', v); this.sql.exec('DELETE FROM varld WHERE vid = ?', v); this.sql.exec('DELETE FROM kvall WHERE vid = ?', v); this.sql.exec('DELETE FROM fragat WHERE a = ? OR b = ?', v, v);
+      for (const x of this.rader('SELECT id FROM svarld WHERE agare = ?', v)) { this.sql.exec('DELETE FROM sdata WHERE id = ? OR id = ?', x.id, x.id + ':ny'); this.sql.exec('DELETE FROM smedlem WHERE id = ?', x.id); }
+      this.sql.exec('DELETE FROM svarld WHERE agare = ?', v); this.sql.exec('DELETE FROM smedlem WHERE vid = ?', v); this.sql.exec('DELETE FROM kop WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
       return svar({ ok: true, fanns });
+    }
+    if (url.pathname === '/admin/ratt') {
+      // (x-admin) ge eller ta en rättighet utan köp – för provet och för support: {vid, ratt: 'server'|'fana', bort?}
+      const v = String(d.vid || '').toLowerCase(), r = ['server', 'fana'].includes(d.ratt) ? d.ratt : null;
+      if (!VID.test(v) || !r) return svar({ ok: false, fel: 'vid och ratt' }, 400);
+      if (d.bort) this.sql.exec('DELETE FROM kop WHERE vid = ? AND ratt = ? AND otid LIKE ?', v, r, 'admin:%');
+      else this.sql.exec('INSERT OR REPLACE INTO kop (otid, ratt, vid, env, t) VALUES (?, ?, ?, ?, ?)', 'admin:' + v, r, v, 'admin', nu);
+      return svar({ ok: true, ratt: this.ratter(v) });
     }
     if (url.pathname === '/admin/nyhet') {
       // en nyhet till alla med pushkod, på var och ens språk: {id, texter: {sv: [titel, text], en: […], …}, torr?}
@@ -241,10 +265,13 @@ export class Vanner {
       const vanSet = new Set(ja ? this.rader('SELECT b FROM van WHERE a = ?', ja.vid).map((x) => x.b) : []);
       const levande = this.rader('SELECT * FROM varld WHERE t > ? ORDER BY t0 DESC LIMIT 200', nu - LEVER_MS);
       const lista = (w) => { try { return JSON.parse(w.lista || '[]'); } catch { return []; } };
+      // lobbyfanan (p4): värdens fana syns på världens rad – bara med köpet
+      const fanaAv = new Map();
+      const fana = (v) => { if (!fanaAv.has(v)) { const r = this.rad('SELECT fana FROM spelare WHERE vid = ?', v)?.fana; fanaAv.set(v, r && this.ratter(v).includes('fana') ? r : ''); } return fanaAv.get(v); };
       const varldar = levande.filter((w) => w.publik).map((w) => ({
         kod: w.kod, varld: w.varld || '', vard: w.vard || '', spelare: w.spelare || 1, max: w.max || 8, ar: w.ar || 0,
         ver: w.ver || '', lang: w.lang || '', van: vanSet.has(w.vid), min: ja && w.vid === ja.vid,
-        lista: lista(w), fart: w.fart || '', ai: w.ai || '', kvall: w.kvall || '', t0: w.t0,
+        lista: lista(w), fart: w.fart || '', ai: w.ai || '', kvall: w.kvall || '', t0: w.t0, fana: fana(w.vid),
       })).sort((a, b) => (!!b.kvall - !!a.kvall) || (b.van - a.van) || ((b.spelare < b.max) - (a.spelare < a.max)) || (b.spelare - a.spelare)).slice(0, 60);
       // vänner som har en egen (inte publik) värld: bara namnet och koden, och bara till deras vänner
       const vanner = levande.filter((w) => !w.publik && vanSet.has(w.vid)).map((w) => ({ namn: w.vard || '', kod: w.kod }));
@@ -255,7 +282,7 @@ export class Vanner {
         vanlage = this.rader('SELECT s.vid, s.namn, s.token IS NOT NULL AS push, s.sedd, s.var, s.kod, s.land FROM van v JOIN spelare s ON s.vid = v.b WHERE v.a = ?', ja.vid).map((x) => {
           const on = x.sedd && nu - x.sedd < ONLINE_MS, w = on && x.kod ? perKod.get(x.kod) : null;
           const synlig = w && (w.publik || w.vid === x.vid || w.vid === ja.vid);
-          return { vid: x.vid, namn: x.namn || '', push: !!x.push, on: !!on, var: on ? x.var || 'meny' : '', sedd: x.sedd || 0,
+          return { vid: x.vid, namn: x.namn || '', push: !!x.push, on: !!on, var: on ? x.var || 'meny' : '', sedd: x.sedd || 0, fana: fana(x.vid),
             kod: synlig ? w.kod : '', varld: synlig ? w.varld || '' : '', land: w ? x.land || '' : '', privat: !!(w && !synlig) };
         }).sort((a, b) => (b.on - a.on) || (b.sedd - a.sedd)).slice(0, MAX_VANNER);
       }
@@ -354,6 +381,28 @@ export class Vanner {
       this.ctx.waitUntil(r);
       return svar({ ok: true, skickad: true });
     }
+    // ---------- köpen (p3–p5): Apples kvitto ger rättigheter, som följer köpet (Apple-ID:t) till en ny telefon ----------
+    if (url.pathname === '/kop/aktivera') {
+      const r = await kontrollera(d.jws);
+      if (!r.ok) return svar({ ok: false, fel: r.fel }, 400);
+      const k = r.kop || {};
+      if (k.bundleId !== BUNDLE || !RATT[k.productId]) return svar({ ok: false, fel: 'fel produkt' }, 400);
+      if (k.revocationDate) return svar({ ok: false, fel: 'köpet är återkallat' }, 410);
+      const otid = String(k.originalTransactionId || k.transactionId || '');
+      if (!otid) return svar({ ok: false, fel: 'inget köp-id' }, 400);
+      for (const ratt of RATT[k.productId]) this.sql.exec('INSERT OR REPLACE INTO kop (otid, ratt, vid, env, t) VALUES (?, ?, ?, ?, ?)', otid, ratt, vid, ren(k.environment, 12), nu);
+      return svar({ ok: true, ratt: this.ratter(vid) });
+    }
+    if (url.pathname === '/kop/ratt') return svar({ ok: true, ratt: this.ratter(vid) });
+    // lobbyfanan: emblem och färg (sparas bara med rätten – syns i listorna för andra)
+    if (url.pathname === '/fana') {
+      const f = String(d.fana || '');
+      if (f && !this.ratter(vid).includes('fana')) return svar({ ok: false, fel: 'kräver lobbyfanan' }, 402);
+      this.sql.exec('UPDATE spelare SET fana = ? WHERE vid = ?', FANOR.test(f) ? f : null, vid);
+      return svar({ ok: true, fana: FANOR.test(f) ? f : '' });
+    }
+    // ---------- Egen server (p3, u8, m7, s3): världarna i molnet ----------
+    if (url.pathname.startsWith('/server/')) return this.server(url.pathname, d, jag, nu);
     // Kvällens krig (s1): PÅMINN MIG (av och på) för kvällen som kommer
     if (url.pathname === '/kvall/paminn') {
       const tz = tzOk(d.tz), { dag } = kvallTid(nu, tz);
@@ -391,7 +440,7 @@ export class Vanner {
       if (!w || w.vid !== vid) return svar({ ok: false, fel: 'okänd värld' }, 404);
       if (url.pathname === '/varld/puls') {
         // lista: [[namn, land-id], …] – spelarna och deras hemland (världens kort, u5)
-        const lista = Array.isArray(d.lista) ? d.lista.slice(0, 12).map((x) => [ren(Array.isArray(x) ? x[0] : '', 16), /^\d{1,3}$/.test(String(Array.isArray(x) ? x[1] : '')) ? String(x[1]) : '']) : null;
+        const lista = Array.isArray(d.lista) ? d.lista.slice(0, 12).map((x) => { const a = Array.isArray(x) ? x : []; const r = [ren(a[0], 16), /^\d{1,3}$/.test(String(a[1] ?? '')) ? String(a[1]) : '']; if (FANOR.test(String(a[2] || ''))) r.push(String(a[2])); return r; }) : null;
         this.sql.exec('UPDATE varld SET spelare = ?, ar = ?, max = ?, t = ?, lista = COALESCE(?, lista) WHERE kod = ?', tal(d.spelare, 1, 12, w.spelare), tal(d.ar, 0, 9999, w.ar), tal(d.max, 2, 12, w.max), nu, lista ? JSON.stringify(lista) : null, kod);
         return svar({ ok: true });
       }
@@ -410,6 +459,118 @@ export class Vanner {
       antal: n('SELECT COUNT(*) AS n FROM varld WHERE t > ? AND publik = 1', nu - LEVER_MS),
       idag: n('SELECT COUNT(*) AS n FROM online WHERE t > ?', nu - 864e5),
     };
+  }
+
+  ratter(vid) { return [...new Set(this.rader('SELECT ratt FROM kop WHERE vid = ?', vid).map((x) => x.ratt))]; }
+
+  // Egen server: en ägare har högst tre världar; medlemmar går med på världens kod (6 tecken) och spelar gratis.
+  // Den som får öppna (ägaren, eller alla medlemmar om oppna = 'alla') hämtar sparfilen och blir värd – «servern sover
+  // tills någon går in». Värden sparar sparfilen i delar (högst 1,9 MB var, gzip + base64 från appen).
+  async server(vag, d, jag, nu) {
+    const vid = jag.vid, ager = () => this.ratter(vid).includes('server');
+    const w = d.id ? this.rad('SELECT * FROM svarld WHERE id = ?', String(d.id)) : null;
+    const medlem = (x) => !!x && (x.agare === vid || !!this.rad('SELECT 1 AS j FROM smedlem WHERE id = ? AND vid = ?', x.id, vid));
+    const farOppna = (x) => !!x && (x.agare === vid || (x.oppna !== 'jag' && medlem(x)));
+    const regler = (r) => { const o = typeof r === 'object' && r ? r : {}; return JSON.stringify({ max: Math.max(2, Math.min(12, +o.max || 12)), fart: ['lugn', 'normal', 'snabb'].includes(o.fart) ? o.fart : 'normal', ai: o.ai === 'still' ? 'still' : 'erovrar' }); };
+    const ut = (x, full) => {
+      const live = x.live && nu - (x.livet || 0) < LEVER_MS ? x.live : '';
+      const o = { id: x.id, namn: x.namn || '', agare: x.agare === vid, agarNamn: this.rad('SELECT namn FROM spelare WHERE vid = ?', x.agare)?.namn || '', oppna: x.oppna || 'alla',
+        regler: JSON.parse(x.regler || '{}'), live, sparad: x.sparad || 0, storlek: x.storlek || 0, ar: x.ar || 0, spelare: x.spelare || 0, farOppna: farOppna(x) };
+      if (full) {
+        o.kod = x.kod;
+        o.medlemmar = this.rader('SELECT m.vid, s.namn, s.sedd FROM smedlem m LEFT JOIN spelare s ON s.vid = m.vid WHERE m.id = ? ORDER BY m.t', x.id).map((m) => ({ vid: m.vid, namn: m.namn || '', on: !!(m.sedd && nu - m.sedd < ONLINE_MS) }));
+      }
+      return o;
+    };
+    if (vag === '/server/mina') {
+      const egna = this.rader('SELECT * FROM svarld WHERE agare = ? ORDER BY t0', vid).map((x) => ut(x, true));
+      const med = this.rader('SELECT w.* FROM smedlem m JOIN svarld w ON w.id = m.id WHERE m.vid = ? ORDER BY m.t DESC LIMIT 20', vid).map((x) => ut(x, false));
+      return svar({ ok: true, ager: ager(), ratt: this.ratter(vid), egna, med, max: MAX_SVARLD });
+    }
+    if (vag === '/server/ga-med') {
+      const kod = tvatta(d.kod);
+      if ((this.rad('SELECT COUNT(*) AS n FROM forsok WHERE vid = ? AND t > ?', vid, nu - 3600e3)?.n || 0) >= MAX_FORSOK) return svar({ ok: false, fel: 'för många försök' }, 429);
+      const x = VANKOD.test(kod) ? this.rad('SELECT * FROM svarld WHERE kod = ?', kod) : null;
+      if (!x) { this.sql.exec('INSERT INTO forsok (vid, t) VALUES (?, ?)', vid, nu); return svar({ ok: false, fel: 'okänd kod' }, 404); }
+      if (x.agare !== vid && !medlem(x)) {
+        if (this.rad('SELECT COUNT(*) AS n FROM smedlem WHERE id = ?', x.id).n >= MAX_MEDLEM) return svar({ ok: false, fel: 'servern är full' }, 409);
+        this.sql.exec('INSERT OR IGNORE INTO smedlem (id, vid, t) VALUES (?, ?, ?)', x.id, vid, nu);
+      }
+      return svar({ ok: true, varld: ut(x, false) });
+    }
+    if (vag === '/server/ny') {
+      if (!ager()) return svar({ ok: false, fel: 'kräver egen server' }, 402);
+      if (this.rad('SELECT COUNT(*) AS n FROM svarld WHERE agare = ?', vid).n >= MAX_SVARLD) return svar({ ok: false, fel: 'tre världar redan' }, 409);
+      const id = hex(crypto.getRandomValues(new Uint8Array(6)));
+      let kod = null;
+      for (let i = 0; i < 20 && !kod; i++) { const k = nyVankod(); if (!this.rad('SELECT 1 AS j FROM svarld WHERE kod = ?', k) && !this.rad('SELECT 1 AS j FROM spelare WHERE vk = ?', k)) kod = k; }
+      if (!kod) return svar({ ok: false, fel: 'ingen ledig kod' }, 503);
+      this.sql.exec('INSERT INTO svarld (id, agare, namn, kod, oppna, regler, t0) VALUES (?, ?, ?, ?, ?, ?, ?)', id, vid, ren(d.namn, 24) || 'MIN SERVER', kod, d.oppna === 'jag' ? 'jag' : 'alla', regler(d.regler), nu);
+      return svar({ ok: true, varld: ut(this.rad('SELECT * FROM svarld WHERE id = ?', id), true) });
+    }
+    if (!w) return svar({ ok: false, fel: 'okänd värld' }, 404);
+    if (vag === '/server/hamta') {
+      if (!farOppna(w)) return svar({ ok: false, fel: 'får inte öppna' }, 403);
+      const del = Math.max(0, Math.floor(+d.del || 0));
+      const r = this.rad('SELECT data FROM sdata WHERE id = ? AND del = ?', w.id, del);
+      return svar({ ok: true, delar: w.delar || 0, del, data: r?.data || '', sparad: w.sparad || 0, regler: JSON.parse(w.regler || '{}'), namn: w.namn || '' });
+    }
+    if (vag === '/server/spara') {
+      if (!farOppna(w)) return svar({ ok: false, fel: 'får inte spara' }, 403);
+      const del = Math.floor(+d.del), delar = Math.floor(+d.delar), data = String(d.data || '');
+      if (!(del >= 0 && delar >= 1 && delar <= 8 && del < delar) || data.length > DEL_MAX || !/^[A-Za-z0-9+/=]*$/.test(data)) return svar({ ok: false, fel: 'fel del' }, 400);
+      this.sql.exec('INSERT OR REPLACE INTO sdata (id, del, data) VALUES (?, ?, ?)', w.id + ':ny', del, data);
+      if (del === delar - 1) {
+        // sista delen: den nya sparfilen ersätter den gamla i ett svep
+        const n = this.rad('SELECT COUNT(*) AS n FROM sdata WHERE id = ?', w.id + ':ny').n;
+        if (n !== delar) { this.sql.exec('DELETE FROM sdata WHERE id = ?', w.id + ':ny'); return svar({ ok: false, fel: 'delar saknas' }, 409); }
+        this.sql.exec('DELETE FROM sdata WHERE id = ?', w.id);
+        this.sql.exec('UPDATE sdata SET id = ? WHERE id = ?', w.id, w.id + ':ny');
+        const storlek = this.rad('SELECT COALESCE(SUM(LENGTH(data)), 0) AS n FROM sdata WHERE id = ?', w.id).n;
+        this.sql.exec('UPDATE svarld SET sparad = ?, storlek = ?, delar = ?, ar = ?, spelare = ? WHERE id = ?', nu, storlek, delar, Math.max(0, Math.round(+d.ar || 0)), Math.max(0, Math.min(12, Math.round(+d.spelare || 0))), w.id);
+      }
+      return svar({ ok: true, klar: del === delar - 1 });
+    }
+    if (vag === '/server/live') {
+      if (!farOppna(w)) return svar({ ok: false, fel: 'får inte öppna' }, 403);
+      const kod = String(d.kod || '').toUpperCase(), fri = !(w.live && nu - (w.livet || 0) < LEVER_MS);
+      // en annan levande värd? Två som väcker samtidigt: den första vinner. Värdbyte (s3): värden har varit borta
+      // och en medlem tar över (ta: true) – högst en gång på två minuter, så att två medlemmar inte tar över samtidigt.
+      if (!KOD.test(kod)) {
+        // servern somnar – bara om det är jag som är värd (en gammal värd som vaknar får inte släcka den nya)
+        if (fri || w.vard === vid) this.sql.exec('UPDATE svarld SET live = NULL, livet = 0, vard = NULL WHERE id = ?', w.id);
+        return svar({ ok: true });
+      }
+      let tog = false;
+      if (!fri && w.vard && w.vard !== vid) {
+        if (!(d.ta === true && nu - (w.tagen || 0) > 120000)) return svar({ ok: false, fel: 'redan öppen', kod: w.live }, 409);
+        tog = true;
+      }
+      this.sql.exec('UPDATE svarld SET live = ?, livet = ?, vard = ?, tagen = CASE WHEN ? THEN ? ELSE tagen END WHERE id = ?', kod, nu, vid, tog ? 1 : 0, nu, w.id);
+      return svar({ ok: true, tog });
+    }
+    if (w.agare !== vid) return svar({ ok: false, fel: 'bara ägaren' }, 403);
+    if (vag === '/server/andra') {
+      this.sql.exec('UPDATE svarld SET namn = COALESCE(?, namn), oppna = COALESCE(?, oppna), regler = COALESCE(?, regler) WHERE id = ?',
+        ren(d.namn, 24) || null, d.oppna === 'jag' || d.oppna === 'alla' ? d.oppna : null, d.regler ? regler(d.regler) : null, w.id);
+      return svar({ ok: true, varld: ut(this.rad('SELECT * FROM svarld WHERE id = ?', w.id), true) });
+    }
+    if (vag === '/server/nykod') {
+      for (let i = 0; i < 20; i++) {
+        const k = nyVankod();
+        if (this.rad('SELECT 1 AS j FROM svarld WHERE kod = ?', k) || this.rad('SELECT 1 AS j FROM spelare WHERE vk = ?', k)) continue;
+        this.sql.exec('UPDATE svarld SET kod = ? WHERE id = ?', k, w.id);
+        return svar({ ok: true, kod: k });
+      }
+      return svar({ ok: false, fel: 'ingen ledig kod' }, 503);
+    }
+    if (vag === '/server/ut') { this.sql.exec('DELETE FROM smedlem WHERE id = ? AND vid = ?', w.id, String(d.med || '')); return svar({ ok: true }); }
+    if (vag === '/server/ta-bort') {
+      for (const x of [w.id, w.id + ':ny']) this.sql.exec('DELETE FROM sdata WHERE id = ?', x);
+      this.sql.exec('DELETE FROM smedlem WHERE id = ?', w.id); this.sql.exec('DELETE FROM svarld WHERE id = ?', w.id);
+      return svar({ ok: true });
+    }
+    return svar({ ok: false, fel: 'okänd adress' }, 404);
   }
 
   // Kvällens krig för en tidszon: när den börjar, hur många som sagt att de kommer, om jag har sagt det, och världen om den är öppen
@@ -461,7 +622,9 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname !== '/') return svar({ ok: false, fel: 'okänd adress' }, 404);
     const admin = url.pathname.startsWith('/admin/');
-    if (req.method === 'POST' && Number(req.headers.get('content-length') || 0) > (admin ? 32768 : 4096)) return svar({ ok: false, fel: 'för stort' }, 413);
+    // (sparfilen till Egen server kommer i delar om högst 1,9 MB; Apples kvitto är ~5 kB)
+    const tak = admin ? 32768 : url.pathname === '/server/spara' ? SPARA_MAX : url.pathname === '/kop/aktivera' ? 32768 : 4096;
+    if (req.method === 'POST' && Number(req.headers.get('content-length') || 0) > tak) return svar({ ok: false, fel: 'för stort' }, 413);
     if (admin && (!env.ADMIN || req.headers.get('x-admin') !== env.ADMIN)) return svar({ ok: false }, 403);
     if (url.pathname.startsWith('/intern/')) return svar({ ok: false, fel: 'okänd adress' }, 404);
     return env.VANNER.get(env.VANNER.idFromName('alla')).fetch(req);

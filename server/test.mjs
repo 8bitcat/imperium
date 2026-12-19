@@ -98,6 +98,48 @@ ok(kvL.pagar && kvL.kod === K3, 'listan visar kvällens värld');
 ok((await post('/varld/stang', { ...A, kod: K3 })).ok, 'kvällens värld stängd');
 ok((await post('/varld/stang', { ...A, kod: K1 })).ok && !(await post('/varldar', {})).varldar.some((w) => w.kod === K1), 'A stänger världen: borta ur listan');
 ok((await post('/varld/stang', { ...C, kod: K2 })).ok, 'C stänger sin värld');
+// 12-19 kväll: köpen och Egen server (p3–p5). Ett riktigt kvitto går inte att tillverka – rätten ges med admin-nyckeln.
+let ADM = null; try { ADM = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim(); } catch { /* lokalt */ }
+const adm = async (p, d) => { const r = await fetch(BAS + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': ADM || 'x' }, body: JSON.stringify(d) }); return { s: r.status, ...(await r.json().catch(() => ({}))) }; };
+ok((await post('/kop/aktivera', { ...A, jws: 'a.b.c' })).s === 400, 'ett falskt kvitto nekas');
+ok((await post('/server/ny', { ...A, namn: 'X' })).s === 402, 'Egen server: utan köpet går det inte att skapa en värld');
+ok((await post('/fana', { ...A, fana: 'varg:ff0000' })).s === 402, 'lobbyfanan: utan köpet nekas');
+if (ADM && BAS.startsWith('https')) {
+  ok((await adm('/admin/ratt', { vid: A.vid, ratt: 'server' })).ratt?.includes('server'), 'A får Egen server (admin)');
+  ok((await adm('/admin/ratt', { vid: A.vid, ratt: 'fana' })).ratt?.includes('fana'), 'A får lobbyfanan (admin)');
+  ok((await post('/fana', { ...A, fana: 'varg:ff0000' })).fana === 'varg:ff0000', 'A väljer vargfanan i rött');
+  const sv = await post('/server/ny', { ...A, namn: 'Provservern', regler: { max: 12, fart: 'snabb' } });
+  ok(sv.ok && /^[A-Z2-9]{6}$/.test(sv.varld?.kod) && sv.varld.regler.max === 12 && sv.varld.agare, `A skapar en servervärld (${sv.varld?.kod})`);
+  const id = sv.varld?.id;
+  ok((await post('/server/hamta', { ...B, id })).s === 403, 'B är inte medlem: får inte hämta');
+  ok((await post('/server/ga-med', { ...B, kod: sv.varld.kod.toLowerCase() })).ok, 'B går med på serverns kod');
+  const data = Buffer.from('x'.repeat(5000)).toString('base64');
+  ok((await post('/server/spara', { ...B, id, del: 0, delar: 2, data: data.slice(0, 3000) })).ok, 'B (medlem, alla får öppna) sparar del 1 av 2');
+  ok((await post('/server/hamta', { ...B, id })).delar === 0, 'halv sparfil syns inte än');
+  ok((await post('/server/spara', { ...B, id, del: 1, delar: 2, data: data.slice(3000), ar: 3, spelare: 2 })).klar, 'del 2 av 2 – sparfilen klar');
+  const h0 = await post('/server/hamta', { ...A, id, del: 0 }), h1 = await post('/server/hamta', { ...A, id, del: 1 });
+  ok(h0.delar === 2 && h0.data + h1.data === data, 'ägaren hämtar exakt samma sparfil i två delar');
+  ok((await post('/server/live', { ...B, id, kod: 'ABCD' })).ok, 'B väcker servern som rum ABCD');
+  ok((await post('/server/live', { ...A, id, kod: 'EFGH' })).s === 409, 'två väckare samtidigt: den första vinner');
+  ok((await post('/server/live', { ...A, id, kod: '' })).ok && (await post('/server/mina', B)).med[0].live === 'ABCD', 'A (inte värd) kan inte släcka B:s värld');
+  const tg = await post('/server/live', { ...A, id, kod: 'ABCD', ta: true });
+  ok(tg.ok && tg.tog, 'värdbyte: A tar över världen (B borta)');
+  ok((await post('/server/live', { ...B, id, kod: 'WXYZ', ta: true })).s === 409, 'ett andra värdbyte inom två minuter nekas');
+  ok((await post('/server/live', { ...B, id, kod: 'ABCD' })).s === 409, 'den gamla värden B som vaknar får 409 (ny värd)');
+  ok((await post('/server/live', { ...A, id, kod: 'ABCD' })).ok, 'den nya värden A pulsar');
+  const mi = await post('/server/mina', B);
+  ok(mi.med?.[0]?.live === 'ABCD' && mi.med[0].farOppna && !mi.med[0].kod, `B:s MINA: världen är vaken, B får öppna, koden visas bara för ägaren (${JSON.stringify(mi.med?.[0]).slice(0, 120)})`);
+  const ma = await post('/server/mina', A);
+  ok(ma.ager && ma.egna?.[0]?.medlemmar?.some((m) => m.vid === B.vid), 'A:s MINA: ägare, B står bland medlemmarna');
+  ok((await post('/server/andra', { ...A, id, oppna: 'jag' })).varld?.oppna === 'jag', 'A: bara jag får öppna');
+  ok((await post('/server/hamta', { ...B, id })).s === 403, 'nu får B inte öppna');
+  const nk = await post('/server/nykod', { ...A, id });
+  ok(nk.ok && nk.kod !== sv.varld.kod, 'NY KOD');
+  ok((await post('/server/ga-med', { ...C, kod: sv.varld.kod })).s === 404, 'den gamla koden fungerar inte längre');
+  ok((await post('/server/ut', { ...A, id, med: B.vid })).ok && !(await post('/server/mina', B)).med.length, 'A kastar ut B ur servern');
+  ok((await post('/server/ny', { ...B, namn: 'Y' })).s === 402, 'B har inte köpt – ingen egen värld');
+  ok((await post('/server/ta-bort', { ...A, id })).ok && !(await post('/server/mina', A)).egna.length, 'A tar bort servervärlden');
+} else console.log('  (Egen server provas bara mot den riktiga servern med admin-nyckeln)');
 // städa: låtsasspelarna raderas (admin-nyckeln i .secrets, finns den inte får de ligga kvar tills de glöms)
 try {
   const adm = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
