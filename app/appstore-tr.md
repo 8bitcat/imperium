@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Lobi: Arkadaşlarla oyna artık tüm açık dünyaları gösteriyor. Tek dokunuşla katıl, Şimdi oyna'ya dokun ya da kendi dünyanı kur – herkese açık ya da sadece kodla. Boş ülkeleri yapay zeka oynar. Ana menü şu anda kaç kişinin çevrimiçi olduğunu ve oynadığını gösterir.
+
 Yeni rehber: beş kısa adım seni ilk açılıştan ilk zaferine götürür. İstediğin zaman menü → Rehber ile yeniden aç. Müzik ve ses artık iPhone'da da çalıyor.
 Arkadaşlar: artık her oyuncunun bir arkadaş kodu var. Kodunu paylaş ya da arkadaşının kodunu Arkadaşlar bölümüne gir; biri oda açtığında diğerine bildirim gider.
 Arkadaşını davet et artık oda kodunla birlikte App Store bağlantısını paylaşıyor; Daha fazla oyun her zaman en yeni oyunlarımızı gösteriyor.

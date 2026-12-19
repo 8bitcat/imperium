@@ -67,8 +67,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Lobby: Play with friends now shows every open world. Join with one tap, press Play now, or create your own world – open to everyone or code only. The AI plays the empty countries. The main menu shows how many people are online and playing right now.
+
 New guide: five short steps take you from your first start to your first victory. Open it again anytime from the menu → Guide. Music and sound now play on iPhone too.
 Friends: every player now has a friend code. Share it or enter your friend's code under Friends, and you'll get a notification when the other opens a room.
 Invite a friend now shares the App Store link with your room code, and More Games always shows our latest games.
@@ -85,6 +87,8 @@ Venus – a new world:
 **Notes** (App Review, English)
 ```
 App Tracking Transparency (fixed in 1.6.2 after the 1.6.1 review): the ATT permission request now appears about one second after the first launch of a fresh install, on iPhone and iPad, before Game Center sign-in, before Google's consent form and before any ad is loaded. Earlier builds only asked when ads were switched on remotely, so the reviewer never saw it. To see it again: delete the app, reinstall and open it (or reset Settings > Privacy & Security > Tracking).
+
+Lobby (new in 1.6.3): PLAY WITH FRIENDS (SPELA MED KOMPISAR) lists open multiplayer worlds from my server imperium.8bitcat.io, showing only the world name, host nickname and player count. To try it alone, tap PLAY NOW (SPELA NU): it opens a public world where the AI plays the other countries.
 
 Imperium: Laws & Nations is a grand strategy game about running a country. The game is available in 15 languages and follows the device language. To switch language, tap SPRÅK · LANGUAGE in the main menu and choose English. On an English device every button is in English; the names below are the Swedish originals with the English in brackets. No login or account is needed.
 

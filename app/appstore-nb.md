@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Lobby: Spill med venner viser nå alle åpne verdener. Bli med med ett trykk, trykk Spill nå eller lag din egen verden – åpen for alle eller bare med kode. AI-en spiller de tomme landene. Hovedmenyen viser hvor mange som er pålogget og spiller akkurat nå.
+
 Ny guide: fem korte steg tar deg fra første start til din første seier. Åpne den igjen når du vil under menyen → Guiden. Musikk og lyd spilles nå også på iPhone.
 Venner: alle spillere har nå en vennekode. Del den eller skriv inn kompisens kode under Venner, så får dere et varsel når den andre åpner et rom.
 Inviter en venn deler nå App Store-lenken med romkoden din, og Flere spill viser alltid de nyeste spillene våre.

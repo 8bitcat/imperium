@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Lobby: Mit Freunden spielen zeigt jetzt alle offenen Welten. Tritt mit einem Tippen bei, tippe auf Jetzt spielen oder erstelle deine eigene Welt – offen für alle oder nur mit Code. Die KI spielt die leeren Länder. Das Hauptmenü zeigt, wie viele gerade online sind und spielen.
+
 Neue Anleitung: Fünf kurze Schritte führen dich vom ersten Start zu deinem ersten Sieg. Öffne sie jederzeit erneut unter Menü → Anleitung. Musik und Sound laufen jetzt auch auf dem iPhone.
 Freunde: Jeder Spieler hat jetzt einen Freundescode. Teile ihn oder gib unter Freunde den Code deines Freundes ein, dann bekommt ihr eine Mitteilung, wenn der andere einen Raum öffnet.
 Freunde einladen teilt jetzt den App-Store-Link mit deinem Raumcode, und Mehr Spiele zeigt immer unsere neuesten Spiele.

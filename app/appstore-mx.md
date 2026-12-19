@@ -67,8 +67,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Sala: Jugar con amigos ahora muestra todos los mundos abiertos. Entra con un toque, toca Jugar ya o crea tu propio mundo, abierto a todos o solo con código. La IA juega los países vacíos. El menú principal muestra cuántos están en línea y jugando ahora mismo.
+
 Nueva guía: cinco pasos cortos te llevan de tu primer inicio a tu primera victoria. Ábrela cuando quieras en el menú → Guía. La música y el sonido ahora también suenan en iPhone.
 Amigos: cada jugador tiene ahora un código de amigo. Compártelo o ingresa el de tu amigo en Amigos y recibirán un aviso cuando el otro abra una sala.
 Invitar a un amigo ahora comparte el enlace de la App Store con el código de tu sala, y Más juegos siempre muestra nuestros juegos más nuevos.

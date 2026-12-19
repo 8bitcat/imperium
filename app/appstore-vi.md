@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Sảnh chờ: Chơi với bạn bè giờ hiển thị mọi thế giới đang mở. Vào chỉ với một chạm, nhấn Chơi ngay hoặc tạo thế giới của riêng bạn – mở cho mọi người hoặc chỉ với mã. AI chơi các nước còn trống. Menu chính cho biết có bao nhiêu người đang trực tuyến và đang chơi.
+
 Hướng dẫn mới: năm bước ngắn đưa bạn từ lần mở đầu tiên đến chiến thắng đầu tiên. Mở lại bất cứ lúc nào trong menu → Hướng dẫn. Nhạc và âm thanh giờ cũng phát trên iPhone.
 Bạn bè: mỗi người chơi giờ có một mã kết bạn. Chia sẻ mã hoặc nhập mã của bạn bè trong mục Bạn bè, và hai bạn sẽ nhận thông báo khi người kia mở phòng.
 Mời bạn bè giờ chia sẻ liên kết App Store kèm mã phòng của bạn, và Thêm trò chơi luôn hiển thị các trò chơi mới nhất của chúng tôi.

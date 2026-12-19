@@ -64,8 +64,10 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.2)
+**What's New** (1.6.3)
 ```
+Lobby: Graj ze znajomymi pokazuje teraz wszystkie otwarte światy. Dołącz jednym dotknięciem, wybierz Graj teraz albo stwórz własny świat – otwarty dla wszystkich lub tylko z kodem. Pustymi krajami gra SI. Menu główne pokazuje, ilu graczy jest teraz online i gra.
+
 Nowy samouczek: pięć krótkich kroków prowadzi od pierwszego uruchomienia do pierwszego zwycięstwa. Otwórz go ponownie w menu → Samouczek. Muzyka i dźwięk działają teraz także na iPhonie.
 Znajomi: każdy gracz ma teraz kod znajomego. Udostępnij go lub wpisz kod znajomego w zakładce Znajomi, a dostaniecie powiadomienie, gdy drugi otworzy pokój.
 Zaproś znajomego udostępnia teraz link do App Store z kodem twojego pokoju, a Więcej gier zawsze pokazuje nasze najnowsze gry.
