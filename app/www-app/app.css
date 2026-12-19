@@ -229,3 +229,33 @@ body:has(#appmeny.oppen) #toasts { display: none; }
 #appguide.liten .gknappar .btn { font-size: 6px; padding: 5px 8px; min-height: 26px; }
 @media (max-height: 500px) and (orientation: landscape) { #appguide .gkort.upp { top: calc(var(--sat) + 8px); } #appguide .gkort.ner { bottom: calc(var(--sab) + 8px); } }
 html.gaktiv #toasts { display: none; }   /* inga lappar medan guiden syns (apprapporten m5) */
+
+/* ---- LOBBYN (lobby.js, 12-19) ---- */
+#applobby { z-index: 8990; }
+#applobby .card { max-width: 440px; max-height: 92vh; overflow-y: auto; }
+#applobby .btn { width: 100%; margin: 4px 0; }
+#applobby label { display: block; margin-top: 8px; }
+#applobby .field { display: block; width: 100%; box-sizing: border-box; }
+#applobby #lbnu { font-size: 12px; min-height: 48px; margin-top: 8px; }
+#applobby .lbrad2, #applobby .lbval, #applobby .lbkodrad { display: flex; gap: 6px; align-items: stretch; }
+#applobby .lbrad2 .btn, #applobby .lbval .btn { flex: 1; }
+#applobby .lbkodrad { margin-top: 8px; }
+#applobby .lbkodrad .field { flex: 1; margin: 4px 0; letter-spacing: 4px; text-transform: uppercase; }
+#applobby .lbkodrad .btn { width: auto; flex: 0 0 34%; }
+#applobby #lbform { border: 1px dashed rgba(255, 176, 46, .55); padding: 6px 8px 8px; margin: 6px 0; }
+#applobby #lbvalinfo { min-height: 26px; line-height: 1.6; margin: 4px 0; }
+#applobby #lbrad { color: #7dff9a; min-height: 12px; }
+#applobby #lbvrub { margin-top: 12px; }
+#applobby .lbv { display: flex; align-items: center; gap: 8px; padding: 8px 6px; margin: 4px 0; border: 1px solid rgba(95, 212, 255, .3); background: rgba(5, 20, 30, .55); text-align: left; }
+#applobby .lbv.lbvan { border-color: rgba(125, 255, 154, .6); }
+#applobby .lbv.lbgra { opacity: .5; }
+#applobby .lbtxt { flex: 1; min-width: 0; }
+#applobby .lbnamn { font-size: 9px; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#applobby .lbinfo { font-size: 7px; line-height: 1.8; opacity: .8; }
+#applobby .lbin { width: auto !important; flex: 0 0 auto; padding: 10px 12px; margin: 0 !important; }
+#applobby .lbnot { font-size: 7px; max-width: 40%; text-align: right; line-height: 1.6; color: #ffb02e; }
+#applobby .lbtom { margin: 8px 0; }
+#lbraknare { font-size: 8px; color: #7dff9a; margin: 6px 0 2px; min-height: 10px; letter-spacing: 1px; }
+#lbraknare.rull { animation: lbrull .45s ease-out; }
+@keyframes lbrull { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#lbmarke { display: inline-block; margin-left: 8px; padding: 2px 5px; font-size: 7px; background: #7dff9a; color: #04140a; vertical-align: middle; }

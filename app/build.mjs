@@ -128,6 +128,7 @@ byt('<script type="module" src="js/main.js"></script>',
 <script src="app/notiser.js"></script>
 <script src="app/jul.js"></script>
 <script src="app/vanner.js"></script>
+<script src="app/lobby.js"></script>
 <script src="app/gamecenter.js"></script>
 <script src="app/guide.js"></script>
 <script src="app/spelvy.js"></script>`);

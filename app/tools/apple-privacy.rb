@@ -9,7 +9,8 @@
 # användaren tillåter det i ATT), kraschdata, prestandadata och övrig diagnostik till analys. Inget kopplas till
 # användarens identitet – spelet har inga konton. Spelet självt sparar allt lokalt och rummen är peer-to-peer, men
 # vänservern (server/, imperium.8bitcat.io, från 1.4) sparar ett slumpat vän-id med smeknamnet man skriver i rummet och
-# vännerna (USER_ID, kopplat till dig) och telefonens pushkod (DEVICE_ID, för notisen «kompis väntar»).
+# vännerna (USER_ID, kopplat till dig) och telefonens pushkod (DEVICE_ID, för notisen «kompis väntar»). Lobbyn (1.6.3)
+# skickar världens namn, värdens namn och antal spelare för att para ihop spelare (GAMEPLAY_CONTENT, kopplat till dig).
 require 'spaceship'
 
 BUNDLE = 'io.eightbitcat.imperium'
@@ -17,6 +18,7 @@ REKLAM = %w[THIRD_PARTY_ADVERTISING ANALYTICS]
 DEKLARATION = [
   { 'category' => 'DEVICE_ID',             'purposes' => REKLAM + %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'USER_ID',               'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_LINKED_TO_YOU] },
+  { 'category' => 'GAMEPLAY_CONTENT',      'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_LINKED_TO_YOU] },   # lobbyn (1.6.3): världens namn, värden, spelarantal
   { 'category' => 'COARSE_LOCATION',       'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'PRODUCT_INTERACTION',   'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'ADVERTISING_DATA',      'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
