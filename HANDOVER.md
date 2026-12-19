@@ -1,6 +1,22 @@
-# Överlämning (Imperium-appen) – 2026-12-19 10:40
+# Överlämning (Imperium-appen) – 2026-12-19 18:45
 
-## Nytt 19 dec: lobbyn och 1.6.3
+## Nytt 19 dec kväll: hela lobbyrapporten (utom p6)
+
+- **Allt i lobbyrapporten är byggt** utom p6 Storservern (rapporten avråder). Server 9b5b676 + 1abce3c (i drift), app 2fdeaaa (5.37.0), pushat.
+  - Runda 1: skapa värld med regler (u4), världens kort (u5), VÄNNER-fliken (u6), notis till vänner (m3), världen väntar 5 min (m6),
+    Kvällens krig (s1), snabbmeddelanden (s4), åskådare (s5), världens topplista (s6), animationerna a1–a4. Filer: `lobby.js`, `varlden.js`.
+  - Runda 2: Egen server (p3, u7, u8, m7, s3, a5) och lobbyfanan (p4, p5). Fil: `app/www-app/lobby-server.js`, köpen i `app.js`.
+    Servern: `/kop/*`, `/fana`, `/server/*` i `server/src/index.js`, kvittot i `server/src/kvitto.js`.
+- **Prov:** `node app/build.mjs && node app/tools/server-test.mjs [--lang en]` (ägare + medlem + värdbyte, ~5 min) och `lobby-test.mjs`.
+  Rätten ges i provet med `/admin/ratt` (admin-nyckeln) – ett Apple-kvitto går inte att tillverka.
+- **Köpen i ASC:** `.server` 1,99 $, `.fana` 0,99 $, `.paket.krigsherre` 2,99 $ – skapade med språk, pris, länder och granskningsbild
+  (`app/store/iap/server-en.jpg`, `fana-en.jpg`, git-ignorerade). `asc-app.mjs skicka` lägger dem i 1.6.3-inskicket själv.
+- **App Privacy:** PURCHASE_HISTORY (kopplat till dig) publicerad. integritet.html har stycken om vännernas läge och köpen.
+- **Game Center-topplistan `imperium.lb.flerspel_lander`** var inte skapad när Apple svarade 429. Ett bakgrundsjobb försöker var 15:e
+  minut. Dör sessionen: kör `node app/tools/asc-gamecenter.mjs skapa` själv (vakten kopplar sedan Game Center till 1.6.3).
+- **1.6.3 bygge 33** (allt ovan) byggs i byggkön (job-000327). Vakten ska startas om med 33: `bash tools/vakt163.sh 33`.
+
+## 19 dec förmiddag: lobbyn och 1.6.3
 
 - **Lobbyn är byggd** (Carl: «fortsätt har vi fått ut lobbyn?»):
   - Servern `/varldar`, `/varld/*` och `/online` ligger i 6e65cb1 och är i drift.
