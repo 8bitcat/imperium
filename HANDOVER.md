@@ -1,4 +1,29 @@
-# Överlämning (Imperium-appen) – 2026-12-17 11:10 (imperium-7f, fönstret stängs av Kontrolltornet)
+# Överlämning (Imperium-appen) – 2026-12-19 10:40
+
+## Nytt 19 dec: lobbyn och 1.6.3
+
+- **Lobbyn är byggd** (Carl: «fortsätt har vi fått ut lobbyn?»):
+  - Servern `/varldar`, `/varld/*` och `/online` ligger i 6e65cb1 och är i drift.
+  - Appen `app/www-app/lobby.js` ligger i 8de1b99.
+  - Provet `node app/build.mjs && node app/tools/lobby-test.mjs [--lang en]` (två telefoner mot riktiga servern) är ALLT GRÖNT.
+  - App Privacy har GAMEPLAY_CONTENT (publicerad) och integritet.html ett stycke om lobbyn. Allt är pushat.
+- **1.6.3 bygge 32** (lobbyn + köpmätningen d0083ee):
+  - Bygget är VALID och står IN_BETA_TESTING. Carl är INSTALLED.
+  - What's New finns på 16 språk. Notes förklarar lobbyn och är **3972 av 4000 tecken**. Kortas när inspelningslänken ska in.
+- **`tools/vakt163.sh 32` kör** som bakgrundsjobb i den här sessionen och kollar var 30:e minut. Logg: `tools/out/vakt163.log`.
+  - När 1.6.2 är godkänd skapar den 1.6.3 (AFTER_APPROVAL), kopplar bygge 32 och Game Center och skickar in.
+  - Om 1.6.2 avvisas stannar den.
+  - **Dör sessionen:** starta den igen med `bash tools/vakt163.sh 32` (som bakgrundsjobb; `nohup … &` dör med kommandot).
+- **Spelvyns oavslutade ändringar** (`spelvy.css/js`, `taktik3d.js`, en annan session, orörda sedan 17 dec) hölls utanför
+  bygget och ligger kvar byte för byte. Committa dem inte i en annan sessions namn.
+- **Nästa steg i lobbyrapporten:**
+  - u4/u5;
+  - s1 Kvällens krig;
+  - p3 egen server, 25 kr (IAP `io.eightbitcat.imperium.server`, ny kostnad = nej, men nytt köp kräver pris från rapporten);
+  - u6 vänner.
+- **sprak-test är rött på gammalt sätt:** två körningar ger olika skillnader, även utan lobby.js. Det bör ses över för sig.
+
+## Föregående överlämning (2026-12-17 11:10)
 
 ## Läget nu
 
