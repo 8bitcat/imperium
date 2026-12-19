@@ -25,6 +25,16 @@
 //                     pushkod, på deras språk (torr = bara räkna). Skickas med server/nyhet.mjs <nyhets-id> [--skicka]
 //   POST /admin/radera {vid}  (huvudet x-admin = hemligheten ADMIN) raderar spelaren och vänskaperna direkt – för den
 //                     som mejlar och ber om det (integritet.html). Nyckeln: C:\Users\palss\.secrets\imperium-admin.txt
+//
+// LOBBYN (12-19, lobbyrapporten p2 – app 1.6.3): världarnas lista och räknaren i startmenyn. Rummen går fortfarande
+// över PeerJS; servern vet bara att ett rum finns, hur många som är inne och om det är publikt.
+//   POST /varld/oppna {vid, hemlig, kod, namn, varld?, publik, max?, ver, lang}  värden öppnar en värld → { ok }
+//   POST /varld/puls  {vid, hemlig, kod, spelare, ar?, max?}   värden en gång i minuten (världen syns 3 min efter sista pulsen)
+//   POST /varld/stang {vid, hemlig, kod}
+//   POST /varldar     {vid?, hemlig?}   publika världar (vänners först, märkta) + räknaren:
+//                     → { ok, online, spelar, idag, varldar: [{ kod, varld, vard, spelare, max, ar, ver, lang, van }],
+//                         vanner: [{ namn, kod }] }  (vänner som är värd för en egen, icke-publik värld – bara med nyckel)
+//   POST /online      {vid, var: 'meny'|'lobby'|'spel'}   räknaren: «● 14 ONLINE». Sparar sha256(vid) i 24 timmar, inget mer.
 // Sparar: vid, sha256(hemlig), namnet man skrev i rummet (högst 16 tecken), pushkoden, språket, vänskaperna.
 // Spelare som inte hörts av på 180 dagar raderas.
 // Hemlighet: APNS_KEY (Apples .p8, teamnyckeln LSUKCX663J). Variabler: TEAM_ID, APNS_KEY_ID, TOPIC, APNS_HOST (test).
@@ -41,6 +51,7 @@ const MAX_FORSOK = 30;   // felaktiga vänkoder per spelare och timme
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const sha = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 const MAX_VANNER = 100, VANTA_MS = 10 * 60 * 1000, PAUS_MS = 5 * 60 * 1000, GLOM_MS = 180 * 864e5;
+const LEVER_MS = 3 * 60 * 1000, ONLINE_MS = 2 * 60 * 1000;   // lobbyn: en värld syns 3 min efter sista pulsen
 
 // notisens text på telefonens språk (engelska för övriga)
 const TEXT = {
@@ -104,6 +115,10 @@ export class Vanner {
     if (!this.rader('PRAGMA table_info(spelare)').some((c) => c.name === 'vk')) this.sql.exec('ALTER TABLE spelare ADD COLUMN vk TEXT');
     this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS spelare_vk ON spelare (vk)');
     this.sql.exec(`CREATE TABLE IF NOT EXISTS forsok (vid TEXT NOT NULL, t INTEGER NOT NULL)`);
+    // 12-19: lobbyn
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS varld (kod TEXT PRIMARY KEY, vid TEXT NOT NULL, vard TEXT, varld TEXT, publik INTEGER,
+      spelare INTEGER, max INTEGER, ar INTEGER, ver TEXT, lang TEXT, t0 INTEGER, t INTEGER)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS online (h TEXT PRIMARY KEY, var TEXT, t INTEGER)`);
   }
   rad(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   rader(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -130,7 +145,7 @@ export class Vanner {
       // (nyckeln kontrolleras av Workern nedan innan anropet når hit)
       const v = String(d.vid || '').toLowerCase();
       const fanns = !!this.rad('SELECT 1 AS j FROM spelare WHERE vid = ?', v);
-      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM forsok WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
+      this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM forsok WHERE vid = ?', v); this.sql.exec('DELETE FROM varld WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
       return svar({ ok: true, fanns });
     }
     if (url.pathname === '/admin/nyhet') {
@@ -153,7 +168,29 @@ export class Vanner {
       });
       return svar({ ok: true, mottagare: till.length, skickade: ok, per, fel: res.filter((r) => r.status !== 'fulfilled' || r.value.status !== 200).map((r) => r.value?.reason || r.value?.status || 'fel').slice(0, 10) });
     }
-    const jag = await this.jag(d, url.pathname === '/registrera' || url.pathname === '/bli-vanner' || url.pathname === '/vankod');
+    // ---------- lobbyn: räknaren och listan (utan nyckel går det också, då utan vänner) ----------
+    if (url.pathname === '/online') {
+      const v = String(d.vid || '');
+      if (!VID.test(v)) return svar({ ok: false, fel: 'fel vän-id' }, 400);
+      const var_ = ['meny', 'lobby', 'spel'].includes(d.var) ? d.var : 'meny';
+      this.sql.exec('INSERT OR REPLACE INTO online (h, var, t) VALUES (?, ?, ?)', await sha('o:' + v), var_, nu);
+      if (Math.random() < 0.02) this.stada(nu);
+      return svar({ ok: true, ...this.raknare(nu) });
+    }
+    if (url.pathname === '/varldar') {
+      const ja = d.vid ? await this.jag(d) : null;
+      const vanSet = new Set(ja ? this.rader('SELECT b FROM van WHERE a = ?', ja.vid).map((x) => x.b) : []);
+      const levande = this.rader('SELECT * FROM varld WHERE t > ? ORDER BY t0 DESC LIMIT 200', nu - LEVER_MS);
+      const varldar = levande.filter((w) => w.publik).map((w) => ({
+        kod: w.kod, varld: w.varld || '', vard: w.vard || '', spelare: w.spelare || 1, max: w.max || 8, ar: w.ar || 0,
+        ver: w.ver || '', lang: w.lang || '', van: vanSet.has(w.vid), min: ja && w.vid === ja.vid,
+      })).sort((a, b) => (b.van - a.van) || ((b.spelare < b.max) - (a.spelare < a.max)) || (b.spelare - a.spelare)).slice(0, 60);
+      // vänner som har en egen (inte publik) värld: bara namnet och koden, och bara till deras vänner
+      const vanner = levande.filter((w) => !w.publik && vanSet.has(w.vid)).map((w) => ({ namn: w.vard || '', kod: w.kod }));
+      return svar({ ok: true, ...this.raknare(nu), varldar, vanner });
+    }
+
+    const jag = await this.jag(d, url.pathname === '/registrera' || url.pathname === '/bli-vanner' || url.pathname === '/vankod' || url.pathname === '/varld/oppna');
     if (!jag) return svar({ ok: false, fel: 'okänd spelare' }, 403);
     const vid = jag.vid;
     this.sql.exec('UPDATE spelare SET t = ? WHERE vid = ?', nu, vid);
@@ -227,10 +264,45 @@ export class Vanner {
       this.ctx.waitUntil(jobb);
       return svar({ ok: true, skickade: till.length });
     }
+    if (url.pathname.startsWith('/varld/')) {
+      const kod = String(d.kod || '').toUpperCase();
+      if (!KOD.test(kod)) return svar({ ok: false, fel: 'fel rumskod' }, 400);
+      const w = this.rad('SELECT * FROM varld WHERE kod = ?', kod);
+      const tal = (x, lo, hi, def) => (Number.isFinite(+x) ? Math.max(lo, Math.min(hi, Math.round(+x))) : def);
+      if (url.pathname === '/varld/oppna') {
+        if (w && w.vid !== vid && nu - w.t < LEVER_MS) return svar({ ok: false, fel: 'koden används' }, 409);
+        if (this.rad('SELECT COUNT(*) AS n FROM varld WHERE vid = ? AND t > ? AND kod != ?', vid, nu - LEVER_MS, kod).n >= 3) return svar({ ok: false, fel: 'för många världar' }, 429);
+        const vard = ren(d.namn) || jag.namn || '';
+        if (vard && vard !== jag.namn) this.sql.exec('UPDATE spelare SET namn = ? WHERE vid = ?', vard, vid);
+        this.sql.exec('INSERT OR REPLACE INTO varld (kod, vid, vard, varld, publik, spelare, max, ar, ver, lang, t0, t) VALUES (?, ?, ?, ?, ?, 1, ?, 0, ?, ?, ?, ?)',
+          kod, vid, vard, ren(d.varld, 24) || null, d.publik ? 1 : 0, tal(d.max, 2, 12, 8), ren(d.ver, 16), ren(d.lang, 8) || jag.lang, nu, nu);
+        return svar({ ok: true });
+      }
+      if (!w || w.vid !== vid) return svar({ ok: false, fel: 'okänd värld' }, 404);
+      if (url.pathname === '/varld/puls') {
+        this.sql.exec('UPDATE varld SET spelare = ?, ar = ?, max = ?, t = ? WHERE kod = ?', tal(d.spelare, 1, 12, w.spelare), tal(d.ar, 0, 9999, w.ar), tal(d.max, 2, 12, w.max), nu, kod);
+        return svar({ ok: true });
+      }
+      if (url.pathname === '/varld/stang') { this.sql.exec('DELETE FROM varld WHERE kod = ?', kod); return svar({ ok: true }); }
+    }
     return svar({ ok: false, fel: 'okänd adress' }, 404);
   }
 
+  // räknaren: online = hörts av senaste 2 min (meny, lobby eller i en värld), spelar = i en värld, idag = senaste 24 h
+  raknare(nu) {
+    const n = (q, ...a) => this.rad(q, ...a)?.n || 0;
+    const ivarld = n('SELECT COALESCE(SUM(spelare), 0) AS n FROM varld WHERE t > ?', nu - LEVER_MS);
+    return {
+      online: Math.max(n('SELECT COUNT(*) AS n FROM online WHERE t > ?', nu - ONLINE_MS), ivarld),
+      spelar: ivarld,
+      antal: n('SELECT COUNT(*) AS n FROM varld WHERE t > ? AND publik = 1', nu - LEVER_MS),
+      idag: n('SELECT COUNT(*) AS n FROM online WHERE t > ?', nu - 864e5),
+    };
+  }
+
   stada(nu) {
+    this.sql.exec('DELETE FROM varld WHERE t < ?', nu - 3600e3);
+    this.sql.exec('DELETE FROM online WHERE t < ?', nu - 864e5);
     const gamla = this.rader('SELECT vid FROM spelare WHERE t < ?', nu - GLOM_MS).map((x) => x.vid);
     for (const v of gamla) { this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v); }
     this.sql.exec('DELETE FROM vantat WHERE t < ?', nu - 864e5);

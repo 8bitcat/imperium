@@ -45,6 +45,27 @@ ok((await post('/vanner', A)).vanner.some((v) => v.vid === D.vid), 'vänkoden: v
 ok((await post('/bli-vanner', { ...D, kod: kD.kod })).s === 400, 'inte vän med sin egen kod');
 ok((await post('/bli-vanner', { ...D, kod: 'ZZZZZZ' })).s === 404, 'okänd vänkod');
 ok((await post('/bli-vanner', { ...C, med: A.vid })).ok, 'det gamla sättet (med) fungerar fortfarande');
+// 12-19: lobbyn (app 1.6.3) – världarna och räknaren. Koderna är påhittade (Q-start), riktiga rum påverkas inte.
+const K1 = 'Q' + hex(2).toUpperCase().slice(0, 3).replace(/[^A-Z0-9]/g, 'X'), K2 = 'Q' + hex(2).toUpperCase().slice(0, 3).replace(/[^A-Z0-9]/g, 'Y');
+const fore = await post('/varldar', {});
+ok(fore.ok && Number.isFinite(fore.online) && Array.isArray(fore.varldar), `listan utan nyckel (${fore.antal} världar, ${fore.online} online)`);
+ok((await post('/varld/oppna', { ...A, kod: K1, namn: 'Carl', varld: 'Testvärlden', publik: true, max: 6, ver: '5.36.0', lang: 'sv' })).ok, `A öppnar en publik värld ${K1}`);
+ok((await post('/varld/oppna', { ...B, kod: K1, namn: 'B', publik: true })).s === 409, 'någon annan kan inte ta en levande kod');
+ok((await post('/varld/oppna', { ...C, kod: K2, namn: 'C', publik: false, ver: '5.36.0' })).ok, `C öppnar en egen värld ${K2}`);
+ok((await post('/varld/puls', { ...A, kod: K1, spelare: 3, ar: 1932 })).ok, 'A pulsar: 3 spelare, år 1932');
+ok((await post('/varld/puls', { ...B, kod: K1, spelare: 9 })).s === 404, 'bara värden får pulsa');
+const lb = await post('/varldar', B);
+const w1 = lb.varldar.find((w) => w.kod === K1);
+ok(w1 && w1.spelare === 3 && w1.ar === 1932 && w1.max === 6 && w1.varld === 'Testvärlden' && w1.van === true, `B ser A:s värld, märkt som vän (${JSON.stringify(w1)})`);
+ok(!lb.varldar.some((w) => w.kod === K2), 'den egna världen syns inte i listan');
+ok(lb.vanner?.some((v) => v.kod === K2) === false, 'B är inte vän med C: C:s egna värld syns inte');
+ok((await post('/varldar', A)).vanner.some((v) => v.kod === K2 && v.namn === 'C'), 'A är vän med C: C:s egna värld syns för A');
+ok(lb.spelar >= 4 && lb.online >= 4, `räknaren räknar spelarna i världarna (${lb.online} online, ${lb.spelar} spelar)`);
+const on = await post('/online', { vid: D.vid, var: 'meny' });
+ok(on.ok && on.idag >= 1, `D är online i menyn (idag ${on.idag})`);
+ok((await post('/online', { vid: 'x' })).s === 400, 'räknaren: fel vän-id nekas');
+ok((await post('/varld/stang', { ...A, kod: K1 })).ok && !(await post('/varldar', {})).varldar.some((w) => w.kod === K1), 'A stänger världen: borta ur listan');
+ok((await post('/varld/stang', { ...C, kod: K2 })).ok, 'C stänger sin värld');
 // städa: låtsasspelarna raderas (admin-nyckeln i .secrets, finns den inte får de ligga kvar tills de glöms)
 try {
   const adm = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
