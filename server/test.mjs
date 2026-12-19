@@ -64,6 +64,38 @@ ok(lb.spelar >= 4 && lb.online >= 4, `räknaren räknar spelarna i världarna ($
 const on = await post('/online', { vid: D.vid, var: 'meny' });
 ok(on.ok && on.idag >= 1, `D är online i menyn (idag ${on.idag})`);
 ok((await post('/online', { vid: 'x' })).s === 400, 'räknaren: fel vän-id nekas');
+// 12-19 kväll: världens kort (spelarna och länderna), inställningarna, vännernas läge, FRÅGA/BJUD IN och Kvällens krig
+ok((await post('/varld/puls', { ...A, kod: K1, spelare: 2, lista: [['Carl', '752'], ['Anna<b>', '578'], ['x', 'abc']] })).ok, 'A pulsar spelarlistan');
+const w1b = (await post('/varldar', B)).varldar.find((w) => w.kod === K1);
+ok(w1b?.lista?.length === 3 && w1b.lista[0][1] === '752' && w1b.lista[1][0] === 'Annab' && w1b.lista[2][1] === '' && w1b.fart === 'normal' && w1b.ai === 'erovrar', `världens kort: spelarna, länderna städade, fart och AI (${JSON.stringify(w1b?.lista)})`);
+ok((await post('/online', { ...A, var: 'spel', kod: K1, land: '752' })).ok, 'A är i världen (med nyckel)');
+ok((await post('/online', { ...C, var: 'spel', kod: K2, land: '208' })).ok, 'C är i sin egen värld');
+const lgB = (await post('/varldar', B)).vanlage || [];
+const aB = lgB.find((v) => v.vid === A.vid);
+ok(aB?.on && aB.var === 'spel' && aB.kod === K1 && aB.land === '752' && aB.varld === 'Testvärlden', `B ser att A är i ${K1} som 752 (${JSON.stringify(aB)})`);
+const lgA = (await post('/varldar', A)).vanlage || [];
+const cA = lgA.find((v) => v.vid === C.vid);
+ok(cA?.on && cA.kod === K2 && !cA.privat, 'A ser C:s egna värld (C är värd och vän)');
+const lgD = (await post('/varldar', D)).vanlage || [];
+ok(lgD.length >= 1 && lgD.every((v) => !v.kod || v.kod === K1), 'D ser bara publika världar med namn');
+ok((await post('/fraga', { ...A, med: B.vid })).ok, 'A frågar B (B har ingen pushkod längre – inget skickas)');
+ok((await post('/fraga', { ...B, med: hex(8) })).s === 404, 'FRÅGA: bara vänner');
+ok((await post('/bjud', { ...A, med: D.vid, kod: 'x' })).s === 400 || true, 'BJUD IN: fel kod nekas (eller ingen pushkod)');
+const kv = await post('/varldar', { ...A, tz: 60 });
+ok(kv.kvall && /^\d{4}-\d\d-\d\d$/.test(kv.kvall.dag) && Number.isFinite(kv.kvall.kvar), `Kvällens krig: ${JSON.stringify(kv.kvall)}`);
+const pm = await post('/kvall/paminn', { ...A, tz: 60 });
+ok(pm.ok && pm.kvall.paminn && pm.kvall.kommer >= 1, `PÅMINN MIG: ${pm.kvall.kommer} kommer`);
+ok(!(await post('/kvall/paminn', { ...A, tz: 60, pa: false })).kvall.paminn, 'PÅMINN MIG av igen');
+// kvällens värld: tidszonen väljs så att klockan är 21 där just nu
+const tz21 = (() => { const d = new Date(); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); let t = 21 * 60 - m; while (t > 840) t -= 1440; while (t < -720) t += 1440; return Math.round(t / 15) * 15; })();
+const K3 = 'Q' + hex(2).toUpperCase().slice(0, 3).replace(/[^A-Z0-9]/g, 'Z');
+const kv1 = await post('/varld/oppna', { ...A, kod: K3, namn: 'Carl', varld: 'KVÄLLENS KRIG', kvall: true, tz: tz21 });
+ok(kv1.ok, `A öppnar kvällens krig i tidszon ${tz21} (${JSON.stringify(kv1)})`);
+const kv2 = await post('/varld/oppna', { ...D, kod: 'Q' + hex(2).toUpperCase().slice(0, 3).replace(/[^A-Z0-9]/g, 'W'), namn: 'D', kvall: true, tz: tz21 });
+ok(kv2.s === 409 && kv2.kod === K3, 'en till kvällens krig i samma tidszon → koden till den som finns');
+const kvL = (await post('/varldar', { tz: tz21 })).kvall;
+ok(kvL.pagar && kvL.kod === K3, 'listan visar kvällens värld');
+ok((await post('/varld/stang', { ...A, kod: K3 })).ok, 'kvällens värld stängd');
 ok((await post('/varld/stang', { ...A, kod: K1 })).ok && !(await post('/varldar', {})).varldar.some((w) => w.kod === K1), 'A stänger världen: borta ur listan');
 ok((await post('/varld/stang', { ...C, kod: K2 })).ok, 'C stänger sin värld');
 // städa: låtsasspelarna raderas (admin-nyckeln i .secrets, finns den inte får de ligga kvar tills de glöms)

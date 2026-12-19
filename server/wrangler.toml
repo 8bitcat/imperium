@@ -6,6 +6,11 @@ compatibility_date = "2026-09-01"
 workers_dev = true
 routes = [{ pattern = "imperium.8bitcat.io", custom_domain = true }]
 
+# Kvällens krig: påminnelserna 19:55 går på Durable Objectets väckarklocka (alarm), inte cron – kontot har redan
+# gratisplanens fem scheman (12-19).
+[triggers]
+crons = []
+
 [vars]
 TEAM_ID = "GYTVJ3CTBJ"
 TOPIC = "io.eightbitcat.imperium"
