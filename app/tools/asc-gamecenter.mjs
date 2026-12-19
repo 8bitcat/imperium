@@ -250,7 +250,7 @@ export const TOPPLISTOR = [
     de: ['Meiste Länder online', ' Länder', ' Land'], fr: ['Plus de pays en ligne', ' pays', ' pays'], it: ['Più paesi online', ' paesi', ' paese'],
     pt: ['Mais países online', ' países', ' país'], pl: ['Najwięcej krajów online', ' krajów', ' kraj'], nl: ['Meeste landen online', ' landen', ' land'],
     nb: ['Flest land på nett', ' land', ' land'], da: ['Flest lande online', ' lande', ' land'], tr: ['Çevrimiçi en çok ülke', ' ülke', ' ülke'],
-    id: ['Negara terbanyak daring', ' negara', ' negara'], vi: ['Nhiều quốc gia nhất khi chơi mạng', ' quốc gia', ' quốc gia'], ar: ['أكثر الدول عبر الإنترنت', ' دولة', ' دولة'] } },
+    id: ['Negara terbanyak daring', ' negara', ' negara'], vi: ['Nhiều quốc gia nhất online', ' quốc gia', ' quốc gia'], ar: ['أكثر الدول عبر الإنترنت', ' دولة', ' دولة'] } },
 ];
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt
