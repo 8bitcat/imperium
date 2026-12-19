@@ -93,39 +93,40 @@ const nyttLand = async (page, cid) => {
 };
 const betyg = (page) => page.evaluate(() => ({ fragor: window.__fragor, lage: JSON.parse(localStorage.getItem('imperium.app.betyg') || '{}') }));
 
-// ---- 1. första starten: ingen fråga, hur glad spelaren än är ----
+// ---- 1. första starten (12-19): forskning ger ingen fråga, första segern (ett nytt land) ger den en gång ----
 {
   const { ctx, page, sidfel } = await sida('sv');
   await solo(page);
-  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 400; });
-  for (const c of ['578', '208', '246', '233']) await nyttLand(page, c);
-  const b = await betyg(page);
-  ok(b.fragor === 0 && b.lage.glada >= 4 && b.lage.starter === 1, `första starten: ingen betygsfråga (glada ${b.lage.glada}, starter ${b.lage.starter}, frågor ${b.fragor})`);
+  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 30; });
+  await page.evaluate(() => { const r = window.IMPERIUM.solo.nation.research; r.economy = (r.economy || 0) + 1; });
+  await page.waitForTimeout(2600);
+  let b = await betyg(page);
+  ok(b.fragor === 0 && b.lage.starter === 1, `första starten, forskning: ingen betygsfråga (glada ${b.lage.glada}, frågor ${b.fragor})`);
+  await nyttLand(page, '578');
+  await page.waitForTimeout(2500);
+  b = await betyg(page);
+  ok(b.fragor === 1 && b.lage.orsak === 'land', `första segern: Apples betygsfråga en gång (frågor ${b.fragor}, orsak ${b.lage.orsak})`);
+  for (const c of ['208', '246']) await nyttLand(page, c);
+  b = await betyg(page);
+  ok(b.fragor === 1, `fler länder samma dag: ingen ny fråga (frågor ${b.fragor}, glada ${b.lage.glada})`);
   ok(!sidfel.length, `första starten: inga sidfel ${sidfel.slice(0, 2).join(' | ')}`);
   await ctx.close();
 }
 
-// ---- 2. andra starten: ny spelare (dag 30) får ingen fråga; efter ett spelår frågas det en gång, när det är lugnt ----
+// ---- 2. andra starten: ett glatt ögonblick räcker, men frågan väntar tills det är lugnt ----
 {
   const { ctx, page, sidfel } = await sida('sv', JSON.stringify({ starter: 1, sist: 0 }));
   await solo(page);
-  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 30; });
-  for (const c of ['578', '208', '246']) await nyttLand(page, c);
-  let b = await betyg(page);
-  ok(b.fragor === 0 && b.lage.starter === 2, `ny spelare (dag 30, andra starten): ingen fråga (glada ${b.lage.glada}, frågor ${b.fragor})`);
-  // ett spelår senare, men en händelse är öppen: frågan väntar
-  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 200; document.querySelector('#eventovl').classList.add('show'); });
-  await nyttLand(page, '233');
+  await page.evaluate(() => { window.IMPERIUM.solo.clock.day = 30; document.querySelector('#eventovl').classList.add('show'); });
+  await page.evaluate(() => { const r = window.IMPERIUM.solo.nation.research; r.economy = (r.economy || 0) + 1; });
   await page.waitForTimeout(3000);
-  b = await betyg(page);
-  ok(b.fragor === 0, `händelsen är öppen: frågan väntar (frågor ${b.fragor})`);
+  let b = await betyg(page);
+  ok(b.fragor === 0 && b.lage.starter === 2, `andra starten, händelsen är öppen: frågan väntar (frågor ${b.fragor})`);
   await page.evaluate(() => document.querySelector('#eventovl').classList.remove('show'));
   await page.waitForTimeout(4500);
   b = await betyg(page);
-  ok(b.fragor === 1 && b.lage.n === 1 && b.lage.orsak === 'land', `rutan stängd: Apples betygsfråga en gång (frågor ${b.fragor}, orsak ${b.lage.orsak})`);
-  // forskning räknas också, men högst var 120:e dag
-  await page.evaluate(() => { const r = window.IMPERIUM.solo.nation.research; r.economy = (r.economy || 0) + 1; });
-  await page.waitForTimeout(2600);
+  ok(b.fragor === 1 && b.lage.n === 1 && b.lage.orsak === 'forskning', `rutan stängd: Apples betygsfråga en gång (frågor ${b.fragor}, orsak ${b.lage.orsak})`);
+  // högst var 120:e dag
   for (const c of ['428', '440']) await nyttLand(page, c);
   b = await betyg(page);
   ok(b.fragor === 1, `samma dag igen: ingen ny fråga (frågor ${b.fragor}, glada ${b.lage.glada})`);

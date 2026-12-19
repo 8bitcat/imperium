@@ -193,28 +193,39 @@
 
   // ---------- Apple ----------
   let priser = null;
+  const kundpris = {};   // sku → { pris, valuta } ur getProducts (för statistiken: vad spelaren betalade)
   async function hamtaPriser() {
     const P = plug('NativePurchases');
     if (!P || priser) return priser;
     try {
       const r = await P.getProducts({ productIdentifiers: PRODUKTER.map((p) => p.sku), productType: 'inapp' });
       priser = {};
-      for (const x of r?.products || []) if (x?.identifier) priser[x.identifier] = String(x.priceString || '');
+      for (const x of r?.products || []) {
+        if (!x?.identifier) continue;
+        priser[x.identifier] = String(x.priceString || '');
+        kundpris[x.identifier] = { pris: typeof x.price === 'number' ? x.price : x.priceString, valuta: x.currencyCode };
+      }
     } catch { priser = null; }
     return priser;
   }
+  // 📊 köpet gick igenom (plats = senaste stats8.butik, eller 'vantande' när ett väntande köp godkänns senare)
+  const statKop = (sku, plats) => s8('kop', sku, kundpris[sku]?.pris ?? priser?.[sku], kundpris[sku]?.valuta, plats);
   async function kopa(p) {
     const P = plug('NativePurchases');
     if (!P) return 'BUTIKEN FINNS I IPHONE-APPEN.';
     if (agd(p)) return 'DEN ÄR REDAN DIN.';
+    s8('kopStart', p.sku);   // 📊 före Apples köpruta
     try {
       const tx = await P.purchaseProduct({ productIdentifier: p.sku, productType: 'inapp', quantity: 1, isConsumable: forbruk(p) });
       const r = bokfor(tx);
-      if (r) stat('kop');   // 📊 statistiken
+      if (r) statKop(p.sku);
       if (r?.p.typ === 'ingenreklam') avbrytAnnonser();
       return r ? tack(r) : 'TACK!';
     } catch (e) {
       const m = String(e?.message || e || '');
+      if (/cancel/i.test(m)) s8('kopAvbrutet', p.sku, undefined, 'avbrutet');
+      else if (/pending/i.test(m)) s8('kopVantar', p.sku);
+      else s8('kopFel', p.sku, undefined, m.slice(0, 80));
       if (/pending/i.test(m)) return 'KÖPET VÄNTAR PÅ GODKÄNNANDE. DET KOMMER IN NÄR DET ÄR KLART.';
       if (/cancel/i.test(m)) return '';
       return 'KÖPET GICK INTE IGENOM. FÖRSÖK IGEN OM EN STUND.';
@@ -223,6 +234,7 @@
   async function aterstall(tyst) {
     const P = plug('NativePurchases');
     if (!P) return '';
+    if (!tyst) s8('aterstall');   // 📊 bara när spelaren trycker ÅTERSTÄLL KÖP, inte den tysta vid start
     try {
       if (!tyst) await P.restorePurchases();
       const r = await P.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true });
@@ -302,6 +314,7 @@
     const en = PRODUKTER.find((p) => p.typ === 'faktion' && p.fids.length === 1 && p.fids[0] === fid);
     const alla = PRODUKTER.find((p) => p.id === 'fx-alla');
     if (!en) return;
+    s8('butik', 'faktionsval');   // 📊
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${en.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${en.text}</div>
@@ -342,6 +355,7 @@
     const p = PRODUKTER.find((x) => x.id === fid);
     const alla = PRODUKTER.find((x) => x.id === 'rymd-alla');
     const visaAlla = !agd(alla) && !agerFaktion('rymden') && !tidigRymd();
+    s8('butik', fid);   // 📊 rymden eller venus
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${p.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
@@ -392,6 +406,7 @@
       document.body.appendChild(ov);
     }
     const p = PRODUKTER.find((x) => x.id === 'glans');
+    s8('butik', 'glans');   // 📊
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${p.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
@@ -416,6 +431,9 @@
   let butikTyp = null;
   function oppnaButik(typ) {
     butikTyp = typeof typ === 'string' ? typ : null;
+    // 📊 varifrån: FYLL PÅ, 🛒 i verktygsraden, BUTIK i startmenyn eller i ☰ (meny.js klickar #btnShop)
+    s8('butik', butikTyp ? `slut_pa_${butikTyp}` : typ?.currentTarget?.id === 'tgShop' ? 'verktygsrad'
+      : $('#menu')?.classList.contains('show') ? 'start' : 'meny');
     $('#appbutik').classList.add('show'); $('#abmsg').textContent = ''; ritaButik();
     $('#ablist').scrollTop = 0;
   }
@@ -801,8 +819,8 @@
 
   // ---------- BETYGSFRÅGAN (1.2, Carl 12-07 «steg 2»: fler betyg i App Store) ----------
   // Apples egen ruta «Gillar du Imperium?» (SKStoreReviewController via @capacitor-community/in-app-review) visas bara
-  // efter ett glatt ögonblick i solospelet: ett nytt land i riket eller en färdig forskningsnivå. Aldrig vid första
-  // starten och aldrig för en helt ny spelare (minst ett spelår = 120 dagar och tre glada ögonblick), högst var 120:e
+  // efter ett glatt ögonblick i solospelet: ett nytt land i riket eller en färdig forskningsnivå. Första gången efter
+  // första segern (ett nytt land, även vid första starten), annars från andra starten (12-19), högst var 120:e
   // dag, och bara när spelet är lugnt: ingen strid, ingen händelse eller ruta öppen och ingen annons nyss. Apple visar
   // själv rutan högst tre gånger om året. På webben och i äldre appar (utan tillägget) händer ingenting.
   const BETYG = 'imperium.app.betyg';   // { senast: ms, n: frågor, glada: glada ögonblick, starter, sist: ms }
@@ -827,9 +845,12 @@
     const v = betygLas();
     v.glada = (v.glada | 0) + 1;
     betygSpara(v);
-    const dag = solo()?.clock?.day | 0;
     if (!recension()?.requestReview) return false;
-    if ((v.starter | 0) < 2 || dag < 120 || v.glada < 3) return false;          // inte första starten, inte en ny spelare
+    // 12-19 (statistiköversynen: bara 16 av 52 appar har visat frågan): första segern (ett nytt land) räcker, annars ett
+    // glatt ögonblick från andra starten. Förut krävdes andra starten + ett spelår + tre glada ögonblick, och bara
+    // 1 av 34 spelare tar ens ett land.
+    const forstaSeger = orsak === 'land' && !(v.n | 0);
+    if (!forstaSeger && (v.starter | 0) < 2) return false;
     if (v.senast && Date.now() - v.senast < BETYG_DAGAR * 864e5) return false;   // högst var 120:e dag
     gladVantar = { orsak, t: Date.now() };
     return true;
@@ -851,12 +872,13 @@
     v.senast = Date.now(); v.n = (v.n | 0) + 1; v.orsak = gladVantar.orsak;
     betygSpara(v);
     gladVantar = null;
-    stat('betyg_fragad');   // 📊 statistiken
+    s8('betyg', 'visad');   // 📊 statistiken (betyg_fragad)
     try { recension().requestReview()?.catch?.(() => {}); } catch { /* ok */ }
   }
   // ⭐ BETYGSÄTT i startmenyn och i ☰ (grundregel 9): en knapp öppnar aldrig Apples ruta, bara App Store-sidan för omdömen
   const BETYG_URL = 'https://apps.apple.com/app/id6840295031?action=write-review';
   function oppnaBetyg() {
+    s8('betyg', 'knapp');   // 📊 ⭐ BETYGSÄTT
     if (window.__betygLankTest) return void window.__betygLankTest(BETYG_URL);
     try { window.open(BETYG_URL, '_blank'); } catch { location.href = BETYG_URL; }
   }
@@ -918,6 +940,7 @@
       // i appen öppnar Capacitor target=_blank utanför appen (App Store); på webben en ny flik
       a.addEventListener('click', (e) => {
         e.preventDefault();
+        s8('flerSpel', String(app.bundle || '').split('.').pop() || String(app.id));   // 📊 vilket spel (bundle-id:ts sista led)
         if (window.__flerTest) return void window.__flerTest(a.href);
         try { window.open(a.href, '_blank'); } catch { location.href = a.href; }
       });
@@ -1010,14 +1033,21 @@
   //   forsta_vinst   första nya landet i riket
   //   forskning_klar första färdiga forskningsnivån
   //   ett_ar         ett spelår (120 dagar) i ett solospel
-  //   kop · betyg_fragad · notis_ja · notis_nej · notis_oppnad (notiser.js, vanner.js)
+  //   butik_oppnad · kop_start · kop · kop_avbrutet · kop_vantar · kop_fel · aterstall · fler_spel_tryck (12-19, stats8 v2)
+  //   betyg_fragad · betyg_knapp · fel (okända JS-fel, högst 5/dag) · notis_ja · notis_nej · notis_oppnad (notiser.js, vanner.js)
   // «befintlig»: spelaren hade sparad data innan statistiken fanns (läses innan något nytt skrivits vid den här starten)
   const BEFINTLIG = (() => {
     try { return ['imperium.saves.meta', 'imperium.app.betyg', 'imperium.app.kop', 'imperium.app.svit'].some((k) => localStorage.getItem(k) != null); } catch { return false; }
   })();
   const STEG = 'imperium.app.stat';   // { steg: 1 } – stegen som redan skickats
+  // 12-19 (stats8 version 2): köptratten och felen. s8('butik', plats), s8('kopStart', sku) … går genom samma kö,
+  // eftersom stats8 släpper allt som kommer före start(). Butiksplatserna (stats8.butik):
+  //   start (BUTIK i startmenyn) · meny (BUTIK i ☰ under spelet) · verktygsrad (🛒 bredvid 3D)
+  //   slut_pa_pengar / slut_pa_pp / slut_pa_man (FYLL PÅ under varningen) · faktionsval (köpfaktionerna)
+  //   rymden / venus (uppskjutningen och flikarnas lås) · glans (RIKETS GLANS)
   let statKo = [];   // händelser innan stats8.start (den väntar på appens version)
-  const stat = (h) => { if (statKo) return void statKo.push(h); try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
+  const s8 = (fn, ...a) => { if (statKo) return void statKo.push([fn, a]); try { window.stats8?.[fn]?.(...a); } catch { /* ingen statistik */ } };
+  const stat = (h) => s8('h', h);
   function steg(h) {
     let v = {};
     try { v = JSON.parse(localStorage.getItem(STEG) || '{}') || {}; } catch { /* trasigt */ }
@@ -1034,7 +1064,7 @@
     try { window.stats8?.start('imperium', { version, befintlig: BEFINTLIG }); } catch { /* ingen statistik */ }
     const ko = statKo || [];
     statKo = null;
-    ko.forEach(stat);
+    ko.forEach(([fn, a]) => s8(fn, ...a));
   }
   function statVakt() {
     const s = solo();
@@ -1098,7 +1128,7 @@
     setInterval(vantandeIn, 3000);
     // Apple: köp som godkänns senare + tyst återställning, sedan reklamen
     const P = plug('NativePurchases');
-    try { P?.addListener?.('transactionUpdated', (tx) => { const r = bokfor(tx); if (r) { stat('kop'); meddela(tack(r)); } }); } catch { /* äldre */ }
+    try { P?.addListener?.('transactionUpdated', (tx) => { const r = bokfor(tx); if (r) { statKop(r.p.sku, 'vantande'); meddela(tack(r)); } }); } catch { /* äldre */ }
     setTimeout(() => { aterstall(true).finally(() => setTimeout(lasBrytaren, 1500)); }, 3000);
     // brytaren läses igen när appen kommer tillbaka från bakgrunden
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lasBrytaren(); });
