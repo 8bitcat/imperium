@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Serveur perso : garde jusqu'à trois mondes en ligne – tes amis jouent gratuitement et peuvent ouvrir le monde quand tu es absent. Nouveau : la bannière du salon, un emblème à côté de ton nom.
+
 Salon : Jouer avec des amis affiche maintenant tous les mondes ouverts. Entre d'un seul geste, touche Jouer maintenant ou crée ton propre monde, ouvert à tous ou seulement avec un code. L'IA joue les pays vides. Le menu principal montre combien de joueurs sont en ligne et en jeu en ce moment.
 
 Nouveau guide : cinq étapes courtes t'emmènent de ton premier lancement à ta première victoire. Rouvre-le quand tu veux via le menu → Guide. La musique et le son fonctionnent aussi sur iPhone.

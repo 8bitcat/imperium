@@ -55,6 +55,14 @@
       text: 'TRE VÄRLDAR, 978 TERRITORIER OCH TRE FRÄMMANDE ARTER – BILLIGARE TILLSAMMANS' },
     { id: 'glans', sku: SKU + 'glans', typ: 'faktion', fids: ['glans'], namn: '\u{2728} GLANSPAKETET', nytt: true,
       text: 'ALLA SEX GLANSER RUNT DITT RIKE PÅ JORDGLOBEN – NEON OCH PLASMA FINNS BARA HÄR' },
+    // LOBBYN STEG 2 (lobbyrapporten p3–p5, 12-19): Egen server 1,99 $ (som en värld), Lobbyfanan 0,99 $ (kosmetika),
+    // Krigsherrepaketet 2,99 $ (som alla tre faktionerna). Rätten kontrolleras också på servern med Apples kvitto (jws).
+    { id: 'server', sku: SKU + 'server', typ: 'faktion', fids: ['server'], namn: '\u{1F3F0} EGEN SERVER', nytt: true,
+      text: 'TRE EGNA VÄRLDAR SOM SPARAS I MOLNET – VÄNNERNA SPELAR GRATIS OCH KAN VÄCKA DEN NÄR DU SOVER' },
+    { id: 'fana', sku: SKU + 'fana', typ: 'faktion', fids: ['fana'], namn: '\u{1F6A9} LOBBYFANAN', nytt: true,
+      text: 'TIO EMBLEM I VALFRI FÄRG VID DITT NAMN – I LOBBYN, HOS VÄNNERNA OCH I VÄRLDARNA' },
+    { id: 'krigsherre', sku: SKU + 'paket.krigsherre', typ: 'faktion', fids: ['server', 'fana', 'glans'], namn: '\u{1F451} KRIGSHERREPAKETET', nytt: true,
+      text: 'EGEN SERVER, LOBBYFANAN OCH GLANSPAKETET – BILLIGARE TILLSAMMANS' },
     { id: 'expedition', sku: SKU + 'paket.expedition', typ: 'paket', namn: '\u{1F6F0}\u{FE0F} EXPEDITIONSPAKETET', nytt: true,
       text: 'ETT ÅRS INKOMST OCH ETT ÅRS REKRYTER – RÄCKER TILL EN UPPSKJUTNING MOT VENUS',
       innehall: [{ typ: 'pengar', dagar: 120 }, { typ: 'man', dagar: 120 }] },
@@ -89,6 +97,7 @@
       ingenreklam: !!p?.ingenreklam,
       faktioner: Array.isArray(p?.faktioner) ? p.faktioner.filter((x) => typeof x === 'string').slice(0, 20) : [],
       vantar: Array.isArray(p?.vantar) ? p.vantar.filter((id) => PRODUKTER.some((x) => x.id === id && forbruk(x))).slice(0, 20) : [],
+      jws: p?.jws && typeof p.jws === 'object' ? Object.fromEntries(Object.entries(p.jws).filter(([k, v]) => typeof v === 'string' && v.length < 20000).slice(0, 6)) : {},
     };
     return L;
   };
@@ -148,9 +157,36 @@
     meddela(`DINA KÖP LIGGER NU I SPELET: ${ut.map((p) => p.namn).join(', ')}`);
   }
 
+  // Egen server och fanan kontrolleras på servern: Apples signerade kvitto (StoreKit 2 jwsRepresentation) skickas dit
+  const SERVERKOP = (p) => p.typ === 'faktion' && p.fids.some((f) => f === 'server' || f === 'fana');
+  function kvitto(p, tx) {
+    if (!SERVERKOP(p) || tx?.revocationDate) return;
+    const j = tx?.jwsRepresentation || tx?.jws || '';
+    if (typeof j !== 'string' || j.split('.').length !== 3) return;
+    las().jws[p.sku] = j; spara();
+    clearTimeout(kvitto.t); kvitto.t = setTimeout(aktivera, 200);   // (återställningen ger flera kvitton i rad)
+  }
+  let aktiverar = null;
+  async function aktivera() {
+    const post = window.__lobby?.post;
+    if (!post || aktiverar) return aktiverar;
+    aktiverar = (async () => {
+      let ratt = null;
+      await window.__vanner?.sakra?.();   // (servern måste känna telefonen innan rätten kan knytas till den)
+      for (const [sku, jws] of Object.entries(las().jws)) {
+        const r = await post('/kop/aktivera', { jws });
+        if (r?.ok) ratt = r.ratt;
+        else if (r && /återkallat|fel produkt/.test(r.fel || '')) { delete las().jws[sku]; spara(); }
+      }
+      if (ratt) window.dispatchEvent(new CustomEvent('imperium-ratt', { detail: { ratt } }));
+      return ratt;
+    })().finally(() => { setTimeout(() => { aktiverar = null; }, 0); });
+    return aktiverar;
+  }
   function bokfor(tx) {
     const p = PRODUKTER.find((x) => x.sku === tx?.productIdentifier);
     if (!p) return null;
+    kvitto(p, tx);
     const st = las(), id = String(tx.transactionId || '');
     if (tx.revocationDate) {
       if (p.typ === 'ingenreklam') { st.ingenreklam = false; spara(); }
@@ -181,6 +217,8 @@
     : p.id === 'rymden' ? 'TACK! RYMDEN ÄR ÖPPEN – SKJUT UPP MOT MÅNEN.'
     : p.id === 'venus' || p.id === 'rymd-alla' ? 'TACK! VENUS ÄR ÖPPEN – FORSKA FRAM RYMDEN IX OCH SKJUT UPP.'
     : p.id === 'glans' ? 'TACK! ALLA SEX GLANSER ÄR DINA – VÄLJ UNDER DITT LANDS FÄRG.'
+    : p.id === 'server' || p.id === 'krigsherre' ? 'TACK! DIN SERVER ÄR KLAR – SKAPA EN VÄRLD UNDER MINA SERVRAR I LOBBYN.'
+    : p.id === 'fana' ? 'TACK! VÄLJ DIN FANA I LOBBYN.'
     : p.typ === 'faktion' ? 'TACK! FAKTIONEN ÄR DIN – VÄLJ DEN NÄR DU GÖR ETT LAND TILL DITT HEMLAND.'
     : v.length ? `TACK! +${belopp(v)}`
       : 'TACK! KÖPET KOMMER IN NÄR DU SPELAR ETT SOLOSPEL.';
@@ -242,6 +280,7 @@
       const fore = las().ingenreklam;
       for (const tx of r?.purchases || []) {
         const p = PRODUKTER.find((x) => x.sku === tx?.productIdentifier);
+        if (p) kvitto(p, tx);   // (Egen server/fanan: rätten följer köpet till servern, också på en ny telefon)
         if (!p || forbruk(p) || tx.revocationDate || agd(p)) continue;
         if (p.typ === 'ingenreklam') las().ingenreklam = true; else gefaktion(p);
         n++;
@@ -426,6 +465,53 @@
     });
   }
   window.__imperiumGlansGate = { owned: () => agerFaktion('glans'), open: glansKop };
+
+  // ---------- Egen server och lobbyfanan (lobby.js/lobby-server.js) ----------
+  // vad = 'server' | 'fana'. Visar köpet och Krigsherrepaketet under (om det inte redan är ditt).
+  function serverKop(vad, klar, plats) {
+    let ov = $('#appserverkop');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appserverkop';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    const p = PRODUKTER.find((x) => x.id === (vad === 'fana' ? 'fana' : 'server'));
+    const paket = PRODUKTER.find((x) => x.id === 'krigsherre');
+    const visaPaket = !agd(paket);
+    s8('butik', plats ? `${p.id}_${plats}` : p.id);   // 📊 server_form, server_mina, server_rum, fana_lobby …
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">${p.namn}</div>
+      <div class="asvport"><div class="asvport-l"></div><div class="asvport-r"></div><div class="asvport-txt">${vad === 'fana' ? '\u{1F6A9}' : '\u{1F3F0}'}</div></div>
+      <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
+      <button class="btn amber" id="asvkop">${p.namn}<span style="float:right" id="asvpris"></span></button>
+      ${visaPaket ? `<button class="btn" id="asvpaket">${paket.namn}<br><span style="font-size:7px;opacity:.8">${paket.text}</span><span style="float:right" id="asvpaketpris"></span></button>` : ''}
+      <div class="err" id="asvmsg"></div>
+      <button class="btn" id="asvstang">STÄNG</button>
+    </div>`;
+    ov.classList.add('show');
+    const stang = () => ov.classList.remove('show');
+    $('#asvstang').addEventListener('click', stang);
+    hamtaPriser().then((pr) => { if (pr) { $('#asvpris').textContent = pr[p.sku] || ''; if ($('#asvpaketpris')) $('#asvpaketpris').textContent = pr[paket.sku] || ''; } });
+    for (const [knapp, vara] of [['#asvkop', p], ['#asvpaket', paket]]) {
+      $(knapp)?.addEventListener('click', async () => {
+        $('#asvmsg').textContent = '…';
+        const svar = await kopa(vara);
+        $('#asvmsg').textContent = svar;
+        if (agerFaktion(p.fids[0])) {
+          await aktivera();
+          // a5: porten öppnas (CSS-animationen) innan rutan stängs
+          ov.querySelector('.asvport')?.classList.add('oppen');
+          setTimeout(() => { stang(); klar?.(); }, 1600);
+          meddela(svar);
+        }
+      });
+    }
+  }
+  window.__imperiumServerGate = {
+    har: (r) => agerFaktion(r), kvitton: () => ({ ...las().jws }), aktivera, open: serverKop,
+    butik: native,   // utan iPhone-appen finns inget att köpa (rätten kan ändå finnas på servern)
+  };
 
   // oppnaButik('pengar'|'pp'|'man'|'rp') visar det som saknas först; från en knapp kommer ett Event, och då visas allt som vanligt
   let butikTyp = null;

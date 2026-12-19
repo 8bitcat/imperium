@@ -126,9 +126,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.36.0';
-export const VERSION_DATE = '2026-12-14';
-export const VERSION_NAME = 'VENUS';
+export const VERSION = '5.37.0';
+export const VERSION_DATE = '2026-12-19';
+export const VERSION_NAME = 'LOBBYN';
 
 const globe = new Globe($('#globe'));
 
@@ -138,6 +138,12 @@ const globe = new Globe($('#globe'));
 const PARAMS = new URLSearchParams(location.search);
 const SERVER = PARAMS.has('server');
 if (SERVER) globe.sleeping = true;   // ingen ser globen i den dolda ramen — rita inget
+// 5.36 (lobbyrapporten u4/u5/m6): rummets inställningar från SKAPA VÄRLD (appens lobby lägger dem i ramens adress)
+const ROOM_HOST = String(PARAMS.get('name') || '').trim().slice(0, 12);
+const ROOM_MAX = Math.max(2, Math.min(12, +PARAMS.get('max') || 8));
+const ROOM_FART = ['lugn', 'normal', 'snabb'].includes(PARAMS.get('fart')) ? PARAMS.get('fart') : 'normal';
+const ROOM_AI = PARAMS.get('ai') === 'still' ? 'still' : 'erovrar';
+const ROOM_KICKED = new Set();   // namn som värden har kastat ut (versaler)
 
 const state = {
   mode: null,          // 'tv' | 'player' | 'solo'
@@ -311,15 +317,20 @@ function capitalLL(countryId) {
   return cap ? cap.ll : globe.getCountry(countryId)?.centroid || [0, 0];
 }
 
+// 5.37 (lobbyrapporten p4): LOBBYFANAN – ett emblem i en färg som syns vid namnet (köps i appen, värden litar på appen)
+const FANA_EMBLEM = { varg: '\u{1F43A}', orn: '\u{1F985}', lejon: '\u{1F981}', drake: '\u{1F409}', krona: '\u{1F451}', svard: '\u{2694}\u{FE0F}', stjarna: '\u{2B50}', sol: '\u{2600}\u{FE0F}', skold: '\u{1F6E1}\u{FE0F}', ankare: '\u{2693}' };
+const fanaOk = (f) => { const m = /^([a-z]{2,10}):([0-9a-f]{6})$/.exec(String(f || '')); return m && FANA_EMBLEM[m[1]] ? m[0] : ''; };
 function renderRoster() {
   const list = $('#rosterlist');
   list.innerHTML = '';
-  for (const p of state.players) {
+  for (const p of state.players.filter((x) => !x.spec)) {   // 5.36: åskådare syns inte bland befälhavarna
     const row = document.createElement('div');
     row.className = 'row';
     const chip = document.createElement('span');
     chip.className = 'chip';
     chip.style.background = p.color;
+    const fana = fanaOk(p.fana);
+    if (fana) { chip.className = 'chip fana'; chip.textContent = FANA_EMBLEM[fana.split(':')[0]]; chip.style.background = '#' + fana.split(':')[1]; }
     const name = document.createElement('span');
     name.textContent = p.name;
     const home = document.createElement('span');
@@ -341,11 +352,11 @@ function renderRoster() {
 function renderTopbar() {
   $('#topleft').textContent = `IMPERIUM V${VERSION} // GEOSCAPE`;
   const el = $('#topright');
-  if (state.mode === 'tv') el.textContent = `RUM ${net.code} • ${state.players.length} SPELARE`;
+  if (state.mode === 'tv') el.textContent = `RUM ${net.code} • ${state.players.filter((p) => !p.spec).length} SPELARE`;
   else if (state.mode === 'player') {
     // V5.9: tryck på rumskoden för att visa den igen och bjuda in fler
-    const n = state.players.filter((p) => !p.offline).length;
-    el.textContent = `${state.me?.name || ''} • RUM ${net.code || ''} • \u{1F465} ${n}`;
+    const n = state.players.filter((p) => !p.offline && !p.spec).length;
+    el.textContent = `${state.me?.spec ? '\u{1F441} ' : ''}${state.me?.name || ''} • RUM ${net.code || ''} • \u{1F465} ${n}`;
   } else if (state.mode === 'solo') {
     const n = Object.keys(state.solo?.claims || {}).length;
     const form = state.solo?.nation?.formation;
@@ -1603,6 +1614,7 @@ $('#claimbtn').addEventListener('click', () => {
     return;
   }
   if (state.mode !== 'player') return;
+  if (state.me?.spec) { toast('\u{1F441} DU TITTAR – GÅ MED I EN ANNAN VÄRLD FÖR ATT SPELA', 'red'); return; }
   $('#claimbtn').disabled = true;
   setTimeout(() => { $('#claimbtn').disabled = false; }, 1500);
   net.send('claim', { country: selectedCountry.id });
@@ -12737,7 +12749,10 @@ function createRoom(name, resume = false) {
   const fr = document.createElement('iframe');
   fr.id = 'roomserver';
   fr.title = 'rummets värd';
-  fr.src = `${location.pathname}?server=1&name=${encodeURIComponent(name)}${resume ? '&resume=1' : ''}`;
+  // 5.36 (u4): appens lobby lägger rummets inställningar i window.__imperiumRoomOpts { max, fart, ai }
+  const ro = window.__imperiumRoomOpts || {};
+  const extra = ['max', 'fart', 'ai'].filter((k) => ro[k] != null).map((k) => `&${k}=${encodeURIComponent(ro[k])}`).join('');
+  fr.src = `${location.pathname}?server=1&name=${encodeURIComponent(name)}${resume ? '&resume=1' : ''}${extra}`;
   fr.style.cssText = 'position:fixed;left:-10px;top:-10px;width:2px;height:2px;border:0;opacity:0;pointer-events:none';
   const failT = setTimeout(() => {
     window.removeEventListener('message', onMsg);
@@ -12777,9 +12792,31 @@ function startTV(wantCode) {
   announceVersion();
   globe.autoRotate = true;
   $('#tgSpin').classList.add('on'); // TV:n snurrar från start — knappen ska visa det
-  // AI-världen lever på TV:n i multiplayer
-  setInterval(() => { if (state.mode === 'tv' && globe.countries.length) aiWorldTick(); }, 9000);
+  // AI-världen lever på TV:n i multiplayer. 5.36 (u4): farten och om AI:n erövrar eller står still väljs i lobbyn.
+  setInterval(() => { if (state.mode === 'tv' && globe.countries.length && ROOM_AI !== 'still') aiWorldTick(); }, { lugn: 14000, normal: 9000, snabb: 5000 }[ROOM_FART]);
+  if (SERVER) {
+    // 5.36 (u5): värden (spelarsidan i samma app) kastar ut en spelare: { imperium: 'kick', name }
+    window.addEventListener('message', (e) => {
+      if (e.source !== parent || e.origin !== location.origin || e.data?.imperium !== 'kick') return;
+      const name = String(e.data.name || '').trim().toUpperCase();
+      if (!name || name === ROOM_HOST.toUpperCase()) return;
+      ROOM_KICKED.add(name);
+      for (const p of state.players.filter((x) => x.name.toUpperCase() === name)) {
+        net.sendTo(p.id, 'kicked', {});
+        setTimeout(() => net.conns.get(p.id)?.close(), 400);
+        state.players = state.players.filter((x) => x !== p);   // länderna blir fria
+      }
+      broadcastState();
+      applyState();
+    });
+    // 5.36 (m6): telefonen låstes och PeerJS tappade signalservern – återanslut med samma kod när appen syns igen
+    const ater = () => { if (net.peer && net.peer.disconnected && !net.peer.destroyed) { try { net.peer.reconnect(); } catch { /* nästa varv */ } } };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ater(); });
+    setInterval(ater, 5000);
+  }
   setInterval(() => { if (state.mode === 'tv') checkArrivals(); }, 1000);
+  // 5.37 (s3): livstecken till spelarna var tionde sekund (spelarna räknar 35 s tystnad som att värden är borta)
+  setInterval(() => { if (state.mode === 'tv' && net.conns?.size) net.broadcast('ping', {}); }, 10000);
   // TV:n har ingen spelklocka — dag/natt + årstider drivs av väggklockan (2 s = 1 dag)
   const tvEpoch = performance.now();
   setInterval(() => { if (state.mode === 'tv') globe.setDayFloat((performance.now() - tvEpoch) / 2000); }, 250);
@@ -12825,19 +12862,44 @@ function startTV(wantCode) {
       applyState();
     },
     msg: (peerId, t, d) => {
+      if (t === 'app') {
+        // 5.36 (lobbyrapporten s4): snabbmeddelanden – bara färdiga fraser (id + ikon), ingen fri text. Värden skickar vidare.
+        const player = state.players.find((p) => p.id === peerId);
+        const k = String(d?.k || ''), v = String(d?.v || '').slice(0, 24);
+        if (!player || k !== 'snabb' || !/^[a-z0-9_]{1,24}$/.test(v)) return;
+        const nu = Date.now();
+        if (nu - (player.appT || 0) < 2500) return;   // (högst ett meddelande per 2,5 s och spelare)
+        player.appT = nu;
+        net.broadcast('app', { k, v, name: player.name, color: player.color, id: peerId });
+        return;
+      }
       if (t === 'hello') {
         const name = String(d?.name || '').trim().slice(0, 12) || 'SPELARE';
+        // 5.36 (u5): värden har kastat ut namnet – det kommer inte in igen i den här världen
+        if (ROOM_KICKED.has(name.toUpperCase())) { net.sendTo(peerId, 'kicked', {}); setTimeout(() => net.conns.get(peerId)?.close(), 400); return; }
+        // 5.36 (s5): åskådare – syns inte i spelarlistan på servern, tar ingen plats och kan inte välja land
+        if (d?.spec) {
+          const player = { id: peerId, name, color: '#8a8a8a', home: null, claims: [], puppets: [], busy: false, busyAt: '', units: [], ideoIcon: '', factionIcon: '', spec: true };
+          state.players.push(player);
+          net.sendTo(peerId, 'welcome', { you: player, players: state.players, host: ROOM_HOST });
+          broadcastState();
+          return;
+        }
         // samma namn som en frånkopplad spelare → återuppta den platsen
         const prev = state.players.find((p) => p.offline && p.name === name);
+        // 5.36 (u4): världen är full (åskådare räknas inte, frånkopplade med länder har kvar sin plats)
+        if (!prev && state.players.filter((p) => !p.spec).length >= ROOM_MAX) { net.sendTo(peerId, 'full', { max: ROOM_MAX }); setTimeout(() => net.conns.get(peerId)?.close(), 400); return; }
+        const fana = fanaOk(d?.fana);
         if (prev) {
           const oldId = prev.id;
           prev.id = peerId;
           prev.offline = false;
+          prev.fana = fana || undefined;
           for (const e of state.battles.queued) {
             if (e.att === oldId) e.att = peerId;
             if (e.def === oldId) e.def = peerId;
           }
-          net.sendTo(peerId, 'welcome', { you: prev, players: state.players, resume: true });
+          net.sendTo(peerId, 'welcome', { you: prev, players: state.players, resume: true, host: ROOM_HOST });
           broadcastState();
           applyState();
           toast(`\u{21BB} ${name.toUpperCase()} ÄR TILLBAKA — SESSIONEN ÅTERUPPTAS`, 'amber', 6000);
@@ -12845,9 +12907,9 @@ function startTV(wantCode) {
         }
         const used = new Set(state.players.map((p) => p.color));
         const color = PLAYER_COLORS.find((c) => !used.has(c)) || PLAYER_COLORS[state.players.length % PLAYER_COLORS.length];
-        const player = { id: peerId, name, color, home: null, claims: [], puppets: [], busy: false, busyAt: '', units: [], ideoIcon: '', factionIcon: '' };
+        const player = { id: peerId, name, color, home: null, claims: [], puppets: [], busy: false, busyAt: '', units: [], ideoIcon: '', factionIcon: '', fana: fana || undefined };
         state.players.push(player);
-        net.sendTo(peerId, 'welcome', { you: player, players: state.players });
+        net.sendTo(peerId, 'welcome', { you: player, players: state.players, host: ROOM_HOST });
         broadcastState();
         applyState();
         toast(`${name.toUpperCase()} ANSLÖT TILL KRIGSRUMMET`, 'amber');
@@ -12872,6 +12934,7 @@ function startTV(wantCode) {
         const id = String(d?.country || '');
         const c = globe.getCountry(id);
         if (!player || !c) return;
+        if (player.spec) { net.sendTo(peerId, 'deny', { reason: 'spec' }); return; }
         if (playerOwning(id) || state.hostWorld.aiOwned[id]) {
           net.sendTo(peerId, 'deny', { reason: 'taken' });
           return;
@@ -12886,6 +12949,8 @@ function startTV(wantCode) {
         const player = state.players.find((p) => p.id === peerId);
         if (!player) return;
         player.ideoIcon = d?.ideo || '';
+        player.rich = Number.isFinite(+d?.rich) ? Math.max(0, Math.min(1e9, +d.rich)) : 0;   // 5.36 (s6)
+        player.fred = Number.isFinite(+d?.fred) ? Math.max(0, Math.min(1e6, Math.round(+d.fred))) : 0;
         player.ideoKey = d?.ideoKey || '';
         player.docKey = d?.docKey || '';
         player.leader = String(d?.leader || '').slice(0, 40);
@@ -13142,7 +13207,8 @@ function broadcastState() {
   if (state.mode !== 'tv') return;
   rebuildActiveBattles();
   net.broadcast('state', {
-    players: state.players.map(({ units, ...p }) => p), // arméernas detaljer stannar hos värden
+    players: state.players.map(({ units, appT, ...p }) => p), // arméernas detaljer stannar hos värden
+    host: ROOM_HOST,   // 5.36 (m6): «CARL ÄR BORTA – VÄRLDEN VÄNTAR»
     aiWorld: aiWorldSummary(),
     battles: state.battles,
   });
@@ -13170,8 +13236,11 @@ function tvHighlight(country, player) {
 // ---------- spelarläge ----------
 function startPlayer(name, code) {
   $('#joinerr').textContent = '';
+  // 5.36 (s5): appens lobby sätter window.__imperiumJoinSpec = true för att titta på en full värld
+  const spec = !!window.__imperiumJoinSpec;
+  window.__imperiumJoinSpec = false;
   net.join(code, () => {
-    net.send('hello', { name });
+    net.send('hello', { name, spec, fana: fanaOk(window.__imperiumFana) || undefined });
     net.code = code.toUpperCase();
   }, (why) => {
     const msgs = {
@@ -13186,8 +13255,22 @@ function startPlayer(name, code) {
 
   net.on({
     msg: (_from, t, d) => {
+      state.hostSeen = Date.now();
+      // 5.37 (s3): värdens livstecken – en telefon som bara försvinner stänger aldrig förbindelsen, så tystnad = borta
+      if (t === 'ping') { state.pingSeen = true; return; }
+      if (t === 'welcome' && state.rejoin && state.mode === 'player') {
+        // 5.36 (m6): tillbaka i samma värld efter att värden varit borta – nationen och kartan finns kvar
+        state.rejoin = null;
+        state.me = d.you;
+        state.players = d.players;
+        state.hostName = d.host || state.hostName || '';
+        applyState();
+        if (window.dispatchEvent(new CustomEvent('imperium-room', { detail: { hand: 'tillbaka' }, cancelable: true }))) toast('\u{25B6} VÄRLDEN ÄR TILLBAKA', 'amber', 5000);
+        return;
+      }
       if (t === 'welcome') {
         state.mode = 'player';
+        state.hostName = d.host || '';
         state.me = d.you;
         state.players = d.players;
         state.resuming = !!d.resume;
@@ -13196,14 +13279,17 @@ function startPlayer(name, code) {
         startWorldLoad();
         announceVersion();
         applyState();
-        toast(d.resume
+        toast(d.you?.spec ? '\u{1F441} DU TITTAR PÅ VÄRLDEN'
+          : d.resume
           ? '\u{21BB} DU ÄR TILLBAKA — DIN SESSION ÅTERUPPTAS'
           : 'ANSLUTEN! VÄLJ DITT HEMLAND PÅ GLOBEN', 'amber', 5000);
+        window.dispatchEvent(new CustomEvent('imperium-room', { detail: { hand: 'inne', spec: !!d.you?.spec, resume: !!d.resume } }));
         // V5.9: rummets kod syns direkt så man kan bjuda in fler
         showRoomCode(net.code, true);
         $('#btnCreate').disabled = false;
       } else if (t === 'state') {
         state.players = d.players;
+        if (d.host) state.hostName = d.host;
         state.aiWorldRemote = d.aiWorld || null;
         // HISTORIENS ÄRR: AI-ländernas ideologier lever på värden — relationerna och ärren läser dem här
         for (const [cid, [ideology, doctrine]] of Object.entries(d.aiWorld?.ideo || {})) {
@@ -13269,12 +13355,55 @@ function startPlayer(name, code) {
       } else if (t === 'eliminated') {
         backToLobby(d?.by);
       } else if (t === 'deny') {
-        toast('LANDET ÄR REDAN TAGET!', 'red');
+        toast(d?.reason === 'spec' ? '\u{1F441} DU TITTAR – GÅ MED I EN ANNAN VÄRLD FÖR ATT SPELA' : 'LANDET ÄR REDAN TAGET!', 'red');
+      } else if (t === 'app') {
+        // 5.36 (s4): snabbmeddelanden – appen ritar dem (webben visar en rad)
+        const ev = new CustomEvent('imperium-app', { detail: d, cancelable: true });
+        if (window.dispatchEvent(ev) && d?.k === 'snabb') toast(`${String(d.name || '').toUpperCase()}: ${d.v}`, '', 3500);
+      } else if (t === 'kicked') {
+        // 5.36 (u5): värden kastade ut mig – tillbaka till menyn
+        state.kicked = true;
+        net.destroy();
+        toast('VÄRDEN TOG BORT DIG FRÅN VÄRLDEN', 'red', 8000);
+        setTimeout(() => { location.href = location.pathname; }, 2500);
+      } else if (t === 'full') {
+        // 5.36 (u4): världen är full – appens lobby erbjuder att titta i stället
+        net.destroy();
+        $('#joinerr').textContent = `VÄRLDEN ÄR FULL (${d?.max || 8} SPELARE)`;
+        $('#btnCreate').disabled = false;
+        window.dispatchEvent(new CustomEvent('imperium-room', { detail: { hand: 'full', kod: code.toUpperCase(), max: d?.max || 8 } }));
       }
     },
-    hostLost: () => toast('TAPPADE KONTAKTEN MED RUMMET — VÄRDEN KAN HA STÄNGT', 'red', 8000),
+    // 5.36 (m6): värden låste telefonen eller tappade nätet – världen väntar i 5 minuter och vi ansluter igen av oss själva
+    hostLost: () => {
+      if (state.kicked || state.mode !== 'player') { toast('TAPPADE KONTAKTEN MED RUMMET — VÄRDEN KAN HA STÄNGT', 'red', 8000); return; }
+      if (state.rejoin) return;
+      const t0 = Date.now(), vard = String(state.hostName || '').toUpperCase() || 'VÄRDEN';
+      state.rejoin = { t0 };
+      if (window.dispatchEvent(new CustomEvent('imperium-room', { detail: { hand: 'borta', vard, t0, ms: 5 * 60000 }, cancelable: true }))) toast(`\u{23F8} ${vard} ÄR BORTA — VÄRLDEN VÄNTAR I 5 MINUTER`, 'red', 8000);
+      const forsok = () => {
+        if (!state.rejoin) return;
+        if (Date.now() - t0 > 5 * 60000) {
+          state.rejoin = null;
+          state.pingSeen = false;   // (vakten ska inte börja om)
+          if (window.dispatchEvent(new CustomEvent('imperium-room', { detail: { hand: 'slut' }, cancelable: true }))) toast('VÄRLDEN KOM INTE TILLBAKA — VÄRDEN HAR STÄNGT', 'red', 10000);
+          return;
+        }
+        try { net.destroy(); } catch { /* */ }
+        // 5.37 (s3): har världen fått en ny värd med en annan kod (Egen server) pekar appen hit
+        const kod = /^[A-Z0-9]{4}$/.test(window.__imperiumRejoinCode || '') ? window.__imperiumRejoinCode : code;
+        net.join(kod, () => { net.send('hello', { name: state.me?.name || name, spec: !!state.me?.spec, fana: fanaOk(window.__imperiumFana) || undefined }); net.code = kod.toUpperCase(); }, () => setTimeout(forsok, 8000));
+      };
+      setTimeout(forsok, 4000);
+    },
   });
 }
+
+// 5.37 (s3): har värden skickat livstecken och sedan tystnat i 35 s räknas den som borta (som när förbindelsen stängs)
+setInterval(() => {
+  if (state.mode !== 'player' || !state.pingSeen || state.rejoin || state.kicked) return;
+  if (Date.now() - (state.hostSeen || Date.now()) > 35000) net._emit('hostLost');
+}, 5000);
 
 // PvP: värden startar striden hos anfallaren — samma taktikkarta som mot AI
 function startPvpBattle(d) {
@@ -13666,6 +13795,9 @@ function startNationSync() {
       boost: battleBoost(),                       // stridsbonus, så PvP blir rättvist
       kenneyRow: FACTIONS[s.faction]?.kenneyRow ?? 8,
       units: (s.army?.units || []).map(({ type, hp }) => ({ type, hp })),
+      // 5.36 (lobbyrapporten s6): världens topplista – dagsinkomsten och dagar i fred
+      rich: Math.round((moneyPerDay() || 0) * 10) / 10,
+      fred: (() => { const d = s.clock?.day || 0; if (Object.keys(s.wars || {}).length) s.lastWarDay = d; return Math.max(0, d - (s.lastWarDay || 0)); })(),
     });
   };
   send();
@@ -14165,6 +14297,12 @@ if (roomParam && roomParam.length === 4) {
 window.__imperium = {
   get state() { return state; },
   get globe() { return globe; },
+  // 5.36 (lobbyrapporten s4/u5): appens lobby – skicka till värden, och värden (spelarsidan) kastar ut ett namn
+  roomSend: (t, d) => { if (state.mode === 'player' && t === 'app') net.send('app', d); },
+  kick: (name) => { if (state.hosting) document.querySelector('#roomserver')?.contentWindow?.postMessage({ imperium: 'kick', name }, location.origin); },
+  // 5.37 (p3, s3): appens Egen server – öppna rummet ur imperium.room (som FORTSÄTT RUMMET) med valfritt namn
+  openRoom: (name, resume = true) => { overlay('#menu', false); overlay('#join', true); $('#joinname').value = name; createRoom(name, !!resume); },
+  stopRejoin: () => { state.rejoin = null; try { net.destroy(); } catch { /* */ } },
   recomputeNation, tickModifiersNow, maybeFireEvent, refreshInfoPanel,
   renderNationTab, refreshInfraLayer, queueDev, aiWorldTick, tickDay,
   MODIFIERS, EVENTS, RESEARCH, LAWS, IDEOLOGIES, devOf, raiseDev,

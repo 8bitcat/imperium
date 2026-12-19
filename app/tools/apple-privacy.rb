@@ -18,6 +18,7 @@ REKLAM = %w[THIRD_PARTY_ADVERTISING ANALYTICS]
 DEKLARATION = [
   { 'category' => 'DEVICE_ID',             'purposes' => REKLAM + %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'USER_ID',               'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_LINKED_TO_YOU] },
+  { 'category' => 'PURCHASE_HISTORY',      'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_LINKED_TO_YOU] },   # Egen server/lobbyfanan (12-19): Apples kvitto knyts till spelarens vän-id
   { 'category' => 'GAMEPLAY_CONTENT',      'purposes' => %w[APP_FUNCTIONALITY], 'data_protections' => %w[DATA_LINKED_TO_YOU] },   # lobbyn (1.6.3): världens namn, värden, spelarantal
   { 'category' => 'COARSE_LOCATION',       'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },
   { 'category' => 'PRODUCT_INTERACTION',   'purposes' => REKLAM,        'data_protections' => %w[DATA_NOT_LINKED_TO_YOU DATA_USED_TO_TRACK_YOU] },

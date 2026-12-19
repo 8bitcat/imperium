@@ -68,6 +68,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Egen server: spara upp till tre världar i molnet – vännerna spelar gratis och kan öppna världen när du är borta. Nytt: Lobbyfanan, ett emblem vid ditt namn.
+
 Lobbyn: SPELA MED KOMPISAR visar nu alla öppna världar. Gå in med ett tryck, tryck SPELA NU eller skapa en egen värld – öppen för alla eller bara med kod. AI:n spelar de tomma länderna. Startmenyn visar hur många som är online och spelar just nu.
 
 Ny guide: fem korta steg tar dig från första start till din första seger. Öppna den igen när du vill under menyn → Guiden. Musik och ljud spelas nu också på iPhone.

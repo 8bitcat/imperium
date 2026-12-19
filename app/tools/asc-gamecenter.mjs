@@ -244,6 +244,13 @@ export const TOPPLISTOR = [
     pt: ['Maior império espacial', ' territórios', ' território'], pl: ['Największe imperium kosmiczne', ' terytoriów', ' terytorium'], nl: ['Grootste ruimterijk', ' gebieden', ' gebied'],
     nb: ['Største romrike', ' territorier', ' territorium'], da: ['Største rumrige', ' territorier', ' territorium'], tr: ['En büyük uzay imparatorluğu', ' bölge', ' bölge'],
     id: ['Kekaisaran antariksa terbesar', ' wilayah', ' wilayah'], vi: ['Đế chế vũ trụ lớn nhất', ' vùng', ' vùng'], ar: ['أكبر إمبراطورية فضائية', ' إقليمًا', ' إقليم'] } },
+  // 1.6.3 (lobbyrapporten s6): flest länder i en publik värld med andra spelare
+  { id: 'imperium.lb.flerspel_lander', ref: 'Flest länder i flerspel', text: {
+    sv: ['Flest länder med andra', ' länder', ' land'], en: ['Most Countries Online', ' countries', ' country'], es: ['Más países en línea', ' países', ' país'],
+    de: ['Meiste Länder online', ' Länder', ' Land'], fr: ['Plus de pays en ligne', ' pays', ' pays'], it: ['Più paesi online', ' paesi', ' paese'],
+    pt: ['Mais países online', ' países', ' país'], pl: ['Najwięcej krajów online', ' krajów', ' kraj'], nl: ['Meeste landen online', ' landen', ' land'],
+    nb: ['Flest land på nett', ' land', ' land'], da: ['Flest lande online', ' lande', ' land'], tr: ['Çevrimiçi en çok ülke', ' ülke', ' ülke'],
+    id: ['Negara terbanyak daring', ' negara', ' negara'], vi: ['Nhiều quốc gia nhất khi chơi mạng', ' quốc gia', ' quốc gia'], ar: ['أكثر الدول عبر الإنترنت', ' دولة', ' دولة'] } },
 ];
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt

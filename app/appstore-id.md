@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Server sendiri: simpan hingga tiga dunia secara online – teman bermain gratis dan bisa membuka dunia saat kamu pergi. Baru: panji lobi, lambang di samping namamu.
+
 Lobi: Main bersama teman kini menampilkan semua dunia yang terbuka. Masuk dengan satu ketukan, ketuk Main sekarang, atau buat dunia Anda sendiri – terbuka untuk semua atau hanya dengan kode. AI memainkan negara yang kosong. Menu utama menampilkan berapa banyak pemain yang sedang online dan bermain.
 
 Panduan baru: lima langkah singkat membawa Anda dari awal permainan ke kemenangan pertama. Buka lagi kapan saja lewat menu → Panduan. Musik dan suara kini juga berbunyi di iPhone.

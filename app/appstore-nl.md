@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Eigen server: bewaar tot drie werelden online – vrienden spelen gratis en kunnen de wereld openen als jij weg bent. Nieuw: het lobbyvaandel, een embleem naast je naam.
+
 Lobby: Spelen met vrienden toont nu alle open werelden. Doe mee met één tik, tik op Nu spelen of maak je eigen wereld – open voor iedereen of alleen met code. De AI speelt de lege landen. Het hoofdmenu toont hoeveel spelers nu online zijn en spelen.
 
 Nieuwe tutorial: vijf korte stappen brengen je van je eerste start naar je eerste overwinning. Open hem altijd opnieuw via het menu → Tutorial. Muziek en geluid spelen nu ook op iPhone.

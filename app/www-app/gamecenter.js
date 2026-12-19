@@ -83,6 +83,9 @@
     }
     const arter = lsJson('imperium.arter') || [];
     if (['xhol', 'karmin', 'vesper'].every((a) => arter.includes(a))) klara.push(P('tre_arter'));
+    // 1.6.3 (lobbyrapporten s6): flest länder i en publik värld (lobby.js vet om världen syns i listan)
+    const me = S()?.mode === 'player' && !S()?.me?.spec ? S()?.me : null;
+    if (me && window.__lobby?.publik?.()) { const n = (me.claims || []).length; if (n > 0) poang[T('flerspel_lander')] = n; }
     return { klara, poang };
   }
 

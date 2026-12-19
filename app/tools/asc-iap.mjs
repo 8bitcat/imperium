@@ -37,6 +37,10 @@ const REVIEW_RYMD = 'Non-consumable unlock of SPACE (the Moon and Mars, 656 terr
 // 1.6 UTBYGGNADEN
 const REVIEW_VENUS = 'Non-consumable unlock of VENUS (322 real territories named by the IAU, the Vesper Court alien species and four relics). In a solo game (main menu → CONQUER THE WORLD → tap a country → MAKE HOME COUNTRY → pick a faction), tap 🚀 SPACE in the left menu (or 🚀 in the resource bar) and open the VENUS tab. The button UNLOCK VENUS AND THE VESPER COURT opens the purchase. Launching to Venus also needs in-game research (Space tier IX), so the purchase unlocks the content and the research decides when you can fly. ALL OF SPACE is the same content plus the Moon and Mars as a bundle. Also listed in the SHOP. RESTORE PURCHASES restores it. The web version of the game stays free.';
 const REVIEW_GLANS = 'Non-consumable cosmetic: six glowing borders for the player\'s empire on the globe (no gameplay effect). Four of them can also be earned by playing (collect all 12 relics in space, or defeat each alien species); NEON and PLASMA are only in this pack. In a solo game, the colour picker (shown when you choose your faction, under YOUR COUNTRY\'S COLOUR) has the row YOUR EMPIRE\'S GLOW; tapping a locked glow opens the purchase. Also listed in the SHOP. RESTORE PURCHASES restores it.';
+// LOBBYN steg 2 (12-19): Egen server, Lobbyfanan och Krigsherrepaketet
+const REVIEW_SERVER = 'Non-consumable. OWN SERVER: up to three multiplayer worlds whose save file is stored on the game\'s friend server (imperium.8bitcat.io), so a world survives when the app is closed. Main menu → PLAY WITH FRIENDS → the 🏰 tab (or CREATE WORLD → 🏰 OWN SERVER). Without the purchase the tab shows the button GET OWN SERVER, which opens the purchase. After purchase: CREATE SERVER WORLD and share the 6-character server code; friends join with the code for free and any member can wake the world when the owner is away. The game itself still runs on the players\' phones (peer to peer); only the save file is stored. The purchase is verified on the server with the StoreKit 2 signed transaction. No gameplay advantage. RESTORE PURCHASES restores it.';
+const REVIEW_FANA = 'Non-consumable cosmetic: LOBBY BANNER – ten emblems in ten colours shown next to the player\'s name in the multiplayer lobby, in the friends list and in the player list inside a world. Main menu → PLAY WITH FRIENDS → the 🏰 tab → GET LOBBY BANNER (after purchase the emblem and colour pickers appear there). No gameplay effect. RESTORE PURCHASES restores it.';
+const REVIEW_KRIG = 'Non-consumable bundle: OWN SERVER + LOBBY BANNER + GLOW PACK (the same three items as sold separately, cheaper together). Shown under the single purchases when OWN SERVER or LOBBY BANNER is opened (main menu → PLAY WITH FRIENDS → the 🏰 tab) and in the SHOP. RESTORE PURCHASES restores it.';
 const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it', pt: 'pt-BR', pl: 'pl', nl: 'nl-NL', nb: 'no',
   da: 'da', tr: 'tr', id: 'id', vi: 'vi', ar: 'ar-SA' };
 // namn ≤ 30, beskrivning ≤ 45 tecken. Priser i SEK (Sverige är basland), Apple väljer närmaste prispunkt.
@@ -81,6 +85,13 @@ const PRODUKTER = [
     sv: ['Hela rymden', 'Månen, Mars och Venus tillsammans.'], en: ['All of Space', 'The Moon, Mars and Venus together.'] } },
   { namn: 'Glanspaketet', sku: SKU + 'glans', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'glans', review: REVIEW_GLANS, loc: {
     sv: ['Glanspaketet', 'Sex glödande kanter runt ditt rike.'], en: ['Glow Pack', 'Six glowing borders for your empire.'] } },
+  // LOBBYN steg 2 (lobbyrapporten p3–p5): en värld som rymden (1,99 $), kosmetika som en faktion (0,99 $), paketet som alla tre faktionerna (2,99 $)
+  { namn: 'Egen server', sku: SKU + 'server', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 1.99, bild: 'server', review: REVIEW_SERVER, loc: {
+    sv: ['Egen server', 'Tre egna världar som sparas i molnet.'], en: ['Own Server', 'Three worlds of your own, saved online.'] } },
+  { namn: 'Lobbyfanan', sku: SKU + 'fana', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 0.99, bild: 'fana', review: REVIEW_FANA, loc: {
+    sv: ['Lobbyfanan', 'Ett emblem vid ditt namn i lobbyn.'], en: ['Lobby Banner', 'An emblem next to your name online.'] } },
+  { namn: 'Krigsherrepaketet', sku: SKU + 'paket.krigsherre', typ: 'NON_CONSUMABLE', bas: 'USA', pris: 2.99, bild: 'server', review: REVIEW_KRIG, loc: {
+    sv: ['Krigsherrepaketet', 'Egen server, lobbyfanan och glansen.'], en: ['Warlord Pack', 'Own server, lobby banner and glow.'] } },
   { namn: 'Expeditionspaketet', sku: SKU + 'paket.expedition', typ: 'CONSUMABLE', pris: 49, loc: {
     sv: ['Expeditionspaketet', 'Ett års inkomst och rekryter.'], en: ['Expedition Pack', 'A year of income and recruits.'] } },
 ];

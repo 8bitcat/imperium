@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Własny serwer: zapisz do trzech światów online – znajomi grają za darmo i mogą otworzyć świat, gdy cię nie ma. Nowość: sztandar lobby, emblemat przy twoim imieniu.
+
 Lobby: Graj ze znajomymi pokazuje teraz wszystkie otwarte światy. Dołącz jednym dotknięciem, wybierz Graj teraz albo stwórz własny świat – otwarty dla wszystkich lub tylko z kodem. Pustymi krajami gra SI. Menu główne pokazuje, ilu graczy jest teraz online i gra.
 
 Nowy samouczek: pięć krótkich kroków prowadzi od pierwszego uruchomienia do pierwszego zwycięstwa. Otwórz go ponownie w menu → Samouczek. Muzyka i dźwięk działają teraz także na iPhonie.

@@ -69,6 +69,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Own Server: keep up to three worlds saved online – friends play for free and can open the world when you're away. New Lobby Banner: an emblem next to your name.
+
 Lobby: Play with friends now shows every open world. Join with one tap, press Play now, or create your own world – open to everyone or code only. The AI plays the empty countries. The main menu shows how many people are online and playing right now.
 
 New guide: five short steps take you from your first start to your first victory. Open it again anytime from the menu → Guide. Music and sound now play on iPhone too.
@@ -86,19 +88,19 @@ Venus – a new world:
 
 **Notes** (App Review, English)
 ```
-App Tracking Transparency (fixed in 1.6.2 after the 1.6.1 review): the ATT permission request now appears about one second after the first launch of a fresh install, on iPhone and iPad, before Game Center sign-in, before Google's consent form and before any ad is loaded. Earlier builds only asked when ads were switched on remotely, so the reviewer never saw it. To see it again: delete the app, reinstall and open it (or reset Settings > Privacy & Security > Tracking).
+App Tracking Transparency (fixed in 1.6.2 after the 1.6.1 review): the ATT permission request now appears about one second after the first launch of a fresh install, on iPhone and iPad, before Game Center sign-in, before Google's consent form and before any ad is loaded. To see it again: delete the app, reinstall and open it.
 
-Lobby (new in 1.6.3): PLAY WITH FRIENDS (SPELA MED KOMPISAR) lists open multiplayer worlds from my server imperium.8bitcat.io, showing only the world name, host nickname and player count. To try it alone, tap PLAY NOW (SPELA NU): it opens a public world where the AI plays the other countries.
+Lobby (new in 1.6.3): PLAY WITH FRIENDS (SPELA MED KOMPISAR) lists open multiplayer worlds from my server imperium.8bitcat.io (world name, host nickname, player count). To try it alone, tap PLAY NOW (SPELA NU): a public world opens where the AI plays the other countries. The 🏰 tab (MINA) sells OWN SERVER ($1.99, up to three worlds whose save file is kept on my server, so a member can reopen them), LOBBY BANNER ($0.99, a cosmetic emblem) and the WARLORD PACK ($2.99, both plus the Glow Pack). These purchases are verified on the server with the StoreKit 2 signed transaction.
 
 Imperium: Laws & Nations is a grand strategy game about running a country. The game is available in 15 languages and follows the device language. To switch language, tap SPRÅK · LANGUAGE in the main menu and choose English. On an English device every button is in English; the names below are the Swedish originals with the English in brackets. No login or account is needed.
 
 How to play: tap ERÖVRA VÄRLDEN (Conquer the world), tap any country on the globe, tap GÖR TILL HEMLAND (Make home country) and pick a faction. NATION opens the country panel (laws, economy, research, media, agencies); STÄDER & BYGGNADER builds in your cities. Events appear on their own after a few in-game days.
 
-In-app purchases: BUTIK (Shop) in the main menu, or the cart button in the bottom bar during a game. "Ingen reklam" (No Ads) is non-consumable and removes all ads; ÅTERSTÄLL KÖP (Restore purchases) restores it. All other products ("Statskassan", "Stora statskassan", "Riksbanken", "Forskningsanslag", "Stora forskningsanslaget", "Politiskt kapital", "Mobilisering", "Startpaketet") are consumables that add in-game money, research points, political power or recruits to the single-player game that is running – please start a single-player game first; the amount is shown before purchase. Nothing is random.
+In-app purchases: BUTIK (Shop) in the main menu, or the cart button in the bottom bar during a game. "Ingen reklam" (No Ads) is non-consumable and removes all ads; ÅTERSTÄLL KÖP (Restore purchases) restores it. All other products ("Statskassan", "Stora statskassan", "Riksbanken", "Forskningsanslag", "Stora forskningsanslaget", "Politiskt kapital", "Mobilisering", "Startpaketet") are consumables that add in-game money, research points, political power or recruits to the single-player game that is running – please start a single-player game first; the amount is shown before purchase.
 
 Ads: Google AdMob interstitials, only in single-player, at most once every three minutes and only after the player closes an event. After some events the player is offered an optional rewarded video (AdMob rewarded ad): watching it to the end doubles the good effects of the choice and halves the bad ones; declining has no penalty, and no reward is given if the video is closed early. Players who bought No Ads never see interstitials but may still choose the optional rewarded video. The app shows Google's consent form (UMP) where required and the App Tracking Transparency prompt at first launch, before any ad is requested.
 
-Multiplayer: SPELA MED KOMPISAR (Play with friends) → SKAPA RUM (Create room) gives a four-character code; a second device joins with GÅ MED I RUMMET. Connections are peer-to-peer (WebRTC via the PeerJS signalling server). Only the name the player types is shared, and only with the players in the room.
+Multiplayer: CREATE WORLD (SKAPA VÄRLD) gives a four-character code; another device joins with it. Play is peer-to-peer (WebRTC via PeerJS); only the typed name is shared with the players in the world.
 
 Content: a political simulation. Historical ideologies – from democracies to dictatorships – are abstract choices with game effects; the game contains no extremist symbols and does not glorify any ideology. Leaders are historical figures shown with positive bonuses. Under BROTT (Crime) the player sets legal penalties; harsh ones such as the death penalty (and, where legal, how it is carried out) are text-only policy options, only available under matching laws, with clear in-game costs (falling approval, international condemnation, a fearful population). Nothing is depicted graphically. Three optional factions (Shadow Corps, Sun Legion, Wolf Horde) are non-consumable purchases ($0.99 each or $2.99 for all three), shown locked after MAKE HOME COUNTRY and balanced against the four free factions. Map data from Natural Earth (public domain), flags are public-domain national flags, tiles from Kenney (CC0), font Press Start 2P (OFL).
 

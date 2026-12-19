@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Servidor próprio: salve até três mundos online – os amigos jogam de graça e podem abrir o mundo quando você não está. Novo: estandarte do lobby, um emblema ao lado do seu nome.
+
 Lobby: Jogar com amigos agora mostra todos os mundos abertos. Entre com um toque, toque em Jogar agora ou crie seu próprio mundo, aberto a todos ou só com código. A IA joga os países vazios. O menu principal mostra quantos estão online e jogando agora.
 
 Novo guia: cinco passos curtos levam você do primeiro início à sua primeira vitória. Abra-o novamente quando quiser em o menu → Guia. Música e som agora tocam também no iPhone.

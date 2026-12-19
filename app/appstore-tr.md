@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Kendi sunucun: üç dünyaya kadar çevrimiçi kaydet – arkadaşların ücretsiz oynar ve sen yokken dünyayı açabilir. Yeni: adının yanında bir amblem olan lobi sancağı.
+
 Lobi: Arkadaşlarla oyna artık tüm açık dünyaları gösteriyor. Tek dokunuşla katıl, Şimdi oyna'ya dokun ya da kendi dünyanı kur – herkese açık ya da sadece kodla. Boş ülkeleri yapay zeka oynar. Ana menü şu anda kaç kişinin çevrimiçi olduğunu ve oynadığını gösterir.
 
 Yeni rehber: beş kısa adım seni ilk açılıştan ilk zaferine götürür. İstediğin zaman menü → Rehber ile yeniden aç. Müzik ve ses artık iPhone'da da çalıyor.

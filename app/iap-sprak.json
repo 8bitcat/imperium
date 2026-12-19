@@ -970,5 +970,167 @@
       "حزمة الحملة",
       "دخل ومجندون لعام كامل."
     ]
+  },
+  "server": {
+    "es": [
+      "Servidor propio",
+      "Tres mundos propios guardados en línea."
+    ],
+    "de": [
+      "Eigener Server",
+      "Drei eigene Welten, online gespeichert."
+    ],
+    "fr": [
+      "Serveur perso",
+      "Trois mondes à toi, sauvegardés en ligne."
+    ],
+    "it": [
+      "Server personale",
+      "Tre mondi tuoi, salvati online."
+    ],
+    "pt": [
+      "Servidor próprio",
+      "Três mundos seus, salvos online."
+    ],
+    "pl": [
+      "Własny serwer",
+      "Trzy własne światy zapisane online."
+    ],
+    "nl": [
+      "Eigen server",
+      "Drie eigen werelden, online opgeslagen."
+    ],
+    "nb": [
+      "Egen server",
+      "Tre egne verdener lagret på nett."
+    ],
+    "da": [
+      "Egen server",
+      "Tre egne verdener gemt online."
+    ],
+    "tr": [
+      "Kendi sunucun",
+      "Çevrimiçi kaydedilen üç kendi dünyan."
+    ],
+    "id": [
+      "Server sendiri",
+      "Tiga dunia milikmu, tersimpan online."
+    ],
+    "vi": [
+      "Máy chủ riêng",
+      "Ba thế giới riêng, lưu trực tuyến."
+    ],
+    "ar": [
+      "خادمك الخاص",
+      "ثلاثة عوالم خاصة بك محفوظة على الإنترنت."
+    ]
+  },
+  "fana": {
+    "es": [
+      "Estandarte del lobby",
+      "Un emblema junto a tu nombre en línea."
+    ],
+    "de": [
+      "Lobby-Banner",
+      "Ein Emblem neben deinem Namen online."
+    ],
+    "fr": [
+      "Bannière du salon",
+      "Un emblème à côté de ton nom en ligne."
+    ],
+    "it": [
+      "Stendardo della lobby",
+      "Un emblema accanto al tuo nome online."
+    ],
+    "pt": [
+      "Estandarte do lobby",
+      "Um emblema ao lado do seu nome online."
+    ],
+    "pl": [
+      "Sztandar lobby",
+      "Emblemat przy twoim imieniu online."
+    ],
+    "nl": [
+      "Lobbyvaandel",
+      "Een embleem naast je naam online."
+    ],
+    "nb": [
+      "Lobbyfanen",
+      "Et emblem ved navnet ditt på nett."
+    ],
+    "da": [
+      "Lobbyfanen",
+      "Et emblem ved dit navn online."
+    ],
+    "tr": [
+      "Lobi sancağı",
+      "Çevrimiçi adının yanında bir amblem."
+    ],
+    "id": [
+      "Panji lobi",
+      "Lambang di samping namamu saat online."
+    ],
+    "vi": [
+      "Cờ sảnh",
+      "Huy hiệu cạnh tên bạn khi chơi online."
+    ],
+    "ar": [
+      "راية الردهة",
+      "شعار بجانب اسمك على الإنترنت."
+    ]
+  },
+  "paket.krigsherre": {
+    "es": [
+      "Pack del señor de la guerra",
+      "Servidor, estandarte y brillo."
+    ],
+    "de": [
+      "Kriegsherrenpaket",
+      "Server, Lobby-Banner und Glanz."
+    ],
+    "fr": [
+      "Pack seigneur de guerre",
+      "Serveur, bannière et éclat."
+    ],
+    "it": [
+      "Pacchetto signore della guerra",
+      "Server, stendardo e splendore."
+    ],
+    "pt": [
+      "Pacote senhor da guerra",
+      "Servidor, estandarte e brilho."
+    ],
+    "pl": [
+      "Pakiet wodza",
+      "Serwer, sztandar lobby i blask."
+    ],
+    "nl": [
+      "Krijgsheerpakket",
+      "Eigen server, vaandel en glans."
+    ],
+    "nb": [
+      "Krigsherrepakken",
+      "Egen server, lobbyfane og glans."
+    ],
+    "da": [
+      "Krigsherrepakken",
+      "Egen server, lobbyfane og glans."
+    ],
+    "tr": [
+      "Savaş lordu paketi",
+      "Sunucu, lobi sancağı ve parıltı."
+    ],
+    "id": [
+      "Paket panglima",
+      "Server, panji lobi, dan kilau."
+    ],
+    "vi": [
+      "Gói lãnh chúa",
+      "Máy chủ, cờ sảnh và hào quang."
+    ],
+    "ar": [
+      "حزمة أمير الحرب",
+      "خادم وراية وبريق."
+    ]
   }
 }

@@ -275,7 +275,7 @@
     bjudIn: async () => { await sakra(); registrera({ fraga: true }); },
     vanner: () => post('/vanner', {}),
     las: () => ({ ...st, hemlig: undefined }),
-    registrera, lank, rumOppet,
+    registrera, lank, rumOppet, sakra,   // (sakra: lobby-server.js och köpen – servern måste känna spelaren)
     minKod, laggTillKod, oppna: oppnaVanner, delaKod,
   };
 })();

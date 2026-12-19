@@ -66,6 +66,8 @@ https://8bitcat.github.io/imperium/v4/
 
 **What's New** (1.6.3)
 ```
+Máy chủ riêng: lưu tối đa ba thế giới trực tuyến – bạn bè chơi miễn phí và có thể mở thế giới khi bạn vắng mặt. Mới: cờ sảnh, huy hiệu cạnh tên bạn.
+
 Sảnh chờ: Chơi với bạn bè giờ hiển thị mọi thế giới đang mở. Vào chỉ với một chạm, nhấn Chơi ngay hoặc tạo thế giới của riêng bạn – mở cho mọi người hoặc chỉ với mã. AI chơi các nước còn trống. Menu chính cho biết có bao nhiêu người đang trực tuyến và đang chơi.
 
 Hướng dẫn mới: năm bước ngắn đưa bạn từ lần mở đầu tiên đến chiến thắng đầu tiên. Mở lại bất cứ lúc nào trong menu → Hướng dẫn. Nhạc và âm thanh giờ cũng phát trên iPhone.
