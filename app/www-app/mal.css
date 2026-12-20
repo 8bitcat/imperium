@@ -1,0 +1,30 @@
+/* RIKETS MÅL OCH KAMPANJEN (mal.js, apprapporten s3, s1) */
+#malsek { padding: 8px 10px 4px; border-bottom: 1px solid var(--holo-faint); display: flex; flex-direction: column; gap: 6px; flex: none; max-height: 46%; overflow-y: auto; }
+#malsek .malh { display: flex; justify-content: space-between; font-size: 8px; color: var(--amber); margin-top: 4px; }
+#malsek .malh span { color: var(--holo-dim); }
+#malsek .malrad { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; padding: 7px 9px; font-size: 7px; line-height: 1.6;
+  background: rgba(0, 12, 20, 0.6); border: 1px solid rgba(55, 224, 255, 0.25); border-radius: 6px; color: var(--text); }
+#malsek .malrad b { font-weight: normal; color: var(--holo); }
+#malsek .malrad > span { color: var(--amber); }
+#malsek .malrad.nu { border-color: rgba(255, 176, 46, 0.6); background: rgba(40, 28, 6, 0.45); }
+#malsek .malrad.klar { opacity: 0.75; }
+#malsek .malrad.klar b { color: #4ae37a; }
+#malsek .malrad.las { opacity: 0.45; }
+#malsek .maltext { flex-basis: 100%; color: var(--holo-dim); }
+.malbar { flex-basis: 100%; height: 6px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(55, 224, 255, 0.3); }
+.malbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb02e, #ffd24f); transition: width 0.4s; }
+.malstj { font-size: 10px; letter-spacing: 2px; }
+#appmal .malstj { text-align: center; font-size: 22px; margin: 6px 0 10px; animation: ogin 0.5s 0.2s both; }
+#appmal { z-index: 88; }
+#appmal .card { max-width: 380px; text-align: left; }
+#appmal .logo { text-align: center; margin-bottom: 8px; }
+#appmal .ogtext { font-size: 8px; line-height: 1.7; margin: 8px 0; }
+#appmal .ogrubrik { font-size: 8px; color: var(--amber); margin: 12px 0 4px; }
+#appmal .ogband { text-align: center; font-size: 8px; color: #1a1208; background: var(--amber); padding: 4px; margin: -4px -4px 10px; }
+#appmal .ogkn { display: flex; margin-top: 14px; }
+#appmal .ogkn .btn { flex: 1; min-height: 44px; }
+
+/* startsidan */
+#menu .card.appstart > #malmeny { order: 1; font-size: 7px; line-height: 1.7; color: var(--amber); text-align: center; margin: -2px 0 6px; }
+#menu .card.appstart > #malmeny:empty { display: none; }
+#menu .card.appstart > #btnKampanj { order: 3; }
