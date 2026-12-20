@@ -15,7 +15,7 @@ const nycklar = las('nycklar.json');
 const en = las('ut/en.json');
 const sv = fs.existsSync(path.join(I18N, 'ut', 'sv.json')) ? las('ut/sv.json') : {};
 // egennamn och data som aldrig översätts till svenska: sångtitlar och valspråk, främmande arters ritningar, flaggsymboler
-const HOPPA = /^js\/(identity-data|aliens-art|agencies-data|flagsymbols)\.js$/;
+const HOPPA = /^js\/(identity-data|aliens-art|agencies-data2?|flagsymbols(-\w+)?)\.js$/;
 
 const ORD = (s) => s.replace(/<[^>]*>/g, ' ').replace(/\{[^}]*\}/g, ' ').toLowerCase().match(/[a-zåäöéü]+/g) || [];
 const svOrd = new Map(), enOrd = new Map();

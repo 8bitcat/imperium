@@ -43,6 +43,8 @@ const NISCH = new Set(['POLITIK', 'SAMHÄLLE']);
 const FILREGEL = {
   'js/social-data.js': (node) => (NISCH.has(node.value) ? false : null),
   'js/agencies-data.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.indexOf(node) === 2; },
+  'js/minister-names.js': () => false,   // namnlistorna (personnamn) översätts aldrig
+  'js/agencies-data2.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.indexOf(node) === 2; },
   // talens enheter: [1e9, 'MDR'] → "12,5 MDR"
   // ledarna: riktiga personnamn behålls, arketyperna (Spionmästaren, Järnkanslern …) översätts
   'js/leaders.js': (node, anc) => (anc.some((a) => a.type === 'VariableDeclarator' && a.id?.name === 'GENERIC_LEADERS') && egenskapsnamn(forfader(anc, 1)) === 'n' ? true : null),
@@ -176,13 +178,13 @@ export function hitta(kod, fil = '') {
     if (node.type === 'Literal' && typeof node.value === 'string') {
       const r = regel ? regel(node, anc) : null;
       if (r === true) { ut.push({ nyckel: node.value, start: node.start, end: node.end, typ: 's' }); return; }
-      if (r === false || (regel && fil === 'js/agencies-data.js')) return;
+      if (r === false || (regel && /^js\/agencies-data2?\.js$/.test(fil))) return;
       if (LOGIK.has(node.value) || hoppa(node, anc)) return;
       const pl = plats(anc);
       if (pl === 'behall' || !arText(node.value, pl === 'visa')) return;
       ut.push({ nyckel: node.value, start: node.start, end: node.end, typ: 's' });
     } else if (node.type === 'TemplateLiteral') {
-      if (fil === 'js/agencies-data.js') return;
+      if (/^js\/agencies-data2?\.js$/.test(fil)) return;
       if (hoppa(node, anc)) return;
       if (node.quasis.some((q) => q.value.cooked == null)) return;
       const nyckel = MALL_NYCKEL(node.quasis);
