@@ -210,6 +210,7 @@
   .overlay.show { display: flex; }
   /* V5.38: händelserna (bl.a. ministrarnas tabbar) ska synas även när NATION-panelen är öppen */
   #eventovl { z-index: 82; }
+  body:has(#battle.show) #eventovl { z-index: 79; }   /* 5.38.1: en händelse som kom under marschen väntar bakom striden */
   .card {
     background: var(--panel); border: 2px solid var(--panel-border);
     padding: 26px 24px; width: min(420px, 92vw); text-align: center;
