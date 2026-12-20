@@ -257,6 +257,14 @@
     if (!body || flik() !== 'forskning') return;
     body.classList.add('mtrad');
     body.dataset.fg = forskGrupp;
+    // m8: en rad som förklarar rutorna
+    if (!body.querySelector('.mforklar')) {
+      const f = document.createElement('div');
+      f.className = 'mforklar';
+      f.textContent = 'VARJE RUTA ÄR EN NIVÅ I GRENEN (N1, N2 …). SIFFRAN INOM PARENTES ÄR PRISET I \u{1F52C} FORSKNINGSPOÄNG. TRYCK PÅ EN RUTA FÖR ATT SE VAD DEN GER.';
+      const forsta = body.querySelector('.gtitle');
+      if (forsta) forsta.before(f); else body.prepend(f);
+    }
     // direkta rubriker: [0] CIVIL, [1] MILITÄR (förbandstabellen har sin rubrik inuti .unitup)
     let grupp = null, n = 0;
     for (const el of body.children) {
@@ -336,6 +344,15 @@
     if (k.last && varfor && !html.includes(varfor)) html += `<div class="mslast">\u{1F512} ${esc(varfor)}</div>`;
     else if (!k.last && varfor && !html.includes(varfor) && !el.matches('.armybtn')) html += `<div class="mstip">${esc(varfor)}</div>`;
     if (el.matches('.armybtn') && !k.last) html = `<span class="dc">${el.innerHTML}</span><div class="mstip">BYGGET BÖRJAR DIREKT OCH BETALAS NU</div>`;
+    // m8: vad N1 och (50 🔬) betyder, och att effekten gäller för alltid
+    if (el.matches('.tierbox')) {
+      const m = el.textContent.match(/^\s*(\S*?(\d+))\s*\(([\d\s\u00a0.,]+)/);
+      if (m) {
+        const lvl = `${esc(m[1])} = NIVÅ ${m[2]} I GRENEN`;
+        const pris = `${esc(m[3].trim())} \u{1F52C} = PRISET I FORSKNINGSPOÄNG, SOM DU FÅR NYA AV VARJE DAG`;
+        html += `<div class="mstip mfniva">${lvl}. ${pris}. ${'NÄR NIVÅN ÄR KLAR GÄLLER EFFEKTERNA OVAN FÖR ALLTID – PILEN VISAR VÄRDET NU OCH EFTER'}.</div>`;
+      }
+    }
     const sh = $('#msheet');
     sh.querySelector('.msinner').innerHTML = html;
     const knappar = sh.querySelector('.msbtn');

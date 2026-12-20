@@ -102,7 +102,7 @@
   let visas = null, visasTills = 0;
   const BORT = /^(IMPERIUM V\d|KARTDETALJ)/;
   const viktig = (cls) => /\bred\b/.test(cls);
-  const valFramme = () => !!document.querySelector('.overlay.show:not(#loading), #waralert.show, #msheet.show, #appmeny.oppen, #appguide.show, #battle.show, #klinch[style*="flex"]')
+  const valFramme = () => !!document.querySelector('.overlay.show:not(#loading), #waralert.show, #msheet.show, #appmeny.oppen, #appguide.show, #nation.show, #battle.show, #klinch[style*="flex"]')
     || document.documentElement.classList.contains('gaktiv');
   function taEmot(n) {
     if (n.nodeType !== 1 || !n.classList.contains('toast') || n.classList.contains('svk')) return;

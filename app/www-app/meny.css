@@ -154,3 +154,6 @@ body:not(.mrail) #msheet { left: calc(var(--sal) + 8px); }
 /* MER: RIKET har tagit över NATION */
 body.mrail #appmeny [data-g="nation"] { display: none !important; }
 #appmeny.frailen { max-height: calc(100vh - var(--sat) - var(--sab) - 40px); overflow-y: auto; }
+/* m8: forskningen förklarar sig */
+#natbody .mforklar { font-size: 7px; line-height: 1.8; color: #cfe9f5; opacity: .85; margin: 6px 0 8px; padding: 6px 8px; border-left: 2px solid var(--amber, #ffb02e); }
+#msheet .mfniva { color: #cfe9f5; }
