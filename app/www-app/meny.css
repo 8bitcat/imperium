@@ -157,3 +157,21 @@ body.mrail #appmeny [data-g="nation"] { display: none !important; }
 /* m8: forskningen förklarar sig */
 #natbody .mforklar { font-size: 7px; line-height: 1.8; color: #cfe9f5; opacity: .85; margin: 6px 0 8px; padding: 6px 8px; border-left: 2px solid var(--amber, #ffb02e); }
 #msheet .mfniva { color: #cfe9f5; }
+
+/* ---- PANELERNA GLIDER IN OCH UT (apprapporten a6): ATT GÖRA, RIKET och MER, 0,15 s från vänster ----
+   Föräldern (dimman) ligger kvar medan den tonas, så att panelen hinner glida ut innan display blir none.
+   @starting-style och allow-discrete finns i iOS 17.4 och senare; äldre visar panelen direkt som förut. */
+#nation, #mgora, #appmeny {
+  transition: opacity 0.15s ease-out, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+}
+#nation:not(.show), #mgora:not(.show), #appmeny:not(.oppen) { opacity: 0; pointer-events: none; }
+#natwrap, #mgora .mgw { transition: transform 0.15s ease-out, opacity 0.15s ease-out; }
+#nation:not(.show) #natwrap, #mgora:not(.show) .mgw, #appmeny:not(.oppen) { transform: translateX(-40px); }
+#appmeny { transition: opacity 0.15s ease-out, transform 0.15s ease-out, display 0.15s allow-discrete; }
+@starting-style {
+  #nation.show, #mgora.show, #appmeny.oppen { opacity: 0; }
+  #nation.show #natwrap, #mgora.show .mgw, #appmeny.oppen { transform: translateX(-40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #nation, #mgora, #appmeny, #natwrap, #mgora .mgw { transition: none; }
+}
