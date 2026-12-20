@@ -4,8 +4,12 @@
 //   1 DITT HEMLAND  ERÖVRA VÄRLDEN → tryck på ett land → GÖR TILL HEMLAND → en faktion
 //   2 ARMÉN         ⚔️ ARMÉN → ett förband → BYGG
 //   3 LAGARNA       🏛️ RIKET → POLITIK → ★-valet (partiets linje) → ANTA LAGEN
-//   4 KRIGET        guiden väljer det svagaste grannlandet → RÄTTFÄRDIGA KRIG → ANNEKTERING → (dagarna går) → ANFALL
-//   5 STRIDEN       en rad om hur man strider → FASTSTÄLL KRAVEN → FORTSÄTT
+//   4 KRIGET        SÅ HÄR KRIGAR DU (hela gången, NÄSTA) → guiden väljer det svagaste grannlandet → RÄTTFÄRDIGA KRIG →
+//                   ANNEKTERING → (dagarna går) → ANFALL
+//   5 STRIDEN       SÅ HÄR STRIDER DU (NÄSTA) → drag för drag: välj förband → gå till en ljus ruta eller anfall en fiende
+//                   som blinkar → nästa förband; tips om förband och terräng på fiendens tur (`strid()`, Carl 12-20:
+//                   «lägga till hur man krigar och att de i första guiden tar över ett land») → FASTSTÄLL KRAVEN
+//                   (ANNEKTERA LANDET är ikryssat, hela landet) → FORTSÄTT
 // Pekar ett steg på en knapp är resten av skärmen nedtonad och tar inte emot tryck, knappen lyser och har en hand,
 // och guiden går vidare först när spelaren har tryckt på just den (läget läses ur spelet var 250:e ms, guiden fångar
 // inga tryck själv). Bara rutorna som förklarar något har NÄSTA eller KLART. HOPPA ÖVER finns alltid, och 🎓 GUIDEN i
@@ -145,6 +149,41 @@
     }
     spara();
   }
+  // ---------- steg 5: striden, drag för drag (Carl 12-20: «lägga till hur man krigar») ----------
+  // Läser BattleA (state.battle): sel = valt förband, reach = rutorna det kan gå till, attackFrom = fienderna det når,
+  // turn/mySide = vems tur. Samma i 2D och appens 3D (taktik3d.js ritar samma läge).
+  const TIPS = [
+    () => 'HELIKOPTRAR SLÅR ALLT PÅ MARKEN. STRIDSVAGNAR SLÅR INFANTERI.',
+    () => 'SKOG, BERG OCH STÄDER SKYDDAR. STÅ DÄR NÄR FIENDEN ANFALLER.',
+    () => 'ETT FÖRBAND PÅ EN KULLE GÖR MER SKADA.',
+    () => 'SKADADE FÖRBAND SLÅR SVAGARE. ANFALL DE SVAGASTE FIENDERNA FÖRST.',
+    () => `GÅR DET ILLA KAN DU TRYCKA PÅ ${etikett($('#bRetreat'))} OCH FÖRSÖKA IGEN SENARE.`,
+  ];
+  let stridSel = false, stridTur = -1, tipsNr = 0;
+  function strid() {
+    const b = S()?.battle;
+    g.lart ||= {};
+    const liten = (text, sub) => ({ steg: 5, text, sub, dim: false, plats: 'ner', liten: true });
+    if (!b || b.done) return liten('STRIDEN AVGÖRS', '');
+    if (!g.las?.strid) {
+      return { steg: 5, text: 'SÅ HÄR STRIDER DU', sub: 'DU OCH FIENDEN TURAS OM. PÅ DIN TUR FLYTTAR VARJE FÖRBAND OCH ANFALLER EN GÅNG. NÄR ALLA DINA FÖRBAND HAR GJORT SITT GÅR TUREN ÖVER. BESEGRA ALLA FIENDER SÅ VINNER DU.', dim: true, knapp: 'strid', plats: 'mitt' };
+    }
+    const min = b.turn === b.mySide;
+    if (b.turn !== stridTur) { if (stridTur === b.mySide) tipsNr++; stridTur = b.turn; }
+    if (!min) return liten('FIENDEN GÖR SITT DRAG', TIPS[tipsNr % TIPS.length]());
+    if (b.sel) {
+      stridSel = true;
+      if (!g.lart.valt) { g.lart.valt = 1; spara(); }
+      if (b.attackFrom?.size) return liten('TRYCK PÅ EN FIENDE MED BLINKANDE RAM', 'FÖRBANDET GÅR FRAM OCH ANFALLER. FIENDEN SKJUTER TILLBAKA OM DEN NÅR.');
+      return liten('TRYCK PÅ EN AV DE LJUSA RUTORNA', 'DIT GÅR FÖRBANDET. INGEN FIENDE ÄR INOM RÄCKHÅLL ÄN, SÅ GÅ NÄRMARE.');
+    }
+    if (stridSel) { stridSel = false; if (!g.lart.drag) { g.lart.drag = 1; spara(); } }
+    const kvar = (b.units || []).filter((u) => u.side === b.mySide && u.hp > 0 && !u.moved).length;
+    if (!g.lart.drag) return liten('TRYCK PÅ ETT AV DINA FÖRBAND', 'DINA HAR RÖDA RINGAR, FIENDENS BLÅ. DET DU VÄLJER BLIR VITT, OCH DU SER VART DET KAN GÅ OCH VEM DET KAN ANFALLA.');
+    return liten(kvar === 1 ? 'TRYCK PÅ DITT SISTA FÖRBAND' : `TRYCK PÅ NÄSTA FÖRBAND – ${kvar} KVAR`,
+      `NÄR ALLA HAR GJORT SITT GÅR TUREN ÖVER. DU KAN OCKSÅ TRYCKA PÅ ${etikett($('#bEndTurn'))}.`);
+  }
+
   function las() {
     const s = solo();
     // ett parti som laddats om: först tillbaka in i spelet
@@ -216,10 +255,14 @@
       if (!g.mal || (!s.wars?.[g.mal] && !kanAnfalla(s, g.mal))) { g.mal = valjMal(); spara(); }
       if (!g.mal) { nasta(5); g.slut = 'ingen'; return las(); }
       const namn = (API().globe?.getCountry(g.mal)?.name || '').toUpperCase();
+      // Carl 12-20: «lägga till hur man krigar» – hela gången först, innan spelaren trycker på något
+      if (!g.las?.krig && !s.wars?.[g.mal] && !syns('#cbchooser')) {
+        return { steg: 4, text: 'SÅ HÄR KRIGAR DU', sub: `1. RÄTTFÄRDIGA KRIGET – DET TAR NÅGRA DAGAR. 2. ANFALL MED DIN ARMÉ. 3. VINN STRIDEN PÅ SLAGFÄLTET. 4. KRÄV LANDET – DÅ BLIR ${namn} DITT.`, dim: true, knapp: 'krig', plats: 'mitt' };
+      }
       if (syns('#cbchooser')) {
         const k = $('#cblist .cbcard');
         bjudMakt(kostnad(k));
-        return { steg: 4, mal: k, text: tryck(k?.querySelector('.cbn') || k), sub: 'DÅ BLIR LANDET DITT NÄR DU VINNER' };
+        return { steg: 4, mal: k, text: tryck(k?.querySelector('.cbn') || k), sub: 'ANNEKTERING: NÄR DU VINNER BLIR HELA LANDET DITT' };
       }
       if (syns('#chooser')) return { steg: 4, mal: $('#chA'), text: tryck($('#chA')), sub: 'DU FLYTTAR DINA FÖRBAND I TURORDNING' };
       if (S()?.pendingTarget) return { steg: 4, text: `ARMÉN MARSCHERAR MOT ${namn}`, sub: 'STRIDEN BÖRJAR NÄR ARMÉN ÄR FRAMME', dim: false, plats: 'upp' };
@@ -243,8 +286,8 @@
 
     if (g.fas === 5) {
       if (g.slut === 'ingen') return { text: 'GUIDEN ÄR KLAR', sub: 'INGET GRANNLAND GÅR ATT ANFALLA JUST NU. 📋 ATT GÖRA VISAR VAD SOM VÄNTAR, OCH GUIDEN FINNS KVAR UNDER ☰.', dim: true, knapp: 'klart', plats: 'mitt' };
-      if (S()?.battle || syns('#battle')) return { steg: 5, text: 'TRYCK PÅ DITT FÖRBAND, SEDAN PÅ EN FIENDE', sub: `NÄR ALLA HAR GJORT SITT: TRYCK PÅ ${etikett($('#bEndTurn'))}. BESEGRA ALLA FIENDER.`, dim: false, plats: 'ner', liten: true };
-      if (syns('#demands')) return { steg: 5, mal: $('#demConfirm'), text: tryck($('#demConfirm')), sub: 'DU VANN! NU BLIR LANDET DITT' };
+      if (S()?.battle || syns('#battle')) return strid();
+      if (syns('#demands')) return { steg: 5, mal: $('#demConfirm'), text: tryck($('#demConfirm')), sub: 'DU VANN! ANNEKTERA LANDET ÄR IKRYSSAT – HELA LANDET BLIR DITT' };
       if (syns('#bresult')) {
         const seger = lander(s) > g.bas.lander;
         const forlust = !seger && !s.wars?.[g.mal];
@@ -358,6 +401,7 @@
   function trycktNasta() {
     if (!g) return;
     if (g.fas === 0) { nasta(1); tick(); return; }
+    if (nu?.knapp === 'krig' || nu?.knapp === 'strid') { g.las ||= {}; g.las[nu.knapp] = 1; spara(); tick(); return; }
     sluta('klar');
   }
   function oppna() {   // 🎓 GUIDEN i startmenyn och ☰

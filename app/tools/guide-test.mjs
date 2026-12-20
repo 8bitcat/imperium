@@ -132,6 +132,21 @@ async function kor(W, H) {
         const c = A.globe.getCountry('752'); A.globe.select('752'); A.globe.onSelect(c); return 'valde Sverige';
       }
       if (g.fas === 4 && S.solo?.wars?.[g.mal]?.status === 'justifying') { A.tickDay(); return 'dag'; }
+      // första draget som en spelare (12-20: guiden lär ut striden drag för drag): välj ett förband, guiden ska säga
+      // «ljusa rutor» eller «fiende som blinkar», gör draget – sedan spelar AI:n resten
+      if (S.battle && S.battle.turn === S.battle.mySide && !S.battle.busy && !S.battle.done && g.las?.strid && !g.lart?.drag && !window.__provDrag) {
+        window.__provDrag = 1;
+        const b = S.battle, u = b.units.find((x) => x.side === b.mySide && x.hp > 0 && !x.moved);
+        const fore = window.__guide.nu()?.text;
+        await b.tapTile(u.tx, u.ty);
+        window.__guide.tick();
+        const vald = window.__guide.nu()?.text;
+        const fi = [...b.attackFrom.keys()][0];
+        if (fi) await b.tapTile(fi.tx, fi.ty);
+        else { const [x, y] = [...b.reach.keys()][0].split(',').map(Number); await b.tapTile(x, y); }
+        window.__guide.tick();
+        return `spelardrag|${fore}|${vald}|${window.__guide.nu()?.text}|${fi ? 'anfall' : 'flytt'}`;
+      }
       if (S.battle && S.battle.turn === 0 && !S.battle.busy && !S.battle.done) {   // AI:n spelar dina förband
         S.battle.o.quick = true;
         await S.battle._aiTurn(0);
@@ -140,7 +155,17 @@ async function kor(W, H) {
       }
       return null;
     });
-    if (gjort === 'drag' && !gav) gav = await page.evaluate(() => ({ min: window.IMPERIUM.solo.army.units.length }));
+    if (String(gjort).startsWith('spelardrag')) {
+      const [, fore, vald, efter, hur] = gjort.split('|');
+      console.log(`  spelardrag (${hur}): «${fore}» → «${vald}» → «${efter}»`);
+      // på andra språk är texterna översatta: där räcker det att guiden byter text vid varje steg
+      const sv = !LANG || LANG === 'sv';
+      ok(sv ? /DINA FÖRBAND/.test(fore) : !!fore, `${W}: guiden ber dig välja ett förband («${fore}»)`);
+      ok(sv ? (hur === 'anfall' ? /BLINKANDE/.test(vald) : /LJUSA RUTORNA/.test(vald)) : vald && vald !== fore, `${W}: guiden visar vart förbandet kan gå eller vem det kan anfalla («${vald}»)`);
+      ok(sv ? /NÄSTA FÖRBAND|SISTA FÖRBAND|FIENDEN|STRIDEN AVGÖRS/.test(efter) : efter && efter !== vald, `${W}: guiden går vidare efter draget («${efter}»)`);
+      await bild('spelardrag');
+    }
+    if (gjort === 'drag' && !gav) gav =await page.evaluate(() => ({ min: window.IMPERIUM.solo.army.units.length }));
     await vila(gjort === 'dag' ? 60 : 400);
   }
   const lage = await page.evaluate(() => ({ guide: localStorage.getItem('imperium.app.guide'), lander: Object.keys(window.IMPERIUM.solo?.claims || {}).length, mal: null }));
