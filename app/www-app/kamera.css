@@ -1,0 +1,25 @@
+/* KAMERAN OCH MARSCHEN (kamera.js, apprapporten a2, a7) */
+
+/* a2: klotet dyker mot fronten medan slagfältet tonas fram på 1 s */
+html.svdyk canvas#globe { transform: scale(2.4); transition: transform 0.9s cubic-bezier(0.5, 0, 0.9, 0.6); }
+html.svdykklar canvas#globe { transition: none; }
+html.svdyk #battle.show { animation: svdykin 1s ease-out both; }
+@keyframes svdykin {
+  0% { opacity: 0; transform: scale(1.18); }
+  40% { opacity: 0.15; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* a7: marschpilen över klotet, under panelerna */
+#svpil { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none; display: none; }
+
+/* landets ruta fälls ihop till rubriken medan armén går */
+body.svp #infopanel.svmarsch { max-height: 64px; overflow: hidden; }
+body.svp #infopanel.svmarsch .ptitle::after {
+  content: '\2694\FE0F  ARMÉN MARSCHERAR'; display: block; margin-top: 4px; font-size: 7px; color: var(--amber);
+  animation: svblink 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.svdyk canvas#globe { transform: none; transition: none; }
+  html.svdyk #battle.show { animation: none; }
+}
