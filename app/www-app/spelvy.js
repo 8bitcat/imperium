@@ -380,11 +380,40 @@
     lista.prepend(k);
   }
 
+  // ---------- skälet för krig (m10): det som passar förmarkerat, texterna på en rad med «MER» ----------
+  // Annektering passar när politiska makten räcker (då blir hela landet ditt), annars det dyraste skälet som går att
+  // betala. Kortets fyra rader fälls ihop till beskrivningens första rad; MER fäller ut resten.
+  function skalen() {
+    const lista = $('#cblist');
+    if (!lista || !$('#cbchooser')?.classList.contains('show')) return;
+    const kort = [...lista.querySelectorAll('.cbcard')];
+    if (!kort.length || lista.dataset.svklar === String(kort.length) && kort[0].classList.contains('svkort')) return;
+    const pp = S()?.solo?.res?.pp ?? 0;
+    const pris = (k) => +(k.querySelector('.cbn')?.textContent.match(/(\d+)\s*\u{2696}/u)?.[1] || 0);
+    const rad = kort.map((k, i) => ({ k, i, p: pris(k) }));
+    const rek = (rad.find((r) => r.i === 0 && r.p <= pp) || rad.filter((r) => r.p <= pp).sort((a, b) => b.p - a.p)[0])?.k;
+    for (const k of kort) {
+      k.classList.add('svkort');
+      k.classList.toggle('svrek', k === rek);
+      if (k === rek) k.dataset.rek = '\u{2605} REKOMMENDERAS';
+      if (!k.querySelector('.svmer')) {
+        const m = document.createElement('button');
+        m.className = 'svmer';
+        m.textContent = 'MER';
+        m.addEventListener('click', (e) => { e.stopPropagation(); k.classList.toggle('svoppen'); m.textContent = k.classList.contains('svoppen') ? 'MINDRE' : 'MER'; }, true);
+        k.querySelector('.cbn')?.after(m);
+      }
+    }
+    if (rek && lista.firstElementChild !== rek) lista.prepend(rek);
+    lista.dataset.svklar = String(kort.length);
+  }
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
     document.body.classList.toggle('svp', pa);
     faktionerna();
+    skalen();
     if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();

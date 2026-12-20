@@ -173,3 +173,11 @@ body.svp #chA::after { content: attr(data-rek); position: absolute; top: -9px; r
 /* ---- faktionsvalet (m4): det rekommenderade valet överst och markerat ---- */
 #factionlist .cbcard.svrek { position: relative; outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); margin-top: 12px; }
 #factionlist .cbcard.svrek::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: #ffb02e; color: #1a1004; }
+
+/* ---- skälet för krig (m10): förmarkerat och ihopfällt ---- */
+#cblist .cbcard.svkort { position: relative; }
+#cblist .cbcard.svkort:not(.svoppen) > div:not(.cbn) { display: none; }
+#cblist .cbcard.svkort:not(.svoppen) > div:nth-of-type(2) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 52px; }
+#cblist .cbcard .svmer { position: absolute; right: 8px; bottom: 8px; padding: 6px 8px; min-height: 30px; font: inherit; font-size: 7px; background: rgba(120, 220, 255, 0.12); border: 1px solid rgba(120, 220, 255, 0.5); color: #cfe9f5; cursor: pointer; }
+#cblist .cbcard.svrek { outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); margin-top: 12px; }
+#cblist .cbcard.svrek::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: #ffb02e; color: #1a1004; }
