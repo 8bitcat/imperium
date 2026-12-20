@@ -160,28 +160,55 @@
     () => `GÅR DET ILLA KAN DU TRYCKA PÅ ${etikett($('#bRetreat'))} OCH FÖRSÖKA IGEN SENARE.`,
   ];
   let stridSel = false, stridTur = -1, tipsNr = 0;
+  // en ruta på slagfältet i fönstrets punkter: 3D-vyn (taktik3d.js) eller den platta duken
+  function stridSkarm(tx, ty) {
+    const b = S()?.battle;
+    if (!b?.canvas) return null;
+    const v = b._v3;
+    if (v?.klar && !v.trasig && !v.borta && v.skarm) return v.skarm(tx, ty);
+    const r = b.canvas.getBoundingClientRect();
+    if (!r.width) return null;
+    return [r.left + (tx + 0.5) * 32 / b.canvas.width * r.width, r.top + (ty + 0.5) * 32 / b.canvas.height * r.height];
+  }
   function strid() {
     const b = S()?.battle;
     g.lart ||= {};
-    const liten = (text, sub) => ({ steg: 5, text, sub, dim: false, plats: 'ner', liten: true });
+    const liten = (text, sub, pek) => ({ steg: 5, text, sub, dim: false, plats: 'strid', liten: true, pek });
     if (!b || b.done) return liten('STRIDEN AVGÖRS', '');
     if (!g.las?.strid) {
       return { steg: 5, text: 'SÅ HÄR STRIDER DU', sub: 'DU OCH FIENDEN TURAS OM. PÅ DIN TUR FLYTTAR VARJE FÖRBAND OCH ANFALLER EN GÅNG. NÄR ALLA DINA FÖRBAND HAR GJORT SITT GÅR TUREN ÖVER. BESEGRA ALLA FIENDER SÅ VINNER DU.', dim: true, knapp: 'strid', plats: 'mitt' };
     }
     const min = b.turn === b.mySide;
+    // handen (m13): vilket förband som ska väljas och vart det ska gå
+    const levande = (b.units || []).filter((u) => u.hp > 0);
+    const fiender = levande.filter((u) => u.side !== b.mySide);
+    const narmast = (x, y) => Math.min(...fiender.map((f) => Math.abs(f.tx - x) + Math.abs(f.ty - y)), 99);
+    const pekRuta = (x, y) => [x, y];
     if (b.turn !== stridTur) { if (stridTur === b.mySide) tipsNr++; stridTur = b.turn; }
     if (!min) return liten('FIENDEN GÖR SITT DRAG', TIPS[tipsNr % TIPS.length]());
     if (b.sel) {
       stridSel = true;
       if (!g.lart.valt) { g.lart.valt = 1; spara(); }
-      if (b.attackFrom?.size) return liten('TRYCK PÅ EN FIENDE MED BLINKANDE RAM', 'FÖRBANDET GÅR FRAM OCH ANFALLER. FIENDEN SKJUTER TILLBAKA OM DEN NÅR.');
-      return liten('TRYCK PÅ EN AV DE LJUSA RUTORNA', 'DIT GÅR FÖRBANDET. INGEN FIENDE ÄR INOM RÄCKHÅLL ÄN, SÅ GÅ NÄRMARE.');
+      if (b.attackFrom?.size) {
+        const mal = [...b.attackFrom.keys()].sort((a, c) => a.hp - c.hp)[0];
+        return liten('TRYCK PÅ EN FIENDE MED BLINKANDE RAM', 'FÖRBANDET GÅR FRAM OCH ANFALLER. FIENDEN SKJUTER TILLBAKA OM DEN NÅR.', mal && pekRuta(mal.tx, mal.ty));
+      }
+      let bast = null, bd = 1e9;
+      for (const k of b.reach?.keys?.() || []) {
+        const [x, y] = String(k).split(',').map(Number);
+        const d = narmast(x, y);
+        if (d < bd) { bd = d; bast = [x, y]; }
+      }
+      return liten('TRYCK PÅ EN AV DE LJUSA RUTORNA', 'DIT GÅR FÖRBANDET. INGEN FIENDE ÄR INOM RÄCKHÅLL ÄN, SÅ GÅ NÄRMARE.', bast && pekRuta(...bast));
     }
     if (stridSel) { stridSel = false; if (!g.lart.drag) { g.lart.drag = 1; spara(); } }
-    const kvar = (b.units || []).filter((u) => u.side === b.mySide && u.hp > 0 && !u.moved).length;
-    if (!g.lart.drag) return liten('TRYCK PÅ ETT AV DINA FÖRBAND', 'DINA HAR RÖDA RINGAR, FIENDENS BLÅ. DET DU VÄLJER BLIR VITT, OCH DU SER VART DET KAN GÅ OCH VEM DET KAN ANFALLA.');
+    const ledig = levande.filter((u) => u.side === b.mySide && !u.moved);
+    const kvar = ledig.length;
+    const nasta = ledig.sort((a, c) => narmast(a.tx, a.ty) - narmast(c.tx, c.ty))[0];
+    const pek = nasta && pekRuta(nasta.tx, nasta.ty);
+    if (!g.lart.drag) return liten('TRYCK PÅ ETT AV DINA FÖRBAND', 'DINA HAR RÖDA RINGAR, FIENDENS BLÅ. DET DU VÄLJER BLIR VITT, OCH DU SER VART DET KAN GÅ OCH VEM DET KAN ANFALLA.', pek);
     return liten(kvar === 1 ? 'TRYCK PÅ DITT SISTA FÖRBAND' : `TRYCK PÅ NÄSTA FÖRBAND – ${kvar} KVAR`,
-      `NÄR ALLA HAR GJORT SITT GÅR TUREN ÖVER. DU KAN OCKSÅ TRYCKA PÅ ${etikett($('#bEndTurn'))}.`);
+      `NÄR ALLA HAR GJORT SITT GÅR TUREN ÖVER. DU KAN OCKSÅ TRYCKA PÅ ${etikett($('#bEndTurn'))}.`, pek);
   }
 
   function las() {
@@ -373,8 +400,23 @@
     } else {
       dim.forEach((d) => { d.style.width = '0px'; d.style.height = '0px'; });
     }
-    // kortet hamnar där knappen inte är
-    const plats = nu.plats || (harMal ? (r.top + r.height / 2 > H * 0.5 ? 'upp' : 'ner') : 'mitt');
+    // handen över en ruta på slagfältet (m13)
+    const p = nu.pek && stridSkarm(nu.pek[0], nu.pek[1]);
+    rot.classList.toggle('pek', !!p);
+    if (p) {
+      hand.textContent = '\u{1F446}';
+      hand.style.left = Math.round(p[0] - 12) + 'px';
+      hand.style.top = Math.round(p[1] + 4) + 'px';
+      hand.className = 'ghand upp';
+    }
+    // kortet hamnar där knappen inte är. I striden: precis ovanför knapparna (AVSLUTA DRAG, RETRÄTT)
+    let plats = nu.plats || (harMal ? (r.top + r.height / 2 > H * 0.5 ? 'upp' : 'ner') : 'mitt');
+    kort.style.bottom = '';
+    if (plats === 'strid') {
+      plats = 'ner';
+      const hud = document.querySelector('#battle.show #battlehud')?.getBoundingClientRect();
+      if (hud?.height) kort.style.bottom = Math.round(Math.max(8, H - hud.top + 6)) + 'px';
+    }
     kort.classList.remove('upp', 'ner', 'mitt');
     kort.classList.add(plats);
   }

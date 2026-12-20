@@ -136,15 +136,25 @@ async function kor(W, H) {
       // «ljusa rutor» eller «fiende som blinkar», gör draget – sedan spelar AI:n resten
       if (S.battle && S.battle.turn === S.battle.mySide && !S.battle.busy && !S.battle.done && g.las?.strid && !g.lart?.drag && !window.__provDrag) {
         window.__provDrag = 1;
-        const b = S.battle, u = b.units.find((x) => x.side === b.mySide && x.hp > 0 && !x.moved);
+        const b = S.battle;
+        window.__guide.tick();
+        // handen (m13) pekar på förbandet: tryck där den pekar
+        const handSyns = () => { const h = document.querySelector('#appguide.pek .ghand'); return !!h && getComputedStyle(h).display !== 'none'; };
+        const p1 = window.__guide.nu()?.pek, hand1 = handSyns();
+        const u = (p1 && b.units.find((x) => x.side === b.mySide && x.hp > 0 && !x.moved && x.tx === p1[0] && x.ty === p1[1]))
+          || b.units.find((x) => x.side === b.mySide && x.hp > 0 && !x.moved);
         const fore = window.__guide.nu()?.text;
+        const traff = !!p1 && u.tx === p1[0] && u.ty === p1[1];
         await b.tapTile(u.tx, u.ty);
         window.__guide.tick();
         const vald = window.__guide.nu()?.text;
-        const fi = [...b.attackFrom.keys()][0];
+        const p2 = window.__guide.nu()?.pek, hand2 = handSyns();
+        const fi = p2 && [...b.attackFrom.keys()].find((x) => x.tx === p2[0] && x.ty === p2[1]);
         if (fi) await b.tapTile(fi.tx, fi.ty);
+        else if (p2) await b.tapTile(p2[0], p2[1]);
         else { const [x, y] = [...b.reach.keys()][0].split(',').map(Number); await b.tapTile(x, y); }
         window.__guide.tick();
+        window.__provHand = { p1: traff && hand1, p2: !!p2 && hand2, flyttad: u.moved, why: JSON.stringify({ p1, hand1, p2, hand2 }) };
         return `spelardrag|${fore}|${vald}|${window.__guide.nu()?.text}|${fi ? 'anfall' : 'flytt'}`;
       }
       if (S.battle && S.battle.turn === 0 && !S.battle.busy && !S.battle.done) {   // AI:n spelar dina förband
@@ -163,6 +173,9 @@ async function kor(W, H) {
       ok(sv ? /DINA FÖRBAND/.test(fore) : !!fore, `${W}: guiden ber dig välja ett förband («${fore}»)`);
       ok(sv ? (hur === 'anfall' ? /BLINKANDE/.test(vald) : /LJUSA RUTORNA/.test(vald)) : vald && vald !== fore, `${W}: guiden visar vart förbandet kan gå eller vem det kan anfalla («${vald}»)`);
       ok(sv ? /NÄSTA FÖRBAND|SISTA FÖRBAND|FIENDEN|STRIDEN AVGÖRS/.test(efter) : efter && efter !== vald, `${W}: guiden går vidare efter draget («${efter}»)`);
+      const ph = await page.evaluate(() => window.__provHand);
+      ok(ph?.p1, `${W}: handen pekar på förbandet som ska väljas (${ph?.why})`);
+      ok(ph?.p2 && ph?.flyttad, `${W}: handen pekar på rutan eller fienden, och draget går dit`);
       await bild('spelardrag');
     }
     if (gjort === 'drag' && !gav) gav =await page.evaluate(() => ({ min: window.IMPERIUM.solo.army.units.length }));

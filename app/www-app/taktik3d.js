@@ -603,6 +603,13 @@ class VyA extends Vy {
   cw() { return this.st ? ROWS * 32 : AW; }
   ch() { return this.st ? COLS * 32 : AH; }
   proj(p) { const q = p.clone().project(this.kam); return [(q.x + 1) / 2 * this.cw(), (1 - q.y) / 2 * this.ch()]; }
+  // rutan (tx, ty) på skärmen, i fönstrets punkter (guidens hand i första striden, m13)
+  skarm(tx, ty) {
+    const r = this.b.canvas.getBoundingClientRect();
+    if (!r.width) return null;
+    const [x, y] = this.proj(ruta(tx, ty, 0.6));
+    return [r.left + x / this.cw() * r.width, r.top + y / this.ch() * r.height];
+  }
 
   hud() {
     const b = this.b, c = b.ctx, kl = this.kl;

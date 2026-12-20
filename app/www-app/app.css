@@ -341,3 +341,6 @@ html.gaktiv #toasts { display: none; }   /* inga lappar medan guiden syns (appra
 .asvport.oppen .asvport-r { transform: translateX(100%); }
 .asvport.oppen .asvport-txt { transform: scale(1.25); }
 @media (prefers-reduced-motion: reduce) { .asvport-l, .asvport-r, .asvport-txt { transition: none; } }
+/* första striden (m13): handen pekar på förbandet och rutan, och spelvyns tipsrad (u5) viker för guiden */
+#appguide.utan.pek .ghand { display: block; }
+html.gaktiv #svtips { display: none !important; }
