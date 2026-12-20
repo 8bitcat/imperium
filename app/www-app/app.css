@@ -350,3 +350,18 @@ html.gaktiv #toasts { display: none; }   /* inga lappar medan guiden syns (appra
 /* första striden (m13): handen pekar på förbandet och rutan, och spelvyns tipsrad (u5) viker för guiden */
 #appguide.utan.pek .ghand { display: block; }
 html.gaktiv #svtips { display: none !important; }
+
+/* ---- m2: startmenyn – ERÖVRA VÄRLDEN / FORTSÄTT först och störst, versionsrad och credits i ⚙ INSTÄLLNINGAR ---- */
+#menu .card.appstart { display: flex; flex-direction: column; }
+#menu .card.appstart > * { order: 5; }
+#menu .card.appstart > .logo { order: 0; }
+#menu .card.appstart > .tagline, #menu .card.appstart > #menuversion, #menu .card.appstart > #menucredits { display: none; }
+#menu .card.appstart > #btnContinue { order: 1; }
+#menu .card.appstart > #btnSolo { order: 2; }
+#menu .card.appstart > #btnSolo, #menu .card.appstart > #btnContinue { min-height: 64px; font-size: 13px; letter-spacing: 1px; background: linear-gradient(180deg, #5a3d08, #3a2604); color: #ffd24f; border-color: #ffb02e; box-shadow: 0 0 18px rgba(255, 176, 46, 0.45); }
+#menu .card.appstart > #btnContinue:not([style*="none"]) ~ #btnSolo { min-height: 42px; font-size: inherit; box-shadow: none; background: none; color: inherit; }   /* finns ett parti är FORTSÄTT störst */
+#menu .card.appstart > #menuerr { order: 8; }
+#menu .card.appstart > #btnInst { order: 9; }
+#appinst .card { max-width: 420px; }
+#appinst .aiver { font-size: 8px; line-height: 1.9; color: var(--holo, #78dcff); margin: 10px 0; }
+#appinst .aicred { font-size: 6px; line-height: 1.9; opacity: .75; margin: 12px 0; }

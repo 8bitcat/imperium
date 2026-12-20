@@ -1175,6 +1175,52 @@
     if ((s.clock?.day | 0) >= 120) steg('ett_ar');
   }
 
+  // ---------- startmenyn (apprapporten m2) ----------
+  // ERÖVRA VÄRLDEN (eller FORTSÄTT när det finns ett parti) först och störst. Versionsraden, undertiteln och credits
+  // flyttas till ⚙ INSTÄLLNINGAR längst ner. Knapparna flyttas inte i DOM:en (andra delar lägger sig efter dem), bara
+  // med CSS order (app.css #menu .card).
+  function startmenyn() {
+    const kort = $('#menu .card');
+    if (!kort) return;
+    kort.classList.add('appstart');
+    const cred = [...kort.children].find((e) => e.tagName === 'DIV' && !e.id && !e.className && /CC0|CC BY/.test(e.textContent));
+    if (cred) cred.id = 'menucredits';
+    if ($('#btnInst')) return;
+    const b = document.createElement('button');
+    b.className = 'btn';
+    b.id = 'btnInst';
+    b.innerHTML = '&#9881;&#65039; INSTÄLLNINGAR';
+    b.addEventListener('click', () => {
+      let ov = $('#appinst');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'appinst';
+        ov.className = 'overlay';
+        document.body.appendChild(ov);
+      }
+      const ver = $('#menuversion')?.innerHTML || '';
+      ov.innerHTML = `<div class="card">
+        <div class="logo" style="font-size:14px">&#9881;&#65039; INSTÄLLNINGAR</div>
+        <div class="aiver">${ver}</div>
+        <div id="aiknappar"></div>
+        <div class="aicred">${$('#menucredits')?.innerHTML || ''}</div>
+        <button class="btn amber" id="aistang">STÄNG</button>
+      </div>`;
+      // SPRÅK finns kvar i menyn; här får den en genväg
+      const sp = $('#btnLang');
+      if (sp) {
+        const k = document.createElement('button');
+        k.className = 'btn';
+        k.innerHTML = sp.innerHTML;
+        k.addEventListener('click', () => { ov.classList.remove('show'); sp.click(); });
+        ov.querySelector('#aiknappar').appendChild(k);
+      }
+      ov.querySelector('#aistang').addEventListener('click', () => ov.classList.remove('show'));
+      ov.classList.add('show');
+    });
+    kort.appendChild(b);
+  }
+
   // ---------- koppla in i webbspelet ----------
   function koppla() {
     if (!koppla.att) {   // spårningsfrågan först av allt (SPÅRNINGSFRÅGAN), och igen när appen blir aktiv om iOS ignorerade den
@@ -1204,6 +1250,7 @@
     bb.addEventListener('click', oppnaBetyg);
     const satt = () => { const e = $('#btnLang'); if (!e) return void setTimeout(satt, 250); e.after(fb); fb.after(bb); };
     satt();
+    startmenyn();
     // knappen BUTIK i menyn (efter SPELA MED KOMPISAR) och i verktygsraden (bredvid 3D)
     const mb = document.createElement('button');
     mb.className = 'btn';
