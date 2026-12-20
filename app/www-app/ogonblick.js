@@ -155,6 +155,28 @@
     ]);
     B()?.pris?.('start').then((pr) => { const e = ov.querySelector('.ogpris'); if (e) e.textContent = pr ? `· ${pr}` : ''; });
   }
+  // PROVA RYMDEN (s7): efter första segern en gratis landning på månen, så att spelaren ser vad RYMDEN-köpet ger.
+  // space.js: s.space.trial.moon = 'free' gör månen upplåst och uppskjutningen gratis en gång (sedan 'used').
+  const kanProva = () => S()?.mode === 'solo' && solo()?.home && !B()?.rymdAgd?.() && !solo()?.space?.trial?.moon
+    && !!window.__imperium?.space?.state;
+  function provaRymden() {
+    st.s7 = 1;
+    spara();
+    const sp = window.__imperium.space.state();
+    sp.trial = { ...(sp.trial || {}), moon: 'free' };
+    stat('erbjudande_visat', { plats: 'seger', sku: 'rymden_prov' });
+    kort(`<div class="ogband">\u{1F381} ${'EN GÅVA FÖR DIN FÖRSTA SEGER'}</div>
+      <div class="logo" style="font-size:14px">\u{1F680} ${'PROVA RYMDEN'}</div>
+      <div class="ogtext">${'DIN FÖRSTA EXPEDITION TILL MÅNEN ÄR GRATIS. VÄLJ EN LANDNINGSPLATS OCH SKJUT UPP – RAKETEN, FÖRBANDEN OCH RESAN KOSTAR INGENTING.'}</div>
+      <div class="ogtext">${'PÅ MÅNEN FINNS HELIUM-3 OCH METALLER SOM GER PENGAR OCH FORSKNING VARJE DAG. MED RYMDEN-KÖPET OCH FORSKNINGEN RYMDEN V SKJUTER DU UPP FLER, TAR MARS OCH MÖTER DE FRÄMMANDE ARTERNA.'}</div>`, [
+      [`\u{1F680} ${'TILL MÅNEN'}`, 'amber', (b, ov) => {
+        stang(ov);
+        stat('rymd_prov');
+        try { window.__imperium.space.open('moon'); } catch { /* rymden laddas */ }
+      }],
+      ['SENARE', '', (b, ov) => { stang(ov); B()?.meddela?.('\u{1F680} DIN GRATIS LANDNING VÄNTAR UNDER RYMDEN', 4500); }],
+    ]);
+  }
   // det som väntar på att rutan stängs och det blir lugnt: först det nya landet, sedan erbjudandet
   let efterStrid = null;
   function efterat() {
@@ -163,6 +185,7 @@
     if (fc && !st.m16) { nyttLand(fc); return; }
     const { plats } = efterStrid;
     efterStrid = null;
+    if (plats === 'seger' && !st.s7 && kanProva()) { provaRymden(); return; }
     if (!st.p2 && !(plats === 'nederlag' && st.mobKopt) && solo()?.home) erbjudande(plats);
   }
 

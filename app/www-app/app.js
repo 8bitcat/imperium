@@ -234,6 +234,7 @@
     produkt: (id) => { const p = PRODUKTER.find((x) => x.id === id); return p ? { namn: p.namn, text: p.text, mer: vardeFor(p).length ? belopp(vardeFor(p)) : '' } : null; },
     native: () => native(),
     stat: (h, ...a) => s8(h, ...a),
+    rymdAgd: () => agerFaktion('rymden') || tidigRymd(),   // ogonblick.js PROVA RYMDEN (s7)
   };
 
   // ---------- Apple ----------
@@ -446,6 +447,7 @@
   const tidigRymd = () => {
     try {
       if (localStorage.getItem(TIDIG) === '1') return true;
+      if (window.IMPERIUM?.solo?.space?.trial) return false;   // PROVA RYMDEN (s7) är inget tidigt rymdparti
       const kl = Object.values(window.IMPERIUM?.solo?.space?.bodies || {});
       const ja = kl.some((b) => b && (b.landed || b.trips?.length || Object.values(b.owner || {}).includes('me')))
         || (JSON.parse(localStorage.getItem('imperium.arter') || '[]') || []).length > 0;
@@ -455,7 +457,8 @@
   };
   // 1.6: Venus är ett eget köp (eller HELA RYMDEN); månen och Mars som förut
   window.__imperiumSpaceGate = {
-    locked: (kropp) => native() && (kropp === 'venus' ? !agerFaktion('venus') : !agerFaktion('rymden') && !tidigRymd()),
+    locked: (kropp) => native() && (kropp === 'venus' ? !agerFaktion('venus') : !agerFaktion('rymden') && !tidigRymd()
+      && window.IMPERIUM?.solo?.space?.trial?.[kropp] !== 'free'),   // s7: den gratis landningen går utan köp
     open: rymdKop,
   };
   // 1.6 RIKETS GLANS (v4/js/glans.js): GLANSPAKETET öppnar alla sex
