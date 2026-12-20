@@ -102,7 +102,7 @@
   let visas = null, visasTills = 0;
   const BORT = /^(IMPERIUM V\d|KARTDETALJ)/;
   const viktig = (cls) => /\bred\b/.test(cls);
-  const valFramme = () => !!document.querySelector('.overlay.show:not(#loading), #waralert.show, #msheet.show, #appmeny.oppen, #appguide.show')
+  const valFramme = () => !!document.querySelector('.overlay.show:not(#loading), #waralert.show, #msheet.show, #appmeny.oppen, #appguide.show, #battle.show, #klinch[style*="flex"]')
     || document.documentElement.classList.contains('gaktiv');
   function taEmot(n) {
     if (n.nodeType !== 1 || !n.classList.contains('toast') || n.classList.contains('svk')) return;
@@ -339,17 +339,46 @@
     }
   }
 
+  // ---------- striden (u5) ----------
+  function striden() {
+    const bat = $('#battle');
+    if (!bat) return;
+    const t = $('#btitle'), hud = $('#battlehud');
+    // rubriken ovanför fältet (i stående läge), tillbaka i raden annars
+    if (t && hud) {
+      if (STAND.matches && t.parentElement === hud) bat.prepend(t);
+      else if (!STAND.matches && t.parentElement === bat) hud.prepend(t);
+    }
+    let tips = $('#svtips');
+    if (!tips) { tips = document.createElement('div'); tips.id = 'svtips'; $('#bstatus')?.after(tips); }
+    const b = S()?.battle;
+    let txt = '';
+    if (b && bat.classList.contains('show') && !b.done && b.units) {
+      const me = b.mySide ?? 0;
+      const mina = b.units.filter((u) => u.side === me && u.hp > 0);
+      if (b.turn !== me || b.busy) txt = 'FIENDEN GÖR SITT DRAG …';
+      else if (b.sel) txt = 'TRYCK PÅ EN LJUS RUTA FÖR ATT FLYTTA – ELLER PÅ EN FIENDE FÖR ATT ANFALLA';
+      else if (mina.some((u) => u.moved) && mina.some((u) => !u.moved)) txt = 'NÄSTA FÖRBAND – ELLER TRYCK PÅ AVSLUTA DRAG \u{25B6}';
+      else txt = 'DIN TUR: TRYCK PÅ DITT FÖRBAND, SEDAN PÅ EN RUTA ELLER EN FIENDE';
+    }
+    if (tips.textContent !== txt) tips.textContent = txt;
+    // förvalet i valet av stridstyp: taktik
+    const a = $('#chA');
+    if (a && !a.dataset.rek) a.dataset.rek = '\u{2605} REKOMMENDERAS';
+  }
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
     document.body.classList.toggle('svp', pa);
-    if (!pa) return;
+    if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();
     kartlager();
     lada();
     ritaLada();
     ko();
+    striden();
     document.body.classList.toggle('svvaljer', valjer());
     document.body.classList.toggle('svispel', iSpel());
   }

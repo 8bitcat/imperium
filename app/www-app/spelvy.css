@@ -151,3 +151,21 @@ body.svp #infopanel.svvalj #claimbtn {
   order: 99; position: sticky; bottom: -10px; z-index: 2; margin: 8px -12px -10px; padding: 14px 12px calc(14px + var(--sab));
   font-size: 10px; box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.7);
 }
+
+/* ---- striden i stående läge (u5): fältet på höjden, knapparna vid tummen ---- */
+body.svp #battle { justify-content: flex-start; gap: 6px; padding: calc(var(--sat) + 6px) calc(var(--sar) + 6px) calc(var(--sab) + 6px) calc(var(--sal) + 6px); }
+body.svp #battle > #btitle { order: 0; margin: 0; font-size: 8px; text-align: center; }
+body.svp #battle > .b3wrap { order: 1; flex: none; }
+body.svp .b3wrap.b3a.b3st { width: min(96vw, calc((100vh - var(--sat) - var(--sab) - 190px) * 8 / 13)); aspect-ratio: 8 / 13; }
+body.svp #battle > #bstatus { order: 2; font-size: 7px; line-height: 1.7; padding: 0 6px; }
+body.svp #battle > #svtips { order: 3; display: block; font-size: 7px; line-height: 1.8; color: var(--holo); text-align: center; padding: 0 8px; }
+body.svp #battle > #svtips:empty { display: none; }
+#svtips { display: none; }
+body.svp #battle > #battlehud { order: 4; margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr 60px; gap: 6px; }
+body.svp #battlehud .tbtn { min-height: 46px; font-size: 8px; margin: 0; }
+body.svp #battlehud #bEndTurn { grid-column: 1 / -1; order: -1; font-size: 9px; color: var(--amber); border-color: rgba(255, 176, 46, 0.7); }
+body.svp #battlehud #bSelAll { display: none; }
+body.svp #battlehud #bClose[style*="inline"], body.svp #battlehud #bClose[style*="block"] { grid-column: 1 / -1; }
+body.svp #battle #terrbadge { top: calc(var(--sat) + 40px) !important; right: 14px !important; min-width: 0 !important; padding: 4px 8px; font-size: 6px; opacity: 0.92; }
+body.svp #chA { position: relative; }
+body.svp #chA::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: var(--amber); color: #1a1004; }

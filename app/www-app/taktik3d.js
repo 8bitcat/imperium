@@ -25,6 +25,11 @@ const COLS = 13, ROWS = 8, AW = COLS * 32, AH = ROWS * 32;   // BattleA:s duk: 4
 const T = 5;                                                 // meter per ruta: fältet blir 65 × 40 m
 const FLYG = 4.2;
 const KAM = { pos: new THREE.Vector3(0, 72, 34), mal: new THREE.Vector3(0, 0, 4) };
+// STÅENDE TELEFON (apprapporten u5, Carl 12-17): kameran vrids 90° så att fältets 13 rutor går på höjden – dina förband
+// nere vid tummen, fienden överst – och fältet tar ~60–70 % av höjden i stället för en remsa på 27 %. Reglerna och
+// rutorna är desamma; trycken räknas om med samma stråle mot marken. Duken för siffrorna (HUD) får stående mått.
+const KAM_ST = { pos: new THREE.Vector3(-50, 114, 0), mal: new THREE.Vector3(-4, 0, 0) };
+const staende = () => document.body.classList.contains('svp');
 const ruta = (tx, ty, h = 0) => new THREE.Vector3((tx + 0.5 - COLS / 2) * T, h, (ty + 0.5 - ROWS / 2) * T);
 const hash = (x, y) => Math.abs((x * 73856093) ^ (y * 19349663)) % 997;
 
@@ -236,6 +241,10 @@ class VyA extends Vy {
     this.flyg = FLYG;
     this.wrap = duk(b.canvas);
     this.wrap.classList.add('b3a');
+    this.st = staende();
+    this.K = this.st ? KAM_ST : KAM;
+    this.wrap.classList.toggle('b3st', this.st);
+    if (this.st) { b.canvas.width = ROWS * 32; b.canvas.height = COLS * 32; }
     // trycken tas här, före BattleA:s egen lyssnare (som räknar rutor rakt över den platta duken)
     this.lyss = (e) => {
       if (this.trasig || this.borta) return;
@@ -248,9 +257,9 @@ class VyA extends Vy {
 
     const scen = this.scen = new THREE.Scene();
     scen.background = new THREE.Color(B.sky);
-    scen.fog = new THREE.Fog(B.sky, 95, 190);
-    this.kam = new THREE.PerspectiveCamera(34, AW / AH, 0.5, 400);
-    this.kamPos = KAM.pos.clone(); this.kamMal = KAM.mal.clone();
+    scen.fog = this.st ? new THREE.Fog(B.sky, 150, 270) : new THREE.Fog(B.sky, 95, 190);
+    this.kam = new THREE.PerspectiveCamera(34, this.cw() / this.ch(), 0.5, 400);
+    this.kamPos = this.K.pos.clone(); this.kamMal = this.K.mal.clone();
     this.kam.position.copy(this.kamPos); this.kam.lookAt(this.kamMal);
     scen.add(new THREE.HemisphereLight(new THREE.Color(B.sky), new THREE.Color(B.ground).multiplyScalar(0.6), 1.5));
     const sol = new THREE.DirectionalLight(0xfff1d8, 2.6);
@@ -532,13 +541,14 @@ class VyA extends Vy {
     this.rutor(t);
     this.tona(dt);
     // kameran: ner till närstriden och tillbaka
-    let pos = KAM.pos, mal = KAM.mal;
+    const K = this.K || KAM;
+    let pos = K.pos, mal = K.mal;
     if (k) {
       const va = this.vis.get(k.att), vd = this.vis.get(k.def);
       if (va && vd) {
         mal = va.rot.position.clone().add(vd.rot.position).multiplyScalar(0.5);
         mal.y += 1;
-        pos = mal.clone().add(KAM.pos.clone().sub(KAM.mal).multiplyScalar(0.42));
+        pos = mal.clone().add(K.pos.clone().sub(K.mal).multiplyScalar(this.st ? 0.3 : 0.42));
       }
     }
     const f = 1 - Math.exp(-dt * 3.2);
@@ -590,11 +600,13 @@ class VyA extends Vy {
     if (b.sel && this.valRam) this.valRam.material.color.set(Math.floor(t / 250) % 2 ? 0xffffff : 0xffd24f);
   }
 
-  proj(p) { const q = p.clone().project(this.kam); return [(q.x + 1) / 2 * AW, (1 - q.y) / 2 * AH]; }
+  cw() { return this.st ? ROWS * 32 : AW; }
+  ch() { return this.st ? COLS * 32 : AH; }
+  proj(p) { const q = p.clone().project(this.kam); return [(q.x + 1) / 2 * this.cw(), (1 - q.y) / 2 * this.ch()]; }
 
   hud() {
     const b = this.b, c = b.ctx, kl = this.kl;
-    c.clearRect(0, 0, AW, AH);
+    c.clearRect(0, 0, this.cw(), this.ch());
     c.imageSmoothingEnabled = false;
     for (const u of b.units) {
       const v = this.vis.get(u);
@@ -620,7 +632,8 @@ class VyA extends Vy {
   // mot marken, kullarna med)
   tryck(e) {
     const r = this.b.canvas.getBoundingClientRect();
-    const sx = (e.clientX - r.left) / r.width * AW, sy = (e.clientY - r.top) / r.height * AH;
+    const W = this.cw(), H = this.ch();
+    const sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H;
     let bast = null, bd = 12;
     for (const u of this.b.units) {
       const v = this.vis.get(u);
@@ -630,7 +643,7 @@ class VyA extends Vy {
       if (d < bd) { bd = d; bast = u; }
     }
     if (bast) return [bast.tx, bast.ty];
-    this.ray.setFromCamera(new THREE.Vector2(sx / AW * 2 - 1, -(sy / AH * 2 - 1)), this.kam);
+    this.ray.setFromCamera(new THREE.Vector2(sx / W * 2 - 1, -(sy / H * 2 - 1)), this.kam);
     const hit = this.falt ? this.ray.intersectObject(this.falt, false)[0] : null;
     const p = hit ? hit.point : new THREE.Vector3();
     if (!hit && !this.ray.ray.intersectPlane(this.mark, p)) return [-1, -1];
@@ -639,6 +652,7 @@ class VyA extends Vy {
 
   stang() {
     this.wrap?.removeEventListener('pointerdown', this.lyss, true);
+    if (this.st) { this.wrap?.classList.remove('b3st'); this.b.canvas.width = AW; this.b.canvas.height = AH; }
     super.stang();
   }
 }
@@ -653,6 +667,7 @@ A._draw = function (t) {
   if (aktiv(v)) { try { v.wrap.classList.remove('b3vant'); return v.rita(t); } catch (e) { console.warn('TAKTIK i 3D föll, ritar 2D', e); v.trasig = true; v.wrap?.classList.remove('b3on'); } }
   if (!v.trasig && !v.borta) { v.wrap?.classList.add('b3vant'); return vanta(this.canvas, t); }
   v.wrap?.classList.remove('b3vant');
+  if (v.st && this.canvas.width !== AW) { v.wrap?.classList.remove('b3st'); this.canvas.width = AW; this.canvas.height = AH; }   // 2D ritar liggande
   return drawA.call(this, t);   // nödfallet: ingen WebGL
 };
 // närstriden spelas på kartan i 3D – den pixlade klinch-skärmen visas bara i nödfallet
