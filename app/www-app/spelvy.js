@@ -367,10 +367,24 @@
     if (a && !a.dataset.rek) a.dataset.rek = '\u{2605} REKOMMENDERAS';
   }
 
+  // ---------- faktionsvalet (m4): det rekommenderade valet överst och markerat ----------
+  // Järngardet («bäst på inget, bra på allt») är rekommenderat för nybörjare: kortet flyttas först och får ett märke.
+  const REK_FX = 'jarngardet';
+  function faktionerna() {
+    const lista = $('#factionlist');
+    if (!lista || !$('#factionpick')?.classList.contains('show')) return;
+    const k = lista.querySelector(`.cbcard[data-fid="${REK_FX}"]`) || lista.querySelector('.cbcard');
+    if (!k || k.classList.contains('svrek')) return;
+    k.classList.add('svrek');
+    k.dataset.rek = '\u{2605} REKOMMENDERAS';
+    lista.prepend(k);
+  }
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
     document.body.classList.toggle('svp', pa);
+    faktionerna();
     if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();

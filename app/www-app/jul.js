@@ -19,7 +19,10 @@
   const iRiket = () => !!solo()?.home && !!solo()?.nation && S()?.mode !== 'player' && !$('#menu')?.classList.contains('show');
   const meddela = (t, ms) => (B()?.meddela ? B().meddela(t, ms) : console.log(t));
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const lugnt = () => !S()?.battle && !document.querySelector('.overlay.show:not(#menu), #battle.show, #nation.show, #eventovl.show, #msheet.show');
+  // m4/m5: aldrig medan hemlandet och faktionen väljs (menyn är stängd men riket finns inte än) eller guiden syns
+  const valjer = () => !$('#menu')?.classList.contains('show') && !(solo()?.home && solo()?.nation);
+  const lugnt = () => !S()?.battle && !valjer() && !document.documentElement.classList.contains('gaktiv')
+    && !document.querySelector('.overlay.show:not(#menu), #battle.show, #nation.show, #eventovl.show, #msheet.show');
 
   const NYCKEL = 'imperium.app.jul';
   const START = '2026-12-20', LUCKOR = 12, TEASER = 7;   // 20–31 dec, nedräkning en vecka före

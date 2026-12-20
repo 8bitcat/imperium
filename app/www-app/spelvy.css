@@ -169,3 +169,7 @@ body.svp #battlehud #bClose[style*="inline"], body.svp #battlehud #bClose[style*
 body.svp #battle #terrbadge { top: calc(var(--sat) + 40px) !important; right: 14px !important; min-width: 0 !important; padding: 4px 8px; font-size: 6px; opacity: 0.92; }
 body.svp #chA { position: relative; }
 body.svp #chA::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: var(--amber); color: #1a1004; }
+
+/* ---- faktionsvalet (m4): det rekommenderade valet överst och markerat ---- */
+#factionlist .cbcard.svrek { position: relative; outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); margin-top: 12px; }
+#factionlist .cbcard.svrek::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: #ffb02e; color: #1a1004; }
