@@ -260,6 +260,8 @@ export function modellFor(typ, sida, soldat, fiende) {
   const f = window.IMPERIUM?.solo?.faction;
   const art = sida === 0 ? ARTER[f] : ARTER[fiende];
   if (art) return typ === 'INF' ? `soldat_${art}` : `${KLASS[typ] || 'vagn'}_${art}`;
+  // VINTEROFFENSIVEN (vinter.js, apprapporten s9): vinterdräkten klär dina förband i Vintergardets modeller
+  if (sida === 0 && window.__imperiumDrakt === 'vinter') return typ === 'INF' ? 'soldat_vinter' : `${KLASS[typ] || 'vagn'}_vinter`;
   if (typ === 'INF') {
     if (sida === 0 && EGEN_SOLDAT.has(f)) return soldat[0];
     const n = sida === 0 ? GEN.INF.find(([min]) => forskat('INF') >= min)?.[1] : null;

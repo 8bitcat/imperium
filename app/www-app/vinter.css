@@ -1,0 +1,20 @@
+/* ❄️ VINTEROFFENSIVEN (vinter.js, apprapporten s9) */
+#appvinter { z-index: 89; }
+#appvinter .card { max-width: 400px; text-align: left; background: linear-gradient(180deg, #0b1a2c, #07111d); border-color: #bfe3ff; }
+#appvinter .vilogo { text-align: center; font-size: 13px; color: #dff3ff; text-shadow: 0 0 12px rgba(160, 220, 255, 0.7); margin-bottom: 10px; }
+#appvinter .visno { text-align: center; font-size: 9px; color: #dff3ff; margin-bottom: 6px; }
+#appvinter .visno b { font-size: 16px; color: #fff8ec; }
+#appvinter .malbar i { background: linear-gradient(90deg, #8fd0ff, #ffffff); }
+#appvinter .vistege { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 10px 0 4px; }
+#appvinter .vistege > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border: 1px solid rgba(191, 227, 255, 0.25); opacity: 0.6; }
+#appvinter .vistege > div.fatt { opacity: 1; border-color: #8fd0ff; background: rgba(143, 208, 255, 0.12); }
+#appvinter .vistege span { font-size: 14px; }
+#appvinter .vistege b { font-size: 7px; color: #dff3ff; font-weight: normal; }
+#appvinter .vistege i { font-size: 5px; font-style: normal; line-height: 1.4; text-align: center; color: var(--holo-dim); }
+#appvinter .ogrubrik { font-size: 8px; color: #8fd0ff; margin: 12px 0 4px; }
+#appvinter .ogtext { font-size: 7px; line-height: 1.7; margin: 6px 0; }
+#appvinter .vidim { color: var(--holo-dim); }
+#appvinter .viupp { font-size: 7px; line-height: 1.7; padding: 6px 8px; border: 1px solid rgba(191, 227, 255, 0.3); }
+#appvinter .viupp.klar { border-color: #4ae37a; color: #4ae37a; }
+#appvinter .btn { width: 100%; margin-top: 8px; }
+#menu .card.appstart > #btnVinter { order: 3; border-color: #bfe3ff; color: #dff3ff; }
