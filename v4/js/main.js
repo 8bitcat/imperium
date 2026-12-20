@@ -982,6 +982,7 @@ function renderFactDiplomacy(c) {
       const threatened = (world.aiWars || []).some((w) => w.target === c.id);
       if (aiAcceptsAlliance(rel, stanceOf(world, c.id), threatened, s.nation, ideoOf(c.id))) {
         (s.allies ||= []).push(c.id);
+        (s.allySince ||= {})[c.id] = s.clock.day;   // 5.38.1: efter ett år kan alliansen bli en union
         relChange(c.id, REL_EVENTS.ally, 'ALLIANS SLUTEN');
         toast(`\u{1F91D} ALLIANS MED ${c.name.toUpperCase()} — NI FÖRSVARAR VARANDRA`, 'amber', 8000);
         logEvent(`\u{1F91D} ALLIANS MED ${cname(c.id)}`, { mine: true });
@@ -1016,7 +1017,123 @@ function renderFactDiplomacy(c) {
     });
     el.appendChild(brk);
   }
+  renderPeacefulJoin(c, el);
   show(el, true);
+}
+
+// ---------- 5.38.1 VINNA UTAN KRIG (apprapporten s6) ----------
+// En allians som hållit ett år och har en relation på minst 80 kan bli en UNION: landet ansluter sig frivilligt
+// och börjar långt fram i integrationen. Ett grannland med samma (eller nästan samma) ideologi kan hålla en
+// FOLKOMRÖSTNING om att ansluta sig. Ett sätt att växa för den som förlorar strider.
+const UNION_DAYS = 120, UNION_REL = 80, UNION_PP = 40, VOTE_REL = 55, VOTE_PP = 30, VOTE_GAP = 22, VOTE_WAIT = 360;
+function joinBlocked(cid) {
+  const s = state.solo;
+  if (state.mode !== 'solo' || !s?.nation) return 'BARA I SOLOSPEL';
+  if (s.claims[cid]) return 'LANDET ÄR REDAN DITT';
+  if (s.aiOwned?.[cid] || s.aiPuppets?.[cid]) return 'LANDET LYDER UNDER ETT ANNAT RIKE';
+  if (s.wars?.[cid]) return 'NI ÄR I KONFLIKT';
+  if ((worldCtx().world.aiWars || []).some((w) => w.att === cid)) return 'LANDET FÖR KRIG';
+  return null;
+}
+function unionReady(cid) {
+  const s = state.solo;
+  if (!isAlly(cid)) return { ok: false };
+  s.allySince ||= {};
+  s.allySince[cid] ??= s.clock.day;   // allianser från före 5.38.1 räknas från nu
+  const left = Math.max(0, Math.ceil(s.allySince[cid] + UNION_DAYS - s.clock.day));
+  const rel = Math.round(relOf(cid));
+  const why = joinBlocked(cid) || (left ? `ALLIANSEN MÅSTE HÅLLA ETT ÅR TILL (${left} DAGAR KVAR)` : rel < UNION_REL ? `RELATIONEN MÅSTE VARA MINST ${UNION_REL} (NU ${rel})` : s.res.pp < UNION_PP ? `KRÄVER ${UNION_PP} \u{2696}\u{FE0F}` : null);
+  return { ok: !why, why, left, rel };
+}
+// chansen att folket röstar ja: relationen, ideologin, din stabilitet och hur mycket större du är
+function voteChance(cid) {
+  const s = state.solo;
+  const rel = relOf(cid), gap = ideoGap(cid);
+  const stab = s.stats?.stability?.total ?? 0;
+  const myPop = Object.keys(s.claims).reduce((a, x) => a + (state.facts[x]?.p || 0), 0);
+  const theirPop = state.facts[cid]?.p || 1;
+  const size = Math.max(-20, Math.min(15, Math.log2(myPop / theirPop) * 5));
+  return Math.max(0.1, Math.min(0.85, 0.3 + (rel - VOTE_REL) * 0.008 + (VOTE_GAP - gap) * 0.006 + stab * 0.002 + size / 100));
+}
+function voteReady(cid) {
+  const s = state.solo;
+  if (isAlly(cid) || !isAdjacentToRealm(cid)) return { ok: false, hide: true };
+  const gap = ideoGap(cid);
+  if (gap > VOTE_GAP) return { ok: false, hide: true };
+  s.joinTried ||= {};
+  const wait = s.joinTried[cid] != null ? Math.max(0, Math.ceil(s.joinTried[cid] + VOTE_WAIT - s.clock.day)) : 0;
+  const rel = Math.round(relOf(cid));
+  const why = joinBlocked(cid) || (wait ? `FOLKET SA NEJ – NY OMRÖSTNING OM ${wait} DAGAR` : rel < VOTE_REL ? `RELATIONEN MÅSTE VARA MINST ${VOTE_REL} (NU ${rel})` : s.res.pp < VOTE_PP ? `KRÄVER ${VOTE_PP} \u{2696}\u{FE0F}` : null);
+  return { ok: !why, why };
+}
+function peacefulJoin(cid, how) {
+  const s = state.solo;
+  const held = s.aiOwned?.[cid];
+  delete s.aiOwned?.[cid];
+  delete s.aiPuppets?.[cid];
+  if (held && s.aiEmpires?.[held]) s.aiEmpires[held].owned = s.aiEmpires[held].owned.filter((x) => x !== cid);
+  s.claims[cid] = { color: soloColor(), playerName: 'DU' };
+  startIntegration(cid, how);
+  if (s.integ?.[cid]) s.integ[cid].pct = Math.max(s.integ[cid].pct, how === 'union' ? 60 : 40);
+  // landets egen armé går över till dig och vaktar landet
+  const own = countryArmy(cid).units || [];
+  if (own.length) { (s.garrisons ||= {})[cid] = [...(s.garrisons[cid] || []), ...own.map((u) => ({ ...u, side: 0 }))]; countryArmy(cid).units = []; }
+  s.allies = (s.allies || []).filter((x) => x !== cid);
+  delete s.allySince?.[cid];
+  delete s.truces?.[cid];
+  const nb = Object.keys(state.facts).filter((x) => x !== cid && !s.claims[x] && globe.bordersAny?.(x, [cid]));
+  for (const x of nb) relChange(x, 4);
+  recomputeNation();
+  applyState();
+  renderResbar();
+  refreshInfoPanel();
+}
+function renderPeacefulJoin(c, el) {
+  const s = state.solo;
+  if (state.mode !== 'solo' || !s?.nation || s.claims[c.id]) return;
+  if (isAlly(c.id)) {
+    const u = unionReady(c.id);
+    const b = document.createElement('button');
+    b.className = u.ok ? 'btn amber' : 'btn';
+    b.innerHTML = `\u{1F451} FÖRESLÅ UNION <small>(${UNION_PP} \u{2696}\u{FE0F})</small>`;
+    if (!u.ok) { b.disabled = true; b.title = u.why; }
+    b.addEventListener('click', () => {
+      const r = unionReady(c.id);
+      if (!r.ok) { warn(r.why); return; }
+      s.res.pp -= UNION_PP;
+      peacefulJoin(c.id, 'union');
+      toast(`\u{1F451} ${cname(c.id)} OCH DITT RIKE ÄR NU EN UNION — UTAN ETT SKOTT`, 'amber', 9000);
+      logEvent(`\u{1F451} UNION MED ${cname(c.id)}`, { mine: true });
+    });
+    el.appendChild(b);
+    if (!u.ok && u.why) { const n = document.createElement('div'); n.className = 'joinwhy'; n.textContent = u.why; el.appendChild(n); }
+    return;
+  }
+  const v = voteReady(c.id);
+  if (v.hide) return;
+  const b = document.createElement('button');
+  b.className = v.ok ? 'btn amber' : 'btn';
+  b.innerHTML = `\u{1F5F3}\u{FE0F} FOLKOMRÖSTNING OM ANSLUTNING <small>(${VOTE_PP} \u{2696}\u{FE0F} · ${Math.round(voteChance(c.id) * 100)} % JA)</small>`;
+  if (!v.ok) { b.disabled = true; b.title = v.why; }
+  b.addEventListener('click', () => {
+    const r = voteReady(c.id);
+    if (!r.ok) { warn(r.why); return; }
+    s.res.pp -= VOTE_PP;
+    const p = voteChance(c.id);
+    const yes = Math.round((Math.random() * 0.3 - 0.15 + p) * 100);
+    if (Math.random() < p) {
+      peacefulJoin(c.id, 'vote');
+      toast(`\u{1F5F3}\u{FE0F} ${cname(c.id)} RÖSTADE JA (${Math.max(51, yes)} %) — LANDET ANSLUTER SIG TILL DITT RIKE`, 'amber', 9000);
+      logEvent(`\u{1F5F3}\u{FE0F} ${cname(c.id)} ANSLÖT SIG EFTER EN FOLKOMRÖSTNING`, { mine: true });
+    } else {
+      (s.joinTried ||= {})[c.id] = s.clock.day;
+      relChange(c.id, -5);
+      toast(`\u{1F5F3}\u{FE0F} ${cname(c.id)} RÖSTADE NEJ (${Math.min(49, Math.max(15, yes))} % JA) — BYGG RELATIONEN OCH FÖRSÖK OM ETT ÅR`, 'red', 8000);
+      refreshInfoPanel();
+    }
+  });
+  el.appendChild(b);
+  if (!v.ok && v.why) { const n = document.createElement('div'); n.className = 'joinwhy'; n.textContent = v.why; el.appendChild(n); }
 }
 
 // Integrationspanelen: mätare, faser och möjligheten att köpa på integrationen
@@ -4053,7 +4170,7 @@ function isAdjacentToRealm(cid) {
   return globe.bordersAny(cid, mine);
 }
 
-function startIntegration(cid) {
+function startIntegration(cid, how = null) {
   const s = state.solo;
   if (!s || !cid || cid === s.home) return;
   s.integ ||= {};
@@ -4067,7 +4184,7 @@ function startIntegration(cid) {
   if (!Object.keys(s.integ).length) state.firstConquest = { cid, pct: Math.floor(pct), adj, phase: phaseOf(pct).name };
   s.integ[cid] = { pct, unrestDays: 0 };
   const p = phaseOf(pct);
-  toast(`\u{1F6A9} ${cname(cid)} ÄR ERÖVRAT — ${p.name}: ${p.desc} (INTEGRATION ${Math.floor(pct)}%)`, 'red', 9000);
+  if (!how) toast(`\u{1F6A9} ${cname(cid)} ÄR ERÖVRAT — ${p.name}: ${p.desc} (INTEGRATION ${Math.floor(pct)}%)`, 'red', 9000);
 }
 
 function integOf(cid) { return state.solo?.integ?.[cid] || null; }
@@ -14192,7 +14309,7 @@ function gamePayload() {
         leader: s.leader, leaderMods: s.leaderMods, buildQueue: s.buildQueue,
         researchQueue: s.researchQueue, garrisons: s.garrisons, cityB: s.cityB, trade: s.trade,
         integ: s.integ, countryArmies: s.countryArmies, aiWars: s.aiWars, aiGoals: s.aiGoals,
-        rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, stance: s.stance, defeats: s.defeats || 0,
+        rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, stance: s.stance, defeats: s.defeats || 0, allySince: s.allySince || {}, joinTried: s.joinTried || {},
         partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, stateFlags: s.stateFlags,
         dev: s.dev, dream: s.dream, spaceNations: s.spaceNations, aiInteg: s.aiInteg,
         // V5: modifierare, händelsehistorik, utvecklingsnivåer och lydstater
@@ -14285,7 +14402,7 @@ function saveSession() {
       faction: s.faction, factionMods: s.factionMods, leader: s.leader, leaderMods: s.leaderMods,
       cityB: s.cityB, trade: s.trade, buildQueue: s.buildQueue, researchQueue: s.researchQueue,
       garrisons: s.garrisons, army: s.army, integ: s.integ, wars: s.wars, day: s.clock?.day || 1,
-      rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, cabinet: s.nation?.cabinet, defeats: s.defeats || 0,
+      rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, cabinet: s.nation?.cabinet, defeats: s.defeats || 0, allySince: s.allySince || {}, joinTried: s.joinTried || {},
       partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, indLag: s.indLag,
       faith: s.faith, ident: s.ident, bank: s.bank,   // V5.12–5.13
       eventQueue: s.eventQueue || [],   // V5.15
@@ -14348,6 +14465,7 @@ function restoreSession(snap, home) {
   s.allies = snap.allies || [];
   s.truces = snap.truces || {};
   s.defeats = snap.defeats || 0;   // 5.38.1
+  s.allySince = snap.allySince || {}; s.joinTried = snap.joinTried || {};   // 5.38.1 VINNA UTAN KRIG
   s.disarmed = snap.disarmed || [];
   s.partial = snap.partial || {};
   s.indLag = snap.indLag || null;   // V5.6
