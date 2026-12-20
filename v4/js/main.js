@@ -1864,6 +1864,7 @@ function worldRelChange(delta) {
 }
 
 // Varje avslutat krig ger en treårig vapenvila — ingen får gå till krig igen
+const FIRST_DEFEAT_TRUCE = 60;   // 5.38.1 (m14): dagar efter det första nederlaget
 function endWarTruce(cid) {
   const s = state.solo;
   if (!s?.clock || !cid) return;
@@ -4061,7 +4062,9 @@ function startIntegration(cid) {
   const adj = isAdjacentToRealm(cid);
   // HISTORIENS ÄRR: ett folk som avskyr din ideologi börjar djupare i minus
   const pct = Math.max(-95, startPercent(s.nation?.ideology, theirIdeo, religionFor(s.home), religionFor(cid), adj) - occFriction(cid).startPen);
-  if (!adj) toast(`\u{2757} ${cname(cid)} SAKNAR LANDGRÄNS TILL DITT RIKE — INTEGRATIONEN BLIR MYCKET SVÅR`, 'red', 9000);
+  if (!adj) toast(`\u{2757} ${cname(cid)} SAKNAR LANDGRÄNS TILL DITT RIKE — INTEGRATIONEN BLIR MYCKET SVÅR. TA LANDET EMELLAN ELLER BYGG UT ${cname(cid)} FÖR ATT SNABBA PÅ`, 'red', 9000);
+  // 5.38.1 (apprapporten m16): appen förklarar integrationen efter den första erövringen
+  if (!Object.keys(s.integ).length) state.firstConquest = { cid, pct: Math.floor(pct), adj, phase: phaseOf(pct).name };
   s.integ[cid] = { pct, unrestDays: 0 };
   const p = phaseOf(pct);
   toast(`\u{1F6A9} ${cname(cid)} ÄR ERÖVRAT — ${p.name}: ${p.desc} (INTEGRATION ${Math.floor(pct)}%)`, 'red', 9000);
@@ -12622,6 +12625,7 @@ $('#demConfirm').addEventListener('click', () => {
   demandState = null;
 
   const res = resourcesOf(target.id).map((r) => `${RESOURCES[r].icon} ${RESOURCES[r].name.toUpperCase()}`).join(' + ');
+  state.lastVictory = { id: target.id, name: target.name, nuke: !!result.nuke, at: Date.now() };   // 5.38.1: appens segerögonblick (a3)
   $('#bresTitle').textContent = result.nuke ? '\u{2622}\u{FE0F} ATOMSLAG' : 'SEGER!';
   $('#bresTitle').style.color = result.nuke ? 'var(--red)' : 'var(--amber)';
   $('#bresText').innerHTML = `${target.name.toUpperCase()}: ${got.join(' · ')}<br>TILLGÅNGAR: ${res}<br>+1 INFANTERI I FÖRSTÄRKNING${result.nuke ? '<br><span style="color:var(--red)">VÄRLDEN FÖRDÖMER DIG: APPROVAL −25, ORO +25</span>' : ''}`;
@@ -12742,6 +12746,7 @@ function startBattle(kind) {
   const def = (state.mode === 'solo' ? countryArmy(target.id).units : defenderArmy(target, state.facts[target.id])).map((u) => ({ ...u }));
   if (!def.length) def.push(mkUnit('INF', 1)); // sista garnisonen
   const atk = state.solo.army.units.map((u) => ({ ...u }));
+  state.battleCount = { mine: atk.length, foe: def.length, w: forceValue(atk), fw: forceValue(def) };   // 5.38.1 (m14): NEDERLAG säger varför
   const biome = biomeFor(target);
   // V5.30: fröet byts från strid till strid, och striden om resten av ett delvis taget land står i huvudstaden
   const seed = soloSeed(target.id);
@@ -12807,9 +12812,21 @@ function finishBattle(result) {
     s.res.money -= penalty;
     delete s.wars[target.id];
     endWarTruce(target.id);
+    // 5.38.1 (apprapporten m14): det första nederlaget ger en kortare vapenvila (60 dagar i stället för 3 år), och
+    // rutan säger varför det gick illa och vad man gör nu
+    s.defeats = (s.defeats || 0) + 1;
+    const forsta = s.defeats === 1;
+    if (forsta && s.truces?.[target.id]) s.truces[target.id] = s.clock.day + FIRST_DEFEAT_TRUCE;
+    const n = state.battleCount || {};
+    const svagare = n.fw && n.w && n.fw > n.w * 1.15;
+    const varfor = n.foe == null ? '' : !n.mine ? `DU HADE INGA FÖRBAND MOT FIENDENS ${n.foe}.` : `DU HADE ${n.mine} FÖRBAND MOT ${n.foe}${svagare ? ` – FIENDEN VAR ${Math.max(2, Math.round(n.fw / n.w * 10) / 10).toString().replace('.', ',')} GÅNGER STARKARE` : ''}.`;
+    const vila = Math.max(0, Math.ceil((s.truces?.[target.id] || 0) - s.clock.day));
     $('#bresTitle').textContent = 'NEDERLAG';
     $('#bresTitle').style.color = 'var(--red)';
-    $('#bresText').innerHTML = `ARMÉN KROSSADES${result.auto ? ` (AUTO, ${result.defLeft} FIENDER KVAR)` : ''} — EN NY ARMÉ MOBILISERAS I HEMLANDET.<br>${target.name.toUpperCase()} KRÄVER SKADESTÅND: -${money(penalty)}`;
+    $('#bresText').innerHTML = `ARMÉN KROSSADES${result.auto ? ` (AUTO, ${result.defLeft} FIENDER KVAR)` : ''} — EN NY ARMÉ MOBILISERAS I HEMLANDET.<br>${target.name.toUpperCase()} KRÄVER SKADESTÅND: -${money(penalty)}`
+      + (varfor ? `<div class="bresvarfor">${varfor}</div>` : '')
+      + `<div class="bresnu">NU: BYGG FLER FÖRBAND I ⚔️ ARMÉN, FORSKA FRAM BÄTTRE VAPEN OCH ANFALL IGEN OM ${vila} DAGAR${forsta ? ' (FÖRSTA NEDERLAGET GER KORTARE VAPENVILA)' : ''}.</div>`;
+    state.lastDefeat = { mine: n.mine || 0, foe: n.foe || 0, first: forsta, vila, at: Date.now() };   // appen erbjuder MOBILISERING (p4)
   }
   updateArmyMarker();
   applyState();
@@ -14175,7 +14192,7 @@ function gamePayload() {
         leader: s.leader, leaderMods: s.leaderMods, buildQueue: s.buildQueue,
         researchQueue: s.researchQueue, garrisons: s.garrisons, cityB: s.cityB, trade: s.trade,
         integ: s.integ, countryArmies: s.countryArmies, aiWars: s.aiWars, aiGoals: s.aiGoals,
-        rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, stance: s.stance,
+        rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, stance: s.stance, defeats: s.defeats || 0,
         partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, stateFlags: s.stateFlags,
         dev: s.dev, dream: s.dream, spaceNations: s.spaceNations, aiInteg: s.aiInteg,
         // V5: modifierare, händelsehistorik, utvecklingsnivåer och lydstater
@@ -14268,7 +14285,7 @@ function saveSession() {
       faction: s.faction, factionMods: s.factionMods, leader: s.leader, leaderMods: s.leaderMods,
       cityB: s.cityB, trade: s.trade, buildQueue: s.buildQueue, researchQueue: s.researchQueue,
       garrisons: s.garrisons, army: s.army, integ: s.integ, wars: s.wars, day: s.clock?.day || 1,
-      rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, cabinet: s.nation?.cabinet,
+      rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, cabinet: s.nation?.cabinet, defeats: s.defeats || 0,
       partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, indLag: s.indLag,
       faith: s.faith, ident: s.ident, bank: s.bank,   // V5.12–5.13
       eventQueue: s.eventQueue || [],   // V5.15
@@ -14330,6 +14347,7 @@ function restoreSession(snap, home) {
   s.rel = snap.rel || {};
   s.allies = snap.allies || [];
   s.truces = snap.truces || {};
+  s.defeats = snap.defeats || 0;   // 5.38.1
   s.disarmed = snap.disarmed || [];
   s.partial = snap.partial || {};
   s.indLag = snap.indLag || null;   // V5.6
