@@ -4738,7 +4738,10 @@ function tickDay() {
       } else if (s.army && s.army.at === dest && !s.armyMoving && !s.chase) {
         // en marscherande armé kan inte ta emot nya enheter — de blir garnison i huvudstaden
         s.army.units.push(mkUnit(b.type, 0));
-        toast(`\u{2705} ${b.name} FÄRDIGBYGGD — ANSLUTER TILL ARMÉN`, 'amber', 4500);
+        // 5.38.1 (apprapporten m6): förbandet står som en figur på klotet – lappen säger var, och det första förbandet
+        // vrider klotet dit så att man ser sin armé
+        toast(`\u{2705} ${b.name} FÄRDIGBYGGD — STÅR MED ARMÉN I ${cname(dest)}`, 'amber', 5000);
+        if (s.army.units.length === 1 && !state.battle) { try { globe.animateTo(s.army.ll, Math.max(2, globe.zoom), 1400); } catch { /* */ } }
       } else {
         ((s.garrisons ||= {})[dest] ||= []).push(mkUnit(b.type, 0));
         toast(`\u{2705} ${b.name} KLAR I ${cname(dest)} — FLYTTA ARMÉN DIT FÖR ATT SLÅ IHOP`, 'amber', 6000);
