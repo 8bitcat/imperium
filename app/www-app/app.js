@@ -296,6 +296,7 @@
     ov.id = 'appbutik';
     ov.className = 'overlay';
     ov.innerHTML = `<div class="card">
+      <button id="abx" class="abx" aria-label="STÄNG">&#10005;</button>
       <div class="logo" style="font-size:16px">&#128722; BUTIKEN</div>
       <div class="tagline" id="abinfo"></div>
       <div id="ablist"></div>
@@ -306,6 +307,7 @@
     </div>`;
     document.body.appendChild(ov);
     $('#abclose').addEventListener('click', () => ov.classList.remove('show'));
+    $('#abx').addEventListener('click', () => ov.classList.remove('show'));   // STÄNG även överst (u6)
     $('#abrest').addEventListener('click', async () => { $('#abmsg').textContent = '…'; $('#abmsg').textContent = await aterstall(false); ritaButik(); });
     // Googles krav (EU-samtycket och USA:s delstatsregler): spelaren ska kunna ändra sitt val när som helst
     $('#abpriv').addEventListener('click', () => AD()?.showPrivacyOptionsForm().catch(() => {}));
@@ -321,11 +323,25 @@
     lista.innerHTML = '';
     // öppnad från FYLL PÅ: det som saknas först (och startpaketet, som har lite av allt), markerat
     const tips = (p) => !!butikTyp && (p.typ === butikTyp || p.id === 'start');
-    const ordning = butikTyp ? [...PRODUKTER.filter(tips), ...PRODUKTER.filter((p) => !tips(p))] : PRODUKTER;
+    // ordningen (apprapporten u6): BÄSTA KÖPET (startpaketet), expeditionen, FYLL PÅ, sist faktionerna och rymden.
+    // Inga priser ändras. Öppnad från FYLL PÅ: det som saknas först, som förut.
+    const grupp = (p) => p.id === 'start' ? 0 : p.typ === 'paket' ? 1 : ['pengar', 'rp', 'pp', 'man'].includes(p.typ) ? 2 : 3;
+    const RUBRIK = ['\u{2B50} BÄSTA KÖPET', '', 'FYLL PÅ', 'FAKTIONER, RYMDEN OCH MER'];
+    const sorterad = PRODUKTER.map((p, i) => [p, i]).sort((a, b) => grupp(a[0]) - grupp(b[0]) || a[1] - b[1]).map((x) => x[0]);
+    const ordning = butikTyp ? [...sorterad.filter(tips), ...sorterad.filter((p) => !tips(p))] : sorterad;
+    let forra = -1;
     for (const p of ordning) {
       if (p.typ === 'ingenreklam' && !reklamPa() && !agd(p)) continue;   // reklamen är avstängd: inget att köpa bort
+      const gr = butikTyp ? -1 : grupp(p);
+      if (gr !== forra && RUBRIK[gr]) {
+        const h = document.createElement('div');
+        h.className = 'abrubrik' + (gr === 0 ? ' basta' : '');
+        h.textContent = RUBRIK[gr];
+        lista.appendChild(h);
+      }
+      forra = gr;
       const b = document.createElement('button');
-      b.className = 'btn' + (p.typ === 'ingenreklam' || p.id === 'fx-alla' || (tips(p) && p.id !== 'start') ? ' amber' : '') + (p.id === 'fx-alla' ? ' fxalla' : '') + (tips(p) ? ' abtips' : '');
+      b.className = 'btn' + (p.typ === 'ingenreklam' || p.id === 'fx-alla' || (tips(p) && p.id !== 'start') ? ' amber' : '') + (p.id === 'start' && !butikTyp ? ' abbasta' : '') + (p.id === 'fx-alla' ? ' fxalla' : '') + (tips(p) ? ' abtips' : '');
       const har = agd(p);
       const v = vardeFor(p);
       const mer = v.length ? ` (+${belopp(v)})` : '';

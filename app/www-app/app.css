@@ -52,7 +52,7 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #appbutik .card { max-width: min(780px, 94vw); }
   #ablist { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
   #appbutik #ablist .btn { margin: 4px 0; }
-  #ablist .btn:first-child, #ablist .btn.fxalla { grid-column: 1 / -1; }   /* INGEN REKLAM och ALLA TRE FAKTIONERNA över hela bredden */
+  #ablist .btn:first-child, #ablist .btn.fxalla, #ablist .abrubrik, #ablist .abbasta { grid-column: 1 / -1; }   /* rubrikerna, startpaketet och ALLA TRE FAKTIONERNA över hela bredden */
 }
 /* belöningen efter en händelse (app.js BELÖNINGEN) */
 #appbelon { z-index: 9000; }
@@ -78,6 +78,12 @@ body:has(#appmeny.oppen) #toasts { display: none; }
 }
 #appfyll.show { display: block; animation: appfyllIn .25s steps(3) both; }
 @keyframes appfyllIn { from { opacity: 0; } to { opacity: 1; } }
+/* u6: rubrikerna, BÄSTA KÖPET och STÄNG överst */
+#appbutik .card { position: relative; }
+#appbutik .abx { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; background: none; border: 1px solid rgba(120, 220, 255, 0.4); color: #cfe9f5; font: inherit; font-size: 14px; cursor: pointer; }
+#appbutik .abrubrik { font-size: 7px; letter-spacing: 1px; color: var(--holo, #78dcff); margin: 10px 0 2px; text-align: left; }
+#appbutik .abrubrik.basta { color: #ffd24f; }
+#appbutik .abbasta { outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); font-size: 10px; }
 #appbutik .abtips { outline: 2px solid #ffd24f; outline-offset: 1px; }
 #appbutik .abnytt { display: inline-block; background: #ff3a6a; color: #fff; font-size: 7px; padding: 1px 4px; margin-right: 2px; border-radius: 3px; vertical-align: 1px; animation: abnytt 1.6s ease-in-out infinite; }
 @keyframes abnytt { 50% { opacity: .55; } }
