@@ -1,4 +1,31 @@
-# Överlämning (Imperium-appen) – 2026-12-19 18:45
+# Överlämning (Imperium) – 2026-12-20
+
+## Nytt 20 dec: webben 5.38.0 «VARDAGEN» är ute
+
+**Läget nu:** klart. Inget arbete pågår, och ingen vakt, loop, byggkö eller grafikkortsjobb körs från den här sessionen.
+
+- **Klart och pushat:** e620d9a på `main` som 8bitcat. Pages är `built e620d9a`, och `node tools/smoke.mjs --live` gav ALLT GRÖNT på 5.38.0.
+- **Innehåll (Carls fem punkter 12-20):**
+  1. Ministrarnas följder blir dåliga händelser (`minister-fallout.js`). Den nya känslan heter väldigt pinsam. Händelser som inte har visats väger mer (`events.js` novelty). Ministrarna åldras fem gånger långsammare. Namnen kommer ur 26 regioner (`minister-names.js`).
+  2. BUDGET har två vyer, BUDGETEN och VARDAGEN. VARDAGEN har 143 reglage, varav 70 nya (`budget-data6.js`). Skatten ger ×1,8 och följer folkmängden.
+  3. Myndigheterna V2: 5 559 myndigheter (`agencies-data2.js`), en glidare, sammanslagning med mål och en starkare plussida.
+  4. Flaggskaparen har 618 symboler (`flagsymbols-*.js`) och unionsflaggor med rikets flaggor.
+  5. Länder kan släppas fria (`releaseCountry`). En kupp kan inte släppas.
+- **Bevis:**
+  - Kontrollerna `check-events`, `check-agencies` och `check-laws` ger 0 fel.
+  - Röktestet ger ALLT GRÖNT lokalt och live, med skärmbilder i `.smoke/`.
+  - Mina Playwright-prov och skärmbilder ligger i scratchpad: `p12/` (del 1–2), `myn/` (del 3), `union/` (del 4) och `release/` (del 5).
+  - Allt står beskrivet i CLAUDE.md, och valen står i BESLUT.md 2026-12-20.
+- **Nästa steg:**
+  - Appen får 5.38 i nästa bygge.
+  - Först behöver i18n-verktygen (`app/tools/i18n-lib.mjs`, `i18n-engelska.mjs`) samma regler för `js/agencies-data2.js` som för `agencies-data.js`.
+- **Öppna frågor till Carl:**
+  - Ska symbolerna `bu_scythe` (en lie som kan se ut som döden) och `he_keys` (korsade nycklar, Vatikanens emblem) vara kvar?
+  - Är följdhändelserna för täta? Spärren är en var fjärde dag (`FALLOUT_GAP` i main.js).
+- Andra sessioners ocommittade filer (`.gitignore`, `app/www-app/spelvy*`, `taktik3d.js`, `ios-linux/*`, `.smoke-venus/`) är orörda.
+
+## Föregående överlämning (2026-12-19 18:45)
+
 
 ## Nytt 19 dec kväll: hela lobbyrapporten (utom p6)
 
