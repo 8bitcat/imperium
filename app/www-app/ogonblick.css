@@ -1,0 +1,72 @@
+/* STRIDENS ÖGONBLICK (ogonblick.js, apprapporten 17 dec: m14, a8, p4, m15, a3, m16, p2) */
+
+/* nederlaget: rött blink över skärmen, rutan glider in och skakar */
+.ogblink {
+  position: fixed; inset: 0; z-index: 95; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 40, 40, 0.15), rgba(200, 0, 0, 0.55));
+  animation: ogblink 0.9s ease-out forwards;
+}
+@keyframes ogblink { 0% { opacity: 0; } 15% { opacity: 1; } 35% { opacity: 0.35; } 50% { opacity: 0.85; } 100% { opacity: 0; } }
+.ogin { animation: ogin 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes ogin { from { transform: translateY(40px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.ogin.ogskak { animation: ogin 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, ogskak 0.45s 0.35s ease-in-out; }
+@keyframes ogskak {
+  0%, 100% { transform: none; } 15% { transform: translateX(-9px); } 30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); } 60% { transform: translateX(4px); } 75% { transform: translateX(-2px); }
+}
+
+/* webbens rader i NEDERLAG-rutan */
+#bresText .bresvarfor, #bresText .bresnu { display: block; }
+
+/* MOBILISERING bredvid FORTSÄTT */
+#ogmob {
+  margin: 12px 0 10px; padding: 10px; border: 2px solid rgba(255, 176, 46, 0.55);
+  background: rgba(60, 40, 10, 0.45); text-align: left;
+}
+#ogmob .ogmobt { font-size: 9px; color: var(--amber); margin-bottom: 8px; }
+#ogmob button { width: 100%; min-height: 44px; font-size: 9px; text-align: left; }
+#ogmob .ogmobg { font-size: 7px; line-height: 1.6; color: var(--holo); margin-top: 8px; opacity: 0.85; }
+.ogmobm { font-size: 8px; line-height: 1.5; color: var(--amber); margin-top: 6px; min-height: 0; }
+.ogmobm:empty { display: none; }
+
+/* segern: flaggan planteras */
+#ogflagga { position: relative; height: 64px; margin: -4px auto 6px; width: 70px; }
+#ogflagga .ogstang {
+  position: absolute; left: 22px; bottom: 0; width: 4px; height: 0; background: linear-gradient(#e8d9b0, #8a7a55);
+  animation: ogstang 0.35s 0.15s ease-out forwards;
+}
+@keyframes ogstang { to { height: 60px; } }
+#ogflagga .ogduk {
+  position: absolute; left: 26px; top: 2px; font-size: 30px; line-height: 1; transform-origin: left center;
+  opacity: 0; animation: ogduk 0.5s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards, ogvaj 2.4s 1s ease-in-out infinite;
+}
+@keyframes ogduk { from { opacity: 0; transform: translateY(40px) scaleX(0.2); } to { opacity: 1; transform: none; } }
+@keyframes ogvaj { 50% { transform: skewY(-4deg) scaleX(0.94); } }
+
+/* räknaren: rikets länder slår om */
+#ograknare { font-size: 9px; color: var(--amber); margin: 10px 0 4px; letter-spacing: 1px; }
+#ograknare .ogtal {
+  display: inline-block; position: relative; height: 1.6em; min-width: 2.2em; overflow: hidden; vertical-align: middle;
+  border: 2px solid rgba(255, 176, 46, 0.55); background: rgba(0, 0, 0, 0.35); margin: 0 4px;
+}
+#ograknare .ogtal b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+#ograknare .ognu { transform: translateY(100%); color: #8f8; }
+#ograknare.slagit .ogfore { transform: translateY(-100%); }
+#ograknare.slagit .ognu { transform: none; }
+#ograknare.slagit .ogtal { animation: ogpuls 0.6s 0.4s ease-out; }
+@keyframes ogpuls { 40% { box-shadow: 0 0 14px rgba(140, 255, 140, 0.8); } }
+
+/* korten efteråt: det nya landet och startpaketet */
+#appogk { z-index: 88; }
+#appogk .card { max-width: 380px; text-align: left; }
+#appogk .logo { text-align: center; margin-bottom: 10px; }
+#appogk .ogtext { font-size: 8px; line-height: 1.7; margin: 8px 0; }
+#appogk .ogrubrik { font-size: 8px; color: var(--amber); margin: 12px 0 4px; }
+#appogk .ogvarn { font-size: 8px; line-height: 1.6; color: #ff8a7a; border-left: 3px solid #ff5a4a; padding: 4px 8px; margin: 8px 0; }
+#appogk .oglista { margin: 4px 0 0 0; padding-left: 16px; font-size: 8px; line-height: 1.7; }
+#appogk .ogband {
+  text-align: center; font-size: 8px; color: #1a1208; background: var(--amber); padding: 4px; margin: -4px -4px 10px;
+}
+#appogk .ogtid { color: var(--holo); opacity: 0.85; text-align: center; }
+#appogk .ogkn { display: flex; gap: 8px; margin-top: 14px; }
+#appogk .ogkn .btn { flex: 1; min-height: 44px; }

@@ -227,6 +227,13 @@
     varde: (innehall) => vardeFor({ typ: 'paket', innehall }),
     ge: (innehall) => ge({ typ: 'paket', innehall }),
     belopp, meddela,
+    // ogonblick.js (NEDERLAG-rutan och startpaketet som erbjudande, apprapporten p2/p4): köp en produkt med id från
+    // en plats (statistiken), priset och om den redan är köpt
+    kop: (id, plats) => { const p = PRODUKTER.find((x) => x.id === id); if (!p) return Promise.resolve(''); s8('butik', plats); return kopa(p); },
+    pris: async (id) => { const p = PRODUKTER.find((x) => x.id === id); return p ? ((await hamtaPriser()) || {})[p.sku] || '' : ''; },
+    produkt: (id) => { const p = PRODUKTER.find((x) => x.id === id); return p ? { namn: p.namn, text: p.text, mer: vardeFor(p).length ? belopp(vardeFor(p)) : '' } : null; },
+    native: () => native(),
+    stat: (h, ...a) => s8(h, ...a),
   };
 
   // ---------- Apple ----------
