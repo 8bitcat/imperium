@@ -156,10 +156,13 @@
       <div class="svbast">DIN BÄSTA SVIT: ${st.basta || dag} DAGAR</div>
     </div>`;
     ov.querySelector('#svstang').addEventListener('click', () => { ov.classList.remove('show'); efterSvit(); });
-    ov.querySelector('#svhamta')?.addEventListener('click', () => {
+    ov.querySelector('#svhamta')?.addEventListener('click', (e) => {
       st.hamtad = datum();
       if (iRiket() && B()?.ge) {
+        // a5: belöningen flyger till kassan och siffran räknar upp
+        const fore = kassa();
         const v = B().ge(b.innehall);
+        flygIn(e.currentTarget, b.innehall, fore);
         meddela(`\u{1F525} DAG ${dag}: +${B().belopp(v)}`, 5000);
       } else {
         st.vantar.push(b.innehall);
@@ -171,12 +174,63 @@
     });
     ov.classList.add('show');
   }
+  // ---------- belöningen flyger in (apprapporten a5) ----------
+  // Mynten (eller forskningen, makten, rekryterna) flyger från knappen till sin siffra i resursraden, och siffran
+  // räknar upp med spelets egna format (real.js).
+  const RES = { pengar: ['#rmoney', 'money', '\u{1F4B0}'], rp: ['#rrp', 'rp', '\u{1F52C}'], pp: ['#rpp', 'pp', '\u{2696}\u{FE0F}'], man: ['#rman', 'man', '\u{1FA96}'] };
+  const kassa = () => ({ ...(window.IMPERIUM?.solo?.res || {}) });
+  let fmt = null;
+  import('../js/real.js').then((m) => { fmt = m; }).catch(() => {});
+  const visaTal = (k, v) => (k === 'money' && fmt?.money ? fmt.money(v) : k === 'man' && fmt?.people ? fmt.people(v) : String(Math.round(v)));
+  function flygIn(fran, innehall, fore) {
+    const a = fran?.getBoundingClientRect?.();
+    if (!a) return;
+    const typer = [...new Set((innehall || []).map((x) => x.typ))].filter((t) => RES[t]);
+    typer.forEach((typ, ti) => {
+      const [sel, k, ikon] = RES[typ];
+      const mal = document.querySelector(sel);
+      const m = mal?.getBoundingClientRect?.();
+      if (!m || !m.width) return;
+      for (let i = 0; i < 5; i++) {
+        const f = document.createElement('div');
+        f.className = 'svflyg';
+        f.textContent = ikon;
+        const x0 = a.left + a.width / 2 + (i - 2) * 10, y0 = a.top + a.height / 2;
+        f.style.left = x0 + 'px';
+        f.style.top = y0 + 'px';
+        document.body.appendChild(f);
+        const dx = m.left + m.width / 2 - x0, dy = m.top + m.height / 2 - y0;
+        f.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 60}px)) scale(1.4)`, opacity: 1, offset: 0.45 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.5)`, opacity: 0.2 }],
+        { duration: 850 + i * 70, delay: ti * 160, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'forwards' }).onfinish = () => f.remove();
+      }
+      const v0 = fore?.[k], v1 = kassa()[k];
+      if (typeof v0 !== 'number' || typeof v1 !== 'number' || v1 <= v0) return;
+      setTimeout(() => {
+        const t0 = performance.now(), T = 900;
+        const steg = (t) => {
+          const q = Math.min(1, (t - t0) / T);
+          const el = document.querySelector(sel);   // resursraden ritas om, så elementet hämtas varje gång
+          if (el) {
+            el.classList.toggle('svraknar', q < 1);
+            el.textContent = visaTal(k, q < 1 ? v0 + (v1 - v0) * (1 - Math.pow(1 - q, 3)) : window.IMPERIUM?.solo?.res?.[k] ?? v1);
+          }
+          if (q < 1) requestAnimationFrame(steg);
+        };
+        requestAnimationFrame(steg);
+      }, 800 + ti * 160);
+    });
+  }
   // belöningar som väntar på ett solospel
   function vantandeBelon() {
     if (!st.vantar.length || !iRiket() || !B()?.ge) return;
     const alla = st.vantar.splice(0);
     spara();
+    const fore = kassa();
     const v = alla.flatMap((x) => B().ge(x));
+    const mitt = { getBoundingClientRect: () => ({ left: innerWidth / 2 - 20, top: innerHeight * 0.45, width: 40, height: 40 }) };
+    flygIn(mitt, alla.flat(), fore);
     if (v.length) meddela(`\u{1F525} DIN SVITS BELÖNING LIGGER NU I RIKET: +${B().belopp(v)}`, 5000);
   }
 
@@ -511,7 +565,9 @@
   // ---------- öppna, lägga undan, komma tillbaka ----------
   let visadIdag = null;
   function vidOppning() {
+    const forsta = !st.senast;   // m1: allra första gången går appen direkt till guiden, svitrutan först dag 2
     const ny = rakna();
+    if (forsta) visadIdag = datum();
     noteraTimme();
     ritaMenyknapp();
     if ((ny || st.hamtad !== datum()) && visadIdag !== datum()) {
