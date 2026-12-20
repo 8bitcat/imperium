@@ -43,6 +43,7 @@
 //  - Profilen (profileOf): buffarna och nackdelarna av kön, ålder, lojalitet och ideologi, på kortet.
 import { IDEOLOGIES, IDEOLOGY_TRACKS, trackOf } from './ideologies.js';
 import { MINISTER_RULES } from './laws511/part25.js';
+import { rollName, femaleNames } from './minister-names.js';
 
 export const MIN_V = 4;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -192,8 +193,13 @@ export const MOODS = {
 MOODS.rasande = { name: 'RASANDE', icon: '\u{1F92C}', eff: 0.55, unrest: 2, deep: 'arg' };
 MOODS.forkrossad = { name: 'FÖRKROSSAD', icon: '\u{1F62D}', eff: 0.6, deep: 'ledsen' };
 MOODS.djupkrankt = { name: 'DJUPT KRÄNKT', icon: '\u{1F494}', eff: 0.62, deep: 'krankt' };
-export const BAD_MOODS = ['sur', 'krankt', 'ledsen', 'arg'];
-export const DEEP = { arg: 'rasande', ledsen: 'forkrossad', krankt: 'djupkrankt' };
+// V5.38 (Carl 12-20): en ny känsla — PINSAM efter en tabbe inför alla, VÄLDIGT PINSAM när det gått för långt
+MOODS.pinsam = { name: 'PINSAM', icon: '\u{1F633}', eff: 0.8 };
+MOODS.jattepinsam = { name: 'VÄLDIGT PINSAM', icon: '\u{1FAE3}', eff: 0.58, unrest: 1, deep: 'pinsam' };
+export const BAD_MOODS = ['sur', 'krankt', 'ledsen', 'arg', 'pinsam'];
+export const DEEP = { arg: 'rasande', ledsen: 'forkrossad', krankt: 'djupkrankt', pinsam: 'jattepinsam' };
+// V5.38: ministrarna åldras så här många gånger långsammare än spelets år
+export const AGE_SLOW = 5;
 export const DEEP_MOODS = Object.values(DEEP);
 export const BAD_ALL = [...BAD_MOODS, ...DEEP_MOODS];
 export const DEEP_AT = 20;
@@ -295,6 +301,8 @@ export const HON = new Set(['Alva', 'Elsa', 'Signe', 'Vera', 'Maja', 'Ines', 'Ty
   'Greta', 'Hedda', 'Zara', 'Lovisa', 'Birgitta', 'Ylva', 'Alice', 'Ella', 'Saga', 'Nova', 'Leia', 'Juni', 'Tilde', 'Molly',
   'Felicia', 'Amira', 'Stella', 'Tuva', 'Nellie', 'Meja', 'Yara', 'Charlie', 'Aya', 'Margareta', 'Ulrika', 'Ingrid', 'Cecilia',
   'Leah', 'Lova', 'Majken', 'Siri']);
+// V5.38: kvinnonamnen ur hela världens namnlistor (minister-names.js) — ett namn som också är ett mansnamn någonstans räknas inte
+for (const n of femaleNames()) HON.add(n);
 // 'k' (kvinna) eller 'm' (man), ur förnamnet om m.kon saknas (gamla sparfiler)
 export function konOf(m) {
   if (m?.kon === 'k' || m?.kon === 'm') return m.kon;
@@ -504,14 +512,21 @@ export function makeCandidates(nation, post, n = 5, ctx = {}, r = Math.random) {
         || (tr === 'stadig' && traits.includes('lattkrankt')) || (tr === 'lattkrankt' && traits.includes('stadig'))) continue;
       traits.push(tr);
     }
-    let name;
-    for (let k = 0; k < 20; k++) { name = `${pick(young ? FIRST_YOUNG : FIRST, r)} ${pick(LAST, r)}`; if (!used.has(name)) break; }
+    // V5.38: namnet efter hemlandets del av världen (70 %), grannar och minoriteter (15 %) och hela världen (15 %)
+    let name, rolled = null;
+    for (let k = 0; k < 20; k++) {
+      if (ctx.home != null || r() < 0.85) {
+        rolled = rollName(ctx.home, r, { young, youngList: FIRST_YOUNG, hon: HON });
+        name = `${rolled.first} ${rolled.last}`;
+      } else { rolled = null; name = `${pick(young ? FIRST_YOUNG : FIRST, r)} ${pick(LAST, r)}`; }
+      if (!used.has(name)) break;
+    }
     used.add(name);
     // erfarenheten: äldre och partibroilrar har suttit förut
     const exp = Math.max(0, (age - 30) / 46) * (field === 'partibroiler' ? 1.6 : 1) * (0.4 + r());
     const startLv = clamp(1 + Math.floor(exp * 4.5), 1, 7);
     const [tlo, thi] = young ? GENZ.tal : [0.85, 1.15];
-    const kon = HON.has(name.split(' ')[0]) ? 'k' : 'm';
+    const kon = rolled ? rolled.kon : HON.has(name.split(' ')[0]) ? 'k' : 'm';
     const [llo, lhi] = young ? UNG[kon].loy : [35, 85];   // V3: unga tjejer lojalare, unga killar spretar
     let loy = llo + r() * (lhi - llo);
     for (const t of traits) loy += TRAITS[t].loy || 0;
@@ -623,7 +638,8 @@ export function ministerDay(nation, yearDays = 120) {
     const before = levelOf(m);
     if ((m.off || 0) > 0) m.off--;                    // V2: ledig — ingen erfarenhet i dag
     else m.xp = (m.xp || 0) + xpRate(m, post);
-    m.age = (m.age ?? 50) + 1 / yearDays;
+    // V5.38 (Carl 12-20): ministrarna åldras fem gånger långsammare än spelets år
+    m.age = (m.age ?? 50) + 1 / (yearDays * AGE_SLOW);
     if ((m.corrupt || 0) > 0.05) m.corrupt = Math.min(1, m.corrupt + 0.001);   // det blir lättare för varje gång
     const after = levelOf(m);
     if (after > before) ups.push({ post, m, from: before, to: after });
@@ -709,6 +725,9 @@ export const MIN_FILTERS = {
   ungtjejdjup: (m) => isGenz(m) && konOf(m) === 'k' && isDeep(m),
   ungtjejtrogen: (m) => isGenz(m) && konOf(m) === 'k' && (m.loy ?? 60) >= 80,
   ungkilleillojal: (m) => isGenz(m) && konOf(m) === 'm' && (m.loy ?? 60) < 55,
+  // V5.38: den nya känslan
+  pinsam: (m) => moodOf(m) === 'pinsam' || moodOf(m) === 'jattepinsam',
+  jattepinsam: (m) => moodOf(m) === 'jattepinsam',
 };
 export const MIN_FILTER_IDS = Object.keys(MIN_FILTERS);
 // c.min: antal ministrar per filter + snittnivå, högsta nivå, vakanser, skandaler
@@ -870,8 +889,12 @@ export function ministerMood(nation, ctx = {}, r = Math.random) {
     if (isBad(m)) p *= 1.5;
     if (day < (m.tamed || 0)) p *= 0.5;
     if (p && r() < p) {
-      const [t, a, h] = pick(young && konOf(m) === 'k' && r() < 0.5 ? PINSAM : BUS, r);
-      if (h) { if (h < 0) moodShift(m, h, 'krankt', r); else m.hum = clamp(m.hum + h, 0, 100); }
+      const fromPinsam = young && konOf(m) === 'k' && r() < 0.5;
+      const [t, a, h] = pick(fromPinsam ? PINSAM : BUS, r);
+      // V5.38: en tabbe inför alla gör ministern PINSAM (och VÄLDIGT PINSAM när humöret redan är lågt)
+      if (h < 0) moodShift(m, h * 1.4, fromPinsam || a < 0 ? 'pinsam' : 'krankt', r);
+      else if (a < 0 && !m.traits?.includes('kaxig')) moodShift(m, -(6 + r() * 10), 'pinsam', r);
+      else if (h) m.hum = clamp(m.hum + h, 0, 100);
       out.bus.push({ post, m, approval: a, text: fillPron(t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
     }
   }

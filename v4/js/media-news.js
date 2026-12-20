@@ -330,6 +330,37 @@ export const HEADLINES = {
     ],
   },
 
+  // SLÄPP FRITT: ett land du styrt blir självständigt igen
+  release: {
+    friendly: [
+      '{land} är fritt igen — {ledare} hyllas i hela världen',
+      'Flaggor i {land}: självständigheten firas på gatorna',
+      'Trupperna kommer hem från {land} — "Rätt beslut"',
+      '{rike} och {land} lovar vänskap för all framtid',
+      'Omvärlden berömmer {rike} för att släppa {land}',
+    ],
+    neutral: [
+      '{land} lämnar {rike} och blir självständigt',
+      'Regeringen släpper {land} fritt',
+      'Ny regering tar över i {land}',
+      'Gränsen mot {land} öppnas — som mot ett eget land',
+      'Ockupationen av {land} är över',
+    ],
+    critical: [
+      'Vi gav bort {land} — vad fick vi för det?',
+      'Alla år i {land} var förgäves, säger kritiker',
+      'Oppositionen: "{ledare} krymper riket"',
+      'Vem ska betala för allt vi byggde i {land}?',
+      'Svek mot soldaterna som stred i {land}?',
+    ],
+    propaganda: [
+      '{ledare} skänker {land} friheten — av ren godhet!',
+      '{land} gråter av tacksamhet mot {ledare}!',
+      'Ledarens storsinthet förvånar hela världen!',
+      '{land} lovar att för alltid lyda {rike}s råd!',
+    ],
+  },
+
   conquest: {
     friendly: [
       '{land} blir en del av {rike} — "En trygg framtid"',

@@ -5,11 +5,21 @@
 // färg, kontur, plats — också fritt genom att dra på flaggan —, storlek, vridning, spegling, antal och ordning), mönster,
 // text och band, kant och fransar, format, färdiga förslag, slumpa och ångra/gör om.
 // Utkastet (dz.draft) ändras på plats; varje ändring sparas i ångra-listan.
+// 5.38: symbolbiblioteket har ~620 symboler i 21 kategorier (sökrutan söker i alla), och UNIONSFLAGGAN: opt.realm =
+// länderna i riket ({ a2, name, kind }); de väljs till d.flags och ritas av mallarna i gruppen UNIONER, och fliken
+// RIKETS FLAGGOR i biblioteket gör ett lager till ett lands flagga (s = '@SE').
 
 import {
   LAYOUTS, LAYOUT_GROUPS, LAYOUT_COLORS, FLAG_PALETTE, SYMBOLS, SYMBOL_CATS, EMOJI, shapeSvg, flagSvg, cleanSpec, randomSpec, presetSpecs,
   specFromFlag, newLayer, MAX_LAYERS, COUNTS, ARRANGE, POSITIONS, PATTERNS, FONTS, TEXT_POS, RATIO_LIST,
+  MAX_FLAGS, UNION_FLAGS, isUnionLayout, setRealFlagColors, loadRealFlag, hasRealFlag,
 } from './flagmaker.js';
+import { nationColors } from './blocs.js';
+
+// riktiga flaggor som inte hämtats än ritas i landets färger (blocs.js), okända länder i en stabil färg ur koden
+setRealFlagColors((a2) => nationColors(a2, a2.charCodeAt(0) * 31 + a2.charCodeAt(1)));
+// när nya flaggbilder har hämtats ritas flaggskaparen om (main.js ritar om globens banér själv)
+globalThis.addEventListener?.('imperium-realflags', () => { if (ui.draft && document.querySelector('#designer.show #dzPrev .dzflag')) ui.rerender?.(); });
 
 const ui = { draft: null, undo: [], redo: [], pending: null, slot: 0, layer: 0, cat: 'stjarnor', q: '', lg: 'alla', lcol: 'fill', tcol: 'text', keys: false, rerender: null };
 const MAX_UNDO = 80;
@@ -18,7 +28,12 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // lagrets bild som liten ikon
-const symIcon = (s, size = 22) => (SYMBOLS[s] ? `<svg viewBox="0 0 100 100" width="${size}" height="${size}">${shapeSvg(s, '#e8f4ff')}</svg>` : `<span style="font-size:${Math.round(size * 0.8)}px;line-height:1">${s}</span>`);
+const flagIcon = (a2, w = 24) => { loadRealFlag(a2); return `<img class="dzrf" src="https://flagcdn.com/w40/${a2.toLowerCase()}.png" width="${w}" height="${Math.round(w * 2 / 3)}" alt="${a2}" loading="lazy">`; };
+const symIcon = (s, size = 22) => (SYMBOLS[s] ? `<svg viewBox="0 0 100 100" width="${size}" height="${size}">${shapeSvg(s, '#e8f4ff')}</svg>`
+  : s?.[0] === '@' ? flagIcon(s.slice(1), Math.round(size * 1.1)) : `<span style="font-size:${Math.round(size * 0.8)}px;line-height:1">${s}</span>`);
+// hur många symboler varje kategori har (räknas en gång)
+let CAT_COUNT = null;
+const catCount = () => { if (!CAT_COUNT) { CAT_COUNT = {}; for (const v of Object.values(SYMBOLS)) CAT_COUNT[v.cat] = (CAT_COUNT[v.cat] || 0) + 1; } return CAT_COUNT; };
 
 function snapshot() { return JSON.stringify(ui.draft); }
 function restore(str) {
@@ -149,6 +164,37 @@ export function renderFlagControls(ctl, d, opt) {
   btn(sr, '\u{21BB} FLYTTA RUNT', false, () => { const k = Math.max(2, nUsed); const head = d.colors.slice(0, k); d.colors.splice(0, k, ...head.slice(1), head[0]); }, 'FÄRGERNA BYTER FÄLT');
   colorRow(d.colors[ui.slot], (c) => { d.colors[ui.slot] = c; });
 
+  // ---------- 5.38: unionsflaggan ----------
+  const realm = (opt.realm || []).filter((x) => /^[A-Z]{2}$/.test(x.a2 || ''));
+  const nameOf = (a2) => realm.find((x) => x.a2 === a2)?.name || a2;
+  d.flags = Array.isArray(d.flags) ? d.flags : [];
+  const fillFlags = () => { for (const x of realm) { if (d.flags.length >= MAX_FLAGS) break; if (!d.flags.includes(x.a2)) d.flags.push(x.a2); } };
+  sec(`\u{1F30D} UNIONSFLAGGAN — ${realm.length} ${realm.length === 1 ? 'LAND' : 'LÄNDER'} I RIKET, ${d.flags.length} AV ${MAX_FLAGS} PÅ FLAGGAN`);
+  if (realm.length < 2) ctl.appendChild(el('div', 'dzhint', 'ERÖVRA, ANNEKTERA ELLER GÖR LÄNDER TILL LYDSTATER — DÅ KAN DERAS FLAGGOR VARA MED I DIN FLAGGA'));
+  const ur = row('dzrow dzunion');
+  const others = d.flags.filter((a2) => !realm.some((x) => x.a2 === a2)).map((a2) => ({ a2, name: a2, kind: 'TIDIGARE' }));
+  for (const x of [...realm, ...others]) {
+    const on = d.flags.includes(x.a2);
+    btn(ur, `${flagIcon(x.a2, 24)}<small>${esc(String(x.name).toUpperCase().slice(0, 16))}</small><small class="dzk">${on ? '\u{2714} ' + (d.flags.indexOf(x.a2) + 1) : esc(x.kind || '')}</small>`, on, () => {
+      if (on) d.flags.splice(d.flags.indexOf(x.a2), 1);
+      else if (d.flags.length < MAX_FLAGS) d.flags.push(x.a2);
+      if (!on && !isUnionLayout(d.layout)) d.layout = d.flags.length >= 4 ? 'uQuarter' : d.flags.length >= 2 ? 'uSide' : 'uCanton';
+    }, on ? 'TA BORT FLAGGAN UR UNIONEN' : 'TA MED FLAGGAN I UNIONEN');
+  }
+  if (realm.length || d.flags.length) {
+    const ua = row();
+    if (realm.length) btn(ua, '\u{2795} HELA RIKET', false, () => { fillFlags(); if (!isUnionLayout(d.layout)) d.layout = d.flags.length > 4 ? 'uGrid' : d.flags.length === 4 ? 'uQuarter' : 'uSide'; }, `ALLA LÄNDER I RIKET (HÖGST ${MAX_FLAGS})`);
+    if (d.flags.length) btn(ua, '\u{2716} RENSA', false, () => { d.flags = []; });
+    if (d.flags.length > 1) btn(ua, '\u{21BB} BYT ORDNING', false, () => { d.flags.push(d.flags.shift()); }, 'DEN FÖRSTA FLAGGAN HAMNAR SIST — I UNIONSHÖRNET SYNS DEN FÖRSTA');
+    const ul = row('dzrow dzlay');
+    const bare = { ...d, layers: [], text: null, pat: null, edge: null, fringe: null, ratio: '3:2', flags: d.flags.length ? d.flags : realm.slice(0, MAX_FLAGS).map((x) => x.a2) };
+    for (const [id, name] of LAYOUTS.filter(([, , grp]) => grp === 'union')) {
+      btn(ul, flagSvg({ ...bare, layout: id }, 44) + `<small>${name}</small>`, d.layout === id, () => { d.layout = id; if (!d.flags.length) fillFlags(); },
+        UNION_FLAGS[id] ? `VISAR ${UNION_FLAGS[id] === 1 ? 'DEN FÖRSTA FLAGGAN' : `DE ${UNION_FLAGS[id]} FÖRSTA FLAGGORNA`}` : 'VISAR ALLA FLAGGOR');
+    }
+    ctl.appendChild(el('div', 'dzhint', '\u{1F3F3}\u{FE0F} ETT ENSKILT LANDS FLAGGA SOM SYMBOL: LÄGG TILL ETT LAGER OCH VÄLJ FLIKEN RIKETS FLAGGOR'));
+  }
+
   // ---------- symbolerna ----------
   if (ui.layer >= d.layers.length) ui.layer = Math.max(0, d.layers.length - 1);
   const L = d.layers[ui.layer] || null;
@@ -176,7 +222,12 @@ export function renderFlagControls(ctl, d, opt) {
   search.value = ui.q; search.spellcheck = false;
   lib.appendChild(search);
   const ct = row('dzrow dztabs', lib);
-  for (const [k, t] of [...SYMBOL_CATS, ['bilder', 'BILDER']]) btn(ct, t, !ui.q && ui.cat === k, () => { ui.cat = k; ui.q = ''; });
+  const cc = catCount();
+  const flagTab = realm.length || d.flags.length ? [['flaggor', '\u{1F3F3}\u{FE0F} RIKETS FLAGGOR', realm.length + others.length]] : [];
+  if (ui.cat === 'flaggor' && !flagTab.length) ui.cat = 'stjarnor';
+  for (const [k, t, n] of [...flagTab, ...SYMBOL_CATS.map(([k2, t2]) => [k2, t2, cc[k2] || 0]), ['bilder', 'BILDER', EMOJI.length]]) {
+    btn(ct, `${t} <small>${n}</small>`, !ui.q && ui.cat === k, () => { ui.cat = k; ui.q = ''; });
+  }
   const grid = row('dzrow dzsyms', lib);
   const choose = (s) => {
     if (L) L.s = s;
@@ -186,22 +237,27 @@ export function renderFlagControls(ctl, d, opt) {
     grid.innerHTML = '';
     const q = ui.q.trim().toUpperCase();
     if (!q && ui.cat === 'bilder') { for (const e of EMOJI) btn(grid, e, L?.s === e, () => choose(e)); return; }
+    // rikets flaggor (fliken, eller länder vars namn matchar sökningen)
+    const fl = [...realm, ...others].filter((x) => (q ? String(x.name).toUpperCase().includes(q) || x.a2 === q : !q && ui.cat === 'flaggor'));
+    for (const x of fl) btn(grid, flagIcon(x.a2, 26), L?.s === '@' + x.a2, () => choose('@' + x.a2), String(x.name).toUpperCase()).classList.add('dzflagbtn');
+    if (!q && ui.cat === 'flaggor') { if (!fl.length) grid.appendChild(el('div', 'dzsec', 'INGA LÄNDER I RIKET ÄN')); return; }
     const ids = Object.keys(SYMBOLS).filter((id) => (q ? SYMBOLS[id].n.includes(q) || id.toUpperCase().includes(q) : SYMBOLS[id].cat === ui.cat));
     for (const id of ids) btn(grid, symIcon(id), L?.s === id, () => choose(id), SYMBOLS[id].n);
-    if (!ids.length) grid.appendChild(el('div', 'dzsec', 'INGEN SYMBOL HETER SÅ'));
+    if (!ids.length && !fl.length) grid.appendChild(el('div', 'dzsec', 'INGEN SYMBOL HETER SÅ'));
   };
   search.addEventListener('input', () => { ui.q = search.value.replace(/[<>"&]/g, ''); [...ct.children].forEach((b) => b.classList.toggle('on', false)); fillGrid(); });
   fillGrid();
   // det valda lagret
   if (L) {
-    const shape = !!SYMBOLS[L.s];
-    sec(`LAGER ${ui.layer + 1}: ${shape ? SYMBOLS[L.s].n : 'BILD'}`);
-    if (shape) {
+    const shape = !!SYMBOLS[L.s], isFlag = L.s[0] === '@';
+    const lcol = isFlag ? 'outline' : ui.lcol;
+    sec(`LAGER ${ui.layer + 1}: ${shape ? SYMBOLS[L.s].n : isFlag ? `FLAGGA — ${esc(String(nameOf(L.s.slice(1))).toUpperCase())}` : 'BILD'}`);
+    if (shape || isFlag) {
       const tr = row();
-      for (const [k, t, c] of [['fill', 'SYMBOLEN', L.c], ['outline', 'KONTUREN', L.o || '#000000']]) {
-        btn(tr, `<i style="background:${c}"></i>${t}`, ui.lcol === k, () => { ui.lcol = k; if (k === 'outline' && !L.o) { L.o = '#000000'; L.w = L.w || 4; } }).classList.add('dzslot');
+      for (const [k, t, c] of isFlag ? [['outline', 'RAMEN', L.o || '#000000']] : [['fill', 'SYMBOLEN', L.c], ['outline', 'KONTUREN', L.o || '#000000']]) {
+        btn(tr, `<i style="background:${c}"></i>${t}`, lcol === k, () => { ui.lcol = k; if (k === 'outline' && !L.o) { L.o = '#000000'; L.w = L.w || 4; } }).classList.add('dzslot');
       }
-      if (ui.lcol === 'outline') {
+      if (lcol === 'outline') {
         for (const [w, t] of [[0, 'INGEN'], [2, 'TUNN'], [4, 'MELLAN'], [7, 'TJOCK']]) btn(tr, t, (L.w || 0) === w || (w === 0 && !L.o), () => { L.w = w; if (!w) L.o = null; else L.o ||= '#000000'; });
         colorRow(L.o, (c) => { L.o = c; if (!L.w) L.w = 4; });
       } else colorRow(L.c, (c) => { L.c = c; });

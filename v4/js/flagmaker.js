@@ -10,11 +10,21 @@
 //           o: konturens färg, w: konturens bredd 0–10 }
 // pat = { k: mönster, c, o: täckning } · text = { t, f: pixel | serif | sans, c, b: bandets färg, p: top | bottom | center | ribbon, z: 1–3 }
 // edge = { c, w: 1–3 } · fringe = färg
+// 5.38 UNIONSFLAGGAN (Carl 12-20: «är du också en union ska du kunna inkludera flera flaggor eller länder som är under din
+// occupation»): flags = ['SE', 'NO', …] (ISO alpha-2, högst 12) är länderna i unionen. De tio mallarna i gruppen UNIONER
+// (uCanton, uQuarter, uRing …) ritar dem, och ett lager kan vara ett lands flagga: s = '@SE'. Flaggan ritas som en bild
+// från flagcdn.com (samma bilder som landsfakta), sparad som data-URL i en cache (localStorage), så att den syns också i
+// <img> (globens banér). Innan bilden finns ritas landets färger. En flagga hänger kvar fast landet lämnar riket.
 // Äldre specar (sym/symColor/symPos/symSize/symCount, fyra färger) ritas precis som förut: cleanSpec gör om dem
 // till ett lager. main.js sparar den som state.solo.flag = { type: 'custom', spec } och ritar den överallt där
 // flaggan syns: landsfakta, NATION-rubriken, passet och arméns banér på globen.
 
 import { SYMBOLS, SYMBOL_CATS, registerOld, symbolDraw } from './flagsymbols.js';
+// 5.38: flera hundra nya symboler i elva nya kategorier (läses in efter biblioteket, före registerOld nedan)
+import './flagsymbols-djur.js';
+import './flagsymbols-natur.js';
+import './flagsymbols-stad.js';
+import './flagsymbols-tecken.js';
 export { SYMBOLS, SYMBOL_CATS };
 
 export const PALETTE = [
@@ -34,7 +44,7 @@ export const FLAG_PALETTE = [
 ];
 
 // [id, namn, grupp] — ritas i flagSvg
-export const LAYOUT_GROUPS = [['band', 'BAND'], ['stolpar', 'STOLPAR'], ['rander', 'RANDER'], ['kors', 'KORS'], ['delade', 'DELADE'], ['trianglar', 'TRIANGLAR'], ['former', 'FORMER']];
+export const LAYOUT_GROUPS = [['band', 'BAND'], ['stolpar', 'STOLPAR'], ['rander', 'RANDER'], ['kors', 'KORS'], ['delade', 'DELADE'], ['trianglar', 'TRIANGLAR'], ['former', 'FORMER'], ['union', 'UNIONER']];
 export const LAYOUTS = [
   ['solid', 'ENFÄRGAD', 'band'], ['h2', 'TVÅ BAND', 'band'], ['h3', 'TRE BAND', 'band'], ['v2', 'TVÅ FÄLT', 'stolpar'], ['v3', 'TRIKOLOR', 'stolpar'],
   ['h3wide', 'BRETT MITTBAND', 'band'], ['hband', 'SMALT MITTBAND', 'band'], ['hstripes', 'RANDIG', 'rander'], ['stars', 'STJÄRNBANER', 'rander'],
@@ -54,7 +64,14 @@ export const LAYOUTS = [
   ['perbendsin', 'DELAD SNETT VÄNSTER', 'delade'], ['diag3', 'DIAGONAL TRIKOLOR', 'delade'], ['tri4', 'FYRA TRIANGLAR', 'delade'], ['checkered', 'SCHACKRUTOR', 'delade'],
   ['triangleR', 'TRIANGEL MOT FLYKTEN', 'trianglar'], ['triangleTall', 'LÅNG TRIANGEL', 'trianglar'], ['chevronTop', 'VINKEL UPPIFRÅN', 'trianglar'], ['chevronBottom', 'VINKEL NERIFRÅN', 'trianglar'],
   ['frame', 'DUBBEL BÅRD', 'former'], ['diskhoist', 'SKIVA VID STÅNGEN', 'former'], ['rings', 'RINGAR', 'former'], ['rays32', 'TÄTA STRÅLAR', 'former'], ['raysHoist', 'STRÅLAR FRÅN STÅNGEN', 'former'],
+  // 5.38 UNIONER — ritar länderna i spec.flags
+  ['uCanton', 'UNIONSHÖRN', 'union'], ['uCantonStripes', 'RANDER + UNIONSHÖRN', 'union'], ['uCantonQ', 'FYRA I HÖRNET', 'union'], ['uSide', 'FLAGGOR I STOLPAR', 'union'],
+  ['uStack', 'FLAGGOR I BAND', 'union'], ['uQuarter', 'FYRA FLAGGOR', 'union'], ['uCross4', 'FYRA FLAGGOR + KORS', 'union'], ['uGrid', 'RUTNÄT AV FLAGGOR', 'union'],
+  ['uRing', 'FLAGGRING', 'union'], ['uRow', 'FLAGGRAD', 'union'], ['uHoist', 'FLAGGOR VID STÅNGEN', 'union'],
 ];
+// hur många av unionens flaggor mallen visar (0 = alla)
+export const UNION_FLAGS = { uCanton: 1, uCantonStripes: 1, uCantonQ: 4, uSide: 4, uStack: 4, uQuarter: 4, uCross4: 4, uGrid: 0, uRing: 0, uRow: 0, uHoist: 6 };
+export const isUnionLayout = (id) => UNION_FLAGS[id] != null;
 // hur många av färgerna mallen visar (resten används inte)
 export const LAYOUT_COLORS = {
   solid: 1, h2: 2, h3: 3, v2: 2, v3: 3, h3wide: 2, hband: 3, hstripes: 2, stars: 3, nordic: 2, nordic2: 3, cross: 2, saltire: 2, union: 3, canton: 2,
@@ -63,6 +80,7 @@ export const LAYOUT_COLORS = {
   stripescanton: 3, stripestriangle: 3, diagstripes: 2, nordicthin: 2, nordicwide: 2, nordicfim3: 4, crossfim: 3, cross4: 3, saltirefim: 3, saltirequad: 3,
   pallUp: 4, cantonH2: 3, quarterly4: 4, bendsin: 2, bendfim: 4, perbendsin: 2, diag3: 3, tri4: 2, checkered: 2, triangleR: 3, triangleTall: 2,
   chevronTop: 2, chevronBottom: 2, frame: 3, diskhoist: 2, rings: 3, rays32: 2, raysHoist: 2,
+  uCanton: 1, uCantonStripes: 2, uCantonQ: 2, uSide: 1, uStack: 1, uQuarter: 1, uCross4: 1, uGrid: 1, uRing: 1, uRow: 2, uHoist: 2,
 };
 
 // former som färgas — ritade i en ruta 100×100 med mitten i 50,50. De 22 första (pass, statsvapen och myndigheter
@@ -158,8 +176,105 @@ export function shapeSvg(id, c, bg) {
 export const isSymbol = (id) => !!SYMBOLS[id];
 export function symbolInfo(id) { return SYMBOLS[id] || null; }
 
+// ---------- 5.38: riktiga flaggor (unionsflaggan) ----------
+export const MAX_FLAGS = 12;
+const A2_RE = /^[A-Z]{2}$/;
+const REAL_KEY = 'imperium.realflags';
+const REAL = {};          // a2 → data-URL (flagcdn.com, 160 px bred)
+const realTried = new Set();
+let realColorsOf = null;  // (a2) → [färg, färg] — flagdesigner.js sätter den (blocs.js FLAG_COLORS)
+export function setRealFlagColors(fn) { realColorsOf = fn; }
+try { const c = JSON.parse(globalThis.localStorage?.getItem(REAL_KEY) || '{}'); for (const [k, v] of Object.entries(c)) if (A2_RE.test(k) && /^data:image\//.test(v)) REAL[k] = v; } catch (e) { /* ingen cache */ }
+const realUrl = (a2) => `https://flagcdn.com/w160/${a2.toLowerCase()}.png`;
+let realNote = null;
+// hämtar flaggan en gång och sparar den som data-URL; sidan får händelsen 'imperium-realflags' när nya bilder finns
+export function loadRealFlag(a2) {
+  if (!A2_RE.test(a2 || '') || REAL[a2] || realTried.has(a2) || typeof fetch !== 'function' || typeof FileReader === 'undefined') return;
+  realTried.add(a2);
+  fetch(realUrl(a2)).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); }))
+    .then((url) => {
+      if (!/^data:image\//.test(String(url))) return;
+      REAL[a2] = url;
+      try { if (Object.keys(REAL).length <= 150) globalThis.localStorage?.setItem(REAL_KEY, JSON.stringify(REAL)); } catch (e) { /* fullt */ }
+      clearTimeout(realNote);
+      realNote = setTimeout(() => globalThis.dispatchEvent?.(new CustomEvent('imperium-realflags')), 80);
+    })
+    .catch(() => {});
+}
+export const hasRealFlag = (a2) => !!REAL[a2];
+// landets flagga i rutan x, y, w, h (fyller rutan, beskärs i mitten). Innan bilden finns: landets färger.
+function realFlagSvg(a2, x, y, w, h) {
+  const cached = REAL[a2];
+  if (!cached) loadRealFlag(a2);
+  let fb = '';
+  if (!cached) {
+    const [c1, c2] = (realColorsOf && realColorsOf(a2)) || ['#8a8d8f', '#d7d2cb'];
+    fb = `<rect width="${F(w)}" height="${F(h)}" fill="${safeColor(c1, '#8a8d8f')}"/><rect y="${F(h / 3)}" width="${F(w)}" height="${F(h / 3)}" fill="${safeColor(c2, '#d7d2cb')}"/>`;
+  }
+  return `<svg x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" viewBox="0 0 ${F(w)} ${F(h)}" preserveAspectRatio="none" overflow="hidden">${fb}`
+    + `<image href="${cached || realUrl(a2)}" x="0" y="0" width="${F(w)}" height="${F(h)}" preserveAspectRatio="xMidYMid slice"/></svg>`;
+}
+// en mall i gruppen UNIONER: fl(i, …) ritar unionens i:te flagga (eller ett tomt fält i mallens färger)
+function unionSvg(L, cs, W, H, flags) {
+  const [a, b] = cs;
+  const r = (x, y, w, h, fl) => `<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" fill="${fl}"/>`;
+  const fl = (i, x, y, w, h) => (flags[i] ? realFlagSvg(flags[i], x, y, w, h)
+    : r(x, y, w, h, cs[1 + (i % 5)]) + `<path d="M${F(x)} ${F(y)}L${F(x + w)} ${F(y + h)}M${F(x + w)} ${F(y)}L${F(x)} ${F(y + h)}" stroke="#000" stroke-opacity="0.18" stroke-width="${F(Math.min(w, h) * 0.06)}"/>`);
+  const nAll = Math.max(2, flags.length);
+  const gap = H * 0.025;
+  switch (L) {
+    case 'uCanton': return r(0, 0, W, H, a) + fl(0, 0, 0, W / 2, H / 2);
+    case 'uCantonStripes': { let o = ''; for (let i = 0; i < 7; i++) o += r(0, (H * i) / 7, W, H / 7 + 0.5, i % 2 ? b : a); return o + fl(0, 0, 0, W * 0.45, H * 4 / 7); }
+    case 'uCantonQ': {
+      let o = r(0, 0, W, H, a) + r(0, 0, W / 2, H / 2, b);
+      const cw = (W / 2 - gap) / 2, ch = (H / 2 - gap) / 2;
+      for (let i = 0; i < 4; i++) o += fl(i, (i % 2) * (cw + gap), Math.floor(i / 2) * (ch + gap), cw, ch);
+      return o;
+    }
+    case 'uSide': case 'uStack': {
+      const n = Math.min(4, nAll);
+      let o = '';
+      for (let i = 0; i < n; i++) o += L === 'uSide' ? fl(i, (W * i) / n, 0, W / n + (i < n - 1 ? 0.3 : 0), H) : fl(i, 0, (H * i) / n, W, H / n + (i < n - 1 ? 0.3 : 0));
+      return o;
+    }
+    case 'uQuarter': return fl(0, 0, 0, W / 2, H / 2) + fl(1, W / 2, 0, W / 2, H / 2) + fl(2, 0, H / 2, W / 2, H / 2) + fl(3, W / 2, H / 2, W / 2, H / 2);
+    case 'uCross4': { const t = H * 0.16; return unionSvg('uQuarter', cs, W, H, flags) + r(W / 2 - t / 2, 0, t, H, a) + r(0, H / 2 - t / 2, W, t, a); }
+    case 'uGrid': {
+      const n = nAll, cols = Math.max(1, Math.ceil(Math.sqrt((n * W) / H / 1.5))), rows = Math.ceil(n / cols);
+      const cw = (W - gap * (cols + 1)) / cols, ch = (H - gap * (rows + 1)) / rows;
+      let o = r(0, 0, W, H, a);
+      for (let i = 0; i < n; i++) {
+        const ri = Math.floor(i / cols), inRow = ri === rows - 1 ? n - ri * cols : cols, ci = i % cols, off = ((cols - inRow) * (cw + gap)) / 2;
+        o += fl(i, gap + off + ci * (cw + gap), gap + ri * (ch + gap), cw, ch);
+      }
+      return o;
+    }
+    case 'uRing': {
+      const n = Math.max(3, flags.length || 6), R = H * 0.34, fw = Math.min(H * 0.3, (2 * Math.PI * R) / n * 0.82), fh = fw * 2 / 3;
+      let o = r(0, 0, W, H, a);
+      for (let i = 0; i < n; i++) { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n; o += fl(i, W / 2 + Math.cos(ang) * R - fw / 2, H / 2 + Math.sin(ang) * R - fh / 2, fw, fh); }
+      return o;
+    }
+    case 'uRow': {
+      const n = nAll, bh = H * 0.42, fw = Math.min(bh * 0.78 * 1.5, (W * 0.92 - gap * (n - 1)) / n), fh = Math.min(bh * 0.78, fw * 2 / 3), x0 = (W - (n * fw + (n - 1) * gap)) / 2;
+      let o = r(0, 0, W, H, a) + r(0, H / 2 - bh / 2, W, bh, b);
+      for (let i = 0; i < n; i++) o += fl(i, x0 + i * (fw + gap), H / 2 - fh / 2, fw, fh);
+      return o;
+    }
+    case 'uHoist': {
+      const n = Math.min(6, nAll), cw = W * 0.3, ch = (H - gap * (n + 1)) / n;
+      let o = r(0, 0, W, H, a) + r(0, 0, cw, H, b);
+      for (let i = 0; i < n; i++) o += fl(i, gap, gap + i * (ch + gap), cw - 2 * gap, ch);
+      return o;
+    }
+    default: return r(0, 0, W, H, a);
+  }
+}
+
 // ---------- bakgrunden ----------
-function layoutSvg(L, cs, W, H) {
+function layoutSvg(L, cs, W, H, flags = []) {
+  if (UNION_FLAGS[L] != null) return unionSvg(L, cs, W, H, flags);
   const [a, b, c, d, e, f] = cs;
   const r = (x, y, w, h, fl) => `<rect x="${F(x)}" y="${F(y)}" width="${F(w)}" height="${F(h)}" fill="${fl}"/>`;
   const p = (pts, fl) => `<polygon points="${pts}" fill="${fl}"/>`;
@@ -397,8 +512,14 @@ function layerSvg(L, layout, W, H, ratio) {
   if (!L?.s) return '';
   const [x, y, size] = symBox(layout, L.p, L.z, W, H, L.x, L.y, ratio);
   const isShape = !!SYMBOLS[L.s];
+  const a2 = L.s[0] === '@' ? L.s.slice(1) : null;
   return spotsOf(L.n, L.a, x, y, size).map(([sx, sy, sz]) => {
     const rot = L.r ? ` rotate(${L.r})` : '', mir = L.m ? -1 : 1;
+    if (a2) {   // 5.38: ett lands flagga som lager, 3:2, med ram i konturens färg
+      const fw = sz * 1.05, fh = fw * 2 / 3, k = L.o && L.w > 0 ? (L.w * sz) / 100 : 0;
+      return `<g transform="translate(${F(sx)} ${F(sy)})${rot}${L.m ? ' scale(-1 1)' : ''}">${k ? `<rect x="${F(-fw / 2 - k)}" y="${F(-fh / 2 - k)}" width="${F(fw + 2 * k)}" height="${F(fh + 2 * k)}" fill="${L.o}"/>` : ''}`
+        + `${realFlagSvg(a2, -fw / 2, -fh / 2, fw, fh)}</g>`;
+    }
     if (isShape) {
       const s = sz / 100;
       const out = L.o && L.w > 0 ? `<g stroke="${L.o}" stroke-width="${L.w * 2}" stroke-linejoin="round">${shapeSvg(L.s, L.o)}</g>` : '';
@@ -448,7 +569,7 @@ export function flagSvg(spec, w = 60, h = null) {
   const shaped = SHAPED[S.ratio] ? SHAPED[S.ratio](W, H).map(([x, y]) => `${F(x)},${F(y)}`).join(' ') : null;
   // klippets id räknas ur specen: samma flagga får samma id (globens banér laddar inte om bilden i onödan)
   const cid = shaped ? 'fmc' + hashStr(JSON.stringify(S)) : null;
-  const body = layoutSvg(S.layout, cs, W, H) + patternSvg(S.pat, W, H) + S.layers.map((L) => layerSvg(L, S.layout, W, H, S.ratio)).join('')
+  const body = layoutSvg(S.layout, cs, W, H, S.flags || []) + patternSvg(S.pat, W, H) + S.layers.map((L) => layerSvg(L, S.layout, W, H, S.ratio)).join('')
     + textSvg(S.text, S.ratio === 'pennant' || S.ratio === 'pennon' ? W * 0.6 : W, H) + fringeSvg(S.fringe, W, H);
   const ew = S.edge ? H * 0.025 * S.edge.w : 0;
   const edge = S.edge ? (shaped ? `<polygon points="${shaped}" fill="none" stroke="${S.edge.c}" stroke-width="${F(ew * 2)}"/>` : `<rect x="${F(ew / 2)}" y="${F(ew / 2)}" width="${F(W - ew)}" height="${F(H - ew)}" fill="none" stroke="${S.edge.c}" stroke-width="${F(ew)}"/>`) : '';
@@ -540,7 +661,23 @@ export function specFromFlag(f) {
 // ---------- städning ----------
 const POS_IDS = POSITIONS.map(([k]) => k);
 const ARR_IDS = ARRANGE.map(([k]) => k);
-const symOk = (s) => !!s && (!!SYMBOLS[s] || EMOJI.includes(s));
+const symOk = (s) => !!s && (!!SYMBOLS[s] || EMOJI.includes(s) || /^@[A-Z]{2}$/.test(s));
+// 5.38: unionens länder — två stora bokstäver (ISO alpha-2), inga dubbletter, högst MAX_FLAGS
+export function cleanFlags(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const v of list) { const a = String(v || '').toUpperCase(); if (A2_RE.test(a) && !out.includes(a)) out.push(a); if (out.length >= MAX_FLAGS) break; }
+  return out;
+}
+// alla länder vars flagga syns i specen (unionens mall + flagglager)
+export function specFlagCodes(spec) {
+  if (!spec) return [];
+  const S = cleanSpec(spec);
+  const n = UNION_FLAGS[S.layout];
+  const out = n == null ? [] : (S.flags || []).slice(0, n || MAX_FLAGS);
+  for (const L of S.layers) if (L.s[0] === '@' && !out.includes(L.s.slice(1))) out.push(L.s.slice(1));
+  return out;
+}
 function cleanLayer(L) {
   if (!L || typeof L !== 'object' || !symOk(L.s)) return null;
   const n = COUNTS.includes(+L.n) ? +L.n : 1;
@@ -571,7 +708,7 @@ export function cleanSpec(x) {
     colors: [0, 1, 2, 3, 4, 5].map((i) => safeColor(x.colors?.[i], [...PALETTE.slice(0, 4), '#ffffff', '#000000'][i])),
     layers,
     // det första lagret också som förr — äldre versioner i samma rum ritar då flaggan nästan som den är
-    sym: first ? first.s : null,
+    sym: first && first.s[0] !== '@' ? first.s : null,
     symColor: first ? first.c : safeColor(x.symColor, '#ffffff'),
     symPos: first ? (['center', 'hoist', 'canton'].includes(first.p) ? first.p : 'center') : 'center',
     symSize: first ? 1 + SIZE_K.reduce((bi, k, i) => (Math.abs(k - first.z) < Math.abs(SIZE_K[bi] - first.z) ? i : bi), 0) : 2,
@@ -584,6 +721,8 @@ export function cleanSpec(x) {
     p: TEXT_POS.some(([k]) => k === x.text.p) ? x.text.p : 'bottom', z: [1, 2, 3].includes(x.text.z) ? x.text.z : 2 };
   if (x.edge && typeof x.edge === 'object' && safeColor(x.edge.c, null)) out.edge = { c: x.edge.c, w: [1, 2, 3].includes(x.edge.w) ? x.edge.w : 1 };
   if (x.fringe && safeColor(x.fringe, null)) out.fringe = x.fringe;
+  const flags = cleanFlags(x.flags);
+  if (flags.length) out.flags = flags;
   return out;
 }
 // lagren i en spec (äldre specar utan lager ger det gamla symbolfältet som ett lager)

@@ -1274,20 +1274,36 @@ export function eligible(c, seen = {}) {
 // Väg och lotta fram en händelse. Returnerar null om ingenting passar.
 // V5.15: sällsynta händelser väger en fjärdedel, och varje vikt skakas om vid
 // varje dragning — samma läge ger inte samma sorts händelse två gånger i rad.
-export function pickEvent(c, seen = {}) {
-  let pool = eligible(c, seen);
+// V5.38 VARIATIONEN (Carl 12-20: «gör så det är en mycket större chans att få andra vardagliga händelser så det
+// blir mer variation … detta gäller spelet overall»): en vanlig händelse du aldrig sett väger NOVEL_W gånger mer,
+// och en du sett nyligen väger mindre tills det gått NOVEL_DAYS dagar. Reaktionerna (react) och kedjorna rörs inte —
+// de handlar om något särskilt som just hänt.
+export const NOVEL_W = 6, NOVEL_DAYS = 1500, NOVEL_MIN = 0.12;
+export function novelty(e, c, seen = {}) {
+  if (e.react || e.chain) return 1;
+  const at = seen[e.id];
+  if (at == null) return NOVEL_W;
+  return Math.max(NOVEL_MIN, Math.min(1, ((c?.day || 0) - at) / NOVEL_DAYS));
+}
+// lotta en ur pool med vikterna (sällsynta 1/4, weight, nyheten och en skakning)
+export function pickWeighted(pool, c, seen = {}) {
   if (!pool.length) return null;
-  // V5.16: en reaktion på något du just gjort går före — finns det en som kan
-  // inträffa blir det en reaktion sex gånger av tio
-  const react = pool.filter((e) => e.react);
-  if (react.length && Math.random() < 0.6) pool = react;
-  const w = pool.map((e) => (e.rare ? 0.25 : (e.weight || 1)) * (0.4 + Math.random() * 1.2));
+  const w = pool.map((e) => (e.rare ? 0.25 : (e.weight || 1)) * novelty(e, c, seen) * (0.4 + Math.random() * 1.2));
   let r = Math.random() * w.reduce((a, x) => a + x, 0);
   for (let i = 0; i < pool.length; i++) {
     r -= w[i];
     if (r <= 0) return pool[i];
   }
   return pool[pool.length - 1];
+}
+export function pickEvent(c, seen = {}) {
+  let pool = eligible(c, seen);
+  if (!pool.length) return null;
+  // V5.16: en reaktion på något du just gjort går före. V5.38: fyra gånger av tio (förut sex), så att de
+  // vardagliga händelserna får plats
+  const react = pool.filter((e) => e.react);
+  if (react.length && Math.random() < 0.4) pool = react;
+  return pickWeighted(pool, c, seen);
 }
 
 // V5.15: dagar till nästa händelse. Oftast en månad, ibland flera i rad,

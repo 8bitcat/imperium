@@ -73,9 +73,10 @@ import { GRIEV_KINDS, YEAR_DAYS } from './realism.js';
 import { AREAS_V3, INV_AREAS, SECTORS, REGS_V3, REG_SECS, LAW_RANGE_V3, PROJECTS_V3, RES_SV_V3, LAW_SV, FISCAL_RULES, RULE_FX, startV3 } from './budget-data.js';
 import { TAXES_V4, AREAS_V4, INV_V4, SECTOR_ADD, SECTORS_V4, REGS_V4, REG_SECS_V4, LAW_RANGE_V4, PROJECTS_V4, RES_SV_V4, startV4 } from './budget-data4.js';
 import { TAXES_V5, TAX_SECS, AREAS_V5, INV_V5, SECTOR_ADD_V5, SECTORS_V5, REGS_V5, REG_SECS_V5, LAW_RANGE_V5, PROJECTS_V5, RES_SV_V5, startV5 } from './budget-data5.js';
+import { REGS_V6, VARDAG_SECS, startV6 } from './budget-data6.js';   // V5.38 VARDAGEN
 export { SECTORS, REG_SECS, FISCAL_RULES } from './budget-data.js';
 
-export const BUDGET_V = 5;   // 5: BUDGETEN V5 — 287 poster och 47 byggprojekt (budget-data5.js) · 4: BUDGETEN V4 — 147 poster (budget-data4.js) och politikens mål (policy.js, b.pol) · tidigare: 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
+export const BUDGET_V = 6;   // 6: V5.38 VARDAGEN — 70 nya vardagsreglage (budget-data6.js), skattebaserna × 1,8 och budgetens pengar efter befolkningen · 5: BUDGETEN V5 — 287 poster och 47 byggprojekt (budget-data5.js) · 4: BUDGETEN V4 — 147 poster (budget-data4.js) och politikens mål (policy.js, b.pol) · tidigare: 2: bärkraften, tio nya områden, sju nya reglage och byggprojekten · 3: V3 (se ovan)
 
 // ---------- skatterna ----------
 // mods: nationsvärden per procentenhet mot start (avtar: |d|^0,85) · now: statistik direkt per procentenhet ·
@@ -292,6 +293,7 @@ Object.assign(REGS, REGS_V4);   // V4: elva nya reglage (budget-data4.js)
 for (const g of REG_SECS_V4) if (!REG_SECS.some((x) => x[0] === g[0])) REG_SECS.push(g);
 Object.assign(REGS, REGS_V5);   // V5: trettioen nya reglage (budget-data5.js)
 for (const g of REG_SECS_V5) if (!REG_SECS.some((x) => x[0] === g[0])) REG_SECS.push(g);
+Object.assign(REGS, REGS_V6);   // V5.38 VARDAGEN: sjuttio nya vardagsreglage (budget-data6.js), visas i fliken VARDAGEN
 // ---------- statliga byggprojekt ----------
 // cost = hela kostnaden i % av BNP (dras jämnt under `days` dagar) · upkeep = driften i % av BNP per år när det
 // står klart · needs = forskning {gren: nivå} · notLaw = {lag: [val som stoppar bygget]} · pp = ⚖️ för att
@@ -523,6 +525,7 @@ export function initBudget(home, plain = {}) {
   for (const [k, v] of Object.entries(v3.reg)) reg[k] = snap(v, REGS[k]);
   for (const [k, v] of Object.entries(v4.reg)) reg[k] = snap(v, REGS[k]);
   for (const [k, v] of Object.entries(v5.reg)) reg[k] = snap(v, REGS[k]);
+  for (const [k, v] of Object.entries(startV6(id, p).reg)) reg[k] = snap(v, REGS[k]);   // V5.38 VARDAGEN
   const start = { tax, area, reg };
   return {
     v: BUDGET_V, home: String(home),
@@ -567,6 +570,10 @@ export function cleanBudget(b, fresh) {
 }
 
 // ---------- verkan ----------
+// V5.38 (Carl 12-20: «mycket skatt måste vara lönsamt och nästan kunna betala allt»): skattebaserna är 1,8 gånger
+// bredare än förut. Inkomstskatten 35 → 60 % ger nu ~16 % av BNP per år, alla skatter upp mot toppen ~45 %.
+// Gäller åt båda håll (sänkt skatt kostar lika mycket mer) — orörd budget är fortfarande noll.
+export const TAX_GAIN = 1.8;
 const laffer = (t, peak) => {
   const x = clamp(t / 100, 0, 0.999);
   const e = 100 / peak - 1;
@@ -642,7 +649,7 @@ export function itemEffect(b, kind, id, laws, ctx, v = null) {
   if (Math.abs(d) < 1e-9) return o;
   const put = (dst, src, f) => { for (const [k, x] of Object.entries(src || {})) dst[k] = (dst[k] || 0) + x * f; };
   if (kind === 'tax') {
-    o.rev = o.tax = D.base * (laffer(eff, D.peak) - laffer(ref, D.peak)) * 100;
+    o.rev = o.tax = TAX_GAIN * D.base * (laffer(eff, D.peak) - laffer(ref, D.peak)) * 100;
     put(o.nat, D.mods, soft(d));
     put(o.now, D.now, d); put(o.add, D.add, d); put(o.mul, D.mul, d);
   } else if (kind === 'area') {
@@ -660,7 +667,7 @@ export function itemEffect(b, kind, id, laws, ctx, v = null) {
     if (D.rev) o.rev += D.rev * n;
     if (D.spend) o.spend += D.spend * n;
     const c0 = b.ctx0 || {};
-    if (D.base) o.rev = o.tax = D.base * (laffer(eff, D.peak) - laffer(ref, D.peak)) * 100;
+    if (D.base) o.rev = o.tax = TAX_GAIN * D.base * (laffer(eff, D.peak) - laffer(ref, D.peak)) * 100;
     if (D.revf) o.rev = o.tax = D.revf(eff) - D.revf(ref);   // V3: $ per ton, per passage, per resa
     switch (id) {
       case 'sickpay':   // sjukpenningen: tio procentenheter ≈ 0,12 % av BNP när sjukfrånvaron är 4 %
@@ -918,7 +925,7 @@ export function fmtVal(kind, id, v) {
   const D = DEF[kind][id];
   const d = D.step < 1 ? (D.step < 0.5 ? 2 : 1) : 0;
   if (D.unit === 'ÅR') return `${nf(v, 0)} ÅR`;
-  if (D.unit === 'H') return `${nf(v, 0)} H`;
+  if (D.unit === 'H') return `${nf(v, D.step < 1 ? 1 : 0)} H`;
   if (D.unit === 'MÅN') return `${nf(v, 0)} MÅN`;
   if (D.unit === 'V') return `${nf(v, 0)} VECKOR`;
   if (D.unit === 'D') return `${nf(v, 0)} ${v === 1 ? 'DAG' : 'DAGAR'}`;
@@ -927,6 +934,12 @@ export function fmtVal(kind, id, v) {
   if (D.unit === 'VÅN') return `${nf(v, 0)} ${v === 1 ? 'VÅNING' : 'VÅNINGAR'}`;
   if (D.unit === 'KM/H') return `${nf(v, 0)} KM/H`;
   if (D.unit === 'ST') return `${nf(v, 0)} ST`;
+  // V5.38 VARDAGEN
+  if (D.unit === 'MIN') return `${nf(v, 0)} MIN`;
+  if (D.unit === 'KL') return `KL ${String(Math.round(v) % 24).padStart(2, '0')}:00`;
+  if (D.unit === 'PROMILLE') return `${nf(v, 1)} PROMILLE`;
+  if (D.unit === 'KVM') return `${nf(v, 0)} KVM`;
+  if (D.unit === 'C') return `${nf(v, 0)} GRADER`;
   return `${nf(v, d)} %`;
 }
 const moneyDay = (m) => `${m > 0 ? '+' : m < 0 ? '-' : '\u{00B1}'}${money(Math.abs(m))} / DAG`;
@@ -1036,6 +1049,16 @@ function drawRule(g, ec, ed, pending) {
     <br>LAGEN BESTÄMMER REGELN, BUDGETEN AVGÖR OM DEN HÅLLS. ALLT RÄKNAS MOT STARTLÄGET: EN ORÖRD BUDGET ÄNDRAR INGENTING, MEN VARJE ÄNDRING SOM FÖR SALDOT UNDER MÅLET KOSTAR STABILITET, KREDITBETYG OCH FÖRTROENDE \u{2014} OCH GER MISSNÖJE NÄR BUDGETEN LÄGGS FRAM. ETT STEG MOT MÅLET GER TILLBAKA, OCH LITE MARGINAL ÖVER MÅLET GER EN LITEN BONUS.${r.golden ? ' DEN GYLLENE REGELN RÄKNAR INTE IN INVESTERINGAR (INFRASTRUKTUR, FORSKNING, DIGITALISERING, KOLLEKTIVTRAFIK, RYMDEN, SJÖFARTEN OCH BYGGPROJEKTEN).' : ''}</div>`;
 }
 
+// V5.38: vilken flik (BUDGETEN eller VARDAGEN) som visas
+let bgView = null;
+export function budgetView() {
+  if (!bgView) { bgView = 'budget'; try { bgView = localStorage.getItem('imperium.budgetView') === 'vardag' ? 'vardag' : 'budget'; } catch { /* ingen lagring */ } }
+  return bgView;
+}
+export function setBudgetView(v) {
+  bgView = v === 'vardag' ? 'vardag' : 'budget';
+  try { localStorage.setItem('imperium.budgetView', bgView); } catch { /* ingen lagring */ }
+}
 // V4: vilka sektorer som är utfällda (kommer ihåg mellan omritningar och, om det går, mellan besök)
 let folds = null;
 function foldOpen(k) {
@@ -1086,6 +1109,22 @@ export function renderBudgetTab(body, api) {
   const wrap = document.createElement('div');
   wrap.className = 'bgwrap';
   body.appendChild(wrap);
+  // V5.38: två flikar — 💸 BUDGETEN (skatterna, utgifterna och byggena: vad du spenderar) och 🏠 VARDAGEN (alla reglage:
+  // semestern, minimilönen, öppettiderna, skolan, trafiken …). Samma förslag gäller i båda och läggs fram med samma knapp.
+  const view = budgetView();
+  const tabs = document.createElement('div');
+  tabs.className = 'bgtabs';
+  tabs.style.cssText = 'display:flex;gap:6px;margin:0 0 8px';
+  for (const [id, label] of [['budget', `\u{1F4B8} BUDGETEN \u{2014} ${TAX_IDS.length} SKATTER, ${AREA_IDS.length} OMRÅDEN, ${PROJECT_IDS.length} BYGGEN`], ['vardag', `\u{1F3E0} VARDAGEN \u{2014} ${REG_IDS.length} REGLAGE`]]) {
+    const t = document.createElement('button');
+    t.className = 'lawopt' + (view === id ? ' cur' : '');
+    t.dataset.bgview = id;
+    t.style.cssText = `flex:1;padding:8px 6px;${view === id ? 'outline:2px solid currentColor;font-weight:bold' : 'opacity:.75'}`;
+    t.textContent = label;
+    t.addEventListener('click', () => { setBudgetView(id); api.rerender(); });
+    tabs.appendChild(t);
+  }
+  wrap.appendChild(tabs);
   const eCur = () => budgetEffects(b, laws, ctx);
   const eDraft = () => budgetEffects(b, laws, ctx, draft);
 
@@ -1110,8 +1149,7 @@ export function renderBudgetTab(body, api) {
     drawRule(gR, ec, ed, pend);
     drawProposition(gS, b, pend ? draft : b.cur, ec, ed, pend);
     const ind = api.ind || {};
-    const Y = Math.max(1, ctx.Y);
-    const debtNow = 100 * ((api.debt || 0) + Math.max(0, -(api.treasury || 0))) / Y;
+    const debtNow = 100 * ((api.debt || 0) + Math.max(0, -(api.treasury || 0))) / Math.max(1, ctx.Yb || ctx.Y);   // V5.38: skulden räknas på bankens BNP
     const yearOf = (net) => debtNow - net + (api.debtPolicy || 0) / 10;
     const col = (v) => (v > 0.005 ? '#4ae37a' : v < -0.005 ? 'var(--red)' : 'inherit');
     g0.innerHTML = `<div class="gtitle">▸ STATSBUDGETEN</div>
@@ -1150,10 +1188,12 @@ export function renderBudgetTab(body, api) {
     prop.append(ok, no);
   };
   wrap.appendChild(prop);
+  if (view === 'budget') {
   wrap.appendChild(gC);
   wrap.appendChild(gR);
   wrap.appendChild(gS);
-  if (api.policy) {   // ▸ POLITIKENS VERKAN (STATISTIKEN V4)
+  }
+  if (view === 'budget' && api.policy) {   // ▸ POLITIKENS VERKAN (STATISTIKEN V4)
     const gV = document.createElement('div');
     gV.className = 'natgroup';
     gV.id = 'bgPolicy';
@@ -1271,12 +1311,15 @@ export function renderBudgetTab(body, api) {
     const rest = all.filter((k) => !seen.has(k));
     return [...secs.map(([n, ids]) => [n, ids.filter((k) => all.includes(k))]), ...(rest.length ? [['\u{2795} ÖVRIGT', rest]] : [])];
   };
-  section(`▸ SKATTER \u{2014} ${TAX_IDS.length} SKATTER`, 'tax', grouped(TAX_SECS, TAX_IDS), 'MER SKATT GER MER PENGAR UPP TILL EN TOPP (LAFFERKURVAN) \u{2014} SEDAN MINDRE. HÖGRE SKATTER BROMSAR TILLVÄXT, INVESTERINGAR OCH STÖDET, LÄGRE TVÄRTOM. SKATTELAGEN BESTÄMMER INOM VILKET SPANN INKOMSTSKATTEN FÅR LIGGA.');
+  if (view === 'vardag') {
+    section(`▸ VARDAGEN \u{2014} ${REG_IDS.length} REGLAGE I ${VARDAG_SECS.length} DELAR`, 'reg', grouped(VARDAG_SECS, REG_IDS),
+      'HÄR BESTÄMMER DU HUR LIVET I LANDET SER UT: SEMESTERN, MINIMILÖNEN, ARBETSDAGEN, ÖPPETTIDERNA, SKOLAN, TRAFIKEN, BOENDET, HÄLSAN OCH DINA RÄTTIGHETER. VARJE REGLAGE RÄKNAS MOT LANDETS VERKLIGA STARTLÄGE OCH PÅVERKAR NATIONSVÄRDENA, STATISTIKEN OCH IBLAND STATSKASSAN. LAGARNA SÄTTER RAMEN (PENSIONSÅLDERN, ARBETSTIDEN, MINIMILÖNEN, VÄRNPLIKTEN, RÖSTRÄTTSÅLDERN, ALKOHOLEN, TOBAKEN \u{2026}) \u{2014} REGLAGET FINJUSTERAR INOM DEN. ÄNDRINGARNA LÄGGS FRAM TILLSAMMANS MED BUDGETEN.');
+  } else {
+  section(`▸ SKATTER \u{2014} ${TAX_IDS.length} SKATTER`, 'tax', grouped(TAX_SECS, TAX_IDS), `MER SKATT GER MER PENGAR UPP TILL EN TOPP (LAFFERKURVAN) \u{2014} SEDAN MINDRE. HÖGRE SKATTER BROMSAR TILLVÄXT, INVESTERINGAR OCH STÖDET, LÄGRE TVÄRTOM. SKATTELAGEN BESTÄMMER INOM VILKET SPANN INKOMSTSKATTEN FÅR LIGGA. SKATTERNA OCH UTGIFTERNA VÄXER MED FOLKMÄNGDEN: DITT RIKES BUDGET RÄKNAS ${nf(ctx.popK || 1, 1)} GÅNGER STÖRRE ÄN ETT LAND MED TIO MILJONER INVÅNARE.`);
   section(`▸ UTGIFTER PER OMRÅDE \u{2014} % AV BNP \u{2014} ${AREA_IDS.length} OMRÅDEN`, 'area', grouped(Object.values(SECTORS).map((S) => [`${S.icon} ${S.name}`, S.ids]), AREA_IDS),
-    'MER PENGAR GER MER \u{2014} MEN VARJE NY KRONA GÖR LITE MINDRE ÄN DEN FÖRRA. NEDSKÄRNINGAR SPARAR PENGAR OCH GÖR FOLK ARGA. EFFEKTEN KOMMER GRADVIS.');
-  section(`▸ REGLERINGAR \u{2014} ${REG_IDS.length} REGLAGE`, 'reg', grouped(REG_SECS, REG_IDS),
-    'LAGARNA SÄTTER RAMEN (PENSIONSÅLDERN, ARBETSTIDEN, MINIMILÖNEN, VÄRNPLIKTEN, KOLDIOXIDSKATTEN, INVANDRINGEN, ARVSSKATTEN, FÖRÄLDRALEDIGHETEN, BOSTÄDERNA, PENSIONERNA, SKOLVALET, TRANSPORTERNA, RÖSTRÄTTSÅLDERN, ALKOHOLEN, TOBAKEN) \u{2014} REGLAGET FINJUSTERAR INOM DEN.');
-
+    'MER PENGAR GER MER \u{2014} MEN VARJE NY KRONA GÖR LITE MINDRE ÄN DEN FÖRRA. NEDSKÄRNINGAR SPARAR PENGAR OCH GÖR FOLK ARGA. EFFEKTEN KOMMER GRADVIS. ALLA REGLAGE FÖR VARDAGEN (SEMESTERN, MINIMILÖNEN, ÖPPETTIDERNA \u{2026}) FINNS UNDER FLIKEN \u{1F3E0} VARDAGEN.');
+  }
+  if (view === 'budget') {
   // ▸ STATLIGA BYGGPROJEKT
   const gP = document.createElement('div');
   gP.className = 'natgroup';
@@ -1321,6 +1364,7 @@ export function renderBudgetTab(body, api) {
   }
   gP.appendChild(plist);
   wrap.appendChild(gP);
+  }   // view === 'budget'
 
   // ▸ ÅTERSTÄLL OCH AMORTERA
   const g9 = document.createElement('div');

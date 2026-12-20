@@ -7,9 +7,14 @@
 // SYMBOLS[id] = { n: namn, cat: kategori, d: detaljnivå 0 enkel geometri · 1 måttlig · 2 detaljerad (sigillik),
 //                 e: emoji för nationaldjuret (identity.js jämför med rikets djur) }
 
+// 5.38 (Carl 12-20: «Utöka flaggskaparen enormt med mer symboler»): elva nya kategorier. Symbolerna i dem ritas i
+// flagsymbols-djur.js, -natur.js, -stad.js och -tecken.js, som flagmaker.js läser in efter den här filen.
 export const SYMBOL_CATS = [
-  ['stjarnor', 'STJÄRNOR'], ['himmel', 'HIMLAKROPPAR'], ['kors', 'KORS'], ['djur', 'DJUR'], ['vapen', 'VAPEN & VERKTYG'],
-  ['natur', 'NATUR'], ['heraldik', 'KRONOR & HERALDIK'], ['kunskap', 'KUNSKAP & STAT'], ['abstrakt', 'ABSTRAKT'],
+  ['stjarnor', 'STJÄRNOR'], ['himmel', 'HIMLAKROPPAR'], ['kors', 'KORS'], ['djur', 'DJUR'], ['faglar', 'FÅGLAR'], ['fabel', 'FABELDJUR'],
+  ['vapen', 'VAPEN & VERKTYG'], ['natur', 'NATUR'], ['vaxter', 'VÄXTER & FRUKT'], ['hav', 'HAV & SJÖFART'],
+  ['heraldik', 'KRONOR & HERALDIK'], ['skoldar', 'SKÖLDAR & MÄRKEN'], ['kunskap', 'KUNSKAP & STAT'], ['vetenskap', 'VETENSKAP & TEKNIK'],
+  ['byggnader', 'BYGGNADER'], ['fordon', 'FORDON & RESOR'], ['hantverk', 'HANTVERK & ARBETE'], ['sport', 'SPORT & LEK'],
+  ['tecken', 'TECKEN & SYMBOLER'], ['ornament', 'ORNAMENT'], ['abstrakt', 'ABSTRAKT'],
 ];
 
 // ---------- små ritverktyg ----------
@@ -74,7 +79,7 @@ function sprig(c, p0, p1, p2, { n = 6, len = 12, wid = 4.2, ang = 38, w = 3.2, f
 
 export const SYMBOLS = {};
 const DRAW = {};
-function def(id, n, cat, d, f, e) { SYMBOLS[id] = e ? { n, cat, d, e } : { n, cat, d }; if (f) DRAW[id] = f; }
+export function def(id, n, cat, d, f, e) { SYMBOLS[id] = e ? { n, cat, d, e } : { n, cat, d }; if (f) DRAW[id] = f; }
 // de 22 gamla formerna (ritas i flagmaker.js) får en kategori
 const OLD = [['star5', 'stjarnor', 0], ['star6', 'stjarnor', 0], ['star8', 'stjarnor', 0], ['crescent', 'himmel', 0], ['crescentstar', 'himmel', 0],
   ['sun', 'himmel', 0], ['cross', 'kors', 0], ['plus', 'kors', 0], ['circle', 'abstrakt', 0], ['ring', 'abstrakt', 0], ['diamond', 'abstrakt', 0],
@@ -360,3 +365,6 @@ def('yinyang', 'TVÅ DROPPAR', 'abstrakt', 0, (c) => path(circD(50, 50, 47) + 'M
 def('crossring', 'RING OCH STRECK', 'abstrakt', 0, (c) => path(ringD(50, 50, 32, 24), c, true) + rect(46, 2, 8, 96, c));
 def('dots3', 'TRE PUNKTER', 'abstrakt', 0, (c) => circ(50, 22, 14, c) + circ(25, 70, 14, c) + circ(75, 70, 14, c));
 def('wavesym', 'VÅGOR', 'abstrakt', 0, (c) => [24, 46, 68].map((y) => path(`M4 ${y}Q20 ${y - 14} 36 ${y}T68 ${y}T100 ${y}V${y + 9}Q84 ${y - 5} 68 ${y + 9}T36 ${y + 9}T4 ${y + 9}Z`, c)).join(''));
+
+// 5.38: ritverktygen för de nya symbolfilerna (flagsymbols-*.js)
+export const H = { R1, pt, starPts, polar, poly, polyS, path, circ, rect, ell, circD, ellD, ringD, polyD, rectD, bar, g, rotN, flipX, both, crescentD, qPt, qAng, sprig };

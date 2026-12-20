@@ -155,11 +155,12 @@ function sampleCtx(emptyInd = false) {
         trust: Math.round(rnd(10, 85)), climate: Math.round(rnd(-80, 80)), pressLevel: Math.floor(rnd(0, 5)),
       }, 'c.media', new Set(['ps', 'channels', 'critical', 'friendly', 'stateShare', 'censored', 'banned', 'trust', 'climate', 'pressLevel']));
     })(),
-    // V5.21 MYNDIGHETERNA: kinds = budgetnivån (0 nedlagd … 6 enorm) för den första av varje slag, −1 = ingen
+    // V5.21 MYNDIGHETERNA: kinds = budgetnivån (0 nedlagd … 7 maximal, 5.36: decimaler går) för den första av varje slag, −1 = ingen
+    // 5.36: 53 slag och 15–26 myndigheter per land — de flesta har normal budget (75 %)
     myn: (() => {
       const kinds = {};
       for (const k of AG.KIND_IDS) kinds[k] = AG.CORE_KINDS.includes(k) || Math.random() < 0.45
-        ? (Math.random() < 0.55 ? 3 : Math.random() < 0.08 ? 0 : Math.floor(rnd(1, 7))) : -1;
+        ? (Math.random() < 0.75 ? 3 : Math.random() < 0.08 ? 0 : Math.round(rnd(1, 7) * 20) / 20) : -1;
       const lv = Object.values(kinds).filter((v) => v >= 0);
       return strictProxy({
         count: lv.length, open: lv.filter((v) => v > 0).length, closed: lv.filter((v) => v === 0).length,

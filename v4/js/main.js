@@ -24,7 +24,10 @@ import { initSocial, cleanSocial, bindSocial, socialSummary, socialMods, socialC
 import { renderSocialTab } from './social-ui.js';   // SOCIALA MEDIER: fliken
 import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COSTS, KINDS as AG_KINDS, KIND_IDS as AG_KIND_IDS,
   LOGO_STYLES, EMBLEMS, emblemSvg, logoSvg, cleanLogo, defaultLogo, agencyListFor, initAgencies, newAgency, agencyMods,
-  agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies } from './agencies.js';   // V5.21 MYNDIGHETERNA
+  agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies,
+  budgetAt as agBudgetAt, budgetName as agBudgetName, MAX_LVL as AG_MAX, cleanAgencies, mergeAgencies, mergeBlock, mergeCostPP, mergeName,
+  kindsOf as agKindsOf, hasKind as agHasKind, goalFactors, goalShares, setGoals, synergyOf, dipDays, tickAgencyDay, partCount,
+  rawDrift, agencyRevPct, agencyIndAt, MERGE_MAX } from './agencies.js';   // V5.21 MYNDIGHETERNA (5.36: glidare, sammanslagning, mål)
 import { BUDGET_V, initBudget, cleanBudget, budgetEffects, budgetMods, budgetGlide, budgetMonth, budgetApplyInd, budgetGriev, budgetCost,
   changedItems as budgetChanged, renderBudgetTab, budgetDraft, setBudgetDraft, clone as budgetClone,
   carryOf, projectTick, projectCheck, projectPp, PROJECTS as BUDGET_PROJECTS } from './budget.js';   // BUDGETEN (+ bärkraften och byggprojekten)
@@ -36,7 +39,7 @@ import { CRIME_IDX_KEYS } from './statistics.js';
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
   tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
 import { MODIFIERS, modifierMods, tickModifiers, tickTrend, grant as grantMod, revoke as revokeMod, activeList as modList } from './modifiers.js';
-import { EVENTS, pickEvent, affordable, EVENT_COUNT, EVENT_BY_ID, nextEventGap, fillText, rollNext } from './events.js';
+import { EVENTS, pickEvent, pickWeighted, affordable, EVENT_COUNT, EVENT_BY_ID, nextEventGap, fillText, rollNext } from './events.js';
 import { DEV_MAX, DEV_STEP, DEV_KINDS, DEV_RAMP, stepCost, devOf, raiseDev, realmDev, devMods, devModsRealm, tradeDevFactor, devColor, devLabel, devColorMap, aiDevStep } from './development.js';
 import { BUILDINGS, CITY_SLOTS, UNIT_NEEDS_BUILDING, TRADE_PRICES, TRADE_DEFAULT,
   BUILD_CATS, coverageMods, buildingEffects, yieldWeight, DRIFT_MAX } from './buildings.js';
@@ -88,6 +91,7 @@ import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates,
 import { MIN_V, GENS, MOODS, moodOf, isGenz, levelMultOf, ministerMult, ministerMood, moodShift, loyShift, TALK, TALK_IDS, talkTo, talkBlocked,
   ideoMatch, konOf, pronVars, ministerRule, youngAllowed } from './ministers.js';   // KABINETTET V2 (+ V5.32 han/hon, ministerreglerna)
 import { SABOTAGE, isDeep, profileOf, fillPron } from './ministers.js';   // KABINETTET V3 (5.35): kön, ålder, de djupa känslorna
+import { falloutEvent } from './minister-fallout.js';   // V5.38 FÖLJDERNA: tabbar och djupa känslor som händelser
 import { ROLES as FAM_ROLES, ROLE_IDS as FAM_IDS, KIDS as FAM_KIDS, FAM_COST, SPOILED as FAM_SPOILED, makeFamily, cleanFamily, roleWord, roleName,
   inGov as famInGov, kidsIn as famKidsIn, spoilName, familyMods, familyDay, familyCtx, familyPick } from './family.js';   // 5.35 FAMILJEN
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
@@ -126,9 +130,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.37.0';
-export const VERSION_DATE = '2026-12-19';
-export const VERSION_NAME = 'LOBBYN';
+export const VERSION = '5.38.0';
+export const VERSION_DATE = '2026-12-20';
+export const VERSION_NAME = 'VARDAGEN';
 
 const globe = new Globe($('#globe'));
 
@@ -170,7 +174,18 @@ state.debug = {
   demandState: () => demandState, myFlag: () => myFlag(), research: RESEARCH,
   cabinetMods: (n) => cabinetMods(n), tickMinisters: () => tickMinisters(), levelOf: (m) => levelOf(m),
   // 5.35 KABINETTET V3 och FAMILJEN
-  sabotage: (post, kind) => applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }),
+  sabotage: (post, kind) => { state.lastFallout = -99; state.falloutQ = []; applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }); flushFallout(); return !!state.pendingEvent; },
+  // V5.38 FÖLJDERNA: en ministers tabbe eller djupa känsla som händelse (kind 'deep' | 'bus' | 'impuls' | 'sab')
+  fallout: (post, kind = 'deep', mood = 'forkrossad') => {
+    const m = state.solo.nation.cabinet[post];
+    if (!m) return false;
+    if (kind === 'deep') { m.hum = 5; m.kansla = { rasande: 'arg', forkrossad: 'ledsen', djupkrankt: 'krankt', jattepinsam: 'pinsam' }[mood] || 'ledsen'; }
+    state.lastFallout = -99;
+    state.falloutQ = [];
+    queueFallout({ kind, post, m, mood, text: `${m.first} skickade fel bild till hela regeringen` });
+    flushFallout();
+    return !!state.pendingEvent;
+  },
   family: () => familyState(), familyEvent: (kid) => maybeFamilyEvent(kid), famToggle: (id) => famToggle(id),
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
   // V5.22 STOLTHETEN
@@ -186,6 +201,8 @@ state.debug = {
     conquer: (c) => { const s = state.solo; s.claims[c] = { color: soloColor(), playerName: 'DU' }; startIntegration(c); recomputeNation(); },
     puppet: (c) => { state.solo.claims[c] = { color: puppetColor(), playerName: 'DIN LYDSTAT', puppet: true }; recomputeNation(); },
     invest: (c, kind, n) => { raiseDev(worldCtx().world, c, kind, n); recomputeNation(); } },
+  // SLÄPP FRITT
+  release: { go: (c) => releaseCountry(c), plan: (c) => releasePlan(c), blocked: (c) => releaseBlocked(c) },
   // HISTORIENS ÄRR
   ideo: { adopt: (id) => adoptIdeology(id), plan: (id) => ideoPlanFor(id), shift: () => state.solo?.ideoShift, fail: () => failIdeoShift(),
     rel: (c) => relOf(c), natural: (c) => naturalRelTo(c), grudge: (c) => mutualGrudge(state.solo.nation, state.solo.home, ideoOf(c), c),
@@ -783,7 +800,54 @@ function refreshInfoPanel() {
     claimBtn.textContent = 'GÖR TILL HEMLAND';
     show(claimBtn, state.mode === 'player');
   }
+  renderFactRelease(c);   // SLÄPP FRITT
   show(panel, true);
+}
+
+// SLÄPP FRITT i landkortet: syns för varje land under din flagga utom hemlandet (inte efter en
+// statskupp — den ger inget land). Två tryck: det första visar vad som händer, det andra släpper.
+let releaseArmed = null;
+function renderFactRelease(c) {
+  let el = $('#frelease');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'frelease';
+    $('#fbuild').after(el);
+  }
+  el.innerHTML = '';
+  const s = state.solo;
+  const own = (state.mode === 'solo' || state.mode === 'player') && s?.nation && s.claims?.[c.id] && c.id !== s.home;
+  if (!own) { show(el, false); if (releaseArmed === c.id) releaseArmed = null; return; }
+  const armed = releaseArmed === c.id;
+  const blocked = releaseBlocked(c.id);
+  if (armed) {
+    const box = document.createElement('div');
+    box.className = 'isub';
+    box.style.cssText = 'font-size:7px;line-height:1.9;margin-top:5px;border:1px solid var(--amber);padding:4px 5px';
+    box.innerHTML = `\u{1F54A}\u{FE0F} <b>SLÄPPA ${cname(c.id)} FRITT?</b><br>` + releaseSummaryHtml(c.id);
+    el.appendChild(box);
+  }
+  const btn = document.createElement('button');
+  btn.className = 'btn' + (armed ? ' amber' : '');
+  btn.style.marginTop = '5px';
+  btn.innerHTML = armed ? `\u{2714} JA, SLÄPP ${cname(c.id)} FRITT` : `\u{1F54A}\u{FE0F} SLÄPP FRITT <small>${RELEASE_PP} \u{2696}\u{FE0F}</small>`;
+  if (blocked) { btn.disabled = true; btn.title = blocked; }
+  btn.addEventListener('click', () => {
+    if (blocked) { warn(blocked); return; }
+    if (!armed) { releaseArmed = c.id; refreshInfoPanel(); return; }
+    releaseArmed = null;
+    releaseCountry(c.id);
+  });
+  el.appendChild(btn);
+  if (armed) {
+    const no = document.createElement('button');
+    no.className = 'btn';
+    no.style.marginTop = '3px';
+    no.textContent = 'AVBRYT';
+    no.addEventListener('click', () => { releaseArmed = null; refreshInfoPanel(); });
+    el.appendChild(no);
+  }
+  show(el, true);
 }
 
 // V5: infrastruktur + stadsnivå för landet. Syns för ALLA länder (så du ser hur
@@ -1963,13 +2027,23 @@ function tickMinisters() {
   const md = ministerMood(n, { day: s.clock.day });
   for (const b of md.bus) {
     if (b.approval) s.extra.approval = (s.extra.approval || 0) + b.approval;
-    toast(`${b.approval > 0 ? '\u{1F4F1}' : '\u{1F926}'} ${b.text.toUpperCase()}`, b.approval > 0 ? 'amber' : '', 6000);
     logEvent(`${GENS[b.m.gen]?.icon || '\u{1F9E2}'} ${b.text.toUpperCase()}`, { mine: true });
     if (Math.random() < 0.5) newsFor(b.approval > 0 ? 'minister_viral' : 'minister_genz', { minister: b.m.n, post: POSTS[b.post].sv });
+    // V5.38: en pinsam tabbe är en händelse (och en dålig sådan) — det som gick bra är fortfarande en notis
+    if (b.approval < 0) queueFallout({ kind: 'bus', post: b.post, m: b.m, text: b.text });
+    else toast(`${b.approval > 0 ? '\u{1F4F1}' : '\u{1F926}'} ${b.text.toUpperCase()}`, b.approval > 0 ? 'amber' : '', 6000);
   }
   // KABINETTET V3: sabotaget med flit och de unga killarnas impulsiva tabbar
   for (const x of md.sab) applySabotage(x);
   for (const x of md.impuls) applyImpuls(x);
+  // V5.38: en minister som just blivit rasande, förkrossad, djupt kränkt eller väldigt pinsam blir en händelse
+  for (const [p, m] of Object.entries(n.cabinet)) {
+    if (!m) continue;
+    const deep = isDeep(m);
+    if (deep && !m.wasDeep && !(m.off > 0)) queueFallout({ kind: 'deep', post: p, m, mood: moodOf(m) });
+    m.wasDeep = deep;
+  }
+  flushFallout();
   if (md.bus.length || md.swings.length || md.sab.length || md.impuls.length) recomputeNation();
   tickFamily();   // 5.35 FAMILJEN
   maybeYouthEvent();
@@ -1999,13 +2073,22 @@ function maybeYouthEvent() {
   const s = state.solo;
   if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
   const all = Object.values(s.nation?.cabinet || {}).filter(Boolean);
+  if (!all.length) return;
   const young = all.filter((m) => isGenz(m)).length, deep = all.filter((m) => isDeep(m)).length;
-  if ((!young && !deep) || Math.random() >= Math.min(0.06, 0.008 * young + 0.015 * deep)) return;
+  // V5.38: + de vardagliga ministerhändelserna (min_ och de andra med fältet min) för hela kabinettet:
+  // 0,25 % per dag och minister (högst 3 %), så att fler av de hundratals händelserna dyker upp
+  const pYouth = young || deep ? Math.min(0.06, 0.008 * young + 0.015 * deep) : 0;
+  const pDaily = Math.min(0.03, 0.0025 * all.length);
+  const x = Math.random();
+  const kind = x < pYouth ? 'youth' : x < pYouth + pDaily ? 'daily' : null;
+  if (!kind) return;
   const c = eventCtx(), seen = (s.seenEvents ||= {});
-  const pool = EVENTS.filter((e) => YOUTH_PREFIX.some((p) => e.id.startsWith(p)) && e.min && !e.chain && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
-    && (() => { try { return e.when(c); } catch { return false; } })());
+  const ok = (e) => e.min && !e.chain && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
+    && (() => { try { return !e.when || e.when(c); } catch { return false; } })();
+  const isYouth = (e) => YOUTH_PREFIX.some((p) => e.id.startsWith(p));
+  const pool = EVENTS.filter((e) => (kind === 'youth' ? isYouth(e) : !e.react) && ok(e));
   if (!pool.length) return;
-  const ev = pool[Math.floor(Math.random() * pool.length)];
+  const ev = pickWeighted(pool, c, seen);   // V5.38: de du inte sett väger mer
   seen[ev.id] = c.day;
   openEventDialog(eventInstance(ev, null));
 }
@@ -2035,10 +2118,44 @@ function applySabotage(x) {
   if (S.strejk) m.off = Math.max(m.off || 0, S.strejk);
   if (S.rel) { const cid = randomForeign(); if (cid) { vars.land = cname(cid); relChange(cid, S.rel); } }
   const text = fillPron(S.t.replace(/\{(\w+)\}/g, (k, w) => vars[w] ?? k), konOf(m));
-  const M = MOODS[x.mood] || MOODS.arg;
-  toast(`${S.icon} SABOTAGE! ${text.toUpperCase()} (${M.icon} ${M.name})`, 'red', 9000);
   logEvent(`${S.icon} SABOTAGE: ${text.toUpperCase()}`, { mine: true });
   newsFor('minister_scandal', { minister: m.n, post: POSTS[x.post]?.sv || 'minister' });
+  // V5.38: sabotaget är en händelse, inte bara en notis
+  queueFallout({ kind: 'sab', post: x.post, m, text, icon: S.icon, mood: x.mood });
+}
+
+// ---------- V5.38 FÖLJDERNA: ministrarnas tabbar och djupa känslor som händelser (minister-fallout.js) ----------
+// Högst en sådan ruta var FALLOUT_GAP:e dag och aldrig ovanpå en annan; resten väntar i en kort kö (state, sparas inte).
+const FALLOUT_GAP = 4, FALLOUT_Q = 4;
+function minVarsOf(post, m) {
+  return { minId: m.id, minPost: post, minister: m.n, fornamn: m.first || m.n.split(' ')[0], post: POSTS[post]?.sv || 'minister',
+    kopare: m.bought?.by?.toLowerCase?.() || 'en okänd köpare', ...pronVars(konOf(m)) };
+}
+function queueFallout(t) {
+  const q = (state.falloutQ ||= []);
+  if (q.some((x) => x.m.id === t.m.id && x.kind === t.kind)) return;
+  q.push(t);
+  if (q.length > FALLOUT_Q) {
+    const old = q.shift();   // för många på en gång: den äldsta blir en notis
+    toast(`\u{1F926} ${(old.text || `${old.m.n} mår dåligt`).toUpperCase()}`, 'red', 6000);
+  }
+}
+function flushFallout() {
+  const s = state.solo, q = state.falloutQ;
+  if (!q?.length || !s?.nation) return;
+  if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
+  const day = s.clock?.day || 0;
+  if (day - (state.lastFallout ?? -99) < FALLOUT_GAP) return;
+  while (q.length) {
+    const t = q.shift();
+    if (s.nation.cabinet?.[t.post]?.id !== t.m.id) continue;   // ministern har gått
+    if (t.kind === 'deep' && !isDeep(t.m)) continue;            // känslan har gått över
+    const ev = falloutEvent({ ...t, postName: POSTS[t.post]?.sv || 'minister' }, pronVars(konOf(t.m)));
+    if (!ev) continue;
+    state.lastFallout = day;
+    openEventDialog(eventInstance(ev, minVarsOf(t.post, t.m)));
+    return;
+  }
 }
 // KABINETTET V3: de unga killarnas impulsiva tabbar (IMPULS i ministers.js)
 function applyImpuls(x) {
@@ -2049,7 +2166,8 @@ function applyImpuls(x) {
   if (x.pp) s.res.pp = Math.max(0, s.res.pp + x.pp);
   if (x.rel) { const cid = randomForeign(); if (cid) relChange(cid, x.rel); }
   const good = (x.approval || 0) + (x.money || 0) / 3 + (x.pp || 0) / 4 + (x.stability || 0) + (x.rel || 0) / 8 > 0;
-  toast(`\u{26A1} ${x.text.toUpperCase()}`, good ? 'amber' : '', 7000);
+  if (good) toast(`\u{26A1} ${x.text.toUpperCase()}`, 'amber', 7000);
+  else queueFallout({ kind: 'impuls', post: x.post, m: x.m, text: x.text });   // V5.38: en dålig tabbe är en händelse
   logEvent(`\u{26A1} IMPULSIVT: ${x.text.toUpperCase()}`, { mine: true });
   if (Math.random() < 0.5) newsFor(good ? 'minister_viral' : 'minister_genz', { minister: x.m.n, post: POSTS[x.post]?.sv || 'minister' });
 }
@@ -4073,6 +4191,207 @@ function crushRevolt(cid) {
   s.prevAt = s.army.at;
   s.revoltTarget = cid;
   startBattle('A');
+}
+
+// ---------- SLÄPP FRITT: ett land du styr blir självständigt igen ----------
+// Gäller allt som står under din flagga (s.claims): annekterat i alla integrationsfaser,
+// lydstater och din del av ett delat land. En statskupp ger dig inget land (bara en ny
+// regim där) och kan därför inte släppas. Hemlandet kan aldrig släppas.
+const RELEASE_PP = 10;
+function releaseBlocked(cid) {
+  const s = state.solo;
+  if (state.mode !== 'solo' && state.mode !== 'player') return 'GÅR BARA I DITT EGET RIKE';
+  if (!s?.nation || !cid) return 'INGEN NATION ÄN';
+  if (cid === s.home) return 'HEMLANDET KAN ALDRIG SLÄPPAS';
+  if (!s.claims?.[cid]) return 'LANDET STÅR INTE UNDER DIN KONTROLL';
+  if (state.battle) return 'INTE MITT I EN STRID';
+  if ((s.res?.pp || 0) < RELEASE_PP) return `KRÄVER ${RELEASE_PP} \u{2696}\u{FE0F} - DU HAR ${Math.floor(s.res?.pp || 0)}`;
+  return null;
+}
+// vad som händer om landet släpps (förhandsrutan och releaseCountry räknar lika)
+function releasePlan(cid) {
+  const s = state.solo;
+  const cl = s.claims[cid];
+  const kind = cl.puppet ? 'puppet' : isSplit(cid) ? 'part' : 'annex';
+  const it = integOf(cid);
+  const pct = it ? it.pct : 100;
+  // hur ockuperat landet känns: 1 = djup ockupation eller uppror, 0 = fullt integrerat
+  const occ = kind === 'puppet' ? 0.35 : it?.revolt ? 1 : Math.max(0, Math.min(1, (100 - pct) / 100));
+  const homeP = state.facts[s.home]?.p || 1;
+  const p = (state.facts[cid]?.p || 1) * (s.partial?.[cid]?.share ?? 1);
+  const w = Math.max(0.2, Math.min(1.5, Math.sqrt(p / homeP)));   // landets tyngd mot hemlandet
+  const buildings = Object.entries(s.cityB || {}).reduce((a, [k, arr]) => a + (keyCid(k) === cid ? arr.length : 0), 0);
+  const queued = (s.buildQueue || []).filter((b) => b.building && keyCid(b.cityKey || '') === cid).length
+    + (s.devQueue || []).filter((q) => q.cid === cid).length;
+  const troops = (s.garrisons?.[cid] || []).length + (s.army?.units.length && s.army.at === cid ? s.army.units.length : 0);
+  const shrink = kind === 'annex' && pct >= 100;   // ett integrerat land: folket ser riket krympa
+  return {
+    kind, pct, occ, w, buildings, queued, troops, shrink,
+    income: Math.max(0, countryYield(cid)),
+    tribute: kind === 'puppet' ? Math.round(countryIncomeOf(state.facts[cid]?.p, cid) * 15 * countryGrowth(cid)) : 0,
+    stab: Math.round(3 + 9 * occ), unrest: Math.round(3 + 12 * occ), ideo: Math.round(2 + 4 * w),
+    approval: shrink ? -3 : occ >= 0.5 ? 3 : 1,
+    world: Math.round(2 + 6 * occ * w + (kind === 'puppet' ? 2 : 0)),
+    griefCut: Math.round(5 + 15 * occ * w),
+  };
+}
+function releaseKindText(cid, P) {
+  if (P.kind === 'puppet') return 'LYDSTAT - LYDSTATSSKATTEN UPPHÖR';
+  if (P.kind === 'part') return `DIN DEL AV LANDET (${Math.round((state.solo.partial?.[cid]?.share ?? 1) * 100)}%) - RESTEN ÄR REDAN FRI`;
+  if (integOf(cid)?.revolt) return 'ANNEKTERAT - I ÖPPET UPPROR';
+  return `ANNEKTERAT - ${phaseOf(P.pct).name} (INTEGRATION ${Math.floor(Math.max(0, P.pct))}%)`;
+}
+// förhandsrutan: vad du förlorar och vad du vinner
+function releaseSummaryHtml(cid, compact = false) {
+  const P = releasePlan(cid);
+  const lose = [`INKOMST ${money(Math.round(P.income * 10) / 10)}/DAG`];
+  if (P.tribute) lose.push(`LYDSTATSSKATT ${money(P.tribute)}/MÅNAD`);
+  if (P.buildings) lose.push(`${P.buildings} BYGGNADER`);
+  if (P.queued) lose.push(`${P.queued} BYGGEN AVBRYTS (HALVA PENGARNA TILLBAKA)`);
+  const gain = [`RELATION MINST +60 MED LANDET`, `OMVÄRLDEN +${P.world}`, `STABILITET +${P.stab}`, `ORO -${P.unrest}`,
+    `IDEOLOGISK MAKT +${P.ideo}`, `MISSNÖJE (FÖRSVARET) -${P.griefCut}`, 'VAPENVILA 3 ÅR'];
+  // förhandsrutan i NATION är låg: två rader, det viktigaste först
+  if (compact) {
+    return `<span style="color:var(--red)">FÖRLORAR: ${lose.join(' \u{00B7} ')}${P.troops ? ` \u{00B7} ${P.troops} FÖRBAND GÅR HEM` : ''}${P.shrink ? ' \u{00B7} FOLKET SER RIKET KRYMPA' : ''}</span>`
+      + `<br><span style="color:#4ae37a">FÅR: ${gain.join(' \u{00B7} ')}</span>`;
+  }
+  return `<b>${releaseKindText(cid, P)}</b>`
+    + `<br><span style="color:var(--red)">DU FÖRLORAR: ${lose.join(' \u{00B7} ')}</span>`
+    + (P.troops ? `<br>DINA ${P.troops} FÖRBAND DÄR GÅR HEM` : '')
+    + `<br><span style="color:#4ae37a">DU FÅR: ${gain.join(' \u{00B7} ')}</span>`
+    + (P.shrink ? `<br><span style="color:var(--amber)">\u{26A0}\u{FE0F} LANDET ÄR FULLT INTEGRERAT - FOLKET SER RIKET KRYMPA (MISSNÖJE, GODKÄNNANDE -3)</span>` : '')
+    + `<br>KOSTAR ${RELEASE_PP} \u{2696}\u{FE0F}`;
+}
+function releaseCountry(cid) {
+  const s = state.solo;
+  const why = releaseBlocked(cid);
+  if (why) { warn(why); return false; }
+  const P = releasePlan(cid);
+  const c = globe.getCountry(cid);
+  const name = cname(cid);
+  const world = worldCtx().world;   // solo och spelarläget: det egna läget (värden friger landet i rummet)
+  s.res.pp -= RELEASE_PP;
+  // 1) landet lämnar riket: flaggan, integrationen, delningen, tvingade fanan och avväpningen
+  delete s.claims[cid];
+  delete s.integ?.[cid];
+  delete s.partial?.[cid];
+  delete s.wars?.[cid];
+  delete s.stateFlags?.[cid];
+  delete s.aiOwned?.[cid];
+  delete s.aiPuppets?.[cid];
+  delete s.faith?.by?.[cid];
+  if (s.disarmed) s.disarmed = s.disarmed.filter((x) => x !== cid);
+  // 2) städerna och byggnaderna följer med landet; påbörjade byggen avbryts (halva pengarna tillbaka)
+  for (const k of Object.keys(s.cityB || {})) if (keyCid(k) === cid) delete s.cityB[k];
+  let refund = 0;
+  s.buildQueue = (s.buildQueue || []).filter((b) => {
+    if (b.building && keyCid(b.cityKey || '') === cid) { refund += Math.round((BUILDINGS[b.building]?.money || 0) * 0.5); return false; }
+    if (!b.building && b.dest === cid) b.dest = s.home;   // förband som skulle mönstra där mönstrar hemma
+    return true;
+  });
+  const lvl = devOf(world, cid);
+  s.devQueue = (s.devQueue || []).filter((q) => {
+    if (q.cid !== cid) return true;
+    refund += Math.round((stepCost(lvl[q.kind] || 0).money || 0) * 0.5);
+    return false;
+  });
+  s.res.money += refund;
+  // 3) trupperna går hem: garnisonen till hemlandets garnison, armén marscherar hem
+  const gar = s.garrisons?.[cid] || [];
+  if (gar.length) (s.garrisons[s.home] ||= []).push(...gar);
+  if (s.garrisons) delete s.garrisons[cid];
+  if (s.army?.units.length && s.army.at === cid) {
+    s.army.at = s.home;
+    if (!s.armyMoving) armyFlyTo(capitalLL(s.home), 0, () => { updateArmyMarker(); refreshInfoPanel(); });
+  }
+  // 4) det fria landet: egen regering och en armé att försvara sig med
+  if (c) {
+    const ca = countryArmy(cid);
+    const fresh = defenderArmy(c, state.facts[cid]);
+    if (ca.units.length < fresh.length) ca.units = fresh;
+  }
+  if (P.kind !== 'puppet') (world.leaders ||= {})[cid] = pickLeader(cid);
+  // 5) omvärlden: landet blir en vän, grannarna och världen ser det med gillande
+  relChange(cid, Math.max(40, 60 - relOf(cid)), 'SJÄLVSTÄNDIGHETEN ÅTERGIVEN');
+  (s.truces ||= {})[cid] = (s.clock?.day || 0) + TRUCE_DAYS;
+  for (const n of globe.neighbors?.[cid] || []) if (n !== s.home && !s.claims[n] && globe.getCountry(n)) relChange(n, 8);
+  worldRelChange(P.world);
+  // 6) hemma: ockupationen är över (tillfälligt, klingar av i tickDay), missnöjet med kriget minskar
+  const add = (k, v) => { if (v) s.extra[k] = (s.extra[k] || 0) + v; };
+  add('stability', P.stab); add('unrest', -P.unrest); add('ideopower', P.ideo); add('approval', P.approval);
+  addGriev('forsvar', -P.griefCut);
+  if (P.shrink) addGriev('identitet', Math.round(4 + 4 * P.w));
+  // 7) i ett rum äger värden världen — den friger landet för alla
+  if (state.mode === 'player') {
+    (state.releasing ||= {})[cid] = true;
+    net.send('release', { country: cid, puppet: P.kind === 'puppet' });
+  }
+  newsFor('release', { land: c?.name || name });
+  toast(`\u{1F54A}\u{FE0F} ${name} ÄR FRITT IGEN${refund ? ` - ${money(refund)} TILLBAKA FRÅN AVBRUTNA BYGGEN` : ''}`, 'amber', 9000);
+  logEvent(`\u{1F54A}\u{FE0F} DU SLÄPPTE ${name} FRITT (${P.kind === 'puppet' ? 'LYDSTAT' : P.kind === 'part' ? 'DIN DEL' : 'ANNEKTERAT'})`, { mine: true });
+  recomputeNation();
+  updateArmyMarker();
+  renderBuildCorner();
+  renderResbar();
+  applyState();
+  if ($('#nation').classList.contains('show')) renderNationTab();
+  return true;
+}
+// ÖVERSIKT: listan över dina länder (utom hemlandet), var och en med SLÄPP FRITT (två tryck)
+let releaseListArmed = null;
+function realmListBox() {
+  const s = state.solo;
+  const div = document.createElement('div');
+  div.className = 'natgroup';
+  const ids = Object.keys(s?.claims || {}).filter((cid) => cid !== s.home && globe.getCountry(cid))
+    .sort((a, b) => (state.facts[b]?.p || 0) - (state.facts[a]?.p || 0));
+  const t = document.createElement('div');
+  t.className = 'gtitle';
+  t.textContent = `\u{25B8} DINA LÄNDER (${ids.length})`;
+  div.appendChild(t);
+  if (!ids.length) {
+    const none = document.createElement('div');
+    none.style.cssText = 'font-size:7px;color:var(--holo-dim);line-height:1.8';
+    none.textContent = 'INGA ERÖVRADE LÄNDER ELLER LYDSTATER ÄN. HEMLANDET KAN ALDRIG SLÄPPAS.';
+    div.appendChild(none);
+    return div;
+  }
+  if (releaseListArmed && !ids.includes(releaseListArmed)) releaseListArmed = null;
+  for (const cid of ids) {
+    const P = releasePlan(cid);
+    const row = document.createElement('div');
+    row.className = 'relrow';
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:7px;margin:4px 0;line-height:1.8';
+    const txt = document.createElement('span');
+    txt.style.flex = '1';
+    txt.innerHTML = `${cname(cid)} <span style="color:var(--holo-dim)">${releaseKindText(cid, P)} \u{00B7} ${money(Math.round(P.income * 10) / 10)}/DAG</span>`;
+    row.appendChild(txt);
+    const armed = releaseListArmed === cid;
+    const blocked = releaseBlocked(cid);
+    const b = document.createElement('button');
+    b.className = 'lawopt';
+    b.dataset.release = cid;
+    b.innerHTML = armed ? `\u{2714} TRYCK IGEN: SLÄPP` : `\u{1F54A}\u{FE0F} SLÄPP FRITT (${RELEASE_PP} \u{2696}\u{FE0F})`;
+    if (armed) b.style.color = 'var(--amber)';
+    if (blocked) { b.disabled = true; b.title = blocked; }
+    b.addEventListener('mouseenter', () => setPreview(`<span class="dc">\u{1F54A}\u{FE0F} SLÄPP ${cname(cid)} FRITT</span> &nbsp; ` + releaseSummaryHtml(cid, true)));
+    b.addEventListener('mouseleave', () => setPreview());
+    b.addEventListener('click', () => {
+      if (blocked) { warn(blocked); return; }
+      if (!armed) {
+        releaseListArmed = cid;
+        renderNationTab();
+        setPreview(`<span class="dc">\u{1F54A}\u{FE0F} SLÄPP ${cname(cid)} FRITT?</span> &nbsp; ` + releaseSummaryHtml(cid, true));
+        return;
+      }
+      releaseListArmed = null;
+      setPreview();
+      releaseCountry(cid);
+    });
+    row.appendChild(b);
+    div.appendChild(row);
+  }
+  return div;
 }
 
 // ---------- stadsbyggnader: hjälpare ----------
@@ -6668,6 +6987,7 @@ function renderNationTab() {
   }
   armyDiv.appendChild(build);
   body.appendChild(armyDiv);
+  body.appendChild(realmListBox());   // SLÄPP FRITT: dina länder, med knappen att släppa dem
 
   // RIKEN & STATSFÖRBUND: utropa historiska riken (kräver grundlandet + territorier)
   // eller bilda union/konfederation/federation/imperium av dina länder
@@ -7041,6 +7361,21 @@ function syncFlagVisuals() {
     if (spec) { nf.src = flagDataUrl(spec, 80); nf.style.display = 'block'; }
   }
 }
+// 5.38 UNIONSFLAGGAN: unionens flaggbilder hämtas i bakgrunden (flagmaker.js) — rita om banéret när de finns
+window.addEventListener('imperium-realflags', () => { if (state.solo?.home) syncFlagVisuals(); });
+// länderna i riket som kan vara med i flaggan: hemlandet, erövrade/ockuperade länder och lydstater
+function flagRealm() {
+  const s = state.solo;
+  if (!s?.home) return [];
+  const ids = [s.home, ...Object.keys(s.claims || {}).filter((cid) => cid !== s.home)];
+  return ids.map((cid) => {
+    const a2 = state.facts[cid]?.a2;
+    if (!a2) return null;
+    const it = integOf(cid);
+    const kind = cid === s.home ? 'HEMLAND' : s.claims[cid]?.puppet ? 'LYDSTAT' : isSplit(cid) ? 'DELVIS' : it ? PHASES[phaseIndex(it.pct)].name : 'ANNEKTERAT';
+    return { cid, a2: String(a2).toUpperCase(), name: globe.getCountry(cid)?.name || a2, kind };
+  }).filter(Boolean);
+}
 
 // ----- designfönstret -----
 const dz = { mode: null, draft: null, slot: 0, symTab: 'shape', agency: null };
@@ -7168,7 +7503,7 @@ function renderDesigner() {
   } else if (dz.mode === 'flag') {
     // V5.24: reglagen bor i flagdesigner.js — mallar i grupper, sex färger, fyra symbollager ur biblioteket,
     // mönster, text, kant och fransar, format, förslag, slumpa och ångra/gör om
-    renderFlagControls(ctl, d, { rerender: renderDesigner, preview: dzPreview, prev: $('#dzPrev'), nc: colorsOf(state.solo.home), ideo: ideoFlag(state.solo.home, state.solo.nation?.ideology) });
+    renderFlagControls(ctl, d, { rerender: renderDesigner, preview: dzPreview, prev: $('#dzPrev'), nc: colorsOf(state.solo.home), ideo: ideoFlag(state.solo.home, state.solo.nation?.ideology), realm: flagRealm() });
     // V5.22: hur flaggan byts — folket är fäst vid den gamla
     sec(`SÅ BYTS FLAGGAN — FOLKET ÄR FÄST VID DEN NUVARANDE TILL ${Math.round(flagAttach() * 100)} %`);
     const mr = row();
@@ -7470,7 +7805,8 @@ function flagCtx() {
   const sy = s.symbols || {};
   const others = Object.entries(FLAG_COLORS).filter(([a2]) => a2 !== state.facts[s.home]?.a2)
     .map(([a2, colors]) => ({ name: (globe.countries.find((c) => state.facts[c.id]?.a2 === a2)?.name || a2), colors }));
-  return { natColors: colorsOf(s.home), faith: stateFaith() || majorityFaith(realmFaith()), ideo: s.nation?.ideology, title: sy.title, animal: sy.animal, others };
+  return { natColors: colorsOf(s.home), faith: stateFaith() || majorityFaith(realmFaith()), ideo: s.nation?.ideology, title: sy.title, animal: sy.animal, others,
+    home: String(state.facts[s.home]?.a2 || '').toUpperCase(), realm: flagRealm().map((x) => x.a2) };   // 5.38: unionsflaggan
 }
 function flagNow() {
   const s = state.solo;
@@ -8486,8 +8822,13 @@ function agencyState() {
   const s = state.solo;
   if (!s?.nation || !s.home) return null;
   if (!s.agencies) s.agencies = initAgencies(s.home, globe.getCountry(s.home)?.name || 'LANDET', s.home + ':' + (s.saveId || ''), s.clock?.day || 1);
+  else if (!agCleaned.has(s.agencies)) {   // 5.36: gamla partier får de nya myndigheterna och fälten städas, en gång per laddning
+    cleanAgencies(s.agencies, s.home, globe.getCountry(s.home)?.name || 'LANDET', s.clock?.day || 1);
+  }
+  agCleaned.add(s.agencies);
   return s.agencies;
 }
+const agCleaned = new WeakSet();
 function agencySourceMods() {
   const st = agencyState();
   return st ? agencyMods(st) : {};
@@ -8504,7 +8845,7 @@ function agencyText(a) {
   return a.n !== a.orig || !a.t ? a.n : (a.sv || a.n);
 }
 function agencyNewsVars(a) {
-  return { myndighet: agencyText(a), slag: AG_KINDS[a.k]?.name.toLowerCase() || 'sitt uppdrag', 'nivå': AG_BUDGETS[a.lvl]?.name.toLowerCase() || '' };
+  return { myndighet: agencyText(a), slag: AG_KINDS[a.k]?.name.toLowerCase() || 'sitt uppdrag', 'nivå': agBudgetName(a.lvl).toLowerCase() };
 }
 // den riktiga loggan: ur agencies-data.js (id a3 = landets fjärde myndighet), egna får slagets
 function originalLogo(a) {
@@ -8532,6 +8873,7 @@ function tickAgencies() {
   const st = agencyState();
   if (!st) return;
   s.res.money -= agencyCostPerDay();
+  tickAgencyDay(st);   // 5.36: omorganisationen efter en sammanslagning blir klar
   // statistiken glider mot myndigheternas läge (ungefär en månad)
   const tg = agencyIndTargets(st);
   st.fx ||= {}; st.mul ||= {};
@@ -8549,32 +8891,35 @@ function tickAgencies() {
 }
 
 // ----- spelarens beslut -----
-function setAgencyBudget(id, lvl) {
+function setAgencyBudget(id, lvl0) {
+  // 5.36: budgeten är en glidare — lvl är ett tal 1–7 (0 = nedlagd), i tjugondelar
   const a = agencyById(id);
-  if (!a || lvl === a.lvl || !AG_BUDGETS[lvl]) return;
-  const K = AG_KINDS[a.k];
+  const lvl = Number(lvl0) === 0 ? 0 : Math.round(Math.max(1, Math.min(AG_MAX, Number(lvl0) || 0)) * 20) / 20;
+  if (!a || !Number.isFinite(lvl) || Math.abs(lvl - a.lvl) < 1e-9) return;
   const was = a.lvl;
   if (lvl === 0 && !mediaPay(AG_COSTS.close)) return;
   if (was === 0 && !mediaPay(AG_COSTS.reopen)) return;
   a.lvl = lvl;
   // nedskärningar i välfärd, trygghet och frihet märks — att lägga ner märks mest
-  if (K.griev && lvl < was) addGriev(K.griev, (was - lvl) * (lvl === 0 ? 3 : 1.5));
-  else if (K.griev && lvl > was && was < AG_NORMAL) addGriev(K.griev, -(Math.min(lvl, AG_NORMAL) - was));
+  for (const gk of new Set(agKindsOf(a).map((k) => AG_KINDS[k]?.griev).filter(Boolean))) {
+    if (lvl < was) addGriev(gk, (was - lvl) * (lvl === 0 ? 3 : 1.5));
+    else if (lvl > was && was < AG_NORMAL) addGriev(gk, -(Math.min(lvl, AG_NORMAL) - was));
+  }
   const v = agencyNewsVars(a);
-  const B = AG_BUDGETS[lvl];
+  const bn = `${agBudgetName(lvl)} (${Math.round(agBudgetAt(lvl).f * 100)} %)`;
   if (lvl === 0) {
     toast(`\u{26D4} ${agencyText(a).toUpperCase()} LÄGGS NER`, 'red', 7000);
     logEvent(`\u{26D4} ${agencyText(a).toUpperCase()} LADES NER`, { mine: true });
     newsFor('agency_close', v, 2);
   } else if (was === 0) {
-    toast(`\u{1F3DB}\u{FE0F} ${agencyText(a).toUpperCase()} ÖPPNAR IGEN — BUDGET ${B.name}`, 'amber', 6000);
+    toast(`\u{1F3DB}\u{FE0F} ${agencyText(a).toUpperCase()} ÖPPNAR IGEN — BUDGET ${bn}`, 'amber', 6000);
     logEvent(`\u{1F3DB}\u{FE0F} ${agencyText(a).toUpperCase()} ÖPPNADE IGEN`, { mine: true });
     newsFor('agency_reopen', v, 1);
   } else {
-    toast(`\u{1F3DB}\u{FE0F} ${agencyText(a).toUpperCase()}: BUDGET ${B.name}`, lvl > was ? 'amber' : '', 4000);
+    toast(`\u{1F3DB}\u{FE0F} ${agencyText(a).toUpperCase()}: BUDGET ${bn}`, lvl > was ? 'amber' : '', 4000);
     if (lvl >= 5 && was < 5) newsFor('agency_boost', v, 2);
-    else if (lvl <= 1 && was > 1) newsFor('agency_cut', v, 2);
-    else if (Math.random() < 0.5) newsFor(lvl > was ? 'agency_boost' : 'agency_cut', v, 1);
+    else if (lvl <= 1.5 && was > 1.5) newsFor('agency_cut', v, 2);
+    else if (Math.abs(lvl - was) >= 0.5 && Math.random() < 0.5) newsFor(lvl > was ? 'agency_boost' : 'agency_cut', v, 1);
   }
   agencyChanged();
 }
@@ -8638,9 +8983,9 @@ function agencyCtx() {
   return { count: sum.count, open: sum.open, closed: sum.closed, big: sum.big, cut: sum.cut, skill: sum.skill, spend: sum.spend, kinds: sum.kinds };
 }
 function agencyEventVars(kind) {
-  const list = (agencyState()?.list || []).filter((a) => a.lvl > 0 && (kind === 'any' || a.k === kind));
+  const list = (agencyState()?.list || []).filter((a) => a.lvl > 0 && (kind === 'any' || agHasKind(a, kind)));   // 5.36: också sammanslagna
   const a = kind === 'any' ? list[Math.floor(Math.random() * list.length)] : list[0];
-  return a ? { myndighet: agencyText(a), mynId: a.id, slag: AG_KINDS[a.k].name.toLowerCase() } : { myndighet: 'myndigheten', mynId: null, slag: 'sitt uppdrag' };
+  return a ? { myndighet: agencyText(a), mynId: a.id, slag: AG_KINDS[kind !== 'any' && AG_KINDS[kind] ? kind : a.k].name.toLowerCase() } : { myndighet: 'myndigheten', mynId: null, slag: 'sitt uppdrag' };
 }
 function applyAgencyChoice(ch) {
   const a = ch.vars?.mynId ? agencyById(ch.vars.mynId) : null;
@@ -8662,17 +9007,196 @@ function agencyEffectBits(ch) {
 }
 
 // ----- fliken MYNDIGHETER -----
-const AG_SHORT = ['\u{26D4}', 'SVÄLT', 'SNÅL', 'NORMAL', 'GENERÖS', 'STOR', 'ENORM'];
+// 5.36: budgeten dras med en glidare (som i BUDGET), och myndigheter kan slås ihop (agMerge = valet just nu)
+const AG_TICKS = ['SVÄLT', 'SNÅL', 'NORMAL', 'GENERÖS', 'STOR', 'ENORM', 'MAX'];
 const agStars = (n) => '\u{2605}'.repeat(n) + '\u{2606}'.repeat(5 - n);
+let agMerge = null;   // { sel: Set(id), plan: bool, name, goals: {slag: 0–100}, use: 0–1 }
+const agNum = (v) => { const x = Math.abs(v); return (x >= 10 ? Math.round(v) : x >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100).toString().replace('.', ','); };
+// statistiken en budget drar: de största förändringarna, gröna om de är bra
+function agIndBits(t, n = 4) {
+  const bits = [];
+  const good = (k, up) => (IND[k]?.better === 'low' ? !up : IND[k]?.better === 'high' ? up : null);
+  const muls = Object.entries(t.mul || {}).filter(([, f]) => Math.abs(f - 1) > 0.005).sort((a, b) => Math.abs(b[1] - 1) - Math.abs(a[1] - 1));
+  const adds = Object.entries(t.add || {}).filter(([, v]) => Math.abs(v) > 0.005).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const pick = [...muls.slice(0, Math.ceil(n / 2)).map((e) => ['m', ...e]), ...adds.slice(0, n).map((e) => ['a', ...e])].slice(0, n);
+  for (const [m, k, v] of pick) {
+    const up = m === 'm' ? v > 1 : v > 0;
+    const gd = good(k, up);
+    const txt = m === 'm' ? `${up ? '+' : '-'}${Math.round(Math.abs(v - 1) * 100)} %` : `${up ? '+' : '-'}${agNum(Math.abs(v))}`;
+    bits.push(`<span class="${gd == null ? 'dc' : gd ? 'dp' : 'dn'}">${String(IND[k]?.name || k).toUpperCase()} ${txt}</span>`);
+  }
+  return bits;
+}
+// vad myndigheten gör på nivån lvl (mot det normala): nationsvärden, pengar och statistik — raden under glidaren
+function agencyFxHtml(a, lvl, extra = null) {
+  const b = extra ? { ...a, ...extra, lvl } : { ...a, lvl };
+  const inc = moneyPerDay();
+  const mods = agencyMods({ list: [b] });
+  const cost = agencyCostPct({ list: [b] }) / 100 * inc;
+  const rev = agencyRevPct({ list: [b] }) / 100 * inc;
+  const bits = Object.entries(mods).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 5).map(([k, v]) => {
+    const gd = statGoodness(k, v) > 0;
+    return `<span class="${gd ? 'dp' : 'dn'}">${(STATS[k]?.name || k).toUpperCase()} ${v > 0 ? '+' : '-'}${Math.abs(v)}</span>`;
+  });
+  if (rev > 1e-3) bits.push(`<span class="dp">TAR IN ${money(rev)} / DAG</span>`);
+  if (Math.abs(cost) > 1e-3) bits.push(cost > 0 ? `<span class="dn">KOSTAR ${money(cost)} / DAG UTÖVER STATSBUDGETEN</span>` : `<span class="dp">STATSKASSAN ${'+' + money(-cost)} / DAG</span>`);
+  bits.push(...agIndBits(agencyIndTargets({ list: [b] }), 3));
+  return bits.length ? bits.join(' \u{00B7} ') : '<span class="dc">SOM VANLIGT \u{2014} NORMAL BUDGET GÖR INGEN SKILLNAD MOT IDAG</span>';
+}
 function agencyPreview(a, lvl) {
-  const K = AG_KINDS[a.k], B = AG_BUDGETS[lvl], inc = moneyPerDay();
+  const K = AG_KINDS[a.k], inc = moneyPerDay();
   const d0 = (agencyCostPct({ list: [{ ...a, lvl }] }) - agencyCostPct({ list: [a] })) / 100 * inc;
   const d = Math.abs(d0) < 1e-3 ? 0 : d0;
   const pp = lvl === 0 && a.lvl > 0 ? AG_COSTS.close : a.lvl === 0 && lvl > 0 ? AG_COSTS.reopen : 0;
-  const mods = deltaHtml(agencyModsAt(a, lvl));
+  const dm = diffMods(agencyModsAt(a, lvl), agencyModsAt(a, a.lvl));
+  const mods = Object.values(dm).some((x) => x) ? deltaHtml(dm) : '';
   const pengar = d > 0 ? `<span class="dn">KOSTAR ${money(d)} MER / DAG</span>` : d < 0 ? `<span class="dp">STATSKASSAN VINNER ${money(-d)} / DAG</span>` : '';
-  return `<span class="dc">${K.icon} ${escHtml(a.n)} — ${B.name}${pp ? ` — ${pp} \u{2696}\u{FE0F}` : ''}</span> &nbsp; ${pengar}`
-    + ` &nbsp; ${mods ? (a.own ? 'GER: ' : 'JÄMFÖRT MED NORMALT: ') + mods : a.own ? 'GER INGENTING NEDLAGD' : 'SOM VANLIGT'}<span class="lawdesc">${K.desc}</span>`;
+  return `<span class="dc">${K.icon} ${escHtml(a.n)} \u{2014} ${agBudgetName(lvl)} (${Math.round(agBudgetAt(lvl).f * 100)} %)${pp ? ` \u{2014} ${pp} \u{2696}\u{FE0F}` : ''}</span> &nbsp; ${pengar}`
+    + ` &nbsp; ${mods ? 'JÄMFÖRT MED NU: ' + mods : 'SOM NU'}<span class="lawdesc">${K.desc}</span>`;
+}
+// glidaren: dra = se vad det ger, släpp = beslutet
+function agencySlider(a, onDraft = null) {
+  const wrap = document.createElement('div');
+  wrap.className = 'agslide';
+  const closed = a.lvl === 0;
+  wrap.innerHTML = `<div class="agsrow"><input type="range" class="bgrange agrange" min="1" max="${AG_MAX}" step="0.05" value="${closed ? AG_NORMAL : a.lvl}"${closed ? ' disabled' : ''} aria-label="BUDGET">
+      <b class="agval"></b></div>
+    <div class="agticks">${AG_TICKS.map((t) => `<span>${t}</span>`).join('')}</div>
+    <div class="bgfx agfx"></div>`;
+  const inp = wrap.querySelector('input'), val = wrap.querySelector('.agval'), fx = wrap.querySelector('.agfx');
+  const show = (lvl) => {
+    if (closed) { val.innerHTML = '<span style="color:var(--red)">\u{26D4} NEDLAGD</span>'; fx.innerHTML = agencyFxHtml(a, 0); return; }
+    val.innerHTML = `${agBudgetName(lvl)}<small>${Math.round(agBudgetAt(lvl).f * 100)} %</small>`;
+    val.className = 'agval' + (Math.abs(lvl - a.lvl) > 1e-9 ? ' pend' : '');
+    fx.innerHTML = agencyFxHtml(a, lvl);
+    onDraft?.(lvl);
+  };
+  inp.addEventListener('input', () => { const v = Number(inp.value); show(v); setPreview(agencyPreview(a, v)); });
+  inp.addEventListener('change', () => setAgencyBudget(a.id, Number(inp.value)));
+  inp.addEventListener('mouseenter', () => setPreview(agencyPreview(a, Number(inp.value))));
+  inp.addEventListener('mouseleave', () => setPreview());
+  show(closed ? 0 : a.lvl);
+  return wrap;
+}
+// målen för en sammanslagen myndighet (och vid sammanslagningen): en glidare per slag + synergin
+function agencyGoalEditor(kinds, goals, use, syn, onChange) {
+  const box = document.createElement('div');
+  box.className = 'aggoals';
+  const rows = kinds.map((k) => {
+    const K = AG_KINDS[k];
+    const r = document.createElement('div');
+    r.className = 'aggrow';
+    r.innerHTML = `<span class="aglab">${K.icon} ${K.name}</span><input type="range" class="bgrange" min="0" max="100" step="5" value="${goals[k] ?? 50}" aria-label="MÅL ${K.name}"><b></b>`;
+    const inp = r.querySelector('input');
+    inp.addEventListener('input', () => { goals[k] = Number(inp.value); paint(); onChange(); });
+    box.appendChild(r);
+    return [k, r.querySelector('b')];
+  });
+  const ur = document.createElement('div');
+  ur.className = 'aggrow';
+  ur.innerHTML = `<span class="aglab">\u{1F517} SYNERGIN ${Math.round(syn * 100)} %<small>SPARA \u{2190} \u{2192} SATSA</small></span><input type="range" class="bgrange" min="0" max="100" step="5" value="${Math.round(use * 100)}" aria-label="SYNERGIN"><b></b>`;
+  const uin = ur.querySelector('input'), ub = ur.querySelector('b');
+  let u = use;
+  uin.addEventListener('input', () => { u = Number(uin.value) / 100; paint(); onChange(); });
+  box.appendChild(ur);
+  const paint = () => {
+    const f = goalFactors({ parts: kinds.map((k) => ({ k })), goal: goals });
+    const sh = goalShares({ parts: kinds.map((k) => ({ k })), goal: goals });
+    for (const [k, b] of rows) {
+      b.innerHTML = `${Math.round(sh[k] * 100)} %<small>${kinds.length > 1 ? `VERKAN \u{00D7}${agNum(f[k])}` : 'HELA VERKAN'}${sh[k] >= 0.5 && kinds.length > 1 ? ' \u{2022} HUVUDMÅL' : ''}</small>`;
+      b.className = f[k] > 1.05 ? 'up' : f[k] < 0.95 ? 'down' : '';
+    }
+    ub.innerHTML = `${Math.round((1 - u) * syn * 100)} % BILLIGARE<small>VERKAR SOM +${Math.round(u * syn * 100)} % BUDGET</small>`;
+  };
+  paint();
+  box.getUse = () => u;
+  return box;
+}
+function changeAgencyGoals(id, goals, use) {
+  const a = agencyById(id);
+  if (!a?.parts?.length || !mediaPay(AG_COSTS.goals)) return;
+  setGoals(a, goals, use);
+  const sh = goalShares(a);
+  const top = Object.entries(sh).sort((x, y) => y[1] - x[1])[0];
+  toast(`\u{1F3AF} ${agencyText(a).toUpperCase()}: NYA MÅL \u{2014} MEST ${AG_KINDS[top[0]].name} (${Math.round(top[1] * 100)} %)`, 'amber', 5000);
+  logEvent(`\u{1F3AF} ${agencyText(a).toUpperCase()} FICK NYA MÅL`, { mine: true });
+  agencyChanged();
+}
+// slå ihop de valda (agMerge)
+function mergeSelectedAgencies() {
+  const s = state.solo, st = agencyState(), m = agMerge;
+  if (!st || !m) return null;
+  const src = [...m.sel].map(agencyById).filter(Boolean);
+  const why = mergeBlock(src);
+  if (why) { warn(why); return null; }
+  if (!mediaPay(mergeCostPP(src.length))) return null;
+  const names = src.map((x) => agencyText(x).toUpperCase());
+  const a = mergeAgencies(st, src.map((x) => x.id), { name: m.name, goals: m.goals, use: m.use }, s.clock?.day || 1);
+  if (!a) return null;
+  agMerge = null;
+  toast(`\u{1F517} ${src.length} MYNDIGHETER BLIR EN: ${agencyText(a).toUpperCase()} \u{2014} OMORGANISATIONEN TAR ${dipDays(a)} DAGAR`, 'amber', 8000);
+  logEvent(`\u{1F517} ${names.join(', ')} SLOGS IHOP TILL ${agencyText(a).toUpperCase()}`, { mine: true });
+  newsFor('agency_new', agencyNewsVars(a), 2);
+  agencyChanged();
+  return a;
+}
+// panelen för sammanslagningen: valda, synergin, namn, mål och priset
+function agencyMergeBar(st) {
+  const m = agMerge;
+  const bar = document.createElement('div');
+  bar.className = 'agmerge';
+  const src = [...m.sel].map(agencyById).filter(Boolean);
+  const parts = src.flatMap((a) => (a.parts?.length ? a.parts : [{ k: a.k, own: a.own }]));
+  const why = mergeBlock(src);
+  const inc = moneyPerDay();
+  const syn = parts.length > 1 ? Math.min(0.35, 0.08 * (parts.length - 1) + 0.05 * (parts.length - new Set(parts.map((p) => p.k)).size)) : 0;
+  const drift = src.reduce((x, a) => x + agencyBudgetPct(a), 0) / 100 * inc;
+  const head = `<b>\u{1F517} SLÅ IHOP MYNDIGHETER</b> \u{2014} VALDA: ${src.length ? src.map((a) => `<span class="agn">${escHtml(agencyText(a))}</span>`).join(', ') : 'INGA \u{2014} TRYCK VÄLJ PÅ MYNDIGHETERNA'}`;
+  if (!m.plan) {
+    bar.innerHTML = `<div>${head}</div><div class="ftext">${why ? why : `SYNERGI ${Math.round(syn * 100)} % \u{2014} UPP TILL ${money(drift * syn)} / DAG BILLIGARE \u{2014} PRIS ${mergeCostPP(src.length)} \u{2696}\u{FE0F}. EN SAMMANSLAGEN MYNDIGHET HAR KVAR VAD DELARNA GJORDE, DU BESTÄMMER DESS MÅL OCH NAMN. DE FÖRSTA ${90} DAGARNA OMORGANISERAS DEN OCH GÖR MINDRE.`}</div>`;
+    const row = document.createElement('div');
+    row.className = 'macts';
+    const btn = (label, fn, dis = false) => { const b = document.createElement('button'); b.className = 'lawopt'; b.innerHTML = label; b.disabled = dis; b.addEventListener('click', fn); row.appendChild(b); return b; };
+    btn(`\u{27A1}\u{FE0F} VIDARE: NAMN OCH MÅL`, () => {
+      m.plan = true;
+      m.name = mergeName(parts);
+      m.goals = Object.fromEntries([...new Set(parts.map((p) => p.k))].map((k) => [k, 50]));
+      m.use = 0.5;
+      agencyChanged();
+    }, !!why).dataset.ag = 'mergenext';
+    btn('AVBRYT', () => { agMerge = null; agencyChanged(); });
+    bar.appendChild(row);
+    return bar;
+  }
+  const kinds = Object.keys(m.goals);
+  bar.innerHTML = `<div>${head}</div>
+    <div class="aggrow"><span class="aglab">\u{270F}\u{FE0F} NAMN</span><input type="text" class="agname" maxlength="48" value="${escHtml(m.name)}" aria-label="NAMN"></div>
+    <div class="ftext">\u{1F3AF} MÅLEN: DRA FÖR ATT BESTÄMMA VAD DEN NYA MYNDIGHETEN SKA SATSA PÅ. LIKA MÅL = SOM FÖRUT. ALLT PÅ ETT SLAG GER DET UPP TILL ${agNum(2.5)} GÅNGER SÅ STARK VERKAN \u{2014} OCH DE ANDRA INGEN. SYNERGIN KAN SPARA PENGAR ELLER GE MER VERKAN FÖR SAMMA PENGAR.</div>`;
+  const nameIn = bar.querySelector('.agname');
+  nameIn.addEventListener('input', () => { m.name = nameIn.value; });
+  const fx = document.createElement('div');
+  fx.className = 'bgfx agfx';
+  const ed = agencyGoalEditor(kinds, m.goals, m.use, syn, () => { m.use = ed.getUse(); paintFx(); });
+  // vad den nya myndigheten gör på den sammanvägda budgeten (utan omorganisationen)
+  const lvl = Math.round(src.reduce((x, a) => x + a.lvl * rawDrift(a), 0) / Math.max(1e-9, src.reduce((x, a) => x + rawDrift(a), 0)) * 20) / 20;
+  const paintFx = () => {
+    const fake = { id: 'mx', k: kinds[0], lvl, skill: Math.max(...src.map((a) => a.skill || 3)), own: parts.every((p) => p.own), parts, goal: m.goals, use: m.use, dip: 0 };
+    fx.innerHTML = `EFTER OMORGANISATIONEN, PÅ ${agBudgetName(lvl)} (${Math.round(agBudgetAt(lvl).f * 100)} %): ` + agencyFxHtml(fake, lvl)
+      + ` \u{00B7} <span class="dc">I DAG KOSTAR DE ${money(drift)} / DAG, SEDAN ${money(agencyBudgetPct(fake) / 100 * inc)}</span>`;
+  };
+  paintFx();
+  bar.append(ed, fx);
+  const row = document.createElement('div');
+  row.className = 'macts';
+  const btn = (label, fn) => { const b = document.createElement('button'); b.className = 'lawopt'; b.innerHTML = label; b.addEventListener('click', fn); row.appendChild(b); return b; };
+  btn(`\u{1F517} SLÅ IHOP \u{2014} ${mergeCostPP(src.length)} \u{2696}\u{FE0F}`, () => {
+    const a = mergeSelectedAgencies();
+    if (a) openDesigner('logo', a.id);
+  }).dataset.ag = 'mergego';
+  btn('\u{2B05}\u{FE0F} TILLBAKA', () => { m.plan = false; agencyChanged(); });
+  btn('AVBRYT', () => { agMerge = null; agencyChanged(); });
+  bar.appendChild(row);
+  return bar;
 }
 function renderAgencyTab(body) {
   const s = state.solo;
@@ -8690,58 +9214,99 @@ function renderAgencyTab(body) {
   g0.className = 'natgroup';
   g0.innerHTML = `<div class="gtitle">▸ MYNDIGHETERNA</div>
     <div class="mgrid">
-      <div>MYNDIGHETER<b>${sum.open}${sum.closed ? ` (${sum.closed} NEDLAGDA)` : ''}${sum.own ? ` \u{2022} ${sum.own} EGNA` : ''}</b></div>
+      <div>MYNDIGHETER<b>${sum.open}${sum.closed ? ` (${sum.closed} NEDLAGDA)` : ''}${sum.own ? ` \u{2022} ${sum.own} EGNA` : ''}${sum.merged ? ` \u{2022} ${sum.merged} SAMMANSLAGNA` : ''}</b></div>
       <div>BUDGET<b>${money(sum.budgetPct / 100 * inc)} / DAG</b></div>
       <div>MOT DET NORMALA<b>${sum.spend} %</b>${bar(sum.spend / 2, sum.spend > 130 ? 'var(--amber)' : sum.spend < 80 ? 'var(--red)' : 'var(--holo)')}</div>
       <div>STATSKASSAN<b style="color:${delta > 0 ? 'var(--red)' : delta < 0 ? '#4ae37a' : 'inherit'}">${delta > 0 ? '\-' + money(delta) : delta < 0 ? '+' + money(-delta) : '\u{00B1}0'} / DAG</b></div>
+      <div>EXTRA INTÄKTER<b style="color:${sum.revPct > 0.01 ? '#4ae37a' : 'inherit'}">${sum.revPct > 0.01 ? '+' + money(sum.revPct / 100 * inc) : '\u{00B1}0'} / DAG</b></div>
       <div>GENERALDIREKTÖRERNA<b>${sum.skill.toFixed(1).replace('.', ',')} AV 5</b>${bar(sum.skill * 20, 'var(--holo)')}</div>
       <div>STÖRRE / MINDRE ÄN NORMALT<b>${sum.big} / ${sum.cut}</b></div>
     </div>
-    <div class="ftext">MYNDIGHETERNA GER LANDET: ${deltaHtml(agencySourceMods()) || 'SOM VANLIGT — ALLA HAR NORMAL BUDGET'}</div>
-    <div class="ftext">${real ? (swe ? 'SVERIGES RIKTIGA MYNDIGHETER.' : 'LANDETS RIKTIGA MYNDIGHETER — MED SITT EGET NAMN OCH PÅ SVENSKA.') : 'INGA RIKTIGA MYNDIGHETER ÄR KÄNDA HÄR — DE HÄR ÄR PÅHITTADE.'}
-      NORMAL BUDGET FINNS REDAN I STATSBUDGETEN: MER KOSTAR, MINDRE SPARAR. HÅLL MUSEN ÖVER EN BUDGET FÖR ATT SE VAD DEN GÖR.</div>`;
+    <div class="ftext">MYNDIGHETERNA GER LANDET: ${Object.keys(agencySourceMods()).length ? deltaHtml(agencySourceMods()) : 'SOM VANLIGT \u{2014} ALLA HAR NORMAL BUDGET'}</div>
+    <div class="ftext">${real ? (swe ? 'SVERIGES RIKTIGA MYNDIGHETER, STORA OCH SMÅ.' : 'LANDETS RIKTIGA MYNDIGHETER, STORA OCH SMÅ \u{2014} MED SITT EGET NAMN OCH PÅ SVENSKA.') : 'INGA RIKTIGA MYNDIGHETER ÄR KÄNDA HÄR \u{2014} DE HÄR ÄR PÅHITTADE.'}
+      DRA I REGLAGET FÖR ATT ÄNDRA BUDGETEN. NORMAL (100 %) FINNS REDAN I STATSBUDGETEN: MER KOSTAR, MINDRE SPARAR. EN STOR SATSNING GER MYCKET \u{2014} SKATTEVERKET, TULLEN OCH EKOBROTTEN TAR IN MER ÄN DE KOSTAR.</div>`;
   body.appendChild(g0);
 
   // ▸ LANDETS MYNDIGHETER
   const g1 = document.createElement('div');
   g1.className = 'natgroup';
-  g1.innerHTML = `<div class="gtitle">▸ LANDETS MYNDIGHETER</div>`;
+  g1.innerHTML = `<div class="gtitle">▸ LANDETS MYNDIGHETER \u{2014} ${st.list.length} ST</div>`;
+  const tools = document.createElement('div');
+  tools.className = 'macts';
+  const mb = document.createElement('button');
+  mb.className = 'lawopt' + (agMerge ? ' cur' : '');
+  mb.dataset.ag = 'merge';
+  mb.innerHTML = agMerge ? '\u{1F517} SLÅ IHOP: VÄLJ MYNDIGHETER NEDAN' : '\u{1F517} SLÅ IHOP MYNDIGHETER';
+  mb.addEventListener('mouseenter', () => setPreview(`<span class="dc">\u{1F517} SLÅ IHOP 2\u{2013}${MERGE_MAX} MYNDIGHETER TILL EN \u{2014} ${AG_COSTS.mergeBase} + ${AG_COSTS.mergePer} \u{2696}\u{FE0F} PER MYNDIGHET.</span> &nbsp; DEN NYA GÖR ALLT DELARNA GJORDE, KOSTAR MINDRE (SYNERGI 8 % PER EXTRA DEL, MER OM DE GÖR SAMMA SAK) OCH FÅR DE MÅL DU BESTÄMMER. DE FÖRSTA 90 DAGARNA GÖR DEN MINDRE MEDAN DEN OMORGANISERAS.`));
+  mb.addEventListener('mouseleave', () => setPreview());
+  mb.addEventListener('click', () => { agMerge = agMerge ? null : { sel: new Set(), plan: false }; agencyChanged(); });
+  tools.appendChild(mb);
+  g1.appendChild(tools);
+  if (agMerge) {
+    agMerge.sel = new Set([...agMerge.sel].filter((id) => agencyById(id)));
+    g1.appendChild(agencyMergeBar(st));
+  }
   const list = document.createElement('div');
   list.className = 'aglist';
   for (const a of st.list) {
     const K = AG_KINDS[a.k];
     if (!K) continue;
     const card = document.createElement('div');
-    card.className = 'agcard' + (a.lvl === 0 ? ' closed' : '') + (a.own ? ' own' : '');
+    card.className = 'agcard' + (a.lvl === 0 ? ' closed' : '') + (a.own ? ' own' : '') + (a.parts?.length ? ' merged' : '') + (agMerge?.sel.has(a.id) ? ' sel' : '');
+    card.dataset.id = a.id;
     const renamed = a.n !== a.orig;
     const sub = [];
     if (renamed) sub.push(`TIDIGARE: <span class="agn">${escHtml(a.orig)}</span>${!swe && a.sv && a.sv !== a.orig ? ` \u{2014} ${escHtml(a.sv)}` : ''}`);
     else {
       if (a.t) sub.push(`<span class="agt">${escHtml(a.t)}</span>`);
-      if (!swe && !a.own && a.sv && a.sv.toUpperCase() !== a.n.toUpperCase()) sub.push(`PÅ SVENSKA: <span class="agsv">${escHtml(a.sv)}</span>`);
+      if (!swe && !a.own && !a.parts && a.sv && a.sv.toUpperCase() !== a.n.toUpperCase()) sub.push(`PÅ SVENSKA: <span class="agsv">${escHtml(a.sv)}</span>`);
     }
+    const kinds = agKindsOf(a);
+    if (a.parts?.length) sub.push(`\u{1F517} SAMMANSLAGEN AV ${a.parts.length}: <span class="agsv">${a.parts.map((p) => escHtml(p.t && !swe ? (p.sv || p.n) : p.n)).join(', ')}</span>`);
+    if (a.dip > 0) sub.push(`<span style="color:var(--amber)">\u{1F6A7} OMORGANISERAS \u{2014} ${Math.round((1 - a.dip) * 100)} % VERKAN, KLAR OM ${dipDays(a)} DAGAR</span>`);
     const bud = agencyBudgetPct(a) / 100 * inc;
+    const rev = agencyRevPct({ list: [a] }) / 100 * inc;
     card.innerHTML = `<span class="aglogo">${logoSvg(a.logo, 50)}</span>
       <div class="agi"><b class="agn">${escHtml(a.n)}</b>
         ${sub.map((x) => `<small>${x}</small>`).join('')}
-        <small>${K.icon} ${K.name}${a.own ? ' \u{2022} \u{2728} DIN EGEN' : ''}${a.x && !a.own ? ' \u{2022} PÅHITTAD' : ''} \u{2022} GD <span class="agstar">${agStars(a.skill)}</span> ${AG_SKILLS[a.skill - 1]}</small>
-        <small>${a.lvl === 0 ? '<span style="color:var(--red)">\u{26D4} NEDLAGD</span>' : `BUDGET <b>${AG_BUDGETS[a.lvl].name}</b> \u{2014} ${money(bud)} / DAG`}</small></div>`;
-    const brow = document.createElement('div');
-    brow.className = 'agbud';
-    AG_BUDGETS.forEach((B, i) => {
-      const b = document.createElement('button');
-      b.className = 'lawopt' + (a.lvl === i ? ' cur' : '');
-      b.textContent = AG_SHORT[i];
-      b.title = i === 0 ? (a.own ? 'VILA' : 'LÄGG NER') : B.name;
-      b.addEventListener('mouseenter', () => setPreview(agencyPreview(a, i)));
-      b.addEventListener('mouseleave', () => setPreview());
-      b.addEventListener('click', () => {
-        if (i === a.lvl) return;
-        if (i === 0 && card.dataset.armed !== '1') { card.dataset.armed = '1'; toast(`TRYCK IGEN FÖR ATT LÄGGA NER ${agencyText(a).toUpperCase()}`, 'red', 3000); return; }
-        setAgencyBudget(a.id, i);
+        <small>${kinds.map((k) => `${AG_KINDS[k].icon} ${AG_KINDS[k].name}`).join(' + ')}${a.own ? ' \u{2022} \u{2728} DIN EGEN' : ''}${a.x && !a.own ? ' \u{2022} PÅHITTAD' : ''} \u{2022} GD <span class="agstar">${agStars(a.skill)}</span> ${AG_SKILLS[a.skill - 1]}</small>
+        <small>${a.lvl === 0 ? '<span style="color:var(--red)">\u{26D4} NEDLAGD</span>' : `BUDGET <b>${agBudgetName(a.lvl)} \u{00B7} ${Math.round(agBudgetAt(a.lvl).f * 100)} %</b> \u{2014} ${money(bud)} / DAG${rev > 1e-3 ? ` \u{2014} <span style="color:#4ae37a">TAR IN ${money(rev)} / DAG</span>` : ''}`}</small></div>`;
+    if (agMerge) {
+      const pick = document.createElement('button');
+      pick.className = 'lawopt agpick' + (agMerge.sel.has(a.id) ? ' cur' : '');
+      pick.innerHTML = agMerge.sel.has(a.id) ? '\u{2611}\u{FE0F} VALD' : '\u{2610} VÄLJ';
+      pick.disabled = a.lvl === 0 || agMerge.plan;
+      pick.addEventListener('click', () => {
+        if (agMerge.sel.has(a.id)) agMerge.sel.delete(a.id); else agMerge.sel.add(a.id);
+        agencyChanged();
       });
-      brow.appendChild(b);
-    });
+      card.appendChild(pick);
+    }
+    card.appendChild(agencySlider(a));
+    // målen för en sammanslagen myndighet
+    if (a.parts?.length && kinds.length > 1 && a.lvl > 0) {
+      const det = document.createElement('details');
+      det.className = 'bgfold agfold';
+      det.open = agGoalsOpen.has(a.id);
+      det.addEventListener('toggle', () => { if (det.open) agGoalsOpen.add(a.id); else agGoalsOpen.delete(a.id); });
+      const sh = goalShares(a);
+      det.innerHTML = `<summary>\u{1F3AF} MÅL: ${kinds.map((k) => `${AG_KINDS[k].icon} ${Math.round(sh[k] * 100)} %`).join(' \u{00B7} ')} \u{00B7} SYNERGI ${Math.round(synergyOf(a) * 100)} %</summary>`;
+      const goals = { ...a.goal };
+      const ed = agencyGoalEditor(kinds, goals, a.use ?? 0.5, synergyOf(a), () => {
+        const draft = { goal: goals, use: ed.getUse() };
+        setPreview(`<span class="dc">\u{1F3AF} NYA MÅL FÖR ${escHtml(a.n)} \u{2014} ${AG_COSTS.goals} \u{2696}\u{FE0F}</span> &nbsp; ${agencyFxHtml(a, a.lvl, draft)}`);
+        gfx.innerHTML = 'MED DE NYA MÅLEN: ' + agencyFxHtml(a, a.lvl, draft);
+      });
+      const gfx = document.createElement('div');
+      gfx.className = 'bgfx agfx';
+      const ok = document.createElement('button');
+      ok.className = 'lawopt';
+      ok.dataset.ag = 'goals';
+      ok.innerHTML = `\u{1F3AF} SPARA MÅLEN \u{2014} ${AG_COSTS.goals} \u{2696}\u{FE0F}`;
+      ok.addEventListener('click', () => changeAgencyGoals(a.id, goals, ed.getUse()));
+      det.append(ed, gfx, ok);
+      card.appendChild(det);
+    }
     const acts = document.createElement('div');
     acts.className = 'macts';
     const act = (label, title, fn) => {
@@ -8754,14 +9319,19 @@ function renderAgencyTab(body) {
       b.addEventListener('click', fn);
       acts.appendChild(b);
     };
-    act('\u{270F}\u{FE0F} NAMN', `BYT NAMN PÅ MYNDIGHETEN — ${AG_COSTS.rename} \u{2696}\u{FE0F}`, () => renameAgency(a.id));
-    act('\u{1F3A8} LOGGA', 'RITA OM LOGGAN — STIL, FÄRGER, BILD OCH TEXT', () => openDesigner('logo', a.id));
-    act('\u{1F454} NY CHEF', `NY GENERALDIREKTÖR — ${AG_COSTS.boss} \u{2696}\u{FE0F}. EN SKICKLIG CHEF GÖR EN STÖRRE BUDGET UPP TILL 30 % MER VERKSAM, EN UDUGLIG 30 % MINDRE. DU VET INTE VEM DU FÅR`, () => newBoss(a.id));
+    act('\u{270F}\u{FE0F} NAMN', `BYT NAMN PÅ MYNDIGHETEN \u{2014} ${AG_COSTS.rename} \u{2696}\u{FE0F}`, () => renameAgency(a.id));
+    act('\u{1F3A8} LOGGA', 'RITA OM LOGGAN \u{2014} STIL, FÄRGER, BILD OCH TEXT', () => openDesigner('logo', a.id));
+    act('\u{1F454} NY CHEF', `NY GENERALDIREKTÖR \u{2014} ${AG_COSTS.boss} \u{2696}\u{FE0F}. EN SKICKLIG CHEF GÖR EN STÖRRE BUDGET UPP TILL 30 % MER VERKSAM, EN UDUGLIG 30 % MINDRE. DU VET INTE VEM DU FÅR`, () => newBoss(a.id));
+    if (a.lvl === 0) act(`\u{1F3DB}\u{FE0F} ÖPPNA IGEN`, `ÖPPNA MYNDIGHETEN IGEN MED NORMAL BUDGET \u{2014} ${AG_COSTS.reopen} \u{2696}\u{FE0F}`, () => setAgencyBudget(a.id, AG_NORMAL));
+    else act(`\u{26D4} ${a.own ? 'VILA' : 'LÄGG NER'}`, `LÄGG NER MYNDIGHETEN \u{2014} ${AG_COSTS.close} \u{2696}\u{FE0F}. DEN SPARAR HELA SIN BUDGET MEN ALLT DEN GJORDE FÖRSVINNER, OCH FOLK MÄRKER DET`, () => {
+      if (card.dataset.armed !== '1') { card.dataset.armed = '1'; toast(`TRYCK IGEN FÖR ATT LÄGGA NER ${agencyText(a).toUpperCase()}`, 'red', 3000); return; }
+      setAgencyBudget(a.id, 0);
+    });
     if (a.own) act('\u{1F5D1}\u{FE0F} AVVECKLA', 'MYNDIGHETEN AVVECKLAS FÖR GOTT', () => {
       if (card.dataset.del !== '1') { card.dataset.del = '1'; toast(`TRYCK IGEN FÖR ATT AVVECKLA ${agencyText(a).toUpperCase()}`, 'red', 3000); return; }
       removeAgency(a.id);
     });
-    card.append(brow, acts);
+    card.appendChild(acts);
     list.appendChild(card);
   }
   g1.appendChild(list);
@@ -8790,6 +9360,7 @@ function renderAgencyTab(body) {
   g2.appendChild(kr);
   body.appendChild(g2);
 }
+const agGoalsOpen = new Set();
 
 // ---------- BUDGETEN (budget.js) — skatter, anslag per område och regleringar ----------
 // state.solo.budget skapas ur hemlandets verkliga nivåer (statistiken utan politik) och allt räknas mot
@@ -8840,7 +9411,19 @@ function budgetCarry() {
   carryCache = { key, b, e0: b.e0, c };
   return c;
 }
-function budgetCtx() { return { Y: bankY(), debt: state.solo?.bank?.debt || 0, carry: budgetCarry() }; }
+// V5.38 (Carl 12-20: «om man har en stor befolkning ska andelen pengar du får in på skatter och hur kostsamt något är
+// följa den»): rikets BNP i spelets pengar (bankY) växer bara med roten ur folkmängden. Budgeten räknar på
+// bankY × befolkningsfaktorn, så att skatterna och utgifterna växer i takt med folket: 10 miljoner = 1, 100 miljoner ≈ 3,2,
+// 1,4 miljarder ≈ 12 (högst 15, minst 0,5). Banken, skulden och kreditbetyget räknar som förut på bankY.
+function budgetPopScale() {
+  let p = 0;
+  for (const { cid, share } of myRealmParts()) p += (state.facts[cid]?.p || 0) * share;
+  return Math.max(0.5, Math.min(15, Math.sqrt(Math.max(1, p) / 1e7)));
+}
+function budgetCtx() {
+  const k = budgetPopScale(), Yb = bankY();
+  return { Y: Yb * k, Yb, popK: k, debt: (state.solo?.bank?.debt || 0) * k, carry: budgetCarry() };
+}
 function applyBudgetToIndicators(out) {
   const s = state.solo, b = s?.budget;
   if (!out || !b?.start || !s.nation || b.home !== s.home) return;
@@ -11074,7 +11657,7 @@ function renderCabinetTab(body) {
     pickB.className = 'armybtn';
     pickB.innerHTML = cabPick?.post === pid ? 'STÄNG' : m ? 'BYT UT' : 'VÄLJ<br>MINISTER';
     pickB.addEventListener('click', () => {
-      cabPick = cabPick?.post === pid ? null : { post: pid, list: makeCandidates(s.nation, pid, 5, { demo, day: s.clock.day }) };
+      cabPick = cabPick?.post === pid ? null : { post: pid, list: makeCandidates(s.nation, pid, 5, { demo, home: s.home, day: s.clock.day }) };
       renderNationTab();
     });
     btns.appendChild(pickB);
@@ -11125,7 +11708,7 @@ function renderCabinetTab(body) {
       rr.addEventListener('click', () => {
         if (s.res.pp < REROLL_COST) { warn(`KRÄVER ${REROLL_COST} \u{2696}\u{FE0F}`); return; }
         s.res.pp -= REROLL_COST;
-        cabPick.list = makeCandidates(s.nation, pid, 5, { demo, day: s.clock.day });
+        cabPick.list = makeCandidates(s.nation, pid, 5, { demo, home: s.home, day: s.clock.day });
         renderResbar(); renderNationTab();
       });
       box.appendChild(rr);
@@ -11139,7 +11722,7 @@ function renderCabinetTab(body) {
       yb.addEventListener('click', () => {
         if (s.res.pp < REROLL_COST) { warn(`KRÄVER ${REROLL_COST} \u{2696}\u{FE0F}`); return; }
         s.res.pp -= REROLL_COST;
-        cabPick.list = makeCandidates(s.nation, pid, 5, { demo, day: s.clock.day, young: true });
+        cabPick.list = makeCandidates(s.nation, pid, 5, { demo, home: s.home, day: s.clock.day, young: true });
         renderResbar(); renderNationTab();
       });
       box.appendChild(yb);
@@ -12993,6 +13576,21 @@ function startTV(wantCode) {
         applyState();
         toast(`${player.name.toUpperCase()} HAR ${d?.puppet ? 'UNDERKUVAT' : 'ERÖVRAT'} ${c.name.toUpperCase()}!`, 'amber', 6000);
         tvHighlight(c, player);
+      } else if (t === 'release') {
+        // SLÄPP FRITT: spelaren ger ett land självständigheten tillbaka — värden friger det i världen
+        const player = state.players.find((p) => p.id === peerId);
+        const id = String(d?.country || '');
+        const c = globe.getCountry(id);
+        if (!player || !c || id === player.home || !(player.claims || []).includes(id)) return;
+        player.claims = player.claims.filter((x) => x !== id);
+        player.puppets = (player.puppets || []).filter((x) => x !== id);
+        const w = state.hostWorld;
+        delete w.aiOwned?.[id];
+        delete w.aiPuppets?.[id];
+        if (!d?.puppet) (w.leaders ||= {})[id] = pickLeader(id);   // ny egen regering
+        broadcastState();
+        applyState();
+        toast(`\u{1F54A}\u{FE0F} ${player.name.toUpperCase()} HAR SLÄPPT ${c.name.toUpperCase()} FRITT`, 'amber', 6000);
       } else if (t === 'battle') {
         // spelaren gick in i/ur strid → kör kön
         const player = state.players.find((p) => p.id === peerId);
@@ -13320,7 +13918,10 @@ function startPlayer(name, code) {
         // spegla mina länder från värden så solo-vägarna funkar (bygge, riken, fakta)
         if (state.solo && me) {
           state.solo.claims = {};
+          // SLÄPP FRITT: ett land jag just släppt står kvar hos värden tills den hunnit — hoppa över det
+          for (const cid of Object.keys(state.releasing || {})) if (!(me.claims || []).includes(cid)) delete state.releasing[cid];
           for (const cid of (me.claims || [])) {
+            if (state.releasing?.[cid]) continue;
             const isPuppet = me.puppets?.includes(cid);
             state.solo.claims[cid] = { color: me.color, playerName: 'DU', puppet: isPuppet };
             // nyvunnet land (även via PvP) ska integreras — lydstater styr sig själva
@@ -14312,6 +14913,7 @@ window.__imperium = {
   renderCrimeTab, tickCrime, crimeRise, openSavesPanel, listSaves,   // V5.18
   renderTicker, newsFor, mediaState, mediaSum, tickMedia, tickExtremes, closeChannel, censorChannel, setPs, grantChannel,   // V5.20
   agencyState, setAgencyBudget, newBoss, foundAgency, tickAgencies, agencyCtx, renderAgencyTab, openDesigner,   // V5.21
+  mergeSelectedAgencies, changeAgencyGoals, agencyMergeSel: (ids) => { agMerge = { sel: new Set(ids), plan: false }; },   // 5.36
 };
 // V5.33 RYMDEN: testkrokar
 window.__imperium.space = { ctx: () => spaceCtx(), state: () => spaceState(state.solo), open: openSpace, refresh: refreshSpace, ui: spaceDebug, gamePayload: () => gamePayload(),

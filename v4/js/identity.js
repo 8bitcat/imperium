@@ -18,7 +18,8 @@
 //   • MONUMENTEN, ORDNARNA, SEDLARNAS MOTIV och FRIMÄRKENA.
 // main.js äger tillståndet (state.solo.identity), dagstakten och panelerna; den här filen är logik och data.
 
-import { LAYOUTS, SHAPES, SYMBOLS, specLayers } from './flagmaker.js';
+import { LAYOUTS, SHAPES, SYMBOLS, specLayers, specFlagCodes, UNION_FLAGS } from './flagmaker.js';
+import { FLAG_COLORS } from './blocs.js';   // 5.38: unionsflaggans länder bidrar med sina färger
 
 export const YEAR = 120;                 // speldagar per spelår (realism.js YEAR_DAYS)
 export const START_YEAR = 2025;          // spelet börjar i verkligheten det här året
@@ -71,6 +72,9 @@ const LAYOUT_INFO = {
   crossfim: [3, 1.2], cross4: [3, 1.3], saltirefim: [3, 1.3], saltirequad: [3, 1.4], pallUp: [4, 1.8], cantonH2: [3, 0.9], quarterly4: [4, 1.2],
   bendsin: [2, 0.9], bendfim: [4, 1.5], perbendsin: [2, 0.6], diag3: [3, 0.9], tri4: [2, 1.0], checkered: [2, 1.9], triangleR: [3, 1.15],
   triangleTall: [2, 0.8], chevronTop: [2, 0.8], chevronBottom: [2, 0.8], frame: [3, 1.2], diskhoist: [2, 0.55], rings: [3, 1.5], rays32: [2, 2.0], raysHoist: [2, 1.6],
+  // 5.38 UNIONER — flaggorna i dem räknas för sig (unionFx)
+  uCanton: [1, 0.9], uCantonStripes: [2, 1.6], uCantonQ: [2, 1.6], uSide: [0, 0.5], uStack: [0, 0.5], uQuarter: [0, 0.8], uCross4: [1, 1.1],
+  uGrid: [1, 1.2], uRing: [1, 1.0], uRow: [2, 1.1], uHoist: [2, 1.1],
 };
 const TRICOLOR = new Set(['h2', 'h3', 'v2', 'v3', 'h3wide', 'solid', 'h3thin', 'v3wide', 'h4', 'v4']);
 function rgb(c) {
@@ -90,6 +94,8 @@ function usedColors(spec, layers = specLayers(spec)) {
   const cs = (spec.colors || []).slice(0, n);
   // V5.24: varje lager, konturerna, texten, mönstret, kanten och fransarna
   for (const L of layers) { if (SYMBOLS[L.s]) cs.push(L.c); if (L.o && L.w > 0) cs.push(L.o); }
+  // 5.38: varje lands flagga i unionsflaggan har sina egna färger (okända länder räknas som två till)
+  for (const a2 of specFlagCodes(spec)) cs.push(...(FLAG_COLORS[a2] || [`#${(a2.charCodeAt(0) * 4099).toString(16).slice(-6).padStart(6, '0')}`, `#${(a2.charCodeAt(1) * 7919).toString(16).slice(-6).padStart(6, '0')}`]));
   if (spec.text?.t) { cs.push(spec.text.c); if (spec.text.p === 'ribbon') cs.push(spec.text.b); }
   if (spec.pat) cs.push(spec.pat.c);
   if (spec.edge) cs.push(spec.edge.c);
@@ -103,8 +109,10 @@ const SYM_MEANING = {
   islam: ['crescent', 'crescentstar', 'moonstars', 'crescentup'],
   christ: ['cross', 'plus', 'nordiccross', 'maltese', 'pattee', 'celtic', 'patriarchal', 'orthodox', 'potent', 'botonny', 'crosslet', 'anchorcross'],
   jew: ['star6', 'hexagram'], dharma: ['wheel', 'lotus'], left: ['hammer', 'gear', 'wheat', 'crosshammers', 'smith'],
-  crown: ['crown', 'crown2', 'coronet', 'orb', 'scepter'],
-  green: ['leaf', 'tree', 'pine', 'palm', 'cedar', 'oak', 'olive', 'sprout', 'mapleleaf', 'clover', 'flower'],
+  crown: ['crown', 'crown2', 'coronet', 'orb', 'scepter', 'he_imperialcrown', 'he_tiara', 'he_diadem', 'he_ducal', 'he_starcrown', 'he_easterncrown',
+    'he_pearlcrown', 'he_crowncushion', 'he_sceptres', 'he_orbsceptre', 'he_throne', 'he_crownedshield'],
+  green: ['leaf', 'tree', 'pine', 'palm', 'cedar', 'oak', 'olive', 'sprout', 'mapleleaf', 'clover', 'flower', 'na_birch', 'na_willow', 'na_baobab',
+    'na_cypress', 'na_bonsai', 'na_forest', 'na_fern', 'na_oakleaf', 'na_birchleaf', 'na_ginkgo', 'na_bamboo'],
 };
 const SYM_TO_MEANING = {};
 for (const [k, list] of Object.entries(SYM_MEANING)) for (const id of list) SYM_TO_MEANING[id] = k;
@@ -120,6 +128,7 @@ export function flagScore(spec, ctx = {}) {
   for (const L of layers) {
     const cnt = symFactor(L.n);
     const info = SYMBOLS[L.s];
+    if (L.s[0] === '@') { symC += 1.1 * cnt; seals = Math.min(seals, 52); continue; }   // 5.38: ett lands flagga som lager
     if (info) {
       symC += (SHAPES[L.s] ? 0.6 : info.d >= 2 ? 1.6 : info.d === 1 ? 1.0 : 0.6) * cnt + (L.o && L.w > 0 ? 0.25 : 0);
       if (info.d >= 2) detailed++;
@@ -135,6 +144,11 @@ export function flagScore(spec, ctx = {}) {
   if (spec.text?.t) { symC += 0.8; seals = Math.min(seals, 22); }   // NAVA: aldrig bokstäver på en flagga
   if (spec.edge) symC += 0.15;
   if (spec.fringe) symC += 0.15;
+  // 5.38 UNIONSFLAGGAN: flaggor i flaggan — svåra att rita ur minnet och en klump på avstånd
+  const codes = specFlagCodes(spec), fN = codes.length;
+  const uN = UNION_FLAGS[spec.layout] != null ? fN - layers.filter((L) => L.s[0] === '@').length : 0;
+  if (uN > 0) symC += 0.8 * uN;
+  if (fN) seals = Math.min(seals, fN >= 4 ? 30 : fN >= 2 ? 42 : 55);
   const simple = clamp(100 - (lc + symC) * 22, 0, 100);
   // 2: symbolik — knyter flaggan an till landet, tron, idéerna eller djuret?
   let mean = layers.length ? 50 : 58;
@@ -160,6 +174,13 @@ export function flagScore(spec, ctx = {}) {
   }
   if (fits) mean += 18 + Math.min(1, fits - 1) * 6;
   else if (misfits) mean -= 12;
+  // 5.38: unionens flaggor betyder något — hemlandets mest, rikets andra länder lite, främmande länders inget
+  if (fN) {
+    const realm = ctx.realm || [];
+    if (ctx.home && codes.includes(ctx.home)) mean += 16;
+    mean += Math.min(12, 6 * codes.filter((a2) => a2 !== ctx.home && realm.includes(a2)).length);
+    mean -= 4 * codes.filter((a2) => a2 !== ctx.home && !realm.includes(a2)).length;
+  }
   mean = clamp(mean, 0, 100);
   // 3: två eller tre färger
   const nc = used.length;
@@ -176,12 +197,13 @@ export function flagScore(spec, ctx = {}) {
     }
   }
   if (distinct > 40 && natHits && TRICOLOR.has(spec.layout)) distinct = 84;   // släkt med landets egna — det är tillåtet
+  if (fN) distinct = Math.max(30, distinct - 8 - 4 * fN);   // 5.38: andra länders flaggor gör den mindre egen
   const parts = [
-    { id: 'simple', name: 'ENKEL', v: simple, tip: 'Färre fält och färre symboler — ett barn ska kunna rita den ur minnet.' },
+    { id: 'simple', name: 'ENKEL', v: simple, tip: fN ? 'Färre flaggor i flaggan — en union syns bäst med en enda gemensam symbol.' : 'Färre fält och färre symboler — ett barn ska kunna rita den ur minnet.' },
     { id: 'mean', name: 'MENING', v: mean, tip: 'Landets egna färger och en symbol som betyder något för folket.' },
     { id: 'colors', name: 'FÄRGER', v: colors, tip: 'Två eller tre klara färger.' },
     { id: 'seals', name: 'UTAN SIGILL', v: seals, tip: spec.text?.t ? 'Ingen text på flaggan — den går inte att läsa på avstånd eller från baksidan.' : 'Inga detaljerade bilder — de blir en klump på avstånd.' },
-    { id: 'distinct', name: 'EGEN', v: distinct, tip: like ? `Förväxlas med ${like}s flagga.` : 'Den ska inte gå att ta för ett annat lands.' },
+    { id: 'distinct', name: 'EGEN', v: distinct, tip: like ? `Förväxlas med ${like}s flagga.` : fN ? 'Andra länders flaggor i din gör den mindre din egen.' : 'Den ska inte gå att ta för ett annat lands.' },
   ];
   const total = Math.round(simple * 0.25 + mean * 0.2 + colors * 0.2 + seals * 0.15 + distinct * 0.2);
   return { total, parts, grade: gradeOf(total), like };
