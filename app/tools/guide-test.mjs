@@ -196,7 +196,11 @@ async function kor(W, H) {
   let igen = null;
   for (let i = 0; i < 20; i++) {   // en händelse som dyker upp just nu ligger först – guiden väntar bakom den
     await vila(500);
-    await page.evaluate(() => { const ev = document.querySelector('#eventovl.show'); [...(ev?.querySelectorAll('button') || [])].find((x) => !x.disabled && x.offsetParent)?.click(); });
+    // en händelse eller ett av appens kort (#appogk: «NORGE ÄR DITT», PROVA RYMDEN, erbjudandet) – guiden väntar bakom dem
+    await page.evaluate(() => {
+      [...(document.querySelector('#eventovl.show')?.querySelectorAll('button') || [])].find((x) => !x.disabled && x.offsetParent)?.click();
+      [...(document.querySelector('#appogk.show')?.querySelectorAll('button') || [])].filter((x) => !x.disabled && x.offsetParent).pop()?.click();   // sista = OK / INTE NU
+    });
     igen = await nu();
     if (igen.v?.syns) break;
   }
