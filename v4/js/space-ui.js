@@ -407,7 +407,7 @@ function renderPanel() {
     h += `<div class="spintro">${esc(B.blurb)}</div>`;
     h += `<div class="sph">1. VÄLJ STYRKA</div><div class="sppacks">${PACKS.map((p) => {
       const lc = launchCost(ctx, key, p.id);
-      return `<div class="sppack ${pack === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><span>${comp(lc.units)}</span><span>${money(lc.money)} · ${lc.man} \u{1F9CD}</span><i>${esc(p.desc)}</i></div>`;
+      return `<div class="sppack ${pack === p.id ? 'on' : ''}" data-pack="${p.id}"><b>${p.name}</b><span>${comp(lc.units)}</span><span>${lc.free ? '\u{1F381} GRATIS – PROVA RYMDEN' : `${money(lc.money)} · ${lc.man} \u{1F9CD}`}</span><i>${esc(p.desc)}</i></div>`;
     }).join('')}</div>`;
     h += `<div class="sph">2. VÄLJ LANDNINGSPLATS PÅ KLOTET</div>`;
     if (spaceGateLocked()) h += btn(buyLabel(key), null, 'buyspace', 'amber');

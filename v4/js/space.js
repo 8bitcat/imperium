@@ -69,7 +69,10 @@ function hashStr(str) { let h = 2166136261; for (const ch of String(str)) h = Ma
 export function compOfUnits(units) { const c = {}; for (const u of units || []) c[u.type] = (c[u.type] || 0) + 1; return c; }
 export const unitCount = (units) => (units || []).length;
 
-export function isUnlocked(ctx, key) { return ctx.hasUnlock(BODIES[key].unlock); }
+// 5.38.1 (apprapporten s7): PROVA RYMDEN – appen kan ge en gratis landning (s.space.trial[key] = 'free'). Under och
+// efter provet syns kroppen som upplåst, men fler uppskjutningar kräver forskningen ('used').
+export function isUnlocked(ctx, key) { return ctx.hasUnlock(BODIES[key].unlock) || !!ctx.s?.space?.trial?.[key]; }
+const trialFree = (ctx, key) => ctx.s?.space?.trial?.[key] === 'free';
 
 // kostnaden för en uppskjutning (och för förstärkningar: bara förbanden)
 export function packCost(key, packId) {
@@ -82,6 +85,7 @@ export function packCost(key, packId) {
 export function launchCost(ctx, key, packId) {
   const B = BODIES[key];
   const pc = packCost(key, packId);
+  if (trialFree(ctx, key)) return { money: 0, man: 0, units: pc.units, free: true };
   return { money: Math.round(Math.max(B.launchMin, B.launchDays * ctx.mpd) + pc.money), man: pc.man, units: pc.units };
 }
 export function outpostCost(ctx) { return Math.round(Math.max(OUTPOST.costMin, OUTPOST.costDays * ctx.mpd)); }
@@ -224,7 +228,7 @@ function around(s, key, start, n, ok) {
 // svarar null om det gick, annars varför inte (texten visas på knappen)
 export function whyNotLaunch(ctx, key, tid, packId) {
   const s = ctx.s, b = spaceState(s).bodies[key];
-  if (!isUnlocked(ctx, key)) return BODIES[key].needText;
+  if (!isUnlocked(ctx, key) || (s.space?.trial?.[key] === 'used' && !ctx.hasUnlock(BODIES[key].unlock))) return BODIES[key].needText;
   if (b.trips.some((t) => t.kind === 'land') || b.pending) return 'EN EXPEDITION ÄR REDAN PÅ VÄG';
   if (!tid) return 'VÄLJ EN LANDNINGSPLATS PÅ KLOTET';
   if (mine(s, key, tid)) return 'DU HAR REDAN DET TERRITORIET';
@@ -241,6 +245,7 @@ export function launch(ctx, key, tid, packId) {
   s.res.money -= c.money;
   s.res.man -= c.man;
   b.trips.push({ arrive: ctx.day + BODIES[key].travel, tid, units: c.units, kind: 'land' });
+  if (c.free) s.space.trial[key] = 'used';
   return null;
 }
 export function whyNotReinforce(ctx, key, packId) {
