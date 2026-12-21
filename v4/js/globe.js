@@ -1359,9 +1359,10 @@ export class Globe {
         x.font = '8px "Press Start 2P", monospace';
         x.lineWidth = 3;
         x.strokeStyle = 'rgba(2,10,16,0.9)';
-        x.strokeText(L.text, sx, sy - 6);
+        const dy = L.dy ?? -6;   // u10: under pricken när platsen ovanför är tagen
+        x.strokeText(L.text, sx, sy + dy);
         x.fillStyle = L.capital ? '#ffd24f' : '#bfeaff';
-        x.fillText(L.text, sx, sy - 6);
+        x.fillText(L.text, sx, sy + dy);
       }
     }
   }
@@ -2087,15 +2088,41 @@ export class Globe {
       });
     }
     entries.sort((a, b) => b.area - a.area);
-    this._labels = entries.slice(0, 28);
+
+    // u10 (21 dec): två namn får inte ligga på varandra – det större landet eller den större staden får platsen och det
+    // mindre namnet döljs. En stad prövar först ovanför pricken och sedan under den. Rutorna räknas i buffertens
+    // bildpunkter ur teckensnittets bredd (Press Start 2P: ett tecken = 1 em), samma mått som _drawLabels ritar med.
+    const ps = this.pixelSize || 1;
+    const boxes = [];
+    const ledig = (b) => !boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    this._labels = [];
+    for (const e of entries) {
+      if (this._labels.length >= 28) break;
+      const w = (e.text.length * 10 + 6) / ps / 2, h = 7 / ps;
+      const b = [e.x - w, e.y - h, e.x + w, e.y + h];
+      if (!ledig(b)) continue;
+      boxes.push(b);
+      this._labels.push(e);
+    }
 
     if (this.showCities && this.zoom >= 2.2) {
+      const vis = this._visCities.filter((v) => !(v.city.tier === 2 && this.zoom < 5) && !(v.city.tier === 3 && this.zoom < 6.5));
+      // huvudstäderna väger fyra gånger sin folkmängd, annars störst först (samma stad före samma stad: stabil ordning)
+      const vikt = (c) => (c.p || 0) * (c.c ? 4 : 1);
+      vis.sort((a, b) => vikt(b.city) - vikt(a.city));
       let count = 0;
-      for (const v of this._visCities) {
+      for (const v of vis) {
         if (count >= 28) break;
-        if (v.city.tier === 2 && this.zoom < 5) continue;
-        if (v.city.tier === 3 && this.zoom < 6.5) continue;
-        this._labels.push({ x: v.x, y: v.y, text: v.city.n.toUpperCase(), kind: 'city', capital: !!v.city.c });
+        const text = v.city.n.toUpperCase();
+        const w = (text.length * 8 + 4) / ps / 2, h = 5.5 / ps;
+        let dy = null;
+        for (const d of [-6, 8]) {
+          const cy = v.y + d / ps;
+          const b = [v.x - w, cy - h, v.x + w, cy + h];
+          if (ledig(b)) { boxes.push(b); dy = d; break; }
+        }
+        if (dy === null) continue;
+        this._labels.push({ x: v.x, y: v.y, dy, text, kind: 'city', capital: !!v.city.c });
         count++;
       }
     }

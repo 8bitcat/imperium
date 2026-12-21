@@ -35,7 +35,8 @@
     // Engångsköp som Ingen reklam: gäller för alltid och återställs. Faktionerna ligger i webbspelets factions.js
     // (premium: true); här låses de via window.__imperiumFactionGate.
     { id: 'fx-alla', sku: SKU + 'faktion.alla', typ: 'faktion', fids: ['skuggkaren', 'sollegionen', 'vargharen'], namn: 'ALLA TRE FAKTIONERNA',
-      text: 'SKUGGKÅREN, SOLLEGIONEN OCH VARGHÄREN – BILLIGARE TILLSAMMANS' },
+      // (apprapporten p2: 2,99 $ är dyrare än tre enskilda à 0,99 $ – därför inte «billigare tillsammans»; priset ändras inte)
+      text: 'SKUGGKÅREN, SOLLEGIONEN OCH VARGHÄREN – ALLA TRE PÅ EN GÅNG' },
     { id: 'fx-skugg', sku: SKU + 'faktion.skugg', typ: 'faktion', fids: ['skuggkaren'], namn: '\u{1F311} SKUGGKÅREN',
       text: 'NY FAKTION: SPECIALFÖRBANDET MED MÖRKERKIKARE – EGNA 3D-SOLDATER' },
     { id: 'fx-sol', sku: SKU + 'faktion.sol', typ: 'faktion', fids: ['sollegionen'], namn: '\u{2600}\u{FE0F} SOLLEGIONEN',
@@ -872,12 +873,12 @@
   function byggToppknappar() {
     const box = document.createElement('div');
     box.id = 'apptopp';
-    box.innerHTML = '<button id="appnation" class="tbtn" title="NATION">&#127963;&#65039;</button><button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
+    box.innerHTML = '<button id="appnation" class="tbtn" title="RIKET">&#127963;&#65039;</button><button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
     document.body.appendChild(box);
     const meny = document.createElement('div');
     meny.id = 'appmeny';
     meny.className = 'panel';
-    meny.innerHTML = `<button class="btn" data-g="nation">&#127963;&#65039; NATION</button>
+    meny.innerHTML = `<button class="btn" data-g="nation">&#127963;&#65039; RIKET</button>
       <button class="btn" data-g="stader">&#127961; STÄDER &amp; BYGGNADER</button>
       <button class="btn" data-g="hem">&#127968; MITT HEMLAND</button>
       <button class="btn" data-g="hist">&#128220; VÄRLDSHISTORIK</button>
@@ -894,6 +895,7 @@
     betyg.dataset.g = 'betyg';
     betyg.innerHTML = '&#11088; BETYGSÄTT IMPERIUM';
     meny.querySelector('[data-g="ut"]').before(betyg);
+    byggLjudrad(meny);   // u3: MUSIK och LJUD överst, INSTÄLLNINGAR före TILL STARTMENYN
     $('#apphem').addEventListener('click', () => { stangMeny(); hemland(); });
     $('#appnation').addEventListener('click', () => { stangMeny(); nation(); });
     $('#appmenyknapp').addEventListener('click', (e) => { e.stopPropagation(); meny.classList.toggle('oppen'); });
@@ -908,6 +910,7 @@
       else if (g === 'sprak') $('#btnLang')?.click();
       else if (g === 'fler') oppnaFler();
       else if (g === 'betyg') oppnaBetyg();
+      else if (g === 'inst') oppnaInst();
       else if (g === 'ut') tillMenyn();
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('#appmeny, #appmenyknapp')) stangMeny(); });
@@ -919,6 +922,7 @@
       $('#appnation').style.display = harNation ? '' : 'none';
       meny.querySelectorAll('[data-g="nation"], [data-g="stader"]').forEach((b) => { b.style.display = harNation ? '' : 'none'; });
       if (!syns) stangMeny();
+      ritaLjudrad();
       const rot = document.documentElement.style;
       const tb = $('#topbar')?.getBoundingClientRect(), rb = $('#resbar')?.getBoundingClientRect();
       if (tb?.height) rot.setProperty('--topbot', Math.round(tb.bottom) + 'px');
@@ -1200,35 +1204,145 @@
     b.className = 'btn';
     b.id = 'btnInst';
     b.innerHTML = '&#9881;&#65039; INSTÄLLNINGAR';
-    b.addEventListener('click', () => {
-      let ov = $('#appinst');
-      if (!ov) {
-        ov = document.createElement('div');
-        ov.id = 'appinst';
-        ov.className = 'overlay';
-        document.body.appendChild(ov);
-      }
-      const ver = $('#menuversion')?.innerHTML || '';
-      ov.innerHTML = `<div class="card">
-        <div class="logo" style="font-size:14px">&#9881;&#65039; INSTÄLLNINGAR</div>
-        <div class="aiver">${ver}</div>
-        <div id="aiknappar"></div>
-        <div class="aicred">${$('#menucredits')?.innerHTML || ''}</div>
-        <button class="btn amber" id="aistang">STÄNG</button>
-      </div>`;
-      // SPRÅK finns kvar i menyn; här får den en genväg
-      const sp = $('#btnLang');
-      if (sp) {
-        const k = document.createElement('button');
-        k.className = 'btn';
-        k.innerHTML = sp.innerHTML;
-        k.addEventListener('click', () => { ov.classList.remove('show'); sp.click(); });
-        ov.querySelector('#aiknappar').appendChild(k);
-      }
-      ov.querySelector('#aistang').addEventListener('click', () => ov.classList.remove('show'));
-      ov.classList.add('show');
-    });
+    b.addEventListener('click', oppnaInst);
     kort.appendChild(b);
+  }
+
+  // ---------- ⚙️ INSTÄLLNINGAR (apprapporten u3) ----------
+  // Musik och ljud gick bara att slå av i striden: knapparna 🎵 MUSIK och 🔊 LJUD i verktygsraden är dolda i appen
+  // (spelvy.css). Här finns de, med notiserna, guiden, ÅTERSTÄLL KÖP och SPRÅK – från startmenyn och från ☰ MER.
+  // Av/på går genom webbens egna knappar (#tgMusik/#tgLjud: ljud.js sparar i imperium.musik/imperium.ljud) och
+  // notisernas knapp i ☰ (notiser.js), så att läget, notisen och sparningen blir desamma som där.
+  const LAGE = { pa: { text: 'PÅ' }, av: { text: 'AV' } };   // (text: så att språkverktyget tar med det korta AV)
+  const ljudLage = () => ({ musik: window.__ljud ? !!window.__ljud.musik : !!$('#tgMusik')?.classList.contains('on'),
+    ljud: window.__ljud ? !!window.__ljud.ljud : !!$('#tgLjud')?.classList.contains('on') });
+  const notisLage = () => (window.__notiser?.las?.()?.notiser === true);
+  function vaxla(vad) {
+    if (vad === 'musik') $('#tgMusik')?.click();
+    else if (vad === 'ljud') $('#tgLjud')?.click();
+    else if (vad === 'notiser') $('#appnotisknapp')?.click();   // (slår på: Apples fråga först; svaret kommer senare)
+    ritaInst();
+    ritaLjudrad();
+    if (vad === 'notiser') [600, 1800, 4000].forEach((ms) => setTimeout(() => { ritaInst(); ritaLjudrad(); }, ms));
+  }
+  function ritaInst() {
+    const box = $('#aival');
+    if (!box) return;
+    const l = ljudLage();
+    const rader = [['musik', '\u{1F3B5} MUSIK', l.musik], ['ljud', '\u{1F50A} LJUD', l.ljud]];
+    if ($('#appnotisknapp')) rader.push(['notiser', '\u{1F514} NOTISER', notisLage()]);
+    const html = rader.map(([id, namn, pa]) => `<button class="btn aival${pa ? ' pa' : ''}" data-v="${id}" role="switch" aria-checked="${pa}">`
+      + `<span>${namn}</span><b>${(pa ? LAGE.pa : LAGE.av).text}</b></button>`).join('');
+    if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
+  }
+  function oppnaInst() {
+    let ov = $('#appinst');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appinst';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.classList.remove('show'); });
+    }
+    const ver = $('#menuversion')?.innerHTML || '';
+    ov.innerHTML = `<div class="card">
+      <div class="logo" style="font-size:14px">&#9881;&#65039; INSTÄLLNINGAR</div>
+      <div id="aival"></div>
+      <div id="aiknappar"></div>
+      <div class="err" id="aimsg"></div>
+      <details class="aiom"><summary></summary><div class="aiver">${ver}</div><div class="aicred">${$('#menucredits')?.innerHTML || ''}</div></details>
+      <button class="btn amber" id="aistang">STÄNG</button>
+    </div>`;
+    ov.querySelector('.aiom summary').textContent = '\u{2139}\u{FE0F} OM SPELET';
+    ov.querySelector('#aival').addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (v) vaxla(v); });
+    const knapp = (html, fn) => {
+      const k = document.createElement('button');
+      k.className = 'btn';
+      k.innerHTML = html;
+      k.addEventListener('click', fn);
+      ov.querySelector('#aiknappar').appendChild(k);
+      return k;
+    };
+    const stang = () => ov.classList.remove('show');
+    // SPRÅK har kvar sin tvåspråkiga text, så att den som inte förstår språket ändå hittar den
+    const sp = $('#btnLang');
+    if (sp) knapp(sp.innerHTML, () => { stang(); sp.click(); });
+    knapp('\u{1F393} VISA GUIDEN IGEN', () => { stang(); if (window.__guide?.oppna) window.__guide.oppna(); else $('#btnGuide')?.click(); });
+    knapp('&#8635; ÅTERSTÄLL KÖP', async () => {
+      const m = ov.querySelector('#aimsg');
+      if (!native()) { m.textContent = 'BUTIKEN FINNS I IPHONE-APPEN.'; return; }
+      m.textContent = '…';
+      m.textContent = await aterstall(false);
+    });
+    ov.querySelector('#aistang').addEventListener('click', stang);
+    ritaInst();
+    $('#appmeny')?.classList.remove('oppen', 'frailen');
+    ov.classList.add('show');
+  }
+  // ☰ MER: musik och ljud direkt (två knappar på en rad) och INSTÄLLNINGAR med resten
+  function ritaLjudrad() {
+    const r = $('#appljudrad');
+    if (!r) return;
+    const l = ljudLage();
+    for (const [vad, pa, text] of [['musik', l.musik, l.musik ? '\u{1F3B5} MUSIKEN PÅ' : '\u{1F3B5} MUSIKEN AV'], ['ljud', l.ljud, l.ljud ? '\u{1F50A} LJUDEN PÅ' : '\u{1F507} LJUDEN AV']]) {
+      const b = r.querySelector(`[data-v="${vad}"]`);
+      if (b.textContent !== text) b.textContent = text;
+      b.classList.toggle('pa', pa);
+      b.setAttribute('aria-checked', String(pa));
+    }
+  }
+  function byggLjudrad(meny) {
+    if ($('#appljudrad')) return;
+    const r = document.createElement('div');
+    r.id = 'appljudrad';
+    r.innerHTML = '<button class="btn" data-v="musik" role="switch"></button><button class="btn" data-v="ljud" role="switch"></button>';
+    r.addEventListener('click', (e) => { const v = e.target.closest('[data-v]')?.dataset.v; if (!v) return; e.stopPropagation(); vaxla(v); });
+    meny.prepend(r);
+    const inst = document.createElement('button');
+    inst.className = 'btn';
+    inst.dataset.g = 'inst';
+    inst.innerHTML = '&#9881;&#65039; INSTÄLLNINGAR';
+    meny.querySelector('[data-g="ut"]').before(inst);
+    ritaLjudrad();
+  }
+
+  // ---------- a11 (apprapporten 21 dec): från menyn till klotet ----------
+  // Förut försvann startmenyn i samma bildruta som man tryckte, laddningsrutan stod ensam ungefär en sekund och klotet
+  // poppade upp. Nu ligger menyn kvar som en bild (klassen klotin på <html>, utan tryck) tills klotet har sina länder,
+  // och tonas sedan ut på 0,6 s medan klotet zoomar in från 55 % – länderna syns från första bildrutan. Gäller bara när
+  // menyn stängs för att världen laddas (#loading visas samtidigt); andra rutor som döljer menyn rörs inte.
+  // Den som valt mindre rörelse i iOS får den gamla direkta övergången.
+  function klotIn() {
+    const meny = $('#menu'), html = document.documentElement;
+    if (!meny) return;
+    let tonar = false;
+    const klar = () => {
+      const g = window.__imperium?.globe;
+      return !!(g && g.countries?.length && !$('#loading')?.classList.contains('show'));
+    };
+    const slapp = () => { html.classList.remove('klotin', 'klotut'); tonar = false; };
+    new MutationObserver(() => {
+      if (tonar || meny.classList.contains('show') || !$('#loading')?.classList.contains('show')) return;
+      try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch { /* gammal webbvy */ }
+      tonar = true;
+      html.classList.add('klotin');
+      const t0 = performance.now();
+      const vanta = () => {
+        if (meny.classList.contains('show')) return slapp();   // tillbaka till menyn innan klotet hann fram
+        if (!klar() && performance.now() - t0 < 8000) return void requestAnimationFrame(vanta);
+        const g = window.__imperium?.globe;
+        if (g && !g.anim && typeof g.animateTo === 'function') {
+          const z = g.zoom;
+          g.zoom = z * 0.55;   // under minZoom bara under inzoomningen (minZoom spärrar bara spelarens egen zoom)
+          g.animateTo([-g.rot[0], -g.rot[1]], z, 1200);
+        }
+        requestAnimationFrame(() => {
+          html.classList.add('klotut');
+          setTimeout(slapp, 700);
+        });
+      };
+      requestAnimationFrame(vanta);
+    }).observe(meny, { attributes: true, attributeFilter: ['class'] });
   }
 
   // ---------- koppla in i webbspelet ----------
@@ -1261,6 +1375,7 @@
     const satt = () => { const e = $('#btnLang'); if (!e) return void setTimeout(satt, 250); e.after(fb); fb.after(bb); };
     satt();
     startmenyn();
+    klotIn();
     // knappen BUTIK i menyn (efter SPELA MED KOMPISAR) och i verktygsraden (bredvid 3D)
     const mb = document.createElement('button');
     mb.className = 'btn';

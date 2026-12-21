@@ -1,5 +1,6 @@
 // IMPERIUM v2 — världskartdata + städer + landsfakta
 import { svName } from './names.js';
+import { localizeCities } from './city-names.js';
 
 const ATLAS_110 = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
 const ATLAS_50 = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json';
@@ -31,10 +32,11 @@ export async function loadWorld(onLevel) {
 }
 
 // Städer: { "752": [{n, ll:[lon,lat], p, c}] } — byggd från Natural Earth 10m (se README)
+// u10 (21 dec): namnen tvättas och visas på spelarens språk (city-names.js) – MOSKVA på svenska, MOSKAU på tyska
 export async function loadCities() {
   const res = await fetch('data/cities.json');
   if (!res.ok) throw new Error('cities ' + res.status);
-  return res.json();
+  return localizeCities(await res.json(), (typeof window !== 'undefined' && window.IM_LANG) || 'sv');
 }
 
 // 5.35 Småstäderna: { "752": [{n, ll:[lon,lat], p}] } — riktiga orter ur GeoNames (CC BY 4.0),

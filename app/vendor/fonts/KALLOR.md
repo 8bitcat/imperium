@@ -21,6 +21,15 @@ Licensfilerna ligger bredvid och följer med in i appen (`app/www/vendor/fonts/`
   namn heter filen «Imperium Pixel VI» i namntabellen; bara CSS:en kallar den `'Press Start 2P'`.
   Licenstext: `press-start-2p-OFL.txt`.
 
+## Imperium Pixel Aring (Å och å, apprapporten 21 dec u2)
+- Fil: `v4/assets/fonts/press-start-2p-aring.woff2` (ligger i webbspelet, inte här: både webben och appen använder den,
+  och build.mjs kopierar `v4/assets` in i appen). Två glyfer: U+00C5 Å och U+00E5 å.
+- Upphov: ritad av `tools/typsnitt-aring.py` i Press Start 2P:s 8×8-rutnät. Press Start 2P:s egen Å har ringen ihopsmält
+  med A:ets spets; här får A:et samma hoptryckta kropp som Ä och ringen står fritt ovanför (går 2 pixlar över em-rutan).
+- `v4/index.html` laddar den med family `'Press Start 2P'` och `unicode-range: U+00C5, U+00E5`, efter den här mappens
+  CSS, så den vinner för de två tecknen. Licens: SIL Open Font License 1.1, namnet «Imperium Pixel Aring» i namntabellen;
+  licenstexten ligger bredvid som `v4/assets/fonts/OFL.txt`.
+
 ## Rooyin Free Bold (arabiska)
 - Fil: `rooyin-free-bold.woff2`, oförändrad (upphovsmannens egen woff2, version 1.100)
 - Upphov: Mohamad Darvishi (fontiran.com), https://github.com/MohamadDarvishi/Rooyin
