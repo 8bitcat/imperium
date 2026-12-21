@@ -51,7 +51,7 @@ async function kor(W, H) {
   const page = await ctx.newPage();
   const konsol = [];
   page.on('pageerror', (e) => konsol.push(String(e)));
-  await page.goto(`${BAS}/index.html?guide=1${LANG ? '&lang=' + LANG : ''}`);
+  await page.goto(`${BAS}/index.html?guide=1${LANG ? '&lang=' + LANG : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });   // en upptagen dator laddar långsamt
   await page.waitForFunction(() => window.__guide && window.IMPERIUM, null, { timeout: 60000 });
   await page.waitForFunction(() => window.__guide.las(), null, { timeout: 15000 }).catch(() => {});
   let nr = 0;
@@ -206,6 +206,17 @@ async function kor(W, H) {
   }
   ok(igen.g?.fas === 2 && igen.v?.syns, `${W}: 🎓 GUIDEN öppnar guiden igen på steg 2 i ett parti (${igen.v?.text})`);
   await bild('oppnad-igen');
+  // ett av appens kort kan komma just nu (PROVA RYMDEN, erbjudandet): guiden väntar bakom det – stäng det först
+  for (let i = 0; i < 20; i++) {
+    const syns = await page.evaluate(() => {
+      [...(document.querySelector('#appogk.show, #appmal.show')?.querySelectorAll('button') || [])].filter((x) => !x.disabled && x.offsetParent).pop()?.click();
+      [...(document.querySelector('#eventovl.show')?.querySelectorAll('button') || [])].find((x) => !x.disabled && x.offsetParent)?.click();
+      const b = document.querySelector('#appguide .ghoppa');
+      return !!b && document.querySelector('#appguide').style.display !== 'none' && b.getBoundingClientRect().width > 0;
+    });
+    if (syns) break;
+    await vila(400);
+  }
   await page.click('#appguide .ghoppa');
   await vila(400);
   const efter = await page.evaluate(() => ({ g: window.__guide.las(), k: localStorage.getItem('imperium.app.guide'), syns: document.querySelector('#appguide')?.style.display !== 'none' }));
@@ -220,7 +231,7 @@ async function kor(W, H) {
   await ctx.route('**/*', (r) => (r.request().url().startsWith(BAS) ? r.continue() : r.abort()));
   await ctx.addInitScript(FORE);
   const page = await ctx.newPage();
-  await page.goto(`${BAS}/index.html`);
+  await page.goto(`${BAS}/index.html`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.waitForFunction(() => window.__guide, null, { timeout: 60000 });
   await vila(3500);
   ok(await page.evaluate(() => !window.__guide.las()), 'provkörning utan ?guide=1: guiden startar inte av sig själv');
