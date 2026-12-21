@@ -35,7 +35,8 @@
     // Engångsköp som Ingen reklam: gäller för alltid och återställs. Faktionerna ligger i webbspelets factions.js
     // (premium: true); här låses de via window.__imperiumFactionGate.
     { id: 'fx-alla', sku: SKU + 'faktion.alla', typ: 'faktion', fids: ['skuggkaren', 'sollegionen', 'vargharen'], namn: 'ALLA TRE FAKTIONERNA',
-      text: 'SKUGGKÅREN, SOLLEGIONEN OCH VARGHÄREN – BILLIGARE TILLSAMMANS' },
+      // (apprapporten p2: 2,99 $ är dyrare än tre enskilda à 0,99 $ – därför inte «billigare tillsammans»; priset ändras inte)
+      text: 'SKUGGKÅREN, SOLLEGIONEN OCH VARGHÄREN – ALLA TRE PÅ EN GÅNG' },
     { id: 'fx-skugg', sku: SKU + 'faktion.skugg', typ: 'faktion', fids: ['skuggkaren'], namn: '\u{1F311} SKUGGKÅREN',
       text: 'NY FAKTION: SPECIALFÖRBANDET MED MÖRKERKIKARE – EGNA 3D-SOLDATER' },
     { id: 'fx-sol', sku: SKU + 'faktion.sol', typ: 'faktion', fids: ['sollegionen'], namn: '\u{2600}\u{FE0F} SOLLEGIONEN',
