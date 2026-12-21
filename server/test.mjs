@@ -1,5 +1,7 @@
 // Provkör vänservern: node server/test.mjs [adress]   (standard: wrangler dev på http://localhost:8798)
 // Mot den riktiga servern skapas tre låtsasspelare utan pushkod – de raderas på slutet (admin-nyckeln).
+// Lokalt: starta `npx wrangler dev --port 8798 --var ADMIN:lokalprov` i server/ och kör med IMPERIUM_ADMIN=lokalprov,
+// så provas också Egen server, molnsparningen och veckoligans belöning (som kräver admin-nyckeln).
 const BAS = (process.argv[2] || 'http://localhost:8798').replace(/\/+$/, '');
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const post = async (p, d) => { const r = await fetch(BAS + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }); return { s: r.status, ...(await r.json()) }; };
@@ -99,12 +101,12 @@ ok((await post('/varld/stang', { ...A, kod: K3 })).ok, 'kvällens värld stängd
 ok((await post('/varld/stang', { ...A, kod: K1 })).ok && !(await post('/varldar', {})).varldar.some((w) => w.kod === K1), 'A stänger världen: borta ur listan');
 ok((await post('/varld/stang', { ...C, kod: K2 })).ok, 'C stänger sin värld');
 // 12-19 kväll: köpen och Egen server (p3–p5). Ett riktigt kvitto går inte att tillverka – rätten ges med admin-nyckeln.
-let ADM = null; try { ADM = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim(); } catch { /* lokalt */ }
+let ADM = process.env.IMPERIUM_ADMIN || null; if (!ADM) try { ADM = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim(); } catch { /* lokalt */ }
 const adm = async (p, d) => { const r = await fetch(BAS + p, { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': ADM || 'x' }, body: JSON.stringify(d) }); return { s: r.status, ...(await r.json().catch(() => ({}))) }; };
 ok((await post('/kop/aktivera', { ...A, jws: 'a.b.c' })).s === 400, 'ett falskt kvitto nekas');
 ok((await post('/server/ny', { ...A, namn: 'X' })).s === 402, 'Egen server: utan köpet går det inte att skapa en värld');
 ok((await post('/fana', { ...A, fana: 'varg:ff0000' })).s === 402, 'lobbyfanan: utan köpet nekas');
-if (ADM && BAS.startsWith('https')) {
+if (ADM && (BAS.startsWith('https') || process.env.IMPERIUM_ADMIN)) {
   ok((await adm('/admin/ratt', { vid: A.vid, ratt: 'server' })).ratt?.includes('server'), 'A får Egen server (admin)');
   ok((await adm('/admin/ratt', { vid: A.vid, ratt: 'fana' })).ratt?.includes('fana'), 'A får lobbyfanan (admin)');
   ok((await post('/fana', { ...A, fana: 'varg:ff0000' })).fana === 'varg:ff0000', 'A väljer vargfanan i rött');
@@ -186,15 +188,95 @@ if (ADM && BAS.startsWith('https')) {
   ok(sist?.ok && sist.krig.status === 'slut' && sist.krig.hur === 'tid' && sist.krig.vinnare === 0, `efter 60 turer avgör styrkan (${sist?.krig?.hur}, vinnare ${sist?.krig?.vinnare})`);
   ok((await fetch(BAS + '/krig/tur', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...A, id: kid, nr: 0, lage: { u: [] }, x: 'x'.repeat(17000) }) })).status === 413, 'för stort anrop nekas');
 }
+// 12-21 (imperium-guide s7): MOLNSPARNINGEN – solopartiet i delar, listan, hämta, molnkoden och köpen som länk
+const S1 = 'sprov' + hex(3), del1 = Buffer.from('{"mode":"solo"}'.repeat(400)).toString('base64');
+const meta1 = { name: 'Provriket<b>', a2: 'SE', home: '752', day: 361, countries: 11, version: '5.39.1', at: Date.now(), color: '#ffb02e', ideo: 'x'.repeat(90) };
+ok((await post('/moln/lista', A)).partier?.length === 0, 'molnet: A har inga partier i början');
+ok((await post('/moln/spara', { ...A, id: 'X/../y', del: 0, delar: 1, data: 'QQ==' })).s === 400, 'molnet: fel id nekas');
+ok((await post('/moln/spara', { ...A, id: S1, del: 0, delar: 9, data: 'QQ==' })).s === 400, 'molnet: för många delar nekas');
+ok((await post('/moln/spara', { ...A, id: S1, del: 0, delar: 1, data: 'inte base64!' })).s === 400, 'molnet: bara base64');
+ok((await post('/moln/spara', { ...A, id: S1, del: 0, delar: 2, data: del1.slice(0, 2000), meta: meta1 })).ok, 'molnet: A sparar del 1 av 2');
+ok((await post('/moln/lista', A)).partier.length === 0, 'molnet: ett halvt parti syns inte');
+const ms2 = await post('/moln/spara', { ...A, id: S1, del: 1, delar: 2, data: del1.slice(2000), meta: meta1 });
+ok(ms2.ok && ms2.klar, 'molnet: del 2 av 2 – partiet ligger i molnet');
+const ml = await post('/moln/lista', A);
+const mp = ml.partier?.[0];
+ok(ml.partier?.length === 1 && mp.id === S1 && mp.egen && mp.meta.name === 'Provriketb' && mp.meta.a2 === 'se' && mp.meta.countries === 11 && mp.meta.ideo.length === 40 && mp.storlek === del1.length,
+  `molnet: listan visar partiet med städat namn och storlek (${JSON.stringify(mp?.meta).slice(0, 140)})`);
+const mh0 = await post('/moln/hamta', { ...A, id: S1, del: 0 }), mh1 = await post('/moln/hamta', { ...A, id: S1, del: 1 });
+ok(mh0.delar === 2 && mh0.data + mh1.data === del1, 'molnet: A hämtar exakt samma parti i två delar');
+ok((await post('/moln/hamta', { ...B, agare: A.vid, id: S1 })).s === 403, 'molnet: B (inte länkad) får inte hämta A:s parti');
+ok((await post('/moln/hamta', { ...A, id: 'snosuch1' })).s === 404, 'molnet: okänt parti');
+// en ny telefon (N) med molnkoden från A
+const N = ny('TEST-NY');
+ok((await post('/registrera', { ...N, lang: 'sv' })).ok, 'molnet: en ny telefon registreras');
+const mkA = await post('/moln/kod', A), mkA2 = await post('/moln/kod', A);
+ok(mkA.ok && /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/.test(mkA.kod) && mkA2.kod === mkA.kod, `molnet: A får en molnkod, samma varje gång (${mkA.kod})`);
+ok((await post('/moln/koppla', { ...N, kod: 'ZZZZZZZZ' })).s === 404, 'molnet: okänd molnkod');
+ok((await post('/moln/koppla', { ...A, kod: mkA.kod })).s === 400, 'molnet: inte sin egen molnkod');
+const mk = await post('/moln/koppla', { ...N, kod: mkA.kod.toLowerCase().replace(/(....)/, '$1-') });
+ok(mk.ok && mk.partier === 1, 'molnet: den nya telefonen skriver A:s molnkod (gemener och bindestreck går bra) – ett parti finns');
+const mlN = await post('/moln/lista', N);
+ok(mlN.partier?.length === 1 && mlN.partier[0].agare === A.vid && !mlN.partier[0].egen && mlN.lankade === 1, 'molnet: den nya telefonen ser A:s parti');
+const nh = await post('/moln/hamta', { ...N, agare: A.vid, id: S1, del: 1 });
+ok(nh.ok && nh.data === del1.slice(2000) && nh.meta.day === 361, 'molnet: den nya telefonen hämtar A:s parti');
+ok((await post('/moln/lista', A)).lankade === 1, 'molnet: länken gäller åt båda hållen');
+ok((await post('/moln/kop', { ...N, jws: ['a.b.c', 'x'] })).kopplade === 0, 'molnet: falska kvitton kopplar ingenting');
+// högst tre partier: det fjärde tar platsen från det äldsta
+for (const n of [2, 3, 4]) await post('/moln/spara', { ...A, id: S1 + n, del: 0, delar: 1, data: 'QUJD', meta: { name: 'P' + n } });
+const ml4 = await post('/moln/lista', A);
+ok(ml4.partier.length === 3 && !ml4.partier.some((p) => p.id === S1) && ml4.max === 3, `molnet: högst tre partier – det äldsta byts ut (${ml4.partier.map((p) => p.id)})`);
+ok((await post('/moln/ta-bort', { ...N, id: S1 + 4 })).ok && (await post('/moln/lista', A)).partier.length === 3, 'molnet: den länkade telefonen kan inte ta bort A:s parti');
+ok((await post('/moln/ta-bort', { ...A, id: S1 + 4 })).ok && (await post('/moln/lista', A)).partier.length === 2, 'molnet: A tar bort ett parti');
+// 12-21 (imperium-guide s5): VECKOLIGAN – poängen, ligan, förra veckan och belöningen
+const lp = await post('/liga/poang', { ...A, lander: 11, rik: 250, namn: 'Carl', a2: 'SE' });
+ok(lp.ok && lp.poang === 1350 && Number.isFinite(lp.vecka), `veckoligan: A:s poäng 11 länder × 100 + 250 = ${lp.poang} (vecka ${lp.vecka})`);
+ok((await post('/liga/poang', { ...A, lander: 3, rik: 10 })).poang === 1350, 'veckoligan: ett sämre resultat ändrar inte veckans bästa');
+ok((await post('/liga/poang', { ...A, lander: 12, rik: 300 })).poang === 1500, 'veckoligan: ett bättre resultat räknas');
+ok((await post('/liga/poang', { ...B, lander: 400, rik: 5e9 })).poang === 300 * 100 + 1e6, 'veckoligan: orimliga tal kläms');
+await post('/liga/poang', { ...C, lander: 2, rik: 40 });
+const lg = await post('/liga', A);
+ok(lg.ok && lg.liga?.nr === 1 && lg.plats >= 1 && lg.lista.some((x) => x.jag && x.poang === 1500 && x.a2 === 'se') && lg.kvar > 0 && lg.kvar <= 7 * 864e5,
+  `veckoligan: A ser sin liga (plats ${lg.plats} av ${lg.lista?.length}, ${Math.round(lg.kvar / 36e5)} h kvar)`);
+ok(lg.lista.every((x, i, l) => !i || l[i - 1].poang >= x.poang), 'veckoligan: listan är sorterad efter poäng');
+ok((await post('/liga/pris', { ...A, vecka: lg.vecka })).s === 400, 'veckoligan: veckan som pågår ger ingen belöning');
+ok((await post('/liga/pris', { ...A, vecka: lg.vecka - 1 })).s === 404, 'veckoligan: ingen belöning utan förra veckan');
+ok((await post('/liga', D)).liga === null, 'veckoligan: D har inte spelat – ingen liga än');
+if (ADM && (BAS.startsWith('https') || process.env.IMPERIUM_ADMIN)) {
+  // förra veckan: A bäst av tre → belöning en gång
+  for (const [p, l] of [[A, 9], [B, 4], [C, 1]]) await adm('/admin/liga', { vid: p.vid, vecka: lg.vecka - 1, lander: l, rik: 10, namn: p.namn });
+  const lf = await post('/liga', A);
+  ok(lf.forra?.plats === 1 && lf.forra.pris && !lf.forra.hamtad && lf.forra.poang === 910, `veckoligan: förra veckan plats 1 med belöning (${JSON.stringify(lf.forra)})`);
+  const pr = await post('/liga/pris', { ...A, vecka: lg.vecka - 1 });
+  ok(pr.ok && pr.plats === 1, 'veckoligan: A hämtar belöningen');
+  ok((await post('/liga/pris', { ...A, vecka: lg.vecka - 1 })).s === 409, 'veckoligan: belöningen hämtas bara en gång');
+  ok((await post('/liga', A)).forra?.hamtad === true, 'veckoligan: listan vet att den är hämtad');
+  // 70 påhittade spelare (0–69 länder) två veckor bort + A (30 länder) + B (10): 72 → två ligor om 36
+  const fejk = Array.from({ length: 70 }, () => hex(8));
+  await Promise.all(fejk.map((v, i) => adm('/admin/liga', { vid: v, vecka: lg.vecka - 2, lander: i, rik: 0, namn: 'F' + i })));
+  await adm('/admin/liga', { vid: A.vid, vecka: lg.vecka - 2, lander: 30, rik: 50, namn: 'Carl' });
+  await adm('/admin/liga', { vid: B.vid, vecka: lg.vecka - 2, lander: 10, rik: 0, namn: 'B' });
+  const pr2 = await post('/liga/pris', { ...A, vecka: lg.vecka - 2 });
+  ok(pr2.ok && pr2.av === 2 && pr2.nr === 2 && pr2.plats === 4, `veckoligan: 72 spelare → två ligor; A (plats 40 totalt) är fyra i den undre och får belöning (${JSON.stringify(pr2)})`);
+  const prB = await post('/liga/pris', { ...B, vecka: lg.vecka - 2 });
+  ok(prB.s === 404, 'veckoligan: B (plats 26 i den undre ligan) får ingen belöning');
+  for (const v of fejk) await adm('/admin/radera', { vid: v });
+  // samma Apple-köp på två telefoner (det /moln/kop gör med kvittot): C ser A:s partier utan molnkod
+  const otid = 'prov' + hex(6);
+  ok((await adm('/admin/kop', { vid: A.vid, otid })).ok && (await adm('/admin/kop', { vid: C.vid, otid })).lankade >= 1, 'molnet: samma köp-id på A och C');
+  const mlC = await post('/moln/lista', C);
+  ok(mlC.partier?.some((p) => p.agare === A.vid) && (await post('/moln/hamta', { ...C, agare: A.vid, id: mlC.partier[0].id })).ok, 'molnet: C (samma köp) ser och hämtar A:s parti');
+  ok((await post('/moln/lista', B)).lankade === 0, 'molnet: B (annat köp) ser inget');
+}
 // städa: låtsasspelarna raderas (admin-nyckeln i .secrets, finns den inte får de ligga kvar tills de glöms)
-// (bara mot den riktiga servern: wrangler dev har ingen ADMIN-nyckel)
-if (BAS.startsWith('https')) try {
-  const adm = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
-  for (const p of [A, B, C, D]) {
+try {
+  const adm = process.env.IMPERIUM_ADMIN || (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
+  for (const p of [A, B, C, D, N]) {
     const r = await (await fetch(BAS + '/admin/radera', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm }, body: JSON.stringify({ vid: p.vid }) })).json();
     ok(r.ok && r.fanns, `${p.namn} raderad`);
   }
   ok((await post('/vanner', A)).s === 403, 'raderad spelare är okänd');
+  ok((await post('/moln/lista', N)).s === 403, 'molnet: en raderad telefon kommer inte åt molnet');
 } catch (e) { console.log('  (ingen städning:', e.message, ')'); }
 console.log(fel ? `${fel} FEL` : 'ALLT GRÖNT');
 process.exit(fel ? 1 : 0);

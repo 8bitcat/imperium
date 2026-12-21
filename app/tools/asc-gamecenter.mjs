@@ -258,7 +258,18 @@ export const TOPPLISTOR = [
     pt: ['Crise do dia', ' pontos', ' ponto'], pl: ['Kryzys dnia', ' punktów', ' punkt'], nl: ['Crisis van de dag', ' punten', ' punt'],
     nb: ['Dagens krise', ' poeng', ' poeng'], da: ['Dagens krise', ' point', ' point'], tr: ['Günün krizi', ' puan', ' puan'],
     id: ['Krisis hari ini', ' poin', ' poin'], vi: ['Khủng hoảng hôm nay', ' điểm', ' điểm'], ar: ['أزمة اليوم', ' نقطة', ' نقطة'] } },
+  // imperium-guide s5: VECKOLIGAN – en topplista som börjar om varje måndag 00:00 UTC (samma vecka som vänservern räknar
+  // ligorna i, server/src/index.js veckaAv). Poängen = länder × 100 + dagsinkomsten i 💰 (gamecenter.js veckoPoang).
+  { id: 'imperium.lb.veckans_imperium', ref: 'Veckans imperium (poäng)', vecka: true, text: {
+    sv: ['Veckans imperium', ' poäng', ' poäng'], en: ['Empire of the Week', ' points', ' point'], es: ['Imperio de la semana', ' puntos', ' punto'],
+    de: ['Reich der Woche', ' Punkte', ' Punkt'], fr: ['Empire de la semaine', ' points', ' point'], it: ['Impero della settimana', ' punti', ' punto'],
+    pt: ['Império da semana', ' pontos', ' ponto'], pl: ['Imperium tygodnia', ' punktów', ' punkt'], nl: ['Rijk van de week', ' punten', ' punt'],
+    nb: ['Ukens imperium', ' poeng', ' poeng'], da: ['Ugens imperium', ' point', ' point'], tr: ['Haftanın imparatorluğu', ' puan', ' puan'],
+    id: ['Kekaisaran minggu ini', ' poin', ' poin'], vi: ['Đế chế của tuần', ' điểm', ' điểm'], ar: ['إمبراطورية الأسبوع', ' نقطة', ' نقطة'] } },
 ];
+// en återkommande topplista (vecka: true) börjar nästa måndag 00:00 UTC och upprepas var 7:e dag (P7D)
+const nastaMandag = (t = Date.now()) => { const d = new Date(t); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7)); return d.toISOString().replace('.000Z', 'Z'); };
+export const ATERKOMMANDE = () => ({ recurrenceStartDate: nastaMandag(), recurrenceDuration: 'PT168H', recurrenceRule: 'FREQ=WEEKLY;INTERVAL=1' });
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt
 {
@@ -322,7 +333,7 @@ if (cmd === 'skapa') {
   const harLb = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboards?limit=200`);
   for (const t of TOPPLISTOR) {
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
-    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
+    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC', ...(t.vecka ? ATERKOMMANDE() : {}) };
     // en återkommande topplista (dagens kris): börjar om varje dygn från i morgon midnatt UTC (ej provkört mot API:t än)
     if (t.upprepas) { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(0, 0, 0, 0); const dur = /T/.test(t.upprepas) ? t.upprepas : `PT${parseInt(t.upprepas.slice(1), 10) * 24}H`;   // Apple: «ISO 8601 duration with time components»
       Object.assign(attrs, { recurrenceStartDate: d.toISOString(), recurrenceDuration: dur, recurrenceRule: t.regel || (/^PT168H/.test(dur) ? 'FREQ=WEEKLY;INTERVAL=1' : 'FREQ=DAILY;INTERVAL=1') }); }
