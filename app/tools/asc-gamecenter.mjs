@@ -251,7 +251,18 @@ export const TOPPLISTOR = [
     pt: ['Mais países online', ' países', ' país'], pl: ['Najwięcej krajów online', ' krajów', ' kraj'], nl: ['Meeste landen online', ' landen', ' land'],
     nb: ['Flest land på nett', ' land', ' land'], da: ['Flest lande online', ' lande', ' land'], tr: ['Çevrimiçi en çok ülke', ' ülke', ' ülke'],
     id: ['Negara terbanyak daring', ' negara', ' negara'], vi: ['Nhiều quốc gia nhất online', ' quốc gia', ' quốc gia'], ar: ['أكثر الدول عبر الإنترنت', ' دولة', ' دولة'] } },
+  // imperium-guide s5: VECKOLIGAN – en topplista som börjar om varje måndag 00:00 UTC (samma vecka som vänservern räknar
+  // ligorna i, server/src/index.js veckaAv). Poängen = länder × 100 + dagsinkomsten i 💰 (gamecenter.js veckoPoang).
+  { id: 'imperium.lb.veckans_imperium', ref: 'Veckans imperium (poäng)', vecka: true, text: {
+    sv: ['Veckans imperium', ' poäng', ' poäng'], en: ['Empire of the Week', ' points', ' point'], es: ['Imperio de la semana', ' puntos', ' punto'],
+    de: ['Reich der Woche', ' Punkte', ' Punkt'], fr: ['Empire de la semaine', ' points', ' point'], it: ['Impero della settimana', ' punti', ' punto'],
+    pt: ['Império da semana', ' pontos', ' ponto'], pl: ['Imperium tygodnia', ' punktów', ' punkt'], nl: ['Rijk van de week', ' punten', ' punt'],
+    nb: ['Ukens imperium', ' poeng', ' poeng'], da: ['Ugens imperium', ' point', ' point'], tr: ['Haftanın imparatorluğu', ' puan', ' puan'],
+    id: ['Kekaisaran minggu ini', ' poin', ' poin'], vi: ['Đế chế của tuần', ' điểm', ' điểm'], ar: ['إمبراطورية الأسبوع', ' نقطة', ' نقطة'] } },
 ];
+// en återkommande topplista (vecka: true) börjar nästa måndag 00:00 UTC och upprepas var 7:e dag (P7D)
+const nastaMandag = (t = Date.now()) => { const d = new Date(t); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7)); return d.toISOString().replace('.000Z', 'Z'); };
+export const ATERKOMMANDE = () => ({ recurrenceStartDate: nastaMandag(), recurrenceDuration: 'P7D', recurrenceRule: 'FREQ=WEEKLY;INTERVAL=1' });
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt
 {
@@ -315,7 +326,7 @@ if (cmd === 'skapa') {
   const harLb = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboards?limit=200`);
   for (const t of TOPPLISTOR) {
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
-    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
+    const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC', ...(t.vecka ? ATERKOMMANDE() : {}) };
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return 'finns'; }
       lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
