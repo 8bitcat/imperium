@@ -182,6 +182,8 @@
   function efterat() {
     if (!efterStrid || !lugnt()) return;
     const fc = S()?.firstConquest;
+    // m5: guiden har redan visat det nya landet som sitt steg 6 – då kommer inte kortet en gång till
+    if (fc && !st.m16 && window.__guide?.landVisat?.(fc.cid)) { st.m16 = 1; spara(); }
     if (fc && !st.m16) { nyttLand(fc); return; }
     const { plats } = efterStrid;
     efterStrid = null;
