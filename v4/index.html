@@ -9,6 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
+  /* Å med ring (apprapporten u2): Press Start 2P ritar ringen ihop med A:ets spets, så SPRÅK såg ut som SPRAK.
+     Samma family med bara U+00C5/U+00E5, deklarerad efter typsnittets egen CSS ovan, vinner för de två tecknen
+     i all text och på canvas (tools/typsnitt-aring.py ritar filen). */
+  @font-face {
+    font-family: 'Press Start 2P'; font-style: normal; font-weight: 400; font-display: swap;
+    src: url(assets/fonts/press-start-2p-aring.woff2) format('woff2');
+    unicode-range: U+00C5, U+00E5;
+  }
   :root {
     --bg: #04080f;
     --holo: #37e0ff;
