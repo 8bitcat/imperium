@@ -286,14 +286,19 @@
       const r = await P.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true });
       let n = 0;
       const fore = las().ingenreklam;
+      const molnJws = [];   // (imperium-guide s7: samma köp på en ny telefon hittar partierna i molnet)
       for (const tx of r?.purchases || []) {
         const p = PRODUKTER.find((x) => x.sku === tx?.productIdentifier);
         if (p) kvitto(p, tx);   // (Egen server/fanan: rätten följer köpet till servern, också på en ny telefon)
+        if (p && !forbruk(p) && !tx.revocationDate) molnJws.push(tx?.jwsRepresentation || tx?.jws || '');
         if (!p || forbruk(p) || tx.revocationDate || agd(p)) continue;
         if (p.typ === 'ingenreklam') las().ingenreklam = true; else gefaktion(p);
         n++;
       }
       if (n) { spara(); if (!fore && las().ingenreklam) avbrytAnnonser(); }
+      // molnsparningen: kvittona knyter ihop telefonerna – efter ÅTERSTÄLL KÖP säger vi var partierna finns
+      const mk = molnJws.length ? await window.__vanner?.molnKop?.(molnJws, !tyst)?.catch?.(() => null) : null;
+      if (!tyst && mk?.lankade) setTimeout(() => meddela('\u{2601}\u{FE0F} DINA PARTIER I MOLNET: SPARADE SPEL \u{2192} HÄMTA FRÅN MOLNET', 7000), 4500);
       return n ? 'DINA KÖP ÄR ÅTERSTÄLLDA.' : 'ALLT DU KÖPT FINNS REDAN HÄR.';
     } catch { return tyst ? '' : 'DET GICK INTE ATT ÅTERSTÄLLA JUST NU.'; }
   }

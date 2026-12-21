@@ -269,6 +269,279 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else koppla();
 
+  // ---------- MOLNSPARNINGEN (imperium-guide s7, 12-21) ----------
+  // Solopartiet sparas i molnet hos vänservern (/moln/*), knutet till vän-id:t, så att riket följer med till en ny
+  // telefon. Det sker av sig självt: när spelet har sparat ett nyare läge (saves.js, var 8:e sekund) och det gått minst
+  // 5 minuter sedan förra uppladdningen – och när appen läggs undan (minst 30 s). Packat som Egen server (lobby-server.js):
+  // gzip + base64 i delar om 1,8 MB. En ny telefon har ett nytt vän-id och hittar partierna på två sätt:
+  //   • samma Apple-köp: app.js skickar kvittona (ÅTERSTÄLL KÖP och den tysta kollen vid start) → molnKop
+  //   • MOLNKODEN från den gamla telefonen (8 tecken), som skrivs in i rutan ☁️ MOLNET
+  // ☁️ HÄMTA FRÅN MOLNET i SPARADE SPEL öppnar rutan (#appmoln): partierna i molnet, SPARA I MOLNET NU, av/på och koden.
+  const MOLN = 'imperium.app.moln';   // { av: true = avstängd, sent: {id: at}, kop: kvittonas fingeravtryck, tipsat, kod }
+  const mo = lsJson(MOLN);
+  mo.sent = mo.sent && typeof mo.sent === 'object' ? mo.sent : {};
+  const sparaMo = () => { try { localStorage.setItem(MOLN, JSON.stringify(mo)); } catch { /* */ } };
+  const MOLN_DEL = 1800000, MOLN_DELAR = 4, MOLN_MS = 5 * 60000, MOLN_BORT_MS = 30000;
+  // automatiskt bara i appen (eller med en egen provserver) – webbläsarproven ska inte spara i den riktiga molnet
+  const molnAuto = () => native() || /[?&]vanserver=/.test(location.search) || !!window.__molnTest;
+  let SAVES = null;
+  const saves = () => (SAVES ||= import('../js/saves.js').catch(() => { SAVES = null; return null; }));
+  let NAMNMOD = null;
+  import('../js/names.js').then((m) => { NAMNMOD = m; }).catch(() => {});
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const ub64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  async function packa(text) {
+    const u8 = new TextEncoder().encode(text);
+    if (typeof CompressionStream === 'undefined') return b64(u8);
+    return b64(new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
+  }
+  async function packaUpp(s) {
+    const u8 = ub64(s);
+    if (u8[0] === 0x1f && u8[1] === 0x8b) return await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return new TextDecoder().decode(u8);
+  }
+  const soloNu = () => (S()?.mode === 'solo' && S()?.solo?.nation ? S().solo : null);
+
+  let molnUpp = null, molnSenast = 0;
+  // ladda upp partiet med id (som det ligger sparat i telefonen) → true/false
+  function molnSpara(id, tvinga = false) {
+    if (molnUpp) return molnUpp.then(() => (tvinga ? molnSpara(id, true) : true));
+    molnUpp = (async () => {
+      const M = await saves();
+      const r = M ? await M.readSave(id) : null;
+      if (!r?.data || r.data.mode !== 'solo') return false;
+      const at = r.meta?.at || r.data.at || 0;
+      if (!tvinga && (mo.sent[id] || 0) >= at) return true;
+      await sakra();
+      const data = await packa(JSON.stringify(r.data));
+      const delar = Math.max(1, Math.ceil(data.length / MOLN_DEL));
+      if (delar > MOLN_DELAR) return false;
+      for (let i = 0; i < delar; i++) {
+        const x = await post('/moln/spara', { id, del: i, delar, data: data.slice(i * MOLN_DEL, (i + 1) * MOLN_DEL), meta: r.meta || {} });
+        if (!x?.ok) return false;
+      }
+      molnSenast = Date.now();
+      mo.sent[id] = at; mo.t = molnSenast;
+      const ids = Object.keys(mo.sent);
+      if (ids.length > 12) for (const k of ids.sort((a, b) => mo.sent[a] - mo.sent[b]).slice(0, ids.length - 12)) delete mo.sent[k];
+      sparaMo();
+      return true;
+    })().catch(() => false).finally(() => { setTimeout(() => { molnUpp = null; }, 0); });
+    return molnUpp;
+  }
+  // vakten: partiet som spelas har ett nyare sparat läge än det i molnet, och det har gått en stund
+  async function molnVakt(bort = false) {
+    if (mo.av || !molnAuto() || molnUpp) return;
+    const id = soloNu()?.saveId;
+    if (!id) return;
+    if (Date.now() - molnSenast < (bort ? MOLN_BORT_MS : MOLN_MS)) return;
+    const M = await saves();
+    const m = M ? (await M.listSaves()).find((x) => x.id === id) : null;
+    if (!m?.at || (mo.sent[id] || 0) >= m.at) return;
+    molnSpara(id);
+  }
+  setInterval(() => molnVakt(false), 30000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(() => molnVakt(true), 1500); });   // (main.js sparar först)
+
+  // samma Apple-köp på två telefoner = samma spelare (app.js: alla köp som inte förbrukas). Skickas bara när kvittona
+  // ändrats, eller när spelaren trycker ÅTERSTÄLL KÖP (tvinga). → { ok, kopplade, lankade } eller null
+  async function molnKop(jws, tvinga = false) {
+    const lista = (jws || []).filter((j) => typeof j === 'string' && j.split('.').length === 3).slice(0, 20);
+    if (!lista.length) return null;
+    const fp = lista.map((j) => j.slice(-24)).sort().join('|');
+    if (!tvinga && mo.kop === fp) return null;
+    await sakra();
+    const r = await post('/moln/kop', { jws: lista });
+    if (r?.ok) { mo.kop = fp; sparaMo(); }
+    return r;
+  }
+
+  const molnNar = (t) => {
+    if (!t) return '';
+    const d = new Date(t), nu = new Date(), loc = window.IM_LOCALE || 'sv-SE';
+    const hm = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === nu.toDateString() ? `${T('I DAG')} ${hm}` : `${d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }).toUpperCase()} ${hm}`;
+  };
+  const flagga = (home) => { try { return NAMNMOD?.flagEmoji?.(home) || '\u{1F3F3}\u{FE0F}'; } catch { return '\u{1F3F3}\u{FE0F}'; } };
+  const molnSvar = (t) => { const e = $('#amsvar'); if (e) e.textContent = t; };
+  const kodVisa = (k) => (k ? `${k.slice(0, 4)}-${k.slice(4)}` : '…');
+
+  function byggMoln() {
+    const ov = document.createElement('div');
+    ov.id = 'appmoln';
+    ov.className = 'overlay';
+    ov.innerHTML = '<div class="card"><div class="logo" style="font-size:14px"></div><div class="tagline" id="amrub"></div>'
+      + '<div id="amlista"></div><div id="amsvar" class="qrhow"></div>'
+      + '<button id="amnu" class="btn amber"></button><button id="ampa" class="btn"></button>'
+      + '<div class="tagline" id="amrub2"></div><div class="qrhow" id="amhur"></div><div id="amkod" dir="ltr"></div>'
+      + '<input id="amin" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr">'
+      + '<button id="amkoppla" class="btn"></button><button id="amstang" class="btn amber"></button></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('.logo').textContent = '\u{2601}\u{FE0F} MOLNET';
+    ov.querySelector('#amrub').textContent = 'DINA SOLOPARTIER SPARAS I MOLNET AV SIG SJÄLVA – SÅ FÖLJER RIKET MED TILL EN NY TELEFON';
+    ov.querySelector('#amnu').textContent = '\u{2601}\u{FE0F} SPARA I MOLNET NU';
+    ov.querySelector('#amrub2').textContent = 'NY TELEFON?';
+    ov.querySelector('#amhur').textContent = 'DIN MOLNKOD STÅR HÄR UNDER – SKRIV UPP DEN. PÅ DEN NYA TELEFONEN SKRIVER DU IN KODEN HÄR. HAR DU KÖPT NÅGOT RÄCKER ÅTERSTÄLL KÖP I BUTIKEN.';
+    ov.querySelector('#amin').placeholder = 'ABCD-EFGH';
+    ov.querySelector('#amkoppla').textContent = '\u{1F517} HÄMTA MED KODEN';
+    ov.querySelector('#amstang').textContent = 'STÄNG';
+    ov.querySelector('#amstang').addEventListener('click', () => ov.classList.remove('show'));
+    ov.querySelector('#ampa').addEventListener('click', () => { mo.av = !mo.av; sparaMo(); ritaPa(); });
+    ov.querySelector('#amnu').addEventListener('click', async () => {
+      const id = soloNu()?.saveId;
+      if (!id) return;
+      molnSvar('…');
+      molnSvar(await molnSpara(id, true) ? `\u{2601}\u{FE0F} ${T('SPARAT I MOLNET')} ${molnNar(Date.now())}` : 'INGEN ANSLUTNING – FÖRSÖK IGEN SENARE');
+      ritaMoln();
+    });
+    const koppla = async () => {
+      const f = ov.querySelector('#amin'), k = String(f.value || '').toUpperCase().replace(/[\s-]/g, '');
+      if (!/^[A-Z0-9]{8}$/.test(k)) return molnSvar('OKÄND MOLNKOD – KOLLA STAVNINGEN');
+      if (k === mo.kod) return molnSvar('DET ÄR DIN EGEN MOLNKOD – SKRIV IN DEN PÅ DEN ANDRA TELEFONEN');
+      molnSvar('…');
+      await sakra();
+      const r = await post('/moln/koppla', { kod: k });
+      if (r?.ok) { f.value = ''; molnSvar(r.partier ? '\u{1F517} KLART – PARTIERNA FRÅN DIN ANDRA TELEFON STÅR I LISTAN' : '\u{1F517} KLART – DIN ANDRA TELEFON HAR INGA PARTIER I MOLNET ÄN'); ritaMoln(); return; }
+      const fel = { 'okänd kod': 'OKÄND MOLNKOD – KOLLA STAVNINGEN', 'din egen kod': 'DET ÄR DIN EGEN MOLNKOD – SKRIV IN DEN PÅ DEN ANDRA TELEFONEN', 'för många försök': 'FÖR MÅNGA FÖRSÖK – VÄNTA EN STUND' };
+      molnSvar(fel[r?.fel] || 'INGEN ANSLUTNING – FÖRSÖK IGEN SENARE');
+    };
+    ov.querySelector('#amkoppla').addEventListener('click', koppla);
+    ov.querySelector('#amin').addEventListener('keydown', (e) => { if (e.key === 'Enter') koppla(); });
+    return ov;
+  }
+  // utseendet: som 🤝 VÄNNER (app.css #appvan), plus raderna – läggs här och inte i app.css, rutan är appens egen
+  function molnStil() {
+    if ($('#appmolnstil')) return;
+    const st = document.createElement('style');
+    st.id = 'appmolnstil';
+    // (css(…) med en sträng per argument: språkverktyget i18n-lib.mjs hoppar över anrop till css – det är inte text)
+    const css = (...r) => r.join(' ');
+    st.textContent = css(
+      '#appmoln { z-index: 9050; } #appmoln .card { max-width: 440px; max-height: 92vh; overflow-y: auto; }',
+      '#appmoln .tagline { margin-top: 12px; } #appmoln .btn { width: 100%; margin: 4px 0; min-height: 44px; }',
+      '#appmoln #amkod { font-size: 20px; letter-spacing: 4px; color: #ffb02e; text-shadow: 0 0 10px rgba(255, 176, 46, .45); margin: 8px 0; text-align: center; }',
+      '#appmoln #amin { display: block; width: 100%; box-sizing: border-box; margin: 6px 0; padding: 10px; min-height: 44px; font: inherit; font-size: 14px; letter-spacing: 3px; text-align: center; background: #050b12; color: #e8f6ff; border: 2px solid #2b4a63; }',
+      '#appmoln #amsvar { min-height: 14px; margin: 6px 0; line-height: 1.6; }',
+      '.amrad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 6px; margin: 6px 0; border: 2px solid #2b4a63; background: rgba(8, 20, 32, .8); text-align: left; }',
+      '.amrad .amfl { font-size: 22px; flex: 0 0 auto; } .amrad .aminfo { flex: 1; min-width: 0; font-size: 8px; line-height: 1.7; }',
+      '.amrad .amnamn { font-size: 9px; color: #e8f6ff; overflow-wrap: anywhere; } .amrad .amsub { opacity: .75; }',
+      '.amrad .btn { flex: 1 1 100%; min-height: 44px; font-size: 8px; padding: 8px; margin: 0 !important; }',
+      '.amtom { font-size: 8px; line-height: 1.8; opacity: .8; margin: 8px 0; }',
+      '#saves .svtools .btn { min-height: 44px; }');
+    document.head.appendChild(st);
+  }
+  function ritaPa() {
+    const b = $('#ampa');
+    if (b) b.textContent = mo.av ? '\u{1F4A4} MOLNSPARNING: AV' : '\u{2705} MOLNSPARNING: PÅ';
+    const nu = $('#amnu');
+    if (nu) nu.style.display = soloNu()?.saveId ? '' : 'none';
+  }
+  async function ritaMoln() {
+    const l = $('#amlista');
+    if (!l) return;
+    ritaPa();
+    await sakra();
+    const [r, M, k] = await Promise.all([post('/moln/lista', {}), saves(), mo.kod ? Promise.resolve({ ok: true, kod: mo.kod }) : post('/moln/kod', {})]);
+    if (k?.ok && k.kod) { mo.kod = k.kod; sparaMo(); }
+    $('#amkod').textContent = kodVisa(mo.kod);
+    l.textContent = '';
+    if (!r?.ok) { molnSvar('INGEN ANSLUTNING – FÖRSÖK IGEN SENARE'); return; }
+    const lokala = M ? await M.listSaves() : [];
+    // samma parti kan ligga från två telefoner: det senast sparade visas
+    const per = new Map();
+    for (const p of r.partier || []) { const at = p.meta?.at || p.t; if (!per.has(p.id) || at > (per.get(p.id).meta?.at || per.get(p.id).t)) per.set(p.id, p); }
+    const lista = [...per.values()].sort((a, b) => (b.meta?.at || b.t) - (a.meta?.at || a.t));
+    if (!lista.length) {
+      const d = document.createElement('div');
+      d.className = 'amtom';
+      d.textContent = mo.av ? 'MOLNSPARNINGEN ÄR AVSTÄNGD – SLÅ PÅ DEN, SÅ SPARAS DITT RIKE HÄR' : 'INGET I MOLNET ÄN – SPELA ETT SOLOSPEL, SÅ SPARAS DET HÄR AV SIG SJÄLVT';
+      l.appendChild(d);
+    }
+    for (const p of lista) {
+      const m = p.meta || {}, at = m.at || p.t;
+      const lok = lokala.find((x) => x.id === p.id);
+      const har = lok && (lok.at || 0) >= at;
+      const n = m.countries || 1;
+      const rad = document.createElement('div');
+      rad.className = 'amrad';
+      rad.innerHTML = '<span class="amfl"></span><div class="aminfo"><div class="amnamn" dir="auto"></div><div class="amsub"></div><div class="amsub amtid"></div></div><button class="btn"></button>';
+      rad.querySelector('.amfl').textContent = flagga(m.home);
+      rad.querySelector('.amnamn').textContent = String(m.name || 'MITT RIKE').toUpperCase();
+      rad.querySelector('.amsub').textContent = `${T('DAG')} ${m.day || 1} \u{00B7} ${n} ${n === 1 ? T('LAND') : T('LÄNDER')}`;
+      rad.querySelector('.amtid').textContent = `${T('SPARAT')} ${molnNar(at)}${p.egen ? '' : ` \u{00B7} ${T('FRÅN DIN ANDRA TELEFON')}`}`;
+      const b = rad.querySelector('.btn');
+      b.textContent = har ? '\u{2713} PÅ TELEFONEN' : lok ? '\u{2B07} HÄMTA (NYARE)' : '\u{2B07} HÄMTA';
+      b.disabled = !!har;
+      if (!har) b.classList.add('amber');
+      b.addEventListener('click', () => molnHamta(p, b));
+      l.appendChild(rad);
+    }
+  }
+  async function molnHamta(p, knapp) {
+    knapp.disabled = true;
+    const fore = knapp.textContent;
+    knapp.textContent = '…';
+    const fel = (t) => { molnSvar(t); knapp.disabled = false; knapp.textContent = fore; };
+    try {
+      const f = await post('/moln/hamta', { agare: p.agare, id: p.id, del: 0 });
+      if (!f?.ok || !f.delar) return fel('INGEN ANSLUTNING – FÖRSÖK IGEN SENARE');
+      let data = f.data;
+      for (let i = 1; i < f.delar; i++) {
+        const x = await post('/moln/hamta', { agare: p.agare, id: p.id, del: i });
+        if (!x?.ok) return fel('INGEN ANSLUTNING – FÖRSÖK IGEN SENARE');
+        data += x.data;
+      }
+      const text = await packaUpp(data);
+      const g = JSON.parse(text);
+      if (g?.mode !== 'solo' || !g.solo?.nation) return fel('PARTIET I MOLNET GÅR INTE ATT LÄSA');
+      const M = await saves();
+      if (!M) return fel('PARTIET KUNDE INTE SPARAS PÅ TELEFONEN');
+      const at = p.meta?.at || f.t || Date.now();
+      let meta = { ...(p.meta || {}), id: p.id, mode: 'solo', at, molnet: true };
+      // partiet spelas just nu på den här telefonen: molnets läge läggs bredvid som en kopia (inget skrivs över under spelet)
+      if (soloNu()?.saveId === p.id) meta = { ...meta, id: M.newSaveId(), name: `${meta.name || 'MITT RIKE'} (${T('MOLNET')})`, custom: true, copy: true };
+      if (!(await M.writeSave(meta, text))) return fel('PARTIET KUNDE INTE SPARAS PÅ TELEFONEN');
+      mo.sent[meta.id] = at; sparaMo();
+      knapp.textContent = '\u{2713} PÅ TELEFONEN';
+      knapp.classList.remove('amber');
+      molnSvar(`\u{2B07} ${String(meta.name || '').toUpperCase()} – ${T('LIGGER NU BLAND DINA SPARADE SPEL. TRYCK SPELA.')}`);
+      if ($('#saves')?.classList.contains('show')) window.__imperium?.openSavesPanel?.();
+      window.__imperiumStat?.('moln_hamtat');
+    } catch { fel('PARTIET I MOLNET GÅR INTE ATT LÄSA'); }
+  }
+  async function oppnaMoln() {
+    const ov = $('#appmoln') || byggMoln();
+    molnSvar('');
+    $('#amkod').textContent = kodVisa(mo.kod);
+    ov.classList.add('show');
+    await ritaMoln();
+  }
+  // knappen i SPARADE SPEL, före LADDA UPP SPARFIL
+  function molnKnapp() {
+    const upp = $('#saveup');
+    if (!upp) return void setTimeout(molnKnapp, 500);
+    if ($('#btnMoln')) return;
+    molnStil();
+    const b = document.createElement('button');
+    b.id = 'btnMoln';
+    b.className = 'btn amber';
+    b.textContent = '\u{2601}\u{FE0F} HÄMTA FRÅN MOLNET';
+    b.addEventListener('click', oppnaMoln);
+    upp.before(b);
+  }
+  // en ny telefon utan partier, som redan hör ihop med en gammal (köpet): säg var riket finns – en gång
+  async function molnTips() {
+    if (mo.tipsat || !st.kand) return;
+    const M = await saves();
+    if (!M || (await M.listSaves()).length) return;
+    const r = await post('/moln/lista', {});
+    if (!r?.ok || !r.partier?.length) return;
+    mo.tipsat = true; sparaMo();
+    meddela('\u{2601}\u{FE0F} DITT RIKE FINNS I MOLNET – SPARADE SPEL \u{2192} HÄMTA FRÅN MOLNET', 8000);
+  }
+  setTimeout(molnTips, 9000);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', molnKnapp); else molnKnapp();
+
   // notiser.js: inbjudan (länken får ditt vid, och frågan om notiser ställs när man bjuder in)
   window.__vanner = {
     vid: () => st.vid,
@@ -277,5 +550,7 @@
     las: () => ({ ...st, hemlig: undefined }),
     registrera, lank, rumOppet, sakra,   // (sakra: lobby-server.js och köpen – servern måste känna spelaren)
     minKod, laggTillKod, oppna: oppnaVanner, delaKod,
+    // molnsparningen (s7): app.js skickar kvittona, provet når resten
+    molnKop, molnSpara, molnVakt, oppnaMoln, molnLage: () => ({ ...mo }), post,
   };
 })();
