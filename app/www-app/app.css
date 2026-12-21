@@ -406,6 +406,9 @@ html #menu .card.appstart > #btnFler { order: 65; }
   html #menu .card.appstart > .logo { font-size: 16px; margin: 0; }
   html #menu .card.appstart > #btnSolo, html #menu .card.appstart > #btnContinue { min-height: 48px; font-size: 11px; }
   html #menu .card.appstart > :is(#btnShop, #btnGuide, #btnInst, #btnLang, #btnBetyg, #btnFler) { grid-column: span 2; min-height: 44px; font-size: 6px; }
+  html #menu .card.appstart > #btnKampanj, html #menu .card.appstart > #scenrad { grid-column: span 6; }
+  html #menu .card.appstart > #btnSaves { order: 8; }
+  html #menu .card.appstart > :is(#btnJoin, #btnVanner, #btnSaves) { grid-column: span 4; font-size: 7px; }
 }
 
 /* ---- u3: ⚙️ INSTÄLLNINGAR (app.js oppnaInst) och MUSIK/LJUD i ☰ MER ---- */
