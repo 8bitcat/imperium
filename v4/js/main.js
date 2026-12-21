@@ -134,9 +134,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.39.1';
+export const VERSION = '5.40.0';
 export const VERSION_DATE = '2026-12-21';
-export const VERSION_NAME = 'STATSSKICKET';
+export const VERSION_NAME = 'DET VÄRSTA OCH DET BÄSTA';
 
 const globe = new Globe($('#globe'));
 
