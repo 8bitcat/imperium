@@ -23,7 +23,10 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
   - `node app/tools/asc-event.mjs skapa kris`
   - `node app/tools/asc-event.mjs bilder kris app/store/event/kris` (bilderna finns redan lokalt, de är gitignorerade)
   - `node app/tools/asc-event.mjs skicka kris`
-- **p6:** väntar på AdMob.
+- **p6 (imperium-guide) och p5 (rapporten imperium):** väntar på att AdMob godkänner appen.
+- **PPO-testet 8a501d5c** («Krig först» / «Styr landet», 66 %) går på den släppta versionen och avbryts när 1.6.4 går ut.
+  Lägg då upp samma test igen med `node app/tools/asc-ppo.mjs skicka 1.6.4`, och kör `starta 1.6.4` när Apple har
+  godkänt det. Efter det bockas p3 av: `framsteg.mjs --rapport imperium --klar p3`.
 
 ## Att veta
 
