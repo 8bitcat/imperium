@@ -835,9 +835,10 @@
     const id = s?.solo?.home || s?.me?.home;
     const c = id && g?.getCountry(id);
     if (!c) { meddela('DU HAR INGET HEMLAND ÄN – TRYCK PÅ ETT LAND OCH GÖR DET TILL HEMLAND', 4000); return; }
-    g.animateTo(c.centroid, Math.max(2.2, g.zoom || 0), 1200);
     g.select(c.id);
     try { g.onSelect?.(c); } catch { /* panelen öppnas inte i alla lägen */ }
+    // (12-21 a5) efter att landsrutan öppnats: kameran siktar så att landet hamnar ovanför den, inte bakom
+    if (!window.__kamera?.tillLand?.(c, Math.max(2.2, g.zoom || 0), 1200)) g.animateTo(c.centroid, Math.max(2.2, g.zoom || 0), 1200);
   }
   function tillMenyn() {
     let ov = $('#apptillbaka');

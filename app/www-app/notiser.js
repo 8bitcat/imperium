@@ -245,7 +245,7 @@
   }
 
   // när är det lugnt att visa en ruta: inte i en strid, en händelse eller en annan ruta
-  const lugnt = () => !S()?.battle && !document.querySelector('.overlay.show:not(#menu), #battle.show, #nation.show, #eventovl.show, #msheet.show');
+  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('sverovrar') && !document.querySelector('.overlay.show:not(#menu), #battle.show, #nation.show, #eventovl.show, #msheet.show');
 
   // ---------- notiserna ----------
   const LN = () => plug('LocalNotifications');

@@ -17,7 +17,7 @@
   const meddela = (t, ms) => (B()?.meddela ? B().meddela(t, ms) : console.log(t));
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const iRiket = () => !!solo()?.home && !!solo()?.nation && S()?.mode === 'solo' && !$('#menu')?.classList.contains('show');
-  const lugnt = () => iRiket() && !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+  const lugnt = () => iRiket() && !S()?.battle && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar')
     && !document.querySelector('.overlay.show, #battle.show, #nation.show, #eventovl.show, #msheet.show, #mgora.show, #appmeny.oppen');
 
   const NYCKEL = 'imperium.app.vinter';

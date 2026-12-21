@@ -23,7 +23,7 @@
   const flyg = (fran, v) => { try { window.__notiser?.flyg?.(fran, v); } catch { /* bara utan animation */ } };
   // m4/m5: aldrig medan hemlandet och faktionen väljs (menyn är stängd men riket finns inte än) eller guiden syns
   const valjer = () => !$('#menu')?.classList.contains('show') && !(solo()?.home && solo()?.nation);
-  const lugnt = () => !S()?.battle && !valjer() && !document.documentElement.classList.contains('gaktiv')
+  const lugnt = () => !S()?.battle && !valjer() && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar')
     && !document.querySelector('.overlay.show:not(#menu), #battle.show, #nation.show, #eventovl.show, #msheet.show');
 
   const NYCKEL = 'imperium.app.jul';

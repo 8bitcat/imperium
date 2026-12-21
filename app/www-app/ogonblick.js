@@ -24,7 +24,8 @@
   try { st = JSON.parse(localStorage.getItem(NYCKEL) || '{}') || {}; } catch { st = {}; }
   const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(st)); } catch { /* fullt */ } };
   const stat = (h, f) => { try { B()?.stat?.('h', h, f); } catch { /* ingen statistik */ } };
-  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+  // (12-21 a6: inte heller medan erövringen fylls på klotet – kamera.js – eller precis innan den börjar)
+  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar') && !window.__kamera?.vantar?.()
     && !document.querySelector('.overlay.show, #battle.show, #nation.show, #eventovl.show, #msheet.show, #appmeny.oppen, #appogk.show');
 
   // ---------- NEDERLAGET ----------
