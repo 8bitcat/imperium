@@ -85,15 +85,179 @@
     st.sno += sno;
     spara();
     stat('vinter_sno', { text: varfor, sno: st.sno });
-    meddela(`\u{2744}\u{FE0F} +${sno} SNÖFLINGOR – ${varfor} (${st.sno} \u{2744}\u{FE0F})`, 5000);
+    // a13: i spelvyn flyger flingorna till räknaren; utanför den (eller utan rörelse) en rad som förut
+    if (!flyg(sno, varfor, fore)) meddela(`\u{2744}\u{FE0F} +${sno} ${'SNÖFLINGOR'} – ${varfor} (${st.sno} \u{2744}\u{FE0F})`, 5000);
     for (const t of STEGEN) if (fore < t.sno && st.sno >= t.sno) belona(t);
   }
   function belona(t) {
     if (st.fatt.includes(t.sno)) return;
     st.fatt.push(t.sno);
-    if (t.drakt) { st.drakt = true; st.pa = true; kladsel(); spara(); meddela('\u{1F9E5} VINTERDRÄKTEN ÄR DIN – DINA FÖRBAND STRIDER NU I VITT', 6000); stat('vinter_drakt'); return; }
+    if (t.drakt) { st.drakt = true; st.pa = true; kladsel(); spara(); stat('vinter_drakt'); lagg(draktRuta); return; }
     spara();
-    if (iRiket() && B()?.ge) { const v = B().ge(t.innehall); if (v.length) meddela(`${t.ikon} ${t.namn}: +${B().belopp(v)}`, 6000); }
+    if (iRiket() && B()?.ge) { const v = B().ge(t.innehall); if (v.length) lagg(() => { meddela(`${t.ikon} ${t.namn}: +${B().belopp(v)}`, 6000); return 2500; }); }
+  }
+
+  // ---------- a13: snön faller, flingorna flyger till räknaren, vinterdräkten firas ----------
+  // Under säsongen faller pixelsnö över klotet (bakom panelerna, bara när spelet syns). En ❄️-räknare står under
+  // resursraden. Varje snöflinga man tar flyger från mitten av skärmen till räknaren, som räknar upp en i taget.
+  // Händelserna köas: två «+10» ersätter inte längre varandra. Vid 20 ❄️ visas en egen ruta för vinterdräkten.
+  const stilla = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+  const spelSyns = () => lugnt() && !$('#spaceview')?.classList.contains('show') && !document.hidden;
+  const KO = [];
+  let vantarSno = 0;
+  let koTills = 0;
+  function lagg(f) { KO.push(f); korKo(); }
+  function korKo() {
+    if (!KO.length || Date.now() < koTills) return;
+    if (KO[0].vantar && !spelSyns()) return;   // flingorna väntar tills rutorna är stängda
+    const f = KO.shift();
+    const ms = f() || 0;
+    koTills = Date.now() + ms;
+    if (KO.length) setTimeout(korKo, ms + 30);
+  }
+  setInterval(korKo, 300);
+
+  function raknare() {
+    let r = $('#vinraknare');
+    const syns = pagar() && iRiket() && !$('#menu')?.classList.contains('show');
+    if (!syns) { if (r) r.hidden = true; return null; }
+    if (!r) {
+      r = document.createElement('button');
+      r.id = 'vinraknare';
+      r.type = 'button';
+      r.title = 'VINTEROFFENSIVEN';
+      r.innerHTML = '<span>\u{2744}\u{FE0F}</span><b></b>';
+      r.addEventListener('click', visa);
+    }
+    // i resursraden efter 💾 (raden ritas inte om av spelet, bara talen i den)
+    const rb = $('#resbar'), sb = $('#savebtn');
+    if (rb && r.parentElement !== rb) (sb && sb.parentElement === rb ? sb.after(r) : rb.appendChild(r));
+    r.hidden = false;
+    const b = r.querySelector('b');
+    if (!r.dataset.rakna) { const t2 = String(st.sno - vantarSno); if (b.textContent !== t2) b.textContent = t2; }   // flingor i kön räknas när de landar
+    return r;
+  }
+
+  // flingorna flyger: returnerar false om de inte kan visas (då blir det en vanlig rad)
+  function flyg(sno, varfor, fran) {
+    if (!iRiket() || !pagar()) return false;
+    const f = () => {
+      vantarSno = Math.max(0, vantarSno - sno);
+      const r = raknare();
+      if (!r) { meddela(`\u{2744}\u{FE0F} +${sno} ${'SNÖFLINGOR'} – ${varfor} (${st.sno} \u{2744}\u{FE0F})`, 4000); return 2000; }
+      const mal = r.getBoundingClientRect();
+      const mx = mal.left + 14, my = mal.top + mal.height / 2;
+      const rubrik = document.createElement('div');
+      rubrik.className = 'vinrubrik';
+      rubrik.textContent = `+${sno} \u{2744}\u{FE0F} ${varfor}`;
+      document.body.appendChild(rubrik);
+      setTimeout(() => rubrik.remove(), 2600);
+      const b = r.querySelector('b');
+      r.dataset.rakna = '1';
+      let nu = fran;
+      b.textContent = String(nu);
+      const n = Math.min(sno, 12), steg = stilla() ? 0 : 140;
+      const cx = innerWidth / 2, cy = innerHeight * 0.42;
+      for (let i = 0; i < n; i++) {
+        const fl = document.createElement('i');
+        fl.className = 'vinflinga';
+        fl.textContent = '\u{2744}\u{FE0F}';
+        const sx = cx + (Math.random() - 0.5) * 160, sy = cy + (Math.random() - 0.5) * 90;
+        fl.style.left = sx + 'px';
+        fl.style.top = sy + 'px';
+        document.body.appendChild(fl);
+        const sista = i === n - 1;
+        const landa = () => {
+          fl.remove();
+          nu = sista ? fran + sno : Math.min(fran + sno, nu + Math.max(1, Math.round(sno / n)));
+          b.textContent = String(nu);
+          r.classList.remove('studs'); void r.offsetWidth; r.classList.add('studs');
+          if (sista) delete r.dataset.rakna;
+        };
+        if (steg && fl.animate) {
+          const a = fl.animate([
+            { transform: 'translate(-50%, -50%) scale(0.4)', opacity: 0 },
+            { transform: 'translate(-50%, -50%) scale(1.3)', opacity: 1, offset: 0.25 },
+            { transform: `translate(calc(${mx - sx}px - 50%), calc(${my - sy}px - 50%)) scale(0.7)`, opacity: 1 },
+          ], { duration: 900, delay: i * steg, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'both' });
+          a.onfinish = landa;
+        } else setTimeout(landa, i * 60);
+      }
+      stat('vinter_flyg', { sno });
+      return Math.max(1400, (n - 1) * steg + 1300);
+    };
+    f.vantar = true;
+    vantarSno += sno;
+    lagg(f);
+    return true;
+  }
+
+  // vinterdräkten: en egen ruta med en soldat i vitt
+  function draktRuta() {
+    let ov = $('#appvindrakt');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'appvindrakt';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', (e) => {
+        if (e.target.closest('#vdav')) { st.pa = !st.pa; kladsel(); spara(); stat('vinter_drakt_vaxla'); const k = $('#vdav'); if (k) k.textContent = `\u{1F9E5} ${'VINTERDRÄKTEN'}: ${st.pa ? 'PÅ' : 'AV'}`; return; }
+        if (e.target.closest('#vdok')) ov.classList.remove('show');
+      });
+    }
+    ov.innerHTML = `<div class="card">
+      <canvas class="vdsno" width="120" height="120"></canvas>
+      <div class="vdband">\u{2744}\u{FE0F} ${'20 SNÖFLINGOR'} \u{2744}\u{FE0F}</div>
+      <div class="vdfigur">\u{1F9E5}</div>
+      <div class="logo vilogo">${'VINTERDRÄKTEN ÄR DIN'}</div>
+      <div class="ogtext">${'DINA FÖRBAND STRIDER NU I VINTERGARDETS VITA UNIFORMER. DRÄKTEN ÄR DIN FÖR ALLTID – SLÅ AV OCH PÅ DEN I VINTEROFFENSIVEN.'}</div>
+      <button class="btn" id="vdav">\u{1F9E5} ${'VINTERDRÄKTEN'}: ${st.pa ? 'PÅ' : 'AV'}</button>
+      <button class="btn amber" id="vdok">${'TILL STRIDEN!'}</button>
+    </div>`;
+    ov.classList.add('show');
+    snoICanvas(ov.querySelector('.vdsno'), () => ov.classList.contains('show'));
+    stat('vinter_drakt_visad');
+    return 600;
+  }
+  draktRuta.vantar = true;
+
+  // pixelsnön (samma uttryck som Julfredens: fyrkantiga flingor i gräddvitt)
+  function snoICanvas(cv, lever, tathet = 1) {
+    if (!cv || stilla()) return;
+    const g = cv.getContext('2d');
+    const fl = [];
+    const ny = (topp) => ({ x: Math.random() * cv.width, y: topp ? -4 : Math.random() * cv.height, v: 0.15 + Math.random() * 0.35, s: Math.random() < 0.25 ? 2 : 1, d: Math.random() * 6.28 });
+    const N = Math.round((cv.width * cv.height) / 900 * tathet);
+    for (let i = 0; i < N; i++) fl.push(ny(false));
+    const rita = () => {
+      if (!cv.isConnected || !lever()) { g.clearRect(0, 0, cv.width, cv.height); cv.dataset.igang = ''; return; }
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.fillStyle = '#fff8ec';
+      for (const f of fl) {
+        f.y += f.v; f.d += 0.02; f.x += Math.sin(f.d) * 0.15;
+        if (f.y > cv.height + 2) Object.assign(f, ny(true));
+        g.globalAlpha = f.s === 2 ? 0.9 : 0.6;
+        g.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
+      }
+      requestAnimationFrame(rita);
+    };
+    cv.dataset.igang = '1';
+    requestAnimationFrame(rita);
+  }
+  // snön över klotet: en duk bakom panelerna (z 39, under spelets scanlines), en bildpunkt = 2 × 2 skärmpixlar
+  function snoOverKlotet() {
+    let cv = $('#vinsno');
+    const pa = pagar() && iRiket() && !$('#spaceview')?.classList.contains('show') && !S()?.battle && !stilla();
+    if (!pa) { if (cv) cv.hidden = true; return; }
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'vinsno';
+      document.body.appendChild(cv);
+    }
+    const w = Math.ceil(innerWidth / 2), h = Math.ceil(innerHeight / 2);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.dataset.igang = ''; }
+    cv.hidden = false;
+    if (!cv.dataset.igang) snoICanvas(cv, () => !cv.hidden && !document.hidden, 0.6);
   }
 
   function vakt() {
@@ -179,7 +343,9 @@
   setInterval(() => {
     startsidan();
     vakt();
+    raknare();
+    snoOverKlotet();
     if (pagar() && st.visad !== idag() && lugnt()) { st.visad = idag(); spara(); visa(); }
   }, 1000);
-  window.__vinter = { las: () => st, visa, vakt, ge, nollstall: () => { st = { sno: 0, dagar: [], veckor: [], segrar: [], fatt: [], drakt: false, pa: false, bas: null, vbas: null, visad: null }; spara(); kladsel(); } };
+  window.__vinter = { las: () => st, visa, vakt, ge, draktRuta, ko: () => KO.length, nollstall: () => { st = { sno: 0, dagar: [], veckor: [], segrar: [], fatt: [], drakt: false, pa: false, bas: null, vbas: null, visad: null }; spara(); kladsel(); } };
 })();
