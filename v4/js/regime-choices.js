@@ -147,7 +147,7 @@ const ONLY_HARD = /SKINGRA MED VÅLD|STÄNG NER TIDNINGEN|STÄNG TIDNINGEN|FÄNG
 const free = (ch) => !ch.cost || !Object.values(ch.cost).some((v) => v > 0);
 
 // shapeChoices(ev, c, r) → nya val (en kopia). mpd = dagsinkomsten för belopp efter rikets storlek.
-export function shapeChoices(ev, c, r = Math.random) {
+export function shapeChoices(ev, c, r = Math.random, opt = {}) {
   if (!ev?.choices?.length) return ev?.choices || [];
   const tags = regimeTags(c), demo = c?.demo ?? 5;
   let list = ev.choices.slice();
@@ -157,14 +157,21 @@ export function shapeChoices(ev, c, r = Math.random) {
   const kept = list.filter((ch) => !bad(ch));
   if (kept.length >= 2 && kept.some(free)) list = kept;
   // 2. statsskickets val
+  // 5.40 (Carl 12-21: «på varje minister händelse … får ingen ha samma val … valen måste ha med saken att göra»):
+  // ministrarnas, familjens och följdernas händelser har bara sina egna val. Övriga händelser får högst ett val ur
+  // VAL, bara när händelsen har ett tydligt tema (inte «vardag»), aldrig de allmänna valen för alla teman ('*'), och
+  // aldrig ett val som visats de senaste 30 minuterna (opt.recent / opt.mark).
   const th = eventThemes(ev);
-  const fits = VAL.filter((v) => v.need.some((n) => tags.has(n)) && (v.th.includes('*') || v.th.some((x) => th.has(x)))
-    && !list.some((ch) => ch.text === v.t)
+  if (th.has('minister') || th.has('familj') || ev.min || ev.fam || ev.fallout || /^(ex_|fam|min_|ung_|kon_|sab_|mf_)/.test(ev.id || '')) return list;
+  th.delete('vardag');
+  if (!th.size) return list;
+  const fits = VAL.filter((v) => v.need.some((n) => tags.has(n)) && !v.th.includes('*') && v.th.some((x) => th.has(x))
+    && !list.some((ch) => ch.text === v.t) && !opt.recent?.(v.t)
     && (!v.minLedig && !v.minHumor || th.has('minister') && ev.choices.some((ch) => ch.minAvgang || ch.minHumor || ch.minLedig || ch.minXp)));
   if (!fits.length) return list;
   // de mest särskilda först (ett val för ett tema slår ett för alla teman), och sedan slumpen
   const pool = fits.map((v) => ({ v, w: (v.th.includes('*') ? 0.5 : 1.5) * (0.5 + r()) })).sort((a, b) => b.w - a.w);
-  const want = list.length <= 2 ? 2 : list.length >= 5 ? 1 : (r() < 0.35 ? 2 : 1);
+  const want = 1;
   const room = Math.max(1, 6 - list.length);
   const mpd = c?.mpd || 10;
   for (const { v } of pool.slice(0, Math.min(want, room))) {
@@ -182,6 +189,7 @@ export function shapeChoices(ev, c, r = Math.random) {
       ch.risk.win.vars = ch.risk.lose.vars = ch.vars;
       delete ch.temp;
     }
+    opt.mark?.(v.t);
     list.push(ch);
   }
   return list;

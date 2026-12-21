@@ -1303,6 +1303,7 @@ export function pickWeighted(pool, c, seen = {}) {
 export function pickEvent(c, seen = {}, opt = null) {
   let pool = eligible(c, seen);
   if (opt?.reactOnly) pool = pool.filter((e) => e.react);   // 5.39 TAKTEN: grinden för de vardagliga är stängd
+  if (opt?.blocked) pool = pool.filter((e) => !opt.blocked(e));   // 5.40: samma händelse tidigast om 30–40 minuter
   if (!pool.length) return null;
   // V5.16: en reaktion på något du just gjort går före. V5.38: fyra gånger av tio (förut sex), så att de
   // vardagliga händelserna får plats

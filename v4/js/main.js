@@ -178,7 +178,7 @@ state.debug = {
   demandState: () => demandState, myFlag: () => myFlag(), research: RESEARCH,
   cabinetMods: (n) => cabinetMods(n), tickMinisters: () => tickMinisters(), levelOf: (m) => levelOf(m),
   // 5.35 KABINETTET V3 och FAMILJEN
-  sabotage: (post, kind) => { state.flavorAt = []; state.lastFallout = -99; state.falloutQ = []; applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }); flushFallout(); return !!state.pendingEvent; },
+  sabotage: (post, kind) => { state.flavorAt = []; state.solo.evFree = {}; state.lastFallout = -99; state.falloutQ = []; applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }); flushFallout(); return !!state.pendingEvent; },
   // V5.38 FÖLJDERNA: en ministers tabbe eller djupa känsla som händelse (kind 'deep' | 'bus' | 'impuls' | 'sab')
   fallout: (post, kind = 'deep', mood = 'forkrossad') => {
     const m = state.solo.nation.cabinet[post];
@@ -186,12 +186,13 @@ state.debug = {
     if (kind === 'deep') { m.hum = 5; m.kansla = { rasande: 'arg', forkrossad: 'ledsen', djupkrankt: 'krankt', jattepinsam: 'pinsam' }[mood] || 'ledsen'; }
     state.lastFallout = -99;
     state.falloutQ = [];
-    state.flavorAt = [];
+    state.flavorAt = []; state.solo.evFree = {};
     queueFallout({ kind, post, m, mood, text: `${m.first} skickade fel bild till hela regeringen` });
     flushFallout();
     return !!state.pendingEvent;
   },
-  family: () => familyState(), familyEvent: (kid, id) => { state.flavorAt = []; return maybeFamilyEvent(kid, id); }, famToggle: (id) => famToggle(id),   // FAMILJEN V2: id = en bestämd händelse
+  evRepeat: { cause: (id) => causeBased(EVENT_BY_ID[id]), blocked: (id) => repeatBlocked(EVENT_BY_ID[id]), mark: (id) => markShown(EVENT_BY_ID[id]), free: () => state.solo.evFree, get rate() { return EVENT_RATE; } },   // 5.40
+  family: () => familyState(), familyEvent: (kid, id) => { state.flavorAt = []; state.solo.evFree = {}; return maybeFamilyEvent(kid, id); }, famToggle: (id) => famToggle(id),   // FAMILJEN V2: id = en bestämd händelse
   trade: { now: () => tradeNow(true), fta: (cid) => { const h = tradeState(state.solo); h.fta[cid] = state.solo.clock.day; tradeDirty = true; return tradeNow(true); }, emb: (cid) => toggleEmbargo(cid), income: () => tradeIncomeNow(), bond: (cid) => autoBond(cid) },   // 5.39 HANDELN
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
   // V5.22 STOLTHETEN
@@ -2219,13 +2220,13 @@ function maybeYouthEvent() {
   const young = all.filter((m) => isGenz(m)).length, deep = all.filter((m) => isDeep(m)).length;
   // V5.38: + de vardagliga ministerhändelserna (min_ och de andra med fältet min) för hela kabinettet:
   // 0,25 % per dag och minister (högst 3 %), så att fler av de hundratals händelserna dyker upp
-  const pYouth = young || deep ? Math.min(0.06, 0.008 * young + 0.015 * deep) : 0;
-  const pDaily = Math.min(0.03, 0.0025 * all.length);
+  const pYouth = (young || deep ? Math.min(0.06, 0.008 * young + 0.015 * deep) : 0) * EVENT_RATE;   // 5.40: hälften
+  const pDaily = Math.min(0.03, 0.0025 * all.length) * EVENT_RATE;
   const x = Math.random();
   const kind = x < pYouth ? 'youth' : x < pYouth + pDaily ? 'daily' : null;
   if (!kind) return;
   const c = eventCtx(), seen = (s.seenEvents ||= {});
-  const ok = (e) => e.min && !e.chain && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
+  const ok = (e) => e.min && !e.chain && !repeatBlocked(e) && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
     && (() => { try { return !e.when || e.when(c); } catch { return false; } })();
   const isYouth = (e) => YOUTH_PREFIX.some((p) => e.id.startsWith(p));
   const pool = EVENTS.filter((e) => (kind === 'youth' ? isYouth(e) : !e.react) && ok(e));
@@ -2269,7 +2270,7 @@ function applySabotage(x) {
 
 // ---------- V5.38 FÖLJDERNA: ministrarnas tabbar och djupa känslor som händelser (minister-fallout.js) ----------
 // Högst en sådan ruta var FALLOUT_GAP:e dag och aldrig ovanpå en annan; resten väntar i en kort kö (state, sparas inte).
-const FALLOUT_GAP = 4, FALLOUT_Q = 4;
+const FALLOUT_GAP = 8, FALLOUT_Q = 4;   // 5.40: var 8:e dag (förut 4), hälften så många
 function minVarsOf(post, m) {
   return { minId: m.id, minPost: post, minister: m.n, fornamn: m.first || m.n.split(' ')[0], post: POSTS[post]?.sv || 'minister',
     kopare: m.bought?.by?.toLowerCase?.() || 'en okänd köpare', ...pronVars(konOf(m)) };
@@ -2295,7 +2296,7 @@ function flushFallout() {
     if (s.nation.cabinet?.[t.post]?.id !== t.m.id) continue;   // ministern har gått
     if (t.kind === 'deep' && !isDeep(t.m)) continue;            // känslan har gått över
     const ev = falloutEvent({ ...t, postName: POSTS[t.post]?.sv || 'minister' }, pronVars(konOf(t.m)));
-    if (!ev) continue;
+    if (!ev || repeatBlocked(ev)) continue;   // 5.40: samma följd tidigast om 30–40 minuter
     state.lastFallout = day;
     state.flavorPass = true;
     openEventDialog(eventInstance(ev, minVarsOf(t.post, t.m)));
@@ -2334,7 +2335,7 @@ function tickFamily() {
   // partiet eller familjen: partiet blir argt och ministrarnas lojalitet sjunker
   if (nIn) for (const m of Object.values(s.nation?.cabinet || {})) if (m) loyShift(m, -0.04 * nIn * (f.party >= 50 ? 2 : 1));
   if (nIn && day % 10 === 0) recomputeNation();
-  if (fd.demands.length) maybeFamilyEvent(fd.demands[0]);
+  if (fd.demands.length && Math.random() < EVENT_RATE) maybeFamilyEvent(fd.demands[0]);   // 5.40: hälften så många
 }
 // FAMILJEN V2: händelserna ur både familj.js (fam_) och familj2.js (fam2_). Den som kräver något får helst en
 // händelse ur sitt allvarligaste filter (tyrann > övermodig/bitter > bortskämd/nyss > barn/hemma/partner > any):
@@ -2350,7 +2351,7 @@ function maybeFamilyEvent(kid, forceId = null) {
   if (forceId) ev = EVENTS.find((e) => e.id === forceId) || null;
   else {
     const want = famFiltersFor(f, kid);
-    const pool = EVENTS.filter((e) => FAM_PREFIX.test(e.id) && !e.chain && want.includes(e.fam)
+    const pool = EVENTS.filter((e) => FAM_PREFIX.test(e.id) && !e.chain && want.includes(e.fam) && !repeatBlocked(e)
       && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
       && (() => { try { return e.when(c); } catch { return false; } })());
     if (!pool.length) return;
@@ -5198,7 +5199,7 @@ function tickDay() {
   // tystnad — och en följdhändelse vars dag har kommit hoppar före kön.
   const due = !state.pendingEvent && (s.eventQueue || []).some((q) => q.day <= s.clock.day);
   if (!state.pendingEvent && (--s.nextEvent <= 0 || due)) {
-    if (s.nextEvent <= 0) s.nextEvent = nextEventGap();
+    if (s.nextEvent <= 0) s.nextEvent = Math.round(nextEventGap() / EVENT_RATE);   // 5.40: hälften så många
     maybeFireEvent();
   }
 
@@ -5480,7 +5481,7 @@ function maybeFireEvent() {
   // 5.39 TAKTEN: följder av dina val och reaktioner på din politik kommer alltid; de vardagliga bara när grinden är öppen
   if (!ev) {
     const open = flavorOk();
-    ev = pickEvent(c, s.seenEvents || {}, open ? null : { reactOnly: true });
+    ev = pickEvent(c, s.seenEvents || {}, { reactOnly: !open, blocked: repeatBlocked });
     if (!ev) { if (!open) s.nextEvent = Math.min(s.nextEvent, 3 + Math.floor(Math.random() * 5)); return; }
     if (isFlavor(ev)) state.flavorPass = true;
   }
@@ -5628,6 +5629,48 @@ function effectHtml(ch) {
 // den första bara med chansen FLAVOR_EXTRA, så det blir oftast en i minuten.
 const FLAVOR_WINDOW = 60000, FLAVOR_MAX = 3, FLAVOR_EXTRA = 0.1;
 const isFlavor = (ev) => !(ev?.react || ev?.chain || ev?.queued);
+// ---------- 5.40 HÄLFTEN SÅ MÅNGA OCH 30–40 MINUTER MELLAN SAMMA HÄNDELSE (Carl 12-21: «sänk chansen att få en händelse
+// (oavsett vilket eller kategori) med 50 %. Och om man har fått en händelse så ska man inte kunna få den händelsen igen
+// på en spann av 30-40 minuter … för minister händelser och vardagliga händelser men inte händelser som man får av en
+// specifik orsak, till exempel om din politik, ideologi, eller budget») ----------
+// EVENT_RATE skalar alla vägar in: avståndet till nästa lottade händelse (s.nextEvent), ministrarnas och de ungas
+// chans per dag, familjens krav och följdernas mellanrum (FALLOUT_GAP). Spärren räknas i sparad speltid
+// (s.playMs, verkliga millisekunder utan paus): s.evFree[id] = när händelsen får komma igen.
+const EVENT_RATE = 0.5, EV_REPEAT_MIN = 30 * 60000, EV_REPEAT_MAX = 40 * 60000;
+// Orsakade händelser (reaktioner, kedjor, köade följder och händelser vars villkor läser din politik, ideologi,
+// budget, lagar, straff, ytterligheter eller missnöje) spärras inte.
+const CAUSE_PREFIX = /^(bu_|yt_|st_|st3_|rd_)/;
+const CAUSE_WHEN = /c\.(cut|raised|changed|utopia|brutal|bud\b|bud\.|sent\b|sent\.|crimeRise|deficit|griev|shame|migRate|ideo\b|law\(|poll)/;
+const causeCache = new Map();
+function causeBased(ev) {
+  if (!ev) return true;
+  if (ev.react || ev.chain || ev.queued) return true;
+  const id = ev.id || '';
+  if (causeCache.has(id)) return causeCache.get(id);
+  let v = CAUSE_PREFIX.test(id);
+  if (!v && !ev.min && !ev.fam && !ev.fallout && !/^(min_|ung_|kon_|sab_|fam|mf_)/.test(id)) {
+    try { v = CAUSE_WHEN.test(String(ev.when || '')); } catch { v = false; }
+  }
+  causeCache.set(id, v);
+  return v;
+}
+function repeatBlocked(ev) {
+  const s = state.solo;
+  if (!s || causeBased(ev)) return false;
+  const free = s.evFree?.[ev.id];
+  return free != null && (s.playMs || 0) < free;
+}
+function markShown(ev) {
+  const s = state.solo;
+  if (!s || !ev?.id || causeBased(ev)) return;
+  const now = s.playMs || 0;
+  s.evFree ||= {};
+  s.evFree[ev.id] = now + EV_REPEAT_MIN + Math.random() * (EV_REPEAT_MAX - EV_REPEAT_MIN);
+  for (const [k, t] of Object.entries(s.evFree)) if (t < now) delete s.evFree[k];   // håll listan kort
+}
+// statsskickets val (regime-choices.js): samma val inte två gånger på 30 minuter
+const recentVal = (t) => (state.solo?.valFree?.[t] || 0) > (state.solo?.playMs || 0);
+const markVal = (t) => { const s = state.solo; if (s) (s.valFree ||= {})[t] = (s.playMs || 0) + EV_REPEAT_MIN; };
 function flavorOk() {
   const now = state.playMs || 0;
   state.flavorAt = (state.flavorAt || []).filter((t) => now - t < FLAVOR_WINDOW);
@@ -5641,6 +5684,7 @@ function openEventDialog(ev) {
     state.flavorPass = false;
     state.flavorAt = [...(state.flavorAt || []), state.playMs || 0];
   }
+  markShown(ev);   // 5.40: samma händelse tidigast om 30–40 minuter
   // en händelse har företräde framför en modifierares åtgärdsruta
   overlay('#modovl', false);
   state.pendingEvent = ev;
@@ -5660,7 +5704,7 @@ function openEventDialog(ev) {
   }
   // 5.39 STATSSKICKET STYR VALEN: val som inte går i ditt land göms, och ditt statsskick och din politik ger egna val
   try {
-    ev = { ...ev, choices: shapeChoices(ev, { ...c, mpd: moneyPerDay() }) };
+    ev = { ...ev, choices: shapeChoices(ev, { ...c, mpd: moneyPerDay() }, Math.random, { recent: recentVal, mark: markVal }) };
     state.pendingEvent = ev;
   } catch (e) { console.warn('shapeChoices', e); }
   // V5.22: går inget val att välja (tom kassa, ingen kredit) får staten ändå svara — med folkets missnöje som pris
@@ -6958,6 +7002,7 @@ setInterval(() => {
   if (!s?.clock || s.clock.paused || state.battle || document.hidden) return;
   if (state.mode === 'solo') checkArrivals();
   state.playMs = (state.playMs || 0) + 250;   // 5.39 TAKTEN: speltid i verkliga millisekunder (paus räknas inte)
+  if (state.solo) state.solo.playMs = (state.solo.playMs || 0) + 250;   // 5.40: sparas, för spärren 30–40 min
   s.clock.acc += 250;
   let ticked = false;
   while (s.clock.acc >= s.clock.msPerDay) {
@@ -14780,7 +14825,7 @@ function gamePayload() {
         partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, stateFlags: s.stateFlags,
         dev: s.dev, dream: s.dream, spaceNations: s.spaceNations, aiInteg: s.aiInteg,
         // V5: modifierare, händelsehistorik, utvecklingsnivåer och lydstater
-        mods: s.mods, seenEvents: s.seenEvents, trend: s.trend, nextEvent: s.nextEvent,
+        mods: s.mods, seenEvents: s.seenEvents, evFree: s.evFree || {}, valFree: s.valFree || {}, playMs: s.playMs || 0, trend: s.trend, nextEvent: s.nextEvent,
         devQueue: s.devQueue, devLevels: s.devLevels, aiPuppets: s.aiPuppets,
         indLag: s.indLag,   // V5.6: hur långt politiken hunnit slå igenom i statistiken
         known: [...(s.known || [])],
@@ -14873,6 +14918,7 @@ function saveSession() {
       partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, indLag: s.indLag,
       faith: s.faith, ident: s.ident, bank: s.bank,   // V5.12–5.13
       eventQueue: s.eventQueue || [],   // V5.15
+      evFree: s.evFree || {}, valFree: s.valFree || {}, playMs: s.playMs || 0,   // 5.40 spärren 30–40 min
       lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],   // V5.16
       lawFxBy: s.lawFxBy || null,   // V5.19
       lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, handel: s.handel || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
@@ -14951,6 +14997,7 @@ function restoreSession(snap, home) {
   s.social = snap.social || null;   // SOCIALA MEDIER (gamla partier: skapas med standardvärden i socialStateMain)
   s.family = snap.family || null;   // 5.35 FAMILJEN
   s.handel = snap.handel || null;   // 5.39 HANDELN
+  s.evFree = snap.evFree || {}; s.valFree = snap.valFree || {}; s.playMs = snap.playMs || 0;   // 5.40
   s.agencies = snap.agencies || null;   // V5.21
   s.budget = snap.budget || null;   // BUDGETEN (saknas i äldre partier — budgetState skapar startläget)
   s.sentencing = snap.sentencing || null;   // STRAFFEN (saknas i äldre partier — sentState skapar startläget)
