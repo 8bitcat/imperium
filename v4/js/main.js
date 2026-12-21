@@ -92,7 +92,7 @@ import { POSTS, POST_IDS, MINISTER_COST, REROLL_COST, FIRE_COST, makeCandidates,
   appointReaction, ministerDay, ministerMonth, rumorOf, ministerCtx, ministerPick, clashEff } from './ministers.js';   // V5.28 KABINETTET
 import { MIN_V, GENS, MOODS, moodOf, isGenz, levelMultOf, ministerMult, ministerMood, moodShift, loyShift, TALK, TALK_IDS, talkTo, talkBlocked,
   ideoMatch, konOf, pronVars, ministerRule, youngAllowed } from './ministers.js';   // KABINETTET V2 (+ V5.32 han/hon, ministerreglerna)
-import { SABOTAGE, isDeep, profileOf, fillPron } from './ministers.js';   // KABINETTET V3 (5.35): kön, ålder, de djupa känslorna
+import { SABOTAGE, isDeep, profileOf, fillPron, BUS, PINSAM, IMPULS, impulsGood } from './ministers.js';   // KABINETTET V3 (5.35): kön, ålder, de djupa känslorna
 import { falloutEvent } from './minister-fallout.js';   // V5.38 FÖLJDERNA: tabbar och djupa känslor som händelser
 import { ROLES as FAM_ROLES, ROLE_IDS as FAM_IDS, KIDS as FAM_KIDS, FAM_COST, SPOILED as FAM_SPOILED, makeFamily, cleanFamily, roleWord, roleName,
   inGov as famInGov, kidsIn as famKidsIn, spoilName, familyMods, familyDay, familyCtx, familyPick } from './family.js';   // 5.35 FAMILJEN
@@ -180,14 +180,19 @@ state.debug = {
   // 5.35 KABINETTET V3 och FAMILJEN
   sabotage: (post, kind) => { state.flavorAt = []; state.lastFallout = -99; state.falloutQ = []; applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }); flushFallout(); return !!state.pendingEvent; },
   // V5.38 FÖLJDERNA: en ministers tabbe eller djupa känsla som händelse (kind 'deep' | 'bus' | 'impuls' | 'sab')
-  fallout: (post, kind = 'deep', mood = 'forkrossad') => {
+  // 5.39: key = saken (BUS/PINSAM/IMPULS-nyckeln, SABOTAGE-slaget eller öppningstextens nummer för 'deep')
+  fallout: (post, kind = 'deep', mood = 'forkrossad', key = null) => {
     const m = state.solo.nation.cabinet[post];
     if (!m) return false;
     if (kind === 'deep') { m.hum = 5; m.kansla = { rasande: 'arg', forkrossad: 'ledsen', djupkrankt: 'krankt', jattepinsam: 'pinsam' }[mood] || 'ledsen'; }
     state.lastFallout = -99;
     state.falloutQ = [];
     state.flavorAt = [];
-    queueFallout({ kind, post, m, mood, text: `${m.first} skickade fel bild till hela regeringen` });
+    const src = [...BUS, ...PINSAM].find((b) => b[3] === key) || IMPULS.find((x) => x.k === key);
+    const text = src ? fillPron(String(src[0] || src.t).replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post]?.sv || 'minister'), konOf(m))
+      : SABOTAGE[key] ? fillPron(SABOTAGE[key].t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post]?.sv || 'minister').replace(/\{myndighet\}/g, 'en myndighet').replace(/\{land\}/g, 'grannlandet'), konOf(m))
+      : `${m.first} skickade fel bild till hela regeringen`;
+    queueFallout({ kind, post, m, mood, key, text, icon: SABOTAGE[key]?.icon });
     flushFallout();
     return !!state.pendingEvent;
   },
@@ -2171,7 +2176,7 @@ function tickMinisters() {
     logEvent(`${GENS[b.m.gen]?.icon || '\u{1F9E2}'} ${b.text.toUpperCase()}`, { mine: true });
     if (Math.random() < 0.5) newsFor(b.approval > 0 ? 'minister_viral' : 'minister_genz', { minister: b.m.n, post: POSTS[b.post].sv });
     // V5.38: en pinsam tabbe är en händelse (och en dålig sådan) — det som gick bra är fortfarande en notis
-    if (b.approval < 0) queueFallout({ kind: 'bus', post: b.post, m: b.m, text: b.text });
+    if (b.approval < 0) queueFallout({ kind: 'bus', post: b.post, m: b.m, key: b.key, text: b.text });
     else toast(`${b.approval > 0 ? '\u{1F4F1}' : '\u{1F926}'} ${b.text.toUpperCase()}`, b.approval > 0 ? 'amber' : '', 6000);
   }
   // KABINETTET V3: sabotaget med flit och de unga killarnas impulsiva tabbar
@@ -2264,7 +2269,7 @@ function applySabotage(x) {
   logEvent(`${S.icon} SABOTAGE: ${text.toUpperCase()}`, { mine: true });
   newsFor('minister_scandal', { minister: m.n, post: POSTS[x.post]?.sv || 'minister' });
   // V5.38: sabotaget är en händelse, inte bara en notis
-  queueFallout({ kind: 'sab', post: x.post, m, text, icon: S.icon, mood: x.mood });
+  queueFallout({ kind: 'sab', post: x.post, m, key: x.kind, text, icon: S.icon, mood: x.mood });
 }
 
 // ---------- V5.38 FÖLJDERNA: ministrarnas tabbar och djupa känslor som händelser (minister-fallout.js) ----------
@@ -2310,9 +2315,9 @@ function applyImpuls(x) {
   if (x.stability) s.extra.stability = (s.extra.stability || 0) + x.stability;
   if (x.pp) s.res.pp = Math.max(0, s.res.pp + x.pp);
   if (x.rel) { const cid = randomForeign(); if (cid) relChange(cid, x.rel); }
-  const good = (x.approval || 0) + (x.money || 0) / 3 + (x.pp || 0) / 4 + (x.stability || 0) + (x.rel || 0) / 8 > 0;
+  const good = impulsGood(x);
   if (good) toast(`\u{26A1} ${x.text.toUpperCase()}`, 'amber', 7000);
-  else queueFallout({ kind: 'impuls', post: x.post, m: x.m, text: x.text });   // V5.38: en dålig tabbe är en händelse
+  else queueFallout({ kind: 'impuls', post: x.post, m: x.m, key: x.key, text: x.text });   // V5.38: en dålig tabbe är en händelse
   logEvent(`\u{26A1} IMPULSIVT: ${x.text.toUpperCase()}`, { mine: true });
   if (Math.random() < 0.5) newsFor(good ? 'minister_viral' : 'minister_genz', { minister: x.m.n, post: POSTS[x.post]?.sv || 'minister' });
 }

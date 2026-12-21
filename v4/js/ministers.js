@@ -757,73 +757,78 @@ export function ministerPick(nation, filter = 'any', day = 0, r = Math.random) {
 
 // ---------- KABINETTET V2: humöret och buset, dag för dag ----------
 // Små pinsamheter som inte blir en hel händelse — en notis, en rubrik och lite opinion.
-// [text, opinion ±, humör ±] — {fornamn} och {post} fylls i. Familjevänligt: pinsamt, aldrig elakt.
+// [text, opinion ±, humör ±, sak] — {fornamn} och {post} fylls i. Familjevänligt: pinsamt, aldrig elakt.
+// sak = nyckeln till följdens egna val i minister-fallout.js (BUS_CHOICES), måste vara unik.
 export const BUS = [
-  ['{fornamn} svarade «ok boomer» på en fråga i riksdagen', -1, 5],
-  ['{fornamn} filmade en dans i departementets korridor. Fyra miljoner visningar', 1, 10],
-  ['{fornamn} kallade budgeten «lowkey mid» i en intervju', -1, 0],
-  ['{fornamn} kom till regeringsmötet i pyjamasbyxor och sa att det var «en vibe»', -1, 0],
-  ['{fornamn} råkade gilla ett elakt inlägg om sin egen chef', -1, -5],
-  ['{fornamn} skrev «no cap» i ett officiellt pressmeddelande', -1, 0],
-  ['{fornamn} lämnade ett möte för att «ta en mental hälsodag»', -1, 10],
-  ['{fornamn} startade en livestream från tjänstebilen och glömde stänga av den', -1, 0],
-  ['{fornamn} fick 200 000 nya följare efter ett klipp om pensionerna', 1, 10],
-  ['{fornamn} bytte departementets logga till en katt i solglasögon. Över natten', -1, 5],
-  ['{fornamn} svarade på en kritisk ledare med enbart emojis', -1, -5],
-  ['{fornamn} somnade under ett tal och vaknade med «rizz» skrivet i sitt protokoll', -1, -5],
-  ['{fornamn} lade upp en bild från ett hemligt möte. Med geotagg', -2, -5],
-  ['{fornamn} förklarade inflationen med ett kortspel på nätet. Lärarna jublar', 1, 5],
-  ['{fornamn} blev ledsen av en kommentar och la ut en svartvit bild med texten «ok.»', -1, -15],
-  ['{fornamn} lovade gratis wifi i hela landet i en story. Det fanns inget beslut', -1, 0],
-  ['{fornamn} skrev «slay» under statsbudgeten på regeringens konto', -1, 5],
-  ['{fornamn} kom försent för att {han} «tappade bort sina airpods i taxin»', -1, -5],
-  ['{fornamn} fick en hel skolklass att börja läsa nyheter. Rektorn skickade blommor', 1, 10],
-  ['{fornamn} döpte om sitt departements wifi till «Fråga inte om budgeten»', -1, 0],
-  ['{fornamn} vägrade svara i telefon: «ring inte, sms:a»', -1, 0],
-  ['{fornamn} köpte kaffe till hela riksdagen med en rabattkod från sin egen sponsor', -1, 5],
-  ['{fornamn} använde en hel presskonferens till att recensera regeringens kantin', -1, 5],
-  ['{fornamn} blev kränkt när ambassadören kallade {honom} «lilla vännen»', 0, -15],
-  ['{fornamn} skrev ett sms om dig till dig själv. Av misstag', -1, -10],
-  ['{fornamn} gjorde en meme om oppositionen som blev viral. Oppositionen skrattar inte', 1, 5],
-  ['{fornamn} satt med solglasögon inomhus under hela budgetmötet', -1, 0],
-  ['{fornamn} fixade ett it-fel som statens konsulter jobbat med i tre år. På en lunch', 1, 10],
-  ['{fornamn} frågade på ett toppmöte om någon hade en laddare', -1, 0],
-  ['{fornamn} fick en ung publik att rösta i ett fyllnadsval. Valdeltagandet sköt i höjden', 2, 10],
+  ['{fornamn} svarade «ok boomer» på en fråga i riksdagen', -1, 5, 'okboomer'],
+  ['{fornamn} filmade en dans i departementets korridor. Fyra miljoner visningar', 1, 10, 'dans'],
+  ['{fornamn} kallade budgeten «lowkey mid» i en intervju', -1, 0, 'lowkey'],
+  ['{fornamn} kom till regeringsmötet i pyjamasbyxor och sa att det var «en vibe»', -1, 0, 'pyjamas'],
+  ['{fornamn} råkade gilla ett elakt inlägg om sin egen chef', -1, -5, 'gilla'],
+  ['{fornamn} skrev «no cap» i ett officiellt pressmeddelande', -1, 0, 'nocap'],
+  ['{fornamn} lämnade ett möte för att «ta en mental hälsodag»', -1, 10, 'halsodag'],
+  ['{fornamn} startade en livestream från tjänstebilen och glömde stänga av den', -1, 0, 'livestream'],
+  ['{fornamn} fick 200 000 nya följare efter ett klipp om pensionerna', 1, 10, 'foljare'],
+  ['{fornamn} bytte departementets logga till en katt i solglasögon. Över natten', -1, 5, 'kattlogga'],
+  ['{fornamn} svarade på en kritisk ledare med enbart emojis', -1, -5, 'emojis'],
+  ['{fornamn} somnade under ett tal och vaknade med «rizz» skrivet i sitt protokoll', -1, -5, 'rizz'],
+  ['{fornamn} lade upp en bild från ett hemligt möte. Med geotagg', -2, -5, 'geotagg'],
+  ['{fornamn} förklarade inflationen med ett kortspel på nätet. Lärarna jublar', 1, 5, 'kortspel'],
+  ['{fornamn} blev ledsen av en kommentar och la ut en svartvit bild med texten «ok.»', -1, -15, 'svartvit'],
+  ['{fornamn} lovade gratis wifi i hela landet i en story. Det fanns inget beslut', -1, 0, 'wifilofte'],
+  ['{fornamn} skrev «slay» under statsbudgeten på regeringens konto', -1, 5, 'slay'],
+  ['{fornamn} kom försent för att {han} «tappade bort sina airpods i taxin»', -1, -5, 'airpods'],
+  ['{fornamn} fick en hel skolklass att börja läsa nyheter. Rektorn skickade blommor', 1, 10, 'skolklass'],
+  ['{fornamn} döpte om sitt departements wifi till «Fråga inte om budgeten»', -1, 0, 'wifinamn'],
+  ['{fornamn} vägrade svara i telefon: «ring inte, sms:a»', -1, 0, 'smsainte'],
+  ['{fornamn} köpte kaffe till hela riksdagen med en rabattkod från sin egen sponsor', -1, 5, 'sponsorkod'],
+  ['{fornamn} använde en hel presskonferens till att recensera regeringens kantin', -1, 5, 'kantin'],
+  ['{fornamn} blev kränkt när ambassadören kallade {honom} «lilla vännen»', 0, -15, 'lillavannen'],
+  ['{fornamn} skrev ett sms om dig till dig själv. Av misstag', -1, -10, 'smsmiss'],
+  ['{fornamn} gjorde en meme om oppositionen som blev viral. Oppositionen skrattar inte', 1, 5, 'meme'],
+  ['{fornamn} satt med solglasögon inomhus under hela budgetmötet', -1, 0, 'solglas'],
+  ['{fornamn} fixade ett it-fel som statens konsulter jobbat med i tre år. På en lunch', 1, 10, 'itfel'],
+  ['{fornamn} frågade på ett toppmöte om någon hade en laddare', -1, 0, 'laddare'],
+  ['{fornamn} fick en ung publik att rösta i ett fyllnadsval. Valdeltagandet sköt i höjden', 2, 10, 'fyllnadsval'],
 ];
-// KABINETTET V3: de unga tjejernas pinsamheter (blandas med BUS). Samma format: [text, opinion ±, humör ±].
+// KABINETTET V3: de unga tjejernas pinsamheter (blandas med BUS). Samma format: [text, opinion ±, humör ±, sak].
 export const PINSAM = [
-  ['{fornamn} började gråta i direktsänd tv när en reporter frågade om budgeten', -1, -10],
-  ['{fornamn} råkade skicka en röstanteckning om sin pojkvän till hela regeringens gruppchatt', -1, -15],
-  ['{fornamn} snubblade på röda mattan inför kungen. Klippet har en remix', -1, -10],
-  ['{fornamn} kallade den franske presidenten «bestie» i ett officiellt brev', -1, 5],
-  ['{fornamn} lade upp en selfie från krisrummet med texten «stressad men söt»', -2, 0],
-  ['{fornamn} fick hicka under hela talet om försvarsbudgeten', -1, -5],
-  ['{fornamn} glömde stänga av filtret med kattöron under ett videomöte med NATO', -1, -10],
-  ['{fornamn} bad oppositionen om ursäkt så många gånger att de till slut bad om ursäkt tillbaka', 1, 5],
-  ['{fornamn} lämnade riksdagen gråtande efter en elak fråga. Folk skickar blommor', 1, -10],
-  ['{fornamn} lade upp en lång text om sina känslor. Den blev årets mest delade', 1, 10],
-  ['{fornamn} skrev «puss» i slutet av ett mejl till finansmarknaden', -1, 0],
-  ['{fornamn} fnissade sig igenom hela minnesstunden och fick gå ut', -2, -10],
+  ['{fornamn} började gråta i direktsänd tv när en reporter frågade om budgeten', -1, -10, 'grattv'],
+  ['{fornamn} råkade skicka en röstanteckning om sin pojkvän till hela regeringens gruppchatt', -1, -15, 'rostmemo'],
+  ['{fornamn} snubblade på röda mattan inför kungen. Klippet har en remix', -1, -10, 'snubbla'],
+  ['{fornamn} kallade den franske presidenten «bestie» i ett officiellt brev', -1, 5, 'bestie'],
+  ['{fornamn} lade upp en selfie från krisrummet med texten «stressad men söt»', -2, 0, 'krisselfie'],
+  ['{fornamn} fick hicka under hela talet om försvarsbudgeten', -1, -5, 'hicka'],
+  ['{fornamn} glömde stänga av filtret med kattöron under ett videomöte med NATO', -1, -10, 'kattoron'],
+  ['{fornamn} bad oppositionen om ursäkt så många gånger att de till slut bad om ursäkt tillbaka', 1, 5, 'ursakter'],
+  ['{fornamn} lämnade riksdagen gråtande efter en elak fråga. Folk skickar blommor', 1, -10, 'gratriksdag'],
+  ['{fornamn} lade upp en lång text om sina känslor. Den blev årets mest delade', 1, 10, 'kanslotext'],
+  ['{fornamn} skrev «puss» i slutet av ett mejl till finansmarknaden', -1, 0, 'puss'],
+  ['{fornamn} fnissade sig igenom hela minnesstunden och fick gå ut', -2, -10, 'fnissa'],
 ];
 // KABINETTET V3: de unga killarnas impulsiva tabbar. money = dagar av rikets inkomst (minus = kostar),
-// approval/stability = nationsvärden, rel = relationen till ett slumpat land, pp = politisk makt.
+// approval/stability = nationsvärden, rel = relationen till ett slumpat land, pp = politisk makt. k = sak (minister-fallout.js).
 export const IMPULS = [
-  { t: '{fornamn} köpte en sportbil till departementet med statens kort. «Det är för representation»', money: -4, approval: -1 },
-  { t: '{fornamn} lovade ett frihandelsavtal i en direktsändning. Ingen annan i regeringen visste om det', rel: 8, pp: -6 },
-  { t: '{fornamn} utmanade oppositionsledaren på armbrytning i riksdagen. Och förlorade', approval: -2 },
-  { t: '{fornamn} skrev under ett avtal på 300 sidor utan att läsa det', money: -6 },
-  { t: '{fornamn} avskedade hela sin pressavdelning i en story. Och anställde dem igen dagen efter', stability: -1, pp: -3 },
-  { t: '{fornamn} flög till ett grannland för att «fixa saken själv». Det blev en diplomatisk incident', rel: -10 },
-  { t: '{fornamn} satsade en del av departementets budget på en aktie {han} läst om. Den steg', money: 5, approval: -1 },
-  { t: '{fornamn} satsade en del av departementets budget på ett kryptomynt. Det heter nu noll', money: -5, approval: -1 },
-  { t: '{fornamn} körde ikapp med polisens motorcyklar på motorvägen. Polisen vann', approval: -1, stability: -1 },
-  { t: '{fornamn} löste en strejk på en natt med pizza och ett handslag. Facket är förvånat', approval: 2, stability: 1 },
-  { t: '{fornamn} lade fram ett lagförslag skrivet på en servett. Det var faktiskt bra', pp: 6 },
-  { t: '{fornamn} hoppade fallskärm till invigningen av en bro. Missade bron', approval: -1 },
-  { t: '{fornamn} bjöd hela landets gymnasieelever på bio för att fira en siffra i statistiken', money: -3, approval: 2 },
-  { t: '{fornamn} döpte en isbrytare till «Båtig McBåtface» utan att fråga någon', approval: 1, pp: -2 },
-  { t: '{fornamn} gick ut ur ett toppmöte för att {han} «inte gillade stämningen»', rel: -6, approval: -1 },
+  { k: 'sportbil', t: '{fornamn} köpte en sportbil till departementet med statens kort. «Det är för representation»', money: -4, approval: -1 },
+  { k: 'frihandel', t: '{fornamn} lovade ett frihandelsavtal i en direktsändning. Ingen annan i regeringen visste om det', rel: 8, pp: -6 },
+  { k: 'armbrytning', t: '{fornamn} utmanade oppositionsledaren på armbrytning i riksdagen. Och förlorade', approval: -2 },
+  { k: 'avtal300', t: '{fornamn} skrev under ett avtal på 300 sidor utan att läsa det', money: -6 },
+  { k: 'pressavd', t: '{fornamn} avskedade hela sin pressavdelning i en story. Och anställde dem igen dagen efter', stability: -1, pp: -3 },
+  { k: 'grannland', t: '{fornamn} flög till ett grannland för att «fixa saken själv». Det blev en diplomatisk incident', rel: -10 },
+  { k: 'aktie', t: '{fornamn} satsade en del av departementets budget på en aktie {han} läst om. Den steg', money: 5, approval: -1 },
+  { k: 'krypto', t: '{fornamn} satsade en del av departementets budget på ett kryptomynt. Det heter nu noll', money: -5, approval: -1 },
+  { k: 'motorcykel', t: '{fornamn} körde ikapp med polisens motorcyklar på motorvägen. Polisen vann', approval: -1, stability: -1 },
+  { k: 'strejkpizza', t: '{fornamn} löste en strejk på en natt med pizza och ett handslag. Facket är förvånat', approval: 2, stability: 1 },
+  { k: 'servett', t: '{fornamn} lade fram ett lagförslag skrivet på en servett. Det var faktiskt bra', pp: 6 },
+  { k: 'fallskarm', t: '{fornamn} hoppade fallskärm till invigningen av en bro. Missade bron', approval: -1 },
+  { k: 'bio', t: '{fornamn} bjöd hela landets gymnasieelever på bio för att fira en siffra i statistiken', money: -3, approval: 2 },
+  { k: 'isbrytare', t: '{fornamn} döpte en isbrytare till «Båtig McBåtface» utan att fråga någon', approval: 1, pp: -2 },
+  { k: 'toppmote', t: '{fornamn} gick ut ur ett toppmöte för att {han} «inte gillade stämningen»', rel: -6, approval: -1 },
 ];
+// 5.39 (Carl 12-21): en tabbe som går bra blir en notis, en dålig blir en händelse med egna val (minister-fallout.js)
+export function impulsGood(x) {
+  return (x.approval || 0) + (x.money || 0) / 3 + (x.pp || 0) / 4 + (x.stability || 0) + (x.rel || 0) / 8 > 0;
+}
 // KABINETTET V3: sabotaget med flit (rasande, förkrossad eller djupt kränkt). main.js lägger på verkan.
 //  money = dagar av rikets inkomst som försvinner · myn = en myndighets budget sänks · leak = dina filer läcker
 //  rel = ett land blir förolämpat · pp = politisk makt · strejk = ministern lämnar jobbet i dagar
@@ -880,7 +885,7 @@ export function ministerMood(nation, ctx = {}, r = Math.random) {
     // V3: de unga killarnas impulsiva tabbar
     if (young && r() < U.impuls * (day < (m.tamed || 0) ? 0.5 : 1)) {
       const it = pick(IMPULS, r);
-      out.impuls.push({ post, m, ...it, text: fillPron(it.t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
+      out.impuls.push({ post, m, ...it, key: it.k, text: fillPron(it.t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
       m.xp = (m.xp || 0) + 5;
       continue;
     }
@@ -890,12 +895,12 @@ export function ministerMood(nation, ctx = {}, r = Math.random) {
     if (day < (m.tamed || 0)) p *= 0.5;
     if (p && r() < p) {
       const fromPinsam = young && konOf(m) === 'k' && r() < 0.5;
-      const [t, a, h] = pick(fromPinsam ? PINSAM : BUS, r);
+      const [t, a, h, key] = pick(fromPinsam ? PINSAM : BUS, r);   // key = vilken sak (minister-fallout.js har egna val per sak)
       // V5.38: en tabbe inför alla gör ministern PINSAM (och VÄLDIGT PINSAM när humöret redan är lågt)
       if (h < 0) moodShift(m, h * 1.4, fromPinsam || a < 0 ? 'pinsam' : 'krankt', r);
       else if (a < 0 && !m.traits?.includes('kaxig')) moodShift(m, -(6 + r() * 10), 'pinsam', r);
       else if (h) m.hum = clamp(m.hum + h, 0, 100);
-      out.bus.push({ post, m, approval: a, text: fillPron(t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
+      out.bus.push({ post, m, approval: a, key, text: fillPron(t.replace(/\{fornamn\}/g, m.first || m.n).replace(/\{post\}/g, POSTS[post].sv), konOf(m)) });
     }
   }
   return out;

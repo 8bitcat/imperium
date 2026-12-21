@@ -90,7 +90,7 @@ export const EVENTS = [
     text: 'Din {post} {minister} har sett en video om framgångsrika människor. Sedan i måndags börjar alla möten på departementet klockan sex på morgonen, med kallbad och ett «målbräde». Tjänstemännen somnar vid lunch och två har sagt upp sig. Han säger att produktiviteten har ökat med trehundra procent.',
     when: (c) => c.min.ungkille >= 1 && c.st.research < 40 && c.day > 20,
     choices: [
-      { text: 'LÅT HONOM HÅLLA PÅ', temp: { stability: -1 }, minXp: 20, minHumor: 10, tip: 'Han levlar som aldrig förr. Kaffeautomaten går sönder av överansträngning.' },
+      { text: 'LÅT HONOM HÅLLA KVAR MÖTENA KLOCKAN SEX', temp: { stability: -1 }, minXp: 20, minHumor: 10, tip: 'Han levlar som aldrig förr. Kaffeautomaten går sönder av överansträngning.' },
       { text: 'MÖTEN BÖRJAR KLOCKAN NIO, PUNKT', temp: { stability: 1 }, minHumor: -15, minKansla: 'sur', tip: 'Tjänstemännen tackar dig med en tårta. Han äter inte av den.' },
       { text: 'INFÖR KALLBAD FÖR HELA REGERINGEN', cost: { pp: 2 }, temp: { ideopower: 1, approval: 1 }, minLojal: 10, minHumor: 20, tip: 'Finansministern skriker när hon går i. Bilden blir årets bild.' },
       { text: 'GÖR KLOCKAN SEX TILL LAG FÖR ALLA I STATEN', ideo: ['auktoritar'], temp: { statepower: 2, approval: -2 }, minLojal: 10, tip: 'Hela statsapparaten gäspar. Men den är på plats.' },
@@ -116,7 +116,7 @@ export const EVENTS = [
     choices: [
       { text: 'BJUD HONOM PÅ EN EGEN LUNCH', cost: { money: 2 }, minLojal: 15, minHumor: 15, tip: 'Ni pratar i två timmar. Han gillar dina idéer också, visar det sig.' },
       { text: 'VARNA HONOM: ETT PARTI, EN LINJE', temp: { stability: 1 }, minLojal: -5, minHumor: -15, minKansla: 'krankt', tip: 'Han slutar gilla deras inlägg. Luncherna fortsätter, i smyg.' },
-      { text: 'LÅT HONOM HÅLLA PÅ', temp: { approval: 1 }, minLojal: -10, tip: 'Folk gillar en minister som pratar med alla. Partiet gillar det inte.' },
+      { text: 'LÅT HONOM FORTSÄTTA LUNCHA MED OPPOSITIONEN', temp: { approval: 1 }, minLojal: -10, tip: 'Folk gillar en minister som pratar med alla. Partiet gillar det inte.' },
       { text: 'GÖR HONOM TILL DIN LÄNK TILL OPPOSITIONEN', demo: [6, 10], cost: { pp: 3 }, temp: { stability: 1 }, ind: { trustgov: 1 }, minLojal: 10, minXp: 20, tip: 'Han får ett uppdrag och en titel. Lojaliteten växer med titeln.' },
       { text: 'LÅT PARTIET HÅLLA ETT ÖGA PÅ HONOM', demo: [0, 4], temp: { statepower: 1 }, minLojal: -10, minHumor: -10, minKansla: 'arg', tip: 'En partikamrat följer med på varje lunch. Han beställer alltid dyrast.' },
     ],
@@ -273,7 +273,7 @@ export const EVENTS = [
     choices: [
       { text: 'GE HENNE EN LEDIG EFTERMIDDAG', temp: { approval: 1 }, minLedig: 2, minHumor: 20, minLojal: 10, tip: 'Hon tar blommorna med sig hem. Hon kommer tillbaka glad.' },
       { text: 'SKÄMTA OM DET PÅ NÄSTA PRESSKONFERENS', temp: { approval: 2 }, minHumor: -10, minKansla: 'krankt', tip: 'Journalisterna skrattar. Hon skrattar inte.' },
-      { text: 'LÅT DET VARA', minHumor: 5, tip: 'Det glöms bort på en vecka. Blommorna vissnar på två.' },
+      { text: 'LÅT MIKROFONKLIPPET GLÖMMAS BORT AV SIG SJÄLVT', minHumor: 5, tip: 'Det glöms bort på en vecka. Blommorna vissnar på två.' },
       { text: 'GÖR PSYKISK HÄLSA TILL EN STOR FRÅGA', demo: [5, 10], ideo: ['vanster', 'mitten'], cost: { pp: 4 }, ind: { happiness: 0.3 }, minLojal: 10, minHumor: 15, tip: 'Hon leder arbetet. Det blir hennes bästa år.' },
     ],
   },
@@ -382,7 +382,7 @@ export const EVENTS = [
     choices: [
       { text: 'RING HENNE DIREKT', minHumor: 30, minLojal: 10, tip: 'Samtalet tar fem minuter. Hon sover gott för första gången på en vecka.' },
       { text: 'SVARA KORT: «JA. SES I MORGON.»', minHumor: 10, tip: 'Hon läser det femtio gånger. Det räcker, nästan.' },
-      { text: 'SVARA INTE', minHumor: -25, minKansla: 'ledsen', minLojal: -10, tip: 'Hon kommer till jobbet med solglasögon. Hon tar inte av dem på hela dagen.' },
+      { text: 'LÅT HENNES FRÅGA STÅ OBESVARAD', minHumor: -25, minKansla: 'ledsen', minLojal: -10, tip: 'Hon kommer till jobbet med solglasögon. Hon tar inte av dem på hela dagen.' },
       { text: 'BJUD HELA DEPARTEMENTET PÅ MIDDAG', cost: { money: 3 }, minHumor: 25, minLojal: 15, minXp: 10, tip: 'Hon håller ett tal om dig. Alla blir lite rörda.' },
     ],
   },

@@ -117,7 +117,7 @@ export const EVENTS = [
     when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.allies >= 1 && c.day > 50,
     choices: [
       { text: 'SKICKA EN URSÄKT OCH EN TÅRTA TILL {LAND}', cost: { money: 10 }, rel: 1, minXp: 10, tip: 'Tårtan har {land}s flagga i marsipan. Det hjälper.' },
-      { text: 'LÅT DET VARA, DET BLÅSER ÖVER', rel: -2, tip: 'Det blåser över. Om något år.' },
+      { text: 'LÅT FÖRVÄXLINGEN AV LÄNDERNA BLÅSA ÖVER', rel: -2, tip: 'Det blåser över. Om något år.' },
       { text: 'SÄG ATT DET VAR ETT SKÄMT', demo: [0, 10], temp: { approval: -1 }, rel: -1, minHeder: -3, tip: 'Ingen förstår skämtet, minst av allt {land}.' },
     ],
   },
@@ -242,7 +242,7 @@ export const EVENTS = [
     when: (c) => c.min.low >= 1 && c.min.avgLevel < 6 && c.res('computing') <= 4 && c.media.channels >= 1 && c.day > 30,
     choices: [
       { text: 'BYT ALLA LÖSENORD I REGERINGEN', cost: { money: 15 }, temp: { statepower: 1 }, tip: 'Alla ministrar får nya lösenord. De flesta skriver upp dem på gula lappar.' },
-      { text: 'SKÄMTA OM DET', temp: { approval: 1 }, minHeder: -2, ind: { hacking: 5 }, tip: '"Det var en fälla." Hackarna i grannländerna skrattar.' },
+      { text: 'SÄG ATT LAPPEN VAR EN FÄLLA FÖR HACKARE', temp: { approval: 1 }, minHeder: -2, ind: { hacking: 5 }, tip: '"Det var en fälla." Hackarna i grannländerna skrattar.' },
       { text: 'SKICKA {FORNAMN} PÅ SÄKERHETSUTBILDNING', minXp: 20, temp: { research: -1 }, tip: 'Tre dagar om lösenord. {fornamn} har nu ett på 40 tecken.' },
     ],
   },
@@ -287,7 +287,7 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT {FORNAMN} HANDLA SJÄLV I EN MÅNAD', minXp: 20, temp: { approval: 1 }, minHeder: 3, tip: '{Han} lär sig priserna. {Han} lär sig också hur långa köerna är.' },
       { text: 'SÄNK MATMOMSEN FÖR ATT BYTA ÄMNE', cost: { money: 60 }, temp: { approval: 3, income: -1 }, tip: 'Mjölken blir billigare. Ingen minns gissningen. Nästan ingen.' },
-      { text: 'LÅT DET VARA', temp: { approval: -2 }, tip: 'Det blir en fråga i varje intervju resten av mandatperioden.' },
+      { text: 'LÅT MJÖLKFRÅGAN FÖLJA {FORNAMN} I VARJE INTERVJU', temp: { approval: -2 }, tip: 'Det blir en fråga i varje intervju resten av mandatperioden.' },
     ],
   },
   {
@@ -433,7 +433,7 @@ export const EVENTS = [
         win: { text: 'Urmakaren säger kopior. Nätdetektiverna går vidare till nästa minister.', temp: { approval: 1 } },
         lose: { text: 'Äkta, allihop. Ministern får avgå.', minAvgang: true, minAvslojad: true, perm: { corruption: -1 } } }, tip: 'Sanningen kommer fram. Det är frågan om vilken.' },
       { text: 'SÄLJ KLOCKORNA TILL STATSKASSAN', res: { money: 25 }, minRen: true, minAvslojad: true, temp: { approval: 1 }, tip: 'En auktion i {huvudstad}. Pengarna går till skolböcker.' },
-      { text: 'SÄG INGENTING', minMuta: true, temp: { approval: -1 }, tip: 'Det kommer fler bilder. Det kommer fler klockor.' },
+      { text: 'SÄG INGENTING OM KLOCKORNA', minMuta: true, temp: { approval: -1 }, tip: 'Det kommer fler bilder. Det kommer fler klockor.' },
       { text: 'INFÖR EN LAG OM MINISTRARS GÅVOR', demo: [5, 10], cost: { pp: 8 }, minRen: true, perm: { corruption: -2 }, ind: { trustgov: 2 }, tip: 'Alla gåvor över ett visst värde ska anmälas. Även klockor.' },
     ],
   },
@@ -518,7 +518,7 @@ export const EVENTS = [
     choices: [
       { text: 'KALLA IN {FORNAMN} TILL ETT SAMTAL', minRen: true, minHeder: 5, temp: { stability: -1 }, tip: 'Du spelar upp bandet. Ministern blir alldeles vit och lovar bot.' },
       { text: 'LÅT TJÄNSTEN FORTSÄTTA LYSSNA', cost: { pp: 3 }, next: 'min_kop_forhor', minAvgang: true, temp: { statepower: 1 }, tip: 'Mer bevis, sedan slår ni till. Ministern förs till förhör.' },
-      { text: 'GÖR INGENTING', temp: { stability: -1 }, perm: { statepower: -1 }, tip: 'Bandet läggs i ett arkiv. Samtalen fortsätter.' },
+      { text: 'LÄGG BANDET I ARKIVET', temp: { stability: -1 }, perm: { statepower: -1 }, tip: 'Bandet läggs i ett arkiv. Samtalen fortsätter.' },
       { text: 'LÄMNA ÖVER ALLT TILL RIKSDAGENS UTSKOTT', demo: [6, 10], minAvslojad: true, minAvgang: true, ind: { trustgov: 1 }, rel: -1, tip: 'Utskottet håller förhör i slutna rum. Sedan läcker allt ändå.' },
     ],
   },
@@ -629,7 +629,7 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT {FORNAMN} PRESENTERA DEN', minXp: 40, perm: { gdp: 1, qol: 1 }, temp: { approval: 1 }, minHeder: 5, next: ['min_bra_reform_resultat', null], tip: 'Ministern får äran. Reformen blir stark, och ministern ännu starkare.' },
       { text: 'DELA ÄRAN MED HELA REGERINGEN', demo: [5, 10], perm: { gdp: 1, qol: 1 }, temp: { approval: 2, stability: 1 }, minXp: 20, next: ['min_bra_reform_resultat', null], tip: 'En regering som samarbetar. Väljarna gillar det.' },
-      { text: 'TA ÄRAN SJÄLV', demo: [0, 5], perm: { gdp: 1, qol: 1 }, temp: { approval: 3, ideopower: 2 }, minHeder: -10, tip: 'Ledarens geniala reform. {fornamn} applåderar på andra raden.' },
+      { text: 'PRESENTERA REFORMEN SOM DIN EGEN', demo: [0, 5], perm: { gdp: 1, qol: 1 }, temp: { approval: 3, ideopower: 2 }, minHeder: -10, tip: 'Ledarens geniala reform. {fornamn} applåderar på andra raden.' },
       { text: 'VÄNTA ETT ÅR MED REFORMEN', temp: { stability: 1 }, minHeder: -5, tip: 'Säkert. Ministern blir besviken, och reformen lite sämre.' },
     ],
   },
@@ -649,7 +649,7 @@ export const EVENTS = [
     text: 'En stor internationell tidskrift har utsett {post}n {minister} till "Årets minister i världen". Motiveringen: "Ett sällsynt exempel på kunnig, ärlig och modig styrning." Priset delas ut i {land} nästa vecka, och det är första gången någon från {rike} får det.',
     when: (c) => c.min.high >= 1 && c.st.corruption < 20 && c.st.approval > -20 && c.day > 150,
     choices: [
-      { text: 'GRATULERA {FORNAMN} OFFENTLIGT', temp: { approval: 2 }, rel: 2, minXp: 20, idn: { prestige: 5 }, tip: 'En fin dag för {rike}. Ministern skiner.' },
+      { text: 'GRATULERA {FORNAMN} TILL PRISET I ETT TAL', temp: { approval: 2 }, rel: 2, minXp: 20, idn: { prestige: 5 }, tip: 'En fin dag för {rike}. Ministern skiner.' },
       { text: 'ÅK MED OCH TA EMOT PRISET TILLSAMMANS', demo: [0, 10], cost: { money: 10 }, temp: { approval: 2, ideopower: 1 }, rel: 2, minHeder: -3, tip: 'Du står bredvid på alla bilder. {fornamn} ler, lite stelt.' },
       { text: 'GE {FORNAMN} EN STATLIG ORDEN', demo: [0, 10], cost: { pp: 3 }, minHeder: 10, minXp: 20, temp: { approval: 1 }, tip: 'Rikets högsta utmärkelse. Lojaliteten växer.' },
     ],
@@ -673,7 +673,7 @@ export const EVENTS = [
     when: (c) => c.min.smart >= 1 && c.res('computing') >= 2 && c.st.research > -10 && c.day > 90,
     choices: [
       { text: 'GE {FORNAMN} ETT FORSKARLAG', cost: { money: 60 }, perm: { research: 1, qol: 1 }, minXp: 30, tip: 'Statens data blir till kortare köer. Världen tittar.' },
-      { text: 'BE {FORNAMN} FOKUSERA PÅ JOBBET', minXp: 20, temp: { stability: 1 }, tip: 'Kvällarna går till pärmar igen. Artikeln citeras ändå.' },
+      { text: 'BE {FORNAMN} LÄGGA FORSKNINGEN PÅ HYLLAN', minXp: 20, temp: { stability: 1 }, tip: 'Kvällarna går till pärmar igen. Artikeln citeras ändå.' },
       { text: 'GÖR UPPTÄCKTEN TILL STATSHEMLIGHET', demo: [0, 4], perm: { statepower: 1 }, temp: { research: 1 }, rel: -1, minHeder: -5, tip: 'Bara staten får använda metoden. Forskarna i världen blir sura.' },
       { text: 'DELA METODEN FRITT MED VÄRLDEN', demo: [5, 10], rel: 3, temp: { research: 2, approval: 1 }, idn: { prestige: 3 }, tip: 'Andra länder använder den. Alla vet var den kom ifrån.' },
     ],
@@ -744,7 +744,7 @@ export const EVENTS = [
     choices: [
       { text: 'GÖR FRUKOSTARNA OFFICIELLA', cost: { money: 5 }, temp: { stability: 2 }, minXp: 20, tip: 'Fler ministrar lär sig fortare. Bullarna är mycket goda.' },
       { text: 'LÅT {FORNAMN} SKRIVA EN HANDBOK', minXp: 30, temp: { research: 1 }, tip: '"Hur man blir minister utan att ramla i fontänen". Läses av alla.' },
-      { text: 'LÅT DET VARA SOM DET ÄR', temp: { stability: 1 }, tip: 'Frukostarna fortsätter. Det är det fina med dem.' },
+      { text: 'LÅT MÅNDAGSFRUKOSTARNA FORTSÄTTA SOM FÖRUT', temp: { stability: 1 }, tip: 'Frukostarna fortsätter. Det är det fina med dem.' },
     ],
   },
   {
@@ -753,7 +753,7 @@ export const EVENTS = [
     text: 'Din {post} {minister} föreslog att regeringen skulle flytta till {stad} en vecka och ha öppet hus. Det blev en folkfest: ministrarna serverade soppa, svarade på frågor och spelade fotboll mot ett lag från ett äldreboende. Äldreboendet vann med 4–1.',
     when: (c) => c.min.count >= 6 && c.st.unrest < 20 && c.st.approval < 40 && c.day > 60,
     choices: [
-      { text: 'GÖR DET TILL EN ÅRLIG TRADITION', cost: { money: 20 }, temp: { approval: 2, unrest: -2 }, ind: { happiness: 0.2 }, minXp: 15, tip: 'Varje år en ny stad. Äldreboendet tränar redan.' },
+      { text: 'GÖR FOLKFESTEN TILL EN ÅRLIG TRADITION', cost: { money: 20 }, temp: { approval: 2, unrest: -2 }, ind: { happiness: 0.2 }, minXp: 15, tip: 'Varje år en ny stad. Äldreboendet tränar redan.' },
       { text: 'TACKA {FORNAMN} FÖR IDÉN', temp: { approval: 1 }, minXp: 10, tip: 'En bra vecka. Regeringen åker hem till {huvudstad}.' },
       { text: 'KRÄV EN REVANSCH MOT ÄLDREBOENDET', temp: { approval: 2 }, risk: { chance: 0.3,
         win: { text: 'Regeringen vinner med 2–1. Det blir ett nationellt jubel.', temp: { approval: 2 } },
@@ -779,7 +779,7 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT {FORNAMN} TA FLER DEBATTER', minXp: 30, temp: { approval: 2 }, tip: 'Ministern blir regeringens röst. Det blir en stark röst.' },
       { text: 'BYGG KAMPANJEN KRING {FORNAMN}', cost: { pp: 4 }, temp: { approval: 3, polpower: 1 }, minHeder: -3, tip: 'Affischer i hela landet. Ledaren syns lite mindre.' },
-      { text: 'TACKA OCH GÅ VIDARE', temp: { approval: 1 }, tip: 'En bra kväll. Det kommer fler.' },
+      { text: 'TACKA {FORNAMN} FÖR DEBATTSEGERN', temp: { approval: 1 }, tip: 'En bra kväll. Det kommer fler.' },
     ],
   },
   {
@@ -835,7 +835,7 @@ export const EVENTS = [
     choices: [
       { text: 'SKICKA {FORNAMN} PÅ FLER TOPPMÖTEN', rel: 3, minXp: 30, tip: '{Han} flyger mycket. Relationerna blir bättre överallt.' },
       { text: 'STARTA EN SPRÅKSKOLA FÖR DIPLOMATER', cost: { money: 40 }, perm: { polpower: 1 }, rel: 2, tip: '{fornamn} undervisar på fredagar. Kön är lång.' },
-      { text: 'TACKA OCH GÅ VIDARE', rel: 1, tip: 'Ett bra möte. Ett avtal i hamn.' },
+      { text: 'TACKA {FORNAMN} FÖR AVTALET OCH ÅK HEM', rel: 1, tip: 'Ett bra möte. Ett avtal i hamn.' },
     ],
   },
   {
@@ -857,7 +857,7 @@ export const EVENTS = [
     text: 'I kvällens nyheter sa {post}n {minister} rakt ut att regeringens linje är "fel, farlig och omodern". {fornamn} har aldrig delat din ideologi, och nu säger {han} det högt. Hälften av tittarna håller med {honom}. Den andra hälften undrar varför {han} fortfarande sitter i regeringen.',
     when: (c) => c.min.clash >= 1 && c.harmony < 0.7 && c.day > 30,
     choices: [
-      { text: 'SPARKA {FORNAMN}', cost: { pp: 4 }, minAvgang: true, temp: { stability: 1, approval: -1 }, griev: 2, tip: 'Ordningen återställs. {Hans} anhängare blir arga.' },
+      { text: 'SPARKA {FORNAMN} FÖR KRITIKEN I TV', cost: { pp: 4 }, minAvgang: true, temp: { stability: 1, approval: -1 }, griev: 2, tip: 'Ordningen återställs. {Hans} anhängare blir arga.' },
       { text: 'LÅT {FORNAMN} TYCKA', temp: { approval: -1 }, minHeder: 5, tip: 'En öppen regering. Eller en splittrad. Det beror på vem man frågar.' },
       { text: 'BJUD IN TILL EN ÖPPEN DEBATT', demo: [6, 10], cost: { pp: 3 }, temp: { approval: 1, unrest: -2 }, ind: { trustgov: 1 }, minXp: 20, tip: 'Ni debatterar i tv. Båda vinner lite respekt.' },
       { text: 'MÖBLERA OM REGERINGEN I TYSTHET', demo: [3.5, 7], cost: { pp: 5 }, minXp: -60, temp: { stability: 1 }, tip: '{Han} får ansvar för något mindre. Tonen blir mjukare.' },
@@ -951,7 +951,7 @@ export const EVENTS = [
         win: { text: 'Det var ett missförstånd, säger {fornamn}. Det låter som sanning.', temp: { stability: 1 } },
         lose: { text: 'Samtalet blir kort. Stämningen i regeringen fryser.', temp: { stability: -2 } } }, tip: 'Kanske var det bara jakt.' },
       { text: '{FORNAMN} SKICKAS SOM AMBASSADÖR LÅNGT BORT', demo: [0, 5], cost: { pp: 4 }, minAvgang: true, temp: { stability: 1 }, tip: 'En ambassad på en ö där det aldrig händer något. Det passar bra.' },
-      { text: 'LÅT DET VARA', temp: { stability: -2 }, tip: 'Jaktstugan har fler möten. Du är inte inbjuden.' },
+      { text: 'LÅT JAKTSTUGAN OCH GENERALERNA VARA', temp: { stability: -2 }, tip: 'Jaktstugan har fler möten. Du är inte inbjuden.' },
     ],
   },
   {
@@ -961,8 +961,8 @@ export const EVENTS = [
     when: (c) => c.min.clash >= 1 && c.media.pressLevel >= 2 && c.st.ideopower < 40 && c.day > 90,
     choices: [
       { text: 'LÄS BOKEN OCH SVARA I SAK', cost: { pp: 3 }, temp: { ideopower: 1 }, minXp: 10, tip: 'Ett långt svar i en tidning. Debatten blir faktiskt bra.' },
-      { text: 'LÅT DET VARA', temp: { ideopower: -1 }, tip: 'Boken säljer vidare. Den får en uppföljare.' },
-      { text: 'SPARKA {FORNAMN}', cost: { pp: 4 }, minAvgang: true, temp: { stability: 1, approval: -1 }, tip: 'Boken säljer ännu mer. Nu med en ny baksidestext.' },
+      { text: 'LÅT BOKEN SÄLJA I FRED', temp: { ideopower: -1 }, tip: 'Boken säljer vidare. Den får en uppföljare.' },
+      { text: 'SPARKA {FORNAMN} FÖR BOKEN', cost: { pp: 4 }, minAvgang: true, temp: { stability: 1, approval: -1 }, tip: 'Boken säljer ännu mer. Nu med en ny baksidestext.' },
       { text: 'DRA IN BOKEN FRÅN BOKHANDLARNA', demo: [0, 4], temp: { statepower: 1, freedom: -2 }, rel: -1, ind: { pressfree: -2 }, tip: 'Den finns inte längre. Alla har läst den.' },
     ],
   },
@@ -1018,8 +1018,8 @@ export const EVENTS = [
     text: 'Din {post} {minister} har börjat förklara politik i korta filmer på nätet: budgeten som en matlåda, utrikespolitiken med legogubbar. En film har setts tjugo miljoner gånger, och unga som aldrig brytt sig om politik har plötsligt åsikter. De äldre i partiet förstår ingenting.',
     when: (c) => c.min.young >= 1 && c.res('computing') >= 1 && c.st.approval < 45 && c.day > 30,
     choices: [
-      { text: 'LÅT {FORNAMN} FORTSÄTTA', temp: { approval: 2, ideopower: 1 }, minXp: 20, ind: { turnout: 2 }, tip: 'Unga väljare upptäcker regeringen. De har frågor.' },
-      { text: 'GE {FORNAMN} ANSVAR FÖR ALL KOMMUNIKATION', cost: { pp: 4 }, temp: { approval: 3 }, minXp: 30, minHeder: -3, tip: 'Hela regeringen gör filmer. Några borde inte göra det.' },
+      { text: 'LÅT {FORNAMN} FORTSÄTTA FÖRKLARA MED LEGOGUBBAR', temp: { approval: 2, ideopower: 1 }, minXp: 20, ind: { turnout: 2 }, tip: 'Unga väljare upptäcker regeringen. De har frågor.' },
+      { text: 'LÅT HELA REGERINGEN GÖRA FILMER SOM {FORNAMN}', cost: { pp: 4 }, temp: { approval: 3 }, minXp: 30, minHeder: -3, tip: 'Hela regeringen gör filmer. Några borde inte göra det.' },
       { text: 'BE {FORNAMN} VARA MER SERIÖS', temp: { approval: -1 }, minXp: 10, tip: 'Filmerna blir längre och tråkigare. Tittarna försvinner.' },
     ],
   },
@@ -1029,7 +1029,7 @@ export const EVENTS = [
     text: 'Din {post} {minister} skulle göra en populär dans i en film, mitt i parlamentets plenisal. {fornamn} snubblade på en mattkant, dansade rakt in i talarstolen och välte talmannens vattenglas. Filmen spreds på en timme. Talmannen har inte kommenterat, men har köpt ett nytt glas.',
     when: (c) => c.min.young >= 1 && (c.min.low >= 1 || c.min.celeb >= 1) && c.media.channels >= 1 && c.day > 30,
     choices: [
-      { text: 'SKRATTA MED', temp: { approval: 1 }, ind: { happiness: 0.2 }, tip: 'Det är faktiskt roligt. Det tycker även talmannen till slut.' },
+      { text: 'SKRATTA MED ÅT DANSEN I PLENISALEN', temp: { approval: 1 }, ind: { happiness: 0.2 }, tip: 'Det är faktiskt roligt. Det tycker även talmannen till slut.' },
       { text: 'BE {FORNAMN} BE TALMANNEN OM URSÄKT', minXp: 10, minHeder: 3, tip: 'Med ett nytt vattenglas. Och en bukett blommor.' },
       { text: 'FÖRBJUD FILMNING I PLENISALEN', demo: [0, 10], cost: { pp: 2 }, temp: { statepower: 1 }, tip: 'Nu filmas allt i korridoren i stället.' },
     ],
@@ -1040,7 +1040,7 @@ export const EVENTS = [
     text: 'Din {post} {minister} har kört igenom flera snabba förändringar på sitt departement: inga slipsar, kortare möten och alla blanketter digitala. Personalen är kluven. De yngre trivs, de äldre har skrivit ett protestbrev. Och arbetet går faktiskt fortare.',
     when: (c) => c.min.young >= 1 && c.st.statepower > -30 && c.st.research > -20 && c.day > 60,
     choices: [
-      { text: 'LÅT {FORNAMN} FORTSÄTTA', temp: { research: 1, stability: -1 }, minXp: 30, tip: 'Departementet blir snabbare. Några går i pension tidigare.' },
+      { text: 'LÅT {FORNAMN} FORTSÄTTA MODERNISERA DEPARTEMENTET', temp: { research: 1, stability: -1 }, minXp: 30, tip: 'Departementet blir snabbare. Några går i pension tidigare.' },
       { text: 'BE {FORNAMN} LYSSNA PÅ DE ÄLDRE', minXp: 20, temp: { stability: 1 }, tip: '{Han} lyssnar. Slipsarna kommer tillbaka på fredagar.' },
       { text: 'INFÖR SAMMA SAK I HELA STATEN', cost: { pp: 5 }, perm: { gdp: 1 }, temp: { stability: -2 }, tip: 'En stor förändring. Det knakar, men det håller.' },
     ],
@@ -1053,7 +1053,7 @@ export const EVENTS = [
     choices: [
       { text: 'SKICKA {FORNAMN} PÅ KVÄLLSKURS', cost: { money: 3 }, minXp: 30, temp: { approval: -1 }, tip: 'Matte A på kvällstid. {Han} är mycket nöjd med sitt betyg.' },
       { text: 'GE {FORNAMN} EN STATISTIKER SOM RÅDGIVARE', cost: { money: 10 }, minXp: 20, temp: { stability: 1 }, tip: 'Statistikern följer med på varje intervju, med en mycket stor mapp.' },
-      { text: 'SKÄMTA OM DET', temp: { approval: 1 }, ind: { trustgov: -1 }, tip: '"Det är inte siffrorna som räknas." Matematiklärarna suckar.' },
+      { text: 'SÄG ATT DET ÄR KÄNSLAN SOM RÄKNAS, INTE SIFFRORNA', temp: { approval: 1 }, ind: { trustgov: -1 }, tip: '"Det är inte siffrorna som räknas." Matematiklärarna suckar.' },
     ],
   },
   {
@@ -1088,7 +1088,7 @@ export const EVENTS = [
     choices: [
       { text: 'LÅT {FORNAMN} SKRIVA AUTOGRAFER', temp: { approval: 2, stability: -1 }, minXp: -10, tip: 'Populärt. Pärmarna på skrivbordet blir högre.' },
       { text: 'BYGG EN EGEN INGÅNG FÖR PERSONALEN', cost: { money: 10 }, temp: { approval: 1 }, minXp: 10, tip: 'Fansen får sin stjärna, personalen kommer in. Alla nöjda.' },
-      { text: 'BE {FORNAMN} FOKUSERA PÅ JOBBET', minXp: 25, temp: { approval: -1 }, minHeder: 3, tip: '{Han} läser pärmar i stället. Fansen blir färre, och lite sura.' },
+      { text: 'BE {FORNAMN} SLUTA SKRIVA AUTOGRAFER PÅ ARBETSTID', minXp: 25, temp: { approval: -1 }, minHeder: 3, tip: '{Han} läser pärmar i stället. Fansen blir färre, och lite sura.' },
     ],
   },
   {
@@ -1145,7 +1145,7 @@ export const EVENTS = [
     choices: [
       { text: 'BE {FORNAMN} SLÅ NÄVEN I BORDET', minXp: 30, temp: { stability: -1, statepower: 1 }, tip: 'Pärmarna hamnar högst upp. Kaffet i fikarummet blir sämre.' },
       { text: 'BE {FORNAMN} BJUDA PÅ FIKA', cost: { money: 2 }, minXp: 25, temp: { stability: 1 }, tip: 'Kanelbullar löser mycket. Tjänstemännen blir vänligare.' },
-      { text: 'LÅT DET ORDNA SIG', minXp: 10, tip: 'Det ordnar sig. Det tar bara längre tid.' },
+      { text: 'LÅT TJÄNSTEMÄNNEN OCH {FORNAMN} HITTA RÄTT SJÄLVA', minXp: 10, tip: 'Det ordnar sig. Det tar bara längre tid.' },
     ],
   },
 ];
