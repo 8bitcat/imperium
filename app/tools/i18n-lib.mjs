@@ -44,6 +44,7 @@ const FILREGEL = {
   'js/social-data.js': (node) => (NISCH.has(node.value) ? false : null),
   'js/agencies-data.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.indexOf(node) === 2; },
   'js/minister-names.js': () => false,   // namnlistorna (personnamn) översätts aldrig
+  'js/city-names.js': () => false,       // u10: stadsnamnen står redan på alla 15 språk (cityName väljer efter IM_LANG)
   'js/agencies-data2.js': (node, anc) => { const p = forfader(anc, 1); return p?.type === 'ArrayExpression' && p.elements.indexOf(node) === 2; },
   // talens enheter: [1e9, 'MDR'] → "12,5 MDR"
   // ledarna: riktiga personnamn behålls, arketyperna (Spionmästaren, Järnkanslern …) översätts
