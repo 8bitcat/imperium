@@ -44,6 +44,20 @@ body.svp #toasts .svkn { flex: none; font-size: 6px; color: var(--holo-dim); }
 body.svp #toasts .svkn:empty { display: none; }
 @keyframes svin { from { opacity: 0; transform: translateY(-14px); } }
 @keyframes svut { to { opacity: 0; transform: translateY(-14px); } }
+/* u4/a4: raden överst i ATT GÖRA och RIKET medan kön väntar */
+#svlapprad { flex: none; margin: 6px 10px 2px; border: 1px solid rgba(255, 176, 46, 0.55); background: rgba(40, 28, 6, 0.55); cursor: pointer; font-size: 7px; line-height: 1.7; }
+#svlapprad .svlrh { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; color: var(--amber); }
+#svlapprad .svlrh.red { color: #ff8a7a; }
+#svlapprad .svlrh span { flex: none; }
+#svlapprad .svlrh i { flex: 1; min-width: 0; font-style: normal; color: var(--text, #cfe9f5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#svlapprad .svlrh b { flex: none; margin-left: auto; font-weight: normal; color: var(--holo); }
+#svlapprad .svlrl { padding: 6px 10px; border-top: 1px solid rgba(255, 176, 46, 0.2); color: var(--text, #cfe9f5); }
+#svlapprad .svlrl.red { color: #ff8a7a; }
+#nation #svlapprad { margin: 6px 0 4px; }
+/* u4: ATT GÖRA:s ✕ var 10 × 16 punkter */
+#mgora .msx { min-width: 44px; min-height: 44px; margin: -10px -10px -10px 0; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+/* appens egna meddelanden ovanför den nedre raden, inte över den */
+body.svp #appmsg { bottom: calc(var(--svtab) + 10px); }
 
 /* ---- ⚙ KARTLAGER: de nio kartknapparna under en knapp ---- */
 #svlager { display: none; }

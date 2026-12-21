@@ -111,7 +111,11 @@
   }
 
   // ---------- en liten ruta i spelets stil ----------
+  // (apprapporten 12-21 u4/a4: i ett parti på en stående telefon går meddelandet genom spelvyns lappkö, som väntar
+  // medan ATT GÖRA, RIKET, en händelse eller kampanjen är öppen. I butiken och köprutorna syns det direkt som förut.)
+  const KOPRUTOR = '#menu.show, #appbutik.show, #appfx.show, #appglans.show, #apprymd.show, #appbelon.show, #appogk.show, #bresult.show, #apptillbaka.show';
   function meddela(text, ms = 4500) {
+    if (solo()?.home && !document.querySelector(KOPRUTOR) && window.__spelvy?.lapp?.(text, 'amber')) return;
     let el = $('#appmsg');
     if (!el) {
       el = document.createElement('div');

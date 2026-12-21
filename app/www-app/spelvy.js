@@ -7,7 +7,11 @@
 //     och inget annat väntar (m11). En händelse pausar spelet som förut.
 //   • LAPPKÖN (a1): spelets lappar (#toasts) visas en åt gången under resursraden, glider in och ut och säger «1 TILL»
 //     när fler väntar. Röda varningar går först. Inga lappar medan en ruta med val ligger framme eller guiden syns.
-//     Versionslappen och «KARTDETALJ …» visas inte alls.
+//     Versionslappen («📦 IMPERIUM V5.39.0 — …») och «KARTDETALJ …» visas inte alls, inte heller liggande (12-21 a1).
+//   • LAPPARNA VÄNTAR (apprapporten 12-21 u4/a4): medan ATT GÖRA, RIKET, en händelse, SEGER, kampanjen, vintern eller
+//     erövringen på klotet syns står kön still (och lapparna åldras inte). ATT GÖRA och RIKET får en rad överst:
+//     «🔔 3 NYHETER · <den senaste> · VISA ▸», som fäller ut alla som väntar. Appens egna meddelanden (app.js meddela)
+//     går också genom kön när ett parti spelas, så att de inte ligger över rutorna eller den nedre raden.
 //   • ⚙ KARTLAGER samlar de nio kartknapparna (STÄDER, TERRÄNG … TILLGÅNGAR) som förut låg i tre rader över landets ruta.
 //   • LANDETS RUTA är en låda nedifrån, halvöppen från början. Tryck eller dra i kanten för att öppna den helt.
 //     Knapparna ligger överst: GÖR TILL HEMLAND (fast längst ner medan hemlandet väljs, u2), i det egna landet
@@ -100,36 +104,54 @@
   // ---------- lappkön ----------
   const KO = [];
   let visas = null, visasTills = 0;
-  const BORT = /^(IMPERIUM V\d|KARTDETALJ)/;
+  // (versionslappen börjar med 📦 sedan 5.36 – utan den i mönstret syntes den vid varje start, apprapporten 12-21 a1)
+  const BORT = /^(?:\u{1F4E6}\s*)?(?:IMPERIUM V\d|KARTDETALJ)/u;
   const viktig = (cls) => /\bred\b/.test(cls);
-  const valFramme = () => !!document.querySelector('.overlay.show:not(#loading), #waralert.show, #msheet.show, #appmeny.oppen, #appguide.show, #nation.show, #battle.show, #klinch[style*="flex"]')
-    || document.documentElement.classList.contains('gaktiv');
-  function taEmot(n) {
-    if (n.nodeType !== 1 || !n.classList.contains('toast') || n.classList.contains('svk')) return;
-    if (!document.body.classList.contains('svp')) return;
-    const text = (n.textContent || '').trim();
-    const cls = n.className.replace(/\b(toast|out)\b/g, '').trim();
-    n.remove();   // spelets egen timer tar bort en lapp som inte längre finns – det gör inget
+  // rutorna som pausar kön (u4/a4): allt med val, ATT GÖRA, RIKET, NATION, ☰, guiden, striden och erövringen på klotet
+  const RUTOR = '.overlay.show:not(#loading), #waralert.show, #msheet.show, #mgora.show, #appmeny.oppen, #appguide.show, #nation.show, #battle.show, #klinch[style*="flex"]';
+  const valFramme = () => !!document.querySelector(RUTOR)
+    || document.documentElement.classList.contains('gaktiv') || document.documentElement.classList.contains('sverovrar');
+  function laggTill(text, cls) {
     if (!text || BORT.test(text)) return;
     if (visas?.text === text || KO.some((k) => k.text === text)) return;
-    const k = { text, cls, t: Date.now() };
+    const k = { text, cls, t: Date.now(), in: Date.now() };
     if (viktig(cls)) KO.splice(KO.findIndex((x) => !viktig(x.cls)) + 1 || KO.length, 0, k);
     else KO.push(k);
     while (KO.length > 12) KO.splice(KO.findIndex((x) => !viktig(x.cls)), 1);
     tick();
   }
+  function taEmot(n) {
+    if (n.nodeType !== 1 || !n.classList.contains('toast') || n.classList.contains('svk')) return;
+    const text = (n.textContent || '').trim();
+    // versionslappen tas bort i alla lägen (liggande och iPad också), innan den hinner synas
+    if (BORT.test(text)) { n.remove(); return; }
+    if (!STAND.matches) return;
+    const cls = n.className.replace(/\b(toast|out)\b/g, '').trim();
+    n.remove();   // spelets egen timer tar bort en lapp som inte längre finns – det gör inget
+    laggTill(text, cls);
+  }
+  // app.js meddela(): appens egna meddelanden i samma kö (bara i ett parti på en stående telefon)
+  function lapp(text, cls = 'amber') {
+    if (!STAND.matches || !document.body.classList.contains('svp')) return false;
+    laggTill(String(text || '').trim(), cls);
+    return true;
+  }
   function ko() {
     const box = $('#toasts');
     if (!box) return;
     const nu = Date.now();
-    if (visas && nu < visasTills && !valFramme()) { raknare(); return; }
+    const framme = valFramme();
+    lappRad(framme);
+    if (visas && nu < visasTills && !framme) { raknare(); return; }
     if (visas) {
       const el = visas.el;
+      // en lapp som fick vika för en ruta kommer tillbaka först när rutan stängs (om den inte hann läsas klart)
+      if (framme && visasTills - nu > 1200) KO.unshift({ text: visas.text, cls: visas.cls, t: nu, in: visas.in || nu });
       visas = null;
       el.classList.add('svut');
       setTimeout(() => el.remove(), 260);
     }
-    if (valFramme()) return;
+    if (framme) { for (const k of KO) k.t = nu; return; }   // kön står still och lapparna åldras inte
     // gamla världslappar är inte intressanta längre
     for (let i = KO.length - 1; i >= 0; i--) if (!viktig(KO[i].cls) && nu - KO[i].t > 45000) KO.splice(i, 1);
     const k = KO.shift();
@@ -150,6 +172,46 @@
     const t = KO.length ? `${KO.length} TILL` : '';
     if (n.textContent !== t) n.textContent = t;
   }
+  // raden överst i ATT GÖRA och RIKET: hur många lappar som väntar och den senaste; VISA fäller ut alla (då är de lästa)
+  let radOppen = false, radLast = [];
+  function lappRad(framme) {
+    const ruta = $('#mgora.show .mgw') || $('#nation.show #natwrap');
+    let rad = $('#svlapprad');
+    if (!ruta || (!KO.length && !radOppen)) {
+      if (rad) { rad.remove(); radOppen = false; radLast = []; }
+      return;
+    }
+    if (!rad || rad.parentElement !== ruta) {
+      rad?.remove();
+      radOppen = false;
+      rad = document.createElement('div');
+      rad.id = 'svlapprad';
+      rad.setAttribute('role', 'button');
+      rad.addEventListener('click', (e) => {
+        e.stopPropagation();
+        radOppen = !radOppen;
+        if (radOppen) { radLast = KO.splice(0).sort((a, b) => b.in - a.in); }
+        rad.dataset.h = '';
+        ritaRad(rad);
+      });
+      const huvud = ruta.querySelector(':scope > .mgh, :scope > #nathead');
+      if (huvud) huvud.after(rad); else ruta.prepend(rad);
+    }
+    ritaRad(rad);
+  }
+  function ritaRad(rad) {
+    let h;
+    if (radOppen) {
+      h = `<div class="svlrh"><span>\u{1F514} ${radLast.length} ${radLast.length === 1 ? 'NYHET' : 'NYHETER'}</span><b>${'DÖLJ'} \u{25B4}</b></div>`
+        + radLast.map((k) => `<div class="svlrl${viktig(k.cls) ? ' red' : ''}">${esc(k.text)}</div>`).join('');
+    } else {
+      const sen = KO.reduce((a, k) => (!a || k.in >= a.in ? k : a), null);
+      const roda = KO.some((k) => viktig(k.cls));
+      h = `<div class="svlrh${roda ? ' red' : ''}"><span>\u{1F514} ${KO.length} ${KO.length === 1 ? 'NYHET' : 'NYHETER'}</span><i>${esc(sen?.text || '')}</i><b>${'VISA'} \u{25B8}</b></div>`;
+    }
+    if (rad.dataset.h !== h) { rad.innerHTML = h; rad.dataset.h = h; }
+  }
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function vaktaLappar() {
     const box = $('#toasts');
     if (!box) { setTimeout(vaktaLappar, 500); return; }
@@ -435,5 +497,5 @@
     new MutationObserver(() => requestAnimationFrame(ritaLada)).observe(p, { attributes: true, attributeFilter: ['style'], subtree: true, childList: true });
   };
   vaktaRuta();
-  window.__spelvy = { tick, ko: () => ({ visas: visas?.text || null, vantar: KO.map((k) => k.text) }), styrka, svarighet, fart };
+  window.__spelvy = { tick, lapp, ko: () => ({ visas: visas?.text || null, vantar: KO.map((k) => k.text) }), styrka, svarighet, fart };
 })();
