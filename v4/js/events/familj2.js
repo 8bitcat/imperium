@@ -59,7 +59,7 @@ export const EVENTS = [
     choices: [
       { text: 'INGA BESÖK UTAN TILLSTÅND, FRÅN OCH MED NU', famOvm: -8, famSpoil: -3, tip: '{barn} tycker att reglerna är löjliga. Säkerhetschefen tycker inte det.' },
       { text: 'FLYTTA BASERNA SOM SYNS PÅ BILDERNA', cost: { money: 20 }, temp: { readiness: 1 }, famSpoil: 3, tip: 'Tre baser flyttas. Kompisarna tycker att {barn} är världens coolaste.' },
-      { text: 'SKRATTA BORT DET', temp: { readiness: -2 }, famOvm: 6, famSpoil: 4, tip: 'Kontot i {land} följer nu {barn}. Det gör också deras underrättelsetjänst.' },
+      { text: 'SKRATTA BORT KOMPISARNA I KRIGSRUMMET', temp: { readiness: -2 }, famOvm: 6, famSpoil: 4, tip: 'Kontot i {land} följer nu {barn}. Det gör också deras underrättelsetjänst.' },
       { text: 'SKICKA HEM {HONOM} DIREKT', famUt: 'barnet', famParty: -4, temp: { readiness: 1 }, tip: 'Tre veckor i regeringen. Det blev ett kort kapitel.' },
     ],
   },
@@ -157,7 +157,7 @@ export const EVENTS = [
     text: 'Din {barnord} {barn}, som inte fått vara med i regeringen, dök upp på oppositionens ungdomsmöte i {stad}. {Han} höll ett kort tal: «Jag vet hur det är att inte bli lyssnad på. Jag bor med det.» Salen jublade. Oppositionsledaren har redan bjudit {honom} på lunch, med fotografer.',
     when: (c) => c.fam.bitter >= 40 && c.demo >= 3 && c.day > 30,
     choices: [
-      { text: 'TA IN {HONOM} I REGERINGEN', cost: { pp: 4 }, famIn: 'barnet', famBitter: -20, famParty: 6, tip: '{barn} tackar nej till lunchen. Oppositionen har talet kvar.' },
+      { text: 'TA IN {HONOM} INNAN OPPOSITIONEN GÖR DET', cost: { pp: 4 }, famIn: 'barnet', famBitter: -20, famParty: 6, tip: '{barn} tackar nej till lunchen. Oppositionen har talet kvar.' },
       { text: 'BJUD {HONOM} PÅ MIDDAG I STÄLLET', famBitter: -12, temp: { polpower: -1 }, tip: 'Ni pratar i tre timmar. {barn} skriver aldrig något nytt tal hos dem.' },
       { text: 'LÅT {HONOM} GÖRA SOM {HAN} VILL', famBitter: 8, temp: { approval: -2 }, soc: { pol: 4 }, tip: 'Lunchen blir av. Fotona är överallt.' },
       { text: 'SÄG OFFENTLIGT ATT DU ÄR STOLT ÖVER {HONOM}', demo: [6, 10], famBitter: -6, temp: { approval: 2 }, tip: 'Folket gillar att du inte bråkar. {barn} blir förvånad.' },
@@ -210,7 +210,7 @@ export const EVENTS = [
     choices: [
       { text: 'SÄG ATT ALLA HAR RÄTT ATT DEMONSTRERA', demo: [5, 10], famBitter: -6, temp: { approval: 2, freedom: 1 }, rel: 1, tip: 'Världspressen berömmer dig. {barn} är lite besviken att du inte blev arg.' },
       { text: 'BJUD IN DEMONSTRANTERNA TILL ETT SAMTAL', cost: { pp: 3 }, famBitter: -8, temp: { unrest: -1 }, tip: '{barn} sitter med vid bordet, på andra sidan. Det går bättre än väntat.' },
-      { text: 'SÄG INGENTING', famBitter: 5, temp: { unrest: 1 }, tip: 'Tystnaden blir en egen nyhet.' },
+      { text: 'KOMMENTERA INTE BILDEN FRÅN DEMONSTRATIONEN', famBitter: 5, temp: { unrest: 1 }, tip: 'Tystnaden blir en egen nyhet.' },
       { text: 'GE {HONOM} UTEGÅNGSFÖRBUD', famBitter: 12, famOvm: -6, temp: { approval: -1 }, tip: '{barn} filmar från fönstret. Det blir nästa veckas skylt.' },
       { text: 'KALLA DEMONSTRATIONEN STYRD FRÅN UTLANDET', demo: [0, 5], famBitter: 15, rel: -3, temp: { statepower: 1, freedom: -1 }, tip: 'Ingen tror att {barn} är styrd från utlandet. Allra minst {barn}.' },
     ],
@@ -222,7 +222,7 @@ export const EVENTS = [
     when: (c) => c.fam.bitter >= 50 && c.day > 60,
     choices: [
       { text: 'SE FILMEN TILLSAMMANS MED {HONOM}', famBitter: -15, temp: { approval: 1 }, tip: 'Ni skrattar på samma ställen. Och gråter på ett.' },
-      { text: 'GRATULERA {HONOM} OFFENTLIGT', famBitter: -8, rel: 2, idn: { prestige: 4 }, tip: 'Filmen vinner ett pris. Tacoskalet blir berömt i hela världen.' },
+      { text: 'GRATULERA {HONOM} TILL FESTIVALPREMIÄREN', famBitter: -8, rel: 2, idn: { prestige: 4 }, tip: 'Filmen vinner ett pris. Tacoskalet blir berömt i hela världen.' },
       { text: 'KRÄV ATT TACOSCENEN KLIPPS BORT', cost: { pp: 2 }, famBitter: 10, soc: { viral: 6 }, tip: 'Alla vill nu se tacoscenen. Den ligger på nätet inom en timme.' },
       { text: 'FÖRBJUD FILMEN I LANDET', demo: [0, 4], famBitter: 20, rel: -3, ind: { pressfree: -1 }, tip: 'Filmen visas i alla andra länder. Hemma är den den mest sedda av alla, i smyg.' },
     ],
@@ -261,7 +261,7 @@ export const EVENTS = [
     choices: [
       { text: 'GE {HONOM} TID', famBitter: -3, tip: 'Det tar två veckor. Sedan kommer {barn} ut och äter frukost.' },
       { text: 'FÖRKLARA VARFÖR, ÄRLIGT', famBitter: -10, famOvm: -4, tip: '{barn} säger inget. Men skylten på dörren åker ner dagen efter.' },
-      { text: 'TA TILLBAKA {HONOM}', cost: { pp: 3 }, famIn: 'barnet', famBitter: -15, famParty: 8, famSpoil: 4, tip: 'Partiet suckar. {barn} har lärt sig att en smäll i dörren fungerar.' },
+      { text: 'ÖPPNA DÖRREN OCH TA TILLBAKA {HONOM}', cost: { pp: 3 }, famIn: 'barnet', famBitter: -15, famParty: 8, famSpoil: 4, tip: 'Partiet suckar. {barn} har lärt sig att en smäll i dörren fungerar.' },
       { text: 'KÖP EN NY TELEFON TILL {HONOM}', cost: { money: 1 }, famBitter: -5, famSpoil: 6, tip: 'Telefonen är ny. Bilden på passerkortet finns kvar.' },
     ],
   },
@@ -272,7 +272,7 @@ export const EVENTS = [
     when: (c) => c.fam.partnerBitter >= 40 && c.day > 40,
     choices: [
       { text: 'BE ATT FÅ LÄSA MANUSET FÖRST', famBitter: -4, tip: 'Manuset är rättvist. Kapitlet om dina tal är mindre snällt.' },
-      { text: 'TA TILLBAKA {PARTNER} I REGERINGEN', cost: { pp: 4 }, famIn: 'partner', famBitter: -20, famParty: 8, tip: 'Bokkontraktet rivs. Förlaget får en kokbok i stället.' },
+      { text: 'TA TILLBAKA {PARTNER} OCH RIV BOKKONTRAKTET', cost: { pp: 4 }, famIn: 'partner', famBitter: -20, famParty: 8, tip: 'Bokkontraktet rivs. Förlaget får en kokbok i stället.' },
       { text: 'LÅT BOKEN KOMMA UT', famBitter: 5, temp: { approval: -1 }, soc: { viral: 5 }, tip: 'Den säljer bra. Alla läser kapitlet om stora salen.' },
       { text: 'SKRIV ETT EGET FÖRORD', cost: { pp: 2 }, famBitter: -10, temp: { approval: 1 }, tip: 'Förordet är varmt och lite självironiskt. Det blir bokens bästa sida.' },
       { text: 'STOPPA UTGIVNINGEN', demo: [0, 4], famBitter: 20, ind: { pressfree: -1 }, tip: 'Boken trycks i {land} i stället. Den blir en bästsäljare där.' },
@@ -286,8 +286,8 @@ export const EVENTS = [
     choices: [
       { text: 'FRÅGA {PARTNER} RAKT UT', famBitter: -4, tip: '«Vi pratade om trädgårdar», säger {partner}. Och lite om dig.' },
       { text: 'BJUD HEM OPPOSITIONSLEDAREN PÅ MIDDAG', cost: { pp: 3 }, famBitter: -8, temp: { stability: 1 }, ind: { trustgov: 1 }, tip: 'Middagen blir oväntat trevlig. Ni pratar faktiskt om trädgårdar.' },
-      { text: 'TA TILLBAKA {PARTNER} I REGERINGEN', cost: { pp: 4 }, famIn: 'partner', famBitter: -15, famParty: 8, tip: '{partner} slutar äta lunch med oppositionen. Partiet slutar le.' },
-      { text: 'SÄG INGENTING', famBitter: 6, temp: { polpower: -1 }, tip: 'Bilderna blir fler. Oppositionen ler mer.' },
+      { text: 'TA TILLBAKA {PARTNER} SÅ ATT LUNCHERNA UPPHÖR', cost: { pp: 4 }, famIn: 'partner', famBitter: -15, famParty: 8, tip: '{partner} slutar äta lunch med oppositionen. Partiet slutar le.' },
+      { text: 'LÅT BILDERNA FRÅN RESTAURANGEN VARA', famBitter: 6, temp: { polpower: -1 }, tip: 'Bilderna blir fler. Oppositionen ler mer.' },
     ],
   },
   {
@@ -296,7 +296,7 @@ export const EVENTS = [
     text: 'Din {partnerord} {partner} har tagit upp det igen, den här gången vid frukosten med regeringens papper mellan er: «Jag var bättre än halva din regering och du vet det. Kulturministern har inte läst ett enda papper sedan jag gick.» {Han} har rätt om kulturministern. Det vet hela landet.',
     when: (c) => c.fam.partnerBitter >= 40 && c.fam.any < 3 && c.day > 30,
     choices: [
-      { text: 'TA TILLBAKA {PARTNER}', cost: { pp: 3 }, famIn: 'partner', famBitter: -15, famParty: 8, tip: 'Kulturministern börjar läsa papperen. Han vet varför.' },
+      { text: 'TA TILLBAKA {PARTNER} OCH VÄCK KULTURMINISTERN', cost: { pp: 3 }, famIn: 'partner', famBitter: -15, famParty: 8, tip: 'Kulturministern börjar läsa papperen. Han vet varför.' },
       { text: 'GE {PARTNER} ETT EGET UPPDRAG UTANFÖR REGERINGEN', cost: { money: 3 }, famBitter: -10, temp: { welfare: 1 }, tip: '{partner} leder en utredning om barnens skolor. Den blir bra.' },
       { text: 'SÄG ATT DU INTE KAN', famBitter: 8, tip: 'Frukosten tar slut. {partner} läser tidningen hela vägen till lunch.' },
       { text: 'BYT UT KULTURMINISTERN I STÄLLET', cost: { pp: 4 }, famBitter: -4, temp: { polpower: 1 }, tip: 'Den nye kulturministern läser allt. {partner} är nästan nöjd.' },
@@ -347,7 +347,7 @@ export const EVENTS = [
     when: (c) => c.fam.partnerSpoil >= 70 && c.st.corruption > -30 && c.day > 40,
     choices: [
       { text: 'TA BORT STATENS VAPEN FRÅN FLASKAN', famSpoil: -4, famOvm: -4, perm: { corruption: -1 }, tip: 'Flaskan blir enklare. Den säljer nästan lika bra.' },
-      { text: 'LÅT DET VARA', famSpoil: 6, perm: { corruption: 1 }, res: { money: 4 }, temp: { approval: -1 }, tip: 'Delegationerna luktar vanilj. De vet var flaskorna kommer ifrån.' },
+      { text: 'LÅT PARFYMEN SÄLJAS MED VAPNET PÅ', famSpoil: 6, perm: { corruption: 1 }, res: { money: 4 }, temp: { approval: -1 }, tip: 'Delegationerna luktar vanilj. De vet var flaskorna kommer ifrån.' },
       { text: 'LÅT VINSTEN GÅ TILL VÄLGÖRENHET', famSpoil: -2, temp: { approval: 2, welfare: 1 }, tip: 'Parfymen bygger tre lekplatser. Den luktar lite bättre nu.' },
       { text: 'LÅT REVISORERNA GRANSKA BOLAGETS KÖP', demo: [6, 10], cost: { pp: 2 }, famSpoil: -5, famBitter: 4, ind: { trustgov: 2 }, tip: 'Bolagets chef får gå. Tiotusen flaskor står i ett lager.' },
     ],
@@ -360,7 +360,7 @@ export const EVENTS = [
     choices: [
       { text: 'BÄR UT STOLEN', famOvm: -10, famSpoil: -4, famBitter: 6, tip: 'Stolen hamnar i ett förråd. {partner} sitter på en vanlig stol, rak i ryggen.' },
       { text: 'SKRATTA OCH SÄTT DIG I DEN SJÄLV', famOvm: -6, temp: { approval: 1 }, tip: 'Ministrarna skrattar. {partner} skrattar inte.' },
-      { text: 'LÅT DEN STÅ', famOvm: 8, famSpoil: 5, famParty: 8, temp: { approval: -2 }, rel: -1, tip: 'Ambassadörens rapport blir mycket läst i {land}.' },
+      { text: 'LÅT TRONEN STÅ KVAR', famOvm: 8, famSpoil: 5, famParty: 8, temp: { approval: -2 }, rel: -1, tip: 'Ambassadörens rapport blir mycket läst i {land}.' },
       { text: 'GÖR {PARTNER} TILL MEDREGENT', demo: [0, 4], cost: { pp: 6 }, famOvm: 12, famSpoil: 8, famParty: 15, temp: { ideopower: 3, freedom: -1 }, tip: 'Landet har två regenter. Den ena sitter högre.' },
     ],
   },
@@ -409,7 +409,7 @@ export const EVENTS = [
     when: (c) => c.fam.partnerOvm >= 50 && c.fam.party >= 30 && c.day > 60,
     choices: [
       { text: 'SÄG ATT DET ÄR PARTIET SOM BESTÄMMER', famOvm: -8, famParty: -8, famBitter: 6, tip: 'Partiet är lättat. {partner} säger att {han} bara skojade, på ett sätt som inte skojar.' },
-      { text: 'SKICKA HEM {PARTNER} FRÅN REGERINGEN', famUt: 'partner', famParty: -15, famOvm: -10, tip: '{partner} lämnar kansliet med blommorna från oppositionen i famnen.' },
+      { text: 'SKICKA HEM {PARTNER} INNAN PARTIETS KRISMÖTE', famUt: 'partner', famParty: -15, famOvm: -10, tip: '{partner} lämnar kansliet med blommorna från oppositionen i famnen.' },
       { text: 'SKRATTA OCH SÄG ATT {HAN} SKULLE BLI BÄTTRE ÄN DU', famOvm: 6, temp: { approval: 2 }, famParty: 6, tip: 'Folket älskar det. Partiet älskar det mindre.' },
       { text: 'UTSE {PARTNER} TILL DIN EFTERTRÄDARE', demo: [0, 4], cost: { pp: 8 }, famOvm: 15, famParty: 20, temp: { ideopower: 3, stability: 1, freedom: -1 }, tip: 'Det är bestämt. Ingen i partiet säger emot, högt.' },
     ],
@@ -448,7 +448,7 @@ export const EVENTS = [
     choices: [
       { text: 'BYGG FLYGELN', cost: { money: 120 }, famSpoil: 12, famOvm: 10, perm: { corruption: 3 }, temp: { approval: -5, unrest: 2 }, tip: 'Hissen går bara till {barn}s våning. Du får ta trappan.' },
       { text: 'STOPPA ALLT OCH SKICKA HEM ARKITEKTEN', famSpoil: -12, famOvm: -10, temp: { approval: 2 }, tip: 'Arkitekten åker hem med en tavla. {barn} pratar inte med dig på en vecka.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famSpoil: -8, famParty: -8, tip: 'Inga fler fakturor. Ritningarna hamnar ändå i tidningen.' },
+      { text: 'STOPPA GULDFLYGELN OCH SKICKA HEM {HONOM}', famUt: 'barnet', famSpoil: -8, famParty: -8, tip: 'Inga fler fakturor. Ritningarna hamnar ändå i tidningen.' },
       { text: 'ÖPPNA FLYGELN SOM MUSEUM FÖR FOLKET', demo: [6, 10], cost: { money: 20 }, famSpoil: -6, temp: { approval: 1 }, ind: { tourists: 2 }, tip: 'Turisterna betalar för att se guldkranarna. {barn} skäms.' },
     ],
   },
@@ -518,7 +518,7 @@ export const EVENTS = [
     choices: [
       { text: 'STARTA KANALEN', cost: { money: 80, pp: 6 }, famSpoil: 15, famOvm: 12, perm: { corruption: 3 }, fortroende: -6, temp: { approval: -4 }, tip: 'Kanalen sänder {barn}s frukost i fyra timmar. Tittarna byter kanal.' },
       { text: 'NEJ, OCH TELEFONEN ÄR AVSTÄNGD EN MÅNAD', famSpoil: -15, famOvm: -12, famBitter: 8, tip: '{barn} säger att det är ett brott mot mänskliga rättigheter.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famSpoil: -8, famParty: -10, tip: 'Partiet tackar. Följarna undrar varför {barn} är så tyst.' },
+      { text: 'STRYK TV-KANALEN OCH TA {HONOM} UR REGERINGEN', famUt: 'barnet', famSpoil: -8, famParty: -10, tip: 'Partiet tackar. Följarna undrar varför {barn} är så tyst.' },
       { text: 'ERSÄTT {PS} MED {BARN}S KANAL', demo: [0, 4], cost: { pp: 10 }, famSpoil: 20, famOvm: 15, fortroende: -12, ind: { pressfree: -2 }, temp: { ideopower: 3 }, tip: 'Nyheterna läses nu av {barn}. Mest om {honom} själv.' },
     ],
   },
@@ -558,7 +558,7 @@ export const EVENTS = [
       { text: 'STARTA FLYGBOLAGET', cost: { money: 200 }, famSpoil: 15, famOvm: 10, perm: { corruption: 4 }, temp: { approval: -5 }, next: ['fam2_krav_rymdbiljett', null], tip: 'Planen är vita med {barn}s leende. De flyger mest tomma.' },
       { text: 'SÄLJ FLYGPLATSEN TILL STADEN', res: { money: 60 }, famSpoil: -12, famOvm: -10, famBitter: 6, temp: { approval: 2 }, tip: '{stad} får en ny flygplats. {barn} får ingenting.' },
       { text: 'ETT PLAN, OCH DET FLYGER SJUKTRANSPORTER', cost: { money: 20 }, famSpoil: -4, temp: { approval: 2, welfare: 1 }, tip: 'Ambulansflyget räddar liv. {barn}s ansikte sitter kvar på fenan.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famSpoil: -8, famParty: -10, tip: 'Revisorerna lägger ner pennan. Flygplatsen blir en parkering.' },
+      { text: 'LÄGG NER FLYGBOLAGET OCH SKICKA HEM {HONOM}', famUt: 'barnet', famSpoil: -8, famParty: -10, tip: 'Revisorerna lägger ner pennan. Flygplatsen blir en parkering.' },
     ],
   },
   {
@@ -657,7 +657,7 @@ export const EVENTS = [
     choices: [
       { text: 'GE {HONOM} ÖARNA', cost: { pp: 12 }, famSpoil: 10, famOvm: 20, perm: { corruption: 3, statepower: -2 }, temp: { approval: -6 }, rel: -4, tip: 'Den nya staten har tolv invånare och en flagga med en enhörning.' },
       { text: 'NEJ. RIKET DELAS INTE', famSpoil: -12, famOvm: -15, famBitter: 10, temp: { stability: 1 }, tip: '{barn} utropar sin stat på sitt rum. Dörren är gränsen.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famSpoil: -10, famOvm: -10, famParty: -12, tip: 'Partiet andas ut. {barn} kallar sig «landsförvisad», från sitt rum.' },
+      { text: 'RIV BREVET TILL {LAND} OCH SKICKA HEM {HONOM}', famUt: 'barnet', famSpoil: -10, famOvm: -10, famParty: -12, tip: 'Partiet andas ut. {barn} kallar sig «landsförvisad», från sitt rum.' },
       { text: 'GÖR {BARN} TILL GUVERNÖR ÖVER ÖARNA', demo: [0, 4], cost: { pp: 6 }, famSpoil: 15, famOvm: 15, perm: { corruption: 3 }, temp: { ideopower: 2, unrest: 2 }, rel: -2, tip: 'Guvernören förbjuder läxor och måndagar. Öborna flyttar till fastlandet.' },
     ],
   },
@@ -721,7 +721,7 @@ export const EVENTS = [
       { text: 'BETALA TILLBAKA OCH TA IFRÅN {HONOM} KONTOT', cost: { money: 6 }, famOvm: -15, famSpoil: -5, tip: '{barn} får ett veckopeng-kort i stället. Det har en gräns.' },
       { text: 'LÅT DET VARA, DET VAR JU BARA PIZZA', famOvm: 10, famSpoil: 5, perm: { corruption: 1 }, temp: { approval: -1 }, tip: 'Nästa vecka beställer {han} en båt.' },
       { text: 'SÄG ATT DET VAR EN SKOLSATSNING FRÅN DIG', famOvm: 8, temp: { approval: 1 }, perm: { corruption: 1 }, tip: 'Eleverna jublar. Ekonomichefen skriver en lång rapport som ingen läser.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famOvm: -20, famBitter: 10, tip: 'Inloggningen byts. {barn} har redan sparat den nya.' },
+      { text: 'STÄNG INKÖPSKONTOT OCH SKICKA HEM {HONOM}', famUt: 'barnet', famOvm: -20, famBitter: 10, tip: 'Inloggningen byts. {barn} har redan sparat den nya.' },
     ],
   },
   {
@@ -772,7 +772,7 @@ export const EVENTS = [
       { text: 'KRÄV ETT RIKTIGT PRIS AV MILJARDÄREN', risk: { chance: 0.5,
         win: { text: 'Miljardären betalar dubbelt för att slippa bråk. Ön är hans.', res: { money: 120 }, famOvm: 10, perm: { corruption: 1 } },
         lose: { text: 'Miljardären klagar i alla tidningar i {land}. Avtalet rivs.', rel: -5, famOvm: -5 } }, tip: 'Ett chansval. Han är van att få som han vill, precis som {barn}.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famOvm: -20, famBitter: 15, rel: -2, tip: 'Ön blir statens igen efter en lång rättsprocess.' },
+      { text: 'RIV SERVETTAVTALET OCH SKICKA HEM {HONOM}', famUt: 'barnet', famOvm: -20, famBitter: 15, rel: -2, tip: 'Ön blir statens igen efter en lång rättsprocess.' },
     ],
   },
   {
@@ -834,7 +834,7 @@ export const EVENTS = [
       { text: 'HÄMTA HEM DEM MED ETT VANLIGT PLAN', cost: { money: 4 }, famOvm: -12, famSpoil: -8, tip: '{barn} sitter i ekonomiklass för första gången. Hela vägen hem.' },
       { text: 'LÅT DEM STANNA FESTIVALEN UT', cost: { money: 10 }, rel: -2, famOvm: 15, famSpoil: 8, temp: { approval: -3, readiness: -1 }, tip: 'Planet står på åkern i fyra dagar. Bönderna i {land} tar betalt.' },
       { text: 'STRAFFA PILOTEN SOM LYDDE', famOvm: 8, temp: { milpower: -1, stability: -1 }, tip: 'Piloten får sparken. Flygvapnet minns det här länge.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famOvm: -20, famBitter: 10, temp: { approval: 1 }, tip: 'Flygvapnet får ett nytt nummer att ringa. {barn} har det inte.' },
+      { text: 'HÄMTA HEM JETEN OCH TA {HONOM} UR REGERINGEN', famUt: 'barnet', famOvm: -20, famBitter: 10, temp: { approval: 1 }, tip: 'Flygvapnet får ett nytt nummer att ringa. {barn} har det inte.' },
     ],
   },
   {
@@ -879,7 +879,7 @@ export const EVENTS = [
     text: 'Din {barnord} {barn} har öppnat en butik i parlamentets entréhall, utan tillstånd. {Han} säljer egna tröjor med texten «Jag bestämmer», muggar med ditt ansikte och «hemliga filer» för tio kronor styck. Filerna är påhittade. Nästan alla. Ledamöterna köar i lunchrasten. Talmannen har skrivit ett brev.',
     when: (c) => c.fam.ovm >= 50 && c.demo >= 3 && c.day > 30,
     choices: [
-      { text: 'STÄNG BUTIKEN', famOvm: -10, famSpoil: -5, tip: 'Tröjorna säljs nu på nätet i stället. De tar slut.' },
+      { text: 'STÄNG BUTIKEN I ENTRÉHALLEN', famOvm: -10, famSpoil: -5, tip: 'Tröjorna säljs nu på nätet i stället. De tar slut.' },
       { text: 'KONTROLLERA VILKA FILER {HAN} SÅLT', cost: { pp: 3 }, famOvm: -8, temp: { statepower: 1 }, tip: 'En av filerna var äkta. Det handlar om skolmaten. Det kunde varit värre.' },
       { text: 'LÅT BUTIKEN VARA, DET ÄR ENTREPRENÖRSKAP', famOvm: 12, perm: { corruption: 1 }, temp: { approval: -2 }, tip: '{barn} öppnar en filial i högsta domstolen nästa vecka.' },
       { text: 'BE TALMANNEN OM URSÄKT INFÖR KAMMAREN', demo: [6, 10], famOvm: -6, temp: { approval: 1 }, ind: { trustgov: 1 }, tip: 'Kammaren applåderar. {barn} säljer en mugg till talmannen efteråt.' },
@@ -894,7 +894,7 @@ export const EVENTS = [
       { text: 'GE EFTER FÖR KRAVEN', cost: { money: 6 }, famOvm: 20, famSpoil: 10, perm: { corruption: 1 }, tip: 'Datorerna fungerar igen. {barn} har lärt sig att det här fungerar.' },
       { text: 'LÅT IT-AVDELNINGEN KNÄCKA DET', cost: { money: 8 }, famOvm: -10, temp: { statepower: -1 }, tip: 'Det tar tre dagar. Lösenordet var «jagärbäst123».' },
       { text: 'INGET WIFI HEMMA FÖRRÄN LÖSENORDET KOMMER', famOvm: -15, famSpoil: -8, famBitter: 5, temp: { statepower: -1 }, tip: '{barn} håller ut i fyra timmar. Sedan kommer lösenordet på en lapp.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famOvm: -20, famBitter: 15, temp: { stability: -1 }, tip: '{barn} går, men tar inte med sig lösenordet. IT jobbar i helgen.' },
+      { text: 'SKICKA HEM {HONOM} OCH LÅT IT KNÄCKA LÖSENORDEN', famUt: 'barnet', famOvm: -20, famBitter: 15, temp: { stability: -1 }, tip: '{barn} går, men tar inte med sig lösenordet. IT jobbar i helgen.' },
     ],
   },
   {
@@ -906,7 +906,7 @@ export const EVENTS = [
       { text: 'FÖRKLARA ATT {BARN} INTE FÅR LOVA NÅGOT', rel: -4, famOvm: -10, famSpoil: -5, tip: 'Presidenten blir besviken. Bron byggs aldrig. {barn} blir också besviken.' },
       { text: 'HÅLL LÖFTET OM SEMESTERN, INTE BRON', cost: { money: 10 }, rel: 1, famOvm: 5, tip: 'Deras regering badar på er strand. De pratar mycket om bron.' },
       { text: 'BYGG BRON', cost: { money: 120 }, rel: 8, famOvm: 15, famSpoil: 5, perm: { corruption: 1 }, tip: 'Den heter förstås {barn}bron. Den är vacker. Den kostar en förmögenhet.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', rel: -2, famOvm: -20, famBitter: 10, tip: 'Presidenten i {land} skickar ett kort till {barn}. Inte till dig.' },
+      { text: 'KALLA HEM {HONOM} FRÅN {LAND} OCH UR REGERINGEN', famUt: 'barnet', rel: -2, famOvm: -20, famBitter: 10, tip: 'Presidenten i {land} skickar ett kort till {barn}. Inte till dig.' },
     ],
   },
   {
@@ -919,7 +919,7 @@ export const EVENTS = [
       { text: 'LÅT DET STÅ, INGEN TAR DET PÅ ALLVAR', famOvm: 15, temp: { justtime: -2, approval: -2 }, perm: { corruption: 1 }, tip: 'En polis tar det på allvar. {barn} får gratis glass i en månad.' },
       { text: 'LÅT DOMSTOLEN PRÖVA DEKRETET', demo: [6, 10], cost: { pp: 3 }, famOvm: -10, ind: { trustgov: 2 }, tip: 'Domstolen river det på fem minuter. Rättsstaten håller.' },
       { text: 'GÖR DET TILL LAG, MED DITT NAMN BREDVID', demo: [0, 4], famOvm: 20, famSpoil: 10, rel: -5, temp: { statepower: 2, freedom: -3, unrest: 2 }, tip: 'Omvärlden läser lagen och tror att det är en översättningsmiss.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', famOvm: -20, famBitter: 15, tip: 'Tidningen byter lösenord. Dekretet blir en kuriositet i historieböckerna.' },
+      { text: 'RIV DEKRETET OCH SKICKA HEM {HONOM}', famUt: 'barnet', famOvm: -20, famBitter: 15, tip: 'Tidningen byter lösenord. Dekretet blir en kuriositet i historieböckerna.' },
     ],
   },
   {
@@ -945,7 +945,7 @@ export const EVENTS = [
       { text: 'BE OM URSÄKT PERSONLIGEN', cost: { pp: 4 }, rel: -3, famOvm: -10, tip: 'Du ringer själv. Det blir ett långt och mycket kyligt samtal.' },
       { text: 'TA TELEFONEN OCH ALLA INTERVJUER', rel: -6, famOvm: -15, famSpoil: -5, tip: '{barn} får inte prata med en enda journalist på ett år.' },
       { text: '«BARN SÄGER VAD DE VILL»', rel: -10, famOvm: 10, temp: { approval: -1 }, tip: 'I {land} hörde de bara «vad de vill». Världen lyssnade också.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', rel: -4, famParty: -5, tip: 'Ett tydligt besked till {land}. {barn} kallar dig feg på nätet.' },
+      { text: 'SKICKA HEM {HONOM} SOM BESKED TILL {LAND}', famUt: 'barnet', rel: -4, famParty: -5, tip: 'Ett tydligt besked till {land}. {barn} kallar dig feg på nätet.' },
       { text: 'STATENS TV: INSLAGET VAR MANIPULERAT', demo: [0, 4], rel: -8, ind: { pressfree: -1 }, famOvm: 5, tip: 'Hemma tror folk på det. Utomlands visas klippet i varje nyhetssändning.' },
     ],
   },
@@ -970,7 +970,7 @@ export const EVENTS = [
     choices: [
       { text: 'RES DIG OCH BE OM URSÄKT INFÖR ALLA', cost: { pp: 6 }, rel: -4, famOvm: -15, famBitter: 5, tip: 'Du ber om ursäkt i mikrofonen. {barn} tittar på dig som om du svikit {honom}.' },
       { text: 'SKICKA HEM {HONOM} MED FÖRSTA PLANET', famUt: 'barnet', rel: -6, famOvm: -10, tip: 'Toppmötet fortsätter utan stolsbråk. Bilderna finns kvar.' },
-      { text: 'LÅT {HONOM} SITTA KVAR', rel: -12, famOvm: 15, famSpoil: 10, idn: { prestige: -10 }, tip: 'Mötet slutar utan avtal. Världen pratar bara om stolen.' },
+      { text: 'LÅT {HONOM} SITTA KVAR I PRESIDENTENS STOL', rel: -12, famOvm: 15, famSpoil: 10, idn: { prestige: -10 }, tip: 'Mötet slutar utan avtal. Världen pratar bara om stolen.' },
       { text: 'SKYLL PÅ PROTOKOLLCHEFEN', rel: -8, temp: { stability: -1 }, tip: 'Protokollchefen säger upp sig. Ingen tror på förklaringen.' },
     ],
   },
@@ -982,8 +982,8 @@ export const EVENTS = [
     choices: [
       { text: 'BE {BARN} TA BORT VIDEORNA', famOvm: -5, temp: { stability: 1 }, tip: 'Videorna försvinner. Kopiorna gör det inte.' },
       { text: 'BE OM URSÄKT TILL MINISTERN', cost: { pp: 3 }, famOvm: -10, temp: { polpower: 1 }, tip: 'Ministern blir lugnare. {barn} gör en video om din ursäkt.' },
-      { text: 'SKRATTA MED', famOvm: 10, famParty: 8, soc: { viral: 6 }, temp: { stability: -1 }, tip: 'Folket skrattar. Regeringen skrattar inte.' },
-      { text: 'SKICKA HEM {HONOM}', famUt: 'barnet', famParty: -6, famBitter: 5, tip: 'Ministern återvänder till mötena. {barn} gör en video om det också.' },
+      { text: 'SKRATTA ÅT VIDEORNA DU OCKSÅ', famOvm: 10, famParty: 8, soc: { viral: 6 }, temp: { stability: -1 }, tip: 'Folket skrattar. Regeringen skrattar inte.' },
+      { text: 'SKICKA HEM {HONOM} SÅ ATT MINISTERN KAN JOBBA', famUt: 'barnet', famParty: -6, famBitter: 5, tip: 'Ministern återvänder till mötena. {barn} gör en video om det också.' },
     ],
   },
   {
@@ -997,7 +997,7 @@ export const EVENTS = [
       { text: 'LÅT {PARTNER} SVARA MED EN EGEN PARODI', risk: { chance: 0.5,
         win: { text: 'Svaret är ännu roligare. Folket älskar familjen för en dag.', temp: { approval: 2 }, soc: { sent: 4 } },
         lose: { text: 'Svaret är pinsamt. Nu skrattar alla åt båda två.', temp: { approval: -2 }, famOvm: 5 } }, tip: 'Ett chansval. Humor är svårt.' },
-      { text: 'LÅTSAS ATT INGET HÄNT', temp: { approval: -1 }, famOvm: 8, tip: 'Alla andra pratar om det. Du pratar om väder.' },
+      { text: 'LÅTSAS ATT DU INTE SETT PARODIN', temp: { approval: -1 }, famOvm: 8, tip: 'Alla andra pratar om det. Du pratar om väder.' },
     ],
   },
   {
@@ -1021,7 +1021,7 @@ export const EVENTS = [
     choices: [
       { text: 'SKRIV ETT EGET TACKBREV TILL KOCKARNA', cost: { pp: 2 }, rel: -2, famOvm: -5, tip: 'Brevet är vänligt. Kockarna läser det, sura.' },
       { text: 'BJUD IN KOCKARNA IGEN, MED {BARN} SOM DISKARE', cost: { money: 3 }, rel: 1, famOvm: -15, famSpoil: -10, tip: '{barn} diskar i tre timmar. Recension två är snällare.' },
-      { text: 'IGNORERA DET', rel: -5, famOvm: 5, tip: 'I {land} glömmer de det inte. Kanske om tio år.' },
+      { text: 'IGNORERA RECENSIONEN AV STATSMIDDAGEN', rel: -5, famOvm: 5, tip: 'I {land} glömmer de det inte. Kanske om tio år.' },
       { text: 'HÅLL MED {BARN} OFFENTLIGT', rel: -9, famOvm: 12, temp: { ideopower: 1 }, tip: 'Hemma är vissa nöjda. Med {land} är det slut på middagarna.' },
     ],
   },
@@ -1047,7 +1047,7 @@ export const EVENTS = [
       { text: 'BE OPPOSITIONSLEDAREN OM URSÄKT', cost: { pp: 4 }, ind: { trustgov: 1 }, famOvm: -10, tip: 'Oppositionsledaren tar emot ursäkten. Och använder den i varje debatt.' },
       { text: 'STÄNG KONTOT OCH TA TELEFONEN', famOvm: -15, famBitter: 8, temp: { approval: 1 }, tip: '{barn} startar ett nytt konto från en kompis telefon. Det är snällare.' },
       { text: 'SÄG ATT DU INTE VISSTE', temp: { approval: -2 }, soc: { pol: 4 }, tip: 'Ingen tror det. Rimmen var för bra.' },
-      { text: 'LÅT DET FORTSÄTTA', famOvm: 12, soc: { pol: 8, sent: -6 }, temp: { approval: -2, unrest: 1 }, tip: 'Landet delas i två läger. Båda lägren skriver elaka rim.' },
+      { text: 'LÅT HATKONTOT FORTSÄTTA', famOvm: 12, soc: { pol: 8, sent: -6 }, temp: { approval: -2, unrest: 1 }, tip: 'Landet delas i två läger. Båda lägren skriver elaka rim.' },
     ],
   },
   {
@@ -1059,7 +1059,7 @@ export const EVENTS = [
       { text: 'BE KUNGAPARET OM URSÄKT', cost: { pp: 3 }, rel: -3, famOvm: -5, tip: 'De är artiga. De kommer aldrig igen.' },
       { text: 'HÄMTA {HONOM} MED LIVVAKTERNA', rel: -2, famOvm: -15, famBitter: 10, tip: '{barn} niger i pyjamas. Det blir dagens mest delade bild.' },
       { text: '«{BARN} HAR EN POÄNG»', rel: -10, famOvm: 15, temp: { ideopower: 1 }, idn: { prestige: -8 }, tip: 'Republikanerna hemma jublar. I {land} är du inte välkommen mer.' },
-      { text: 'SKICKA HEM {HONOM} FRÅN REGERINGEN', famUt: 'barnet', rel: -2, famParty: -5, tip: 'Kungaparet hör om det. Det hjälper lite.' },
+      { text: 'BE KUNGAPARET OM URSÄKT OCH SKICKA HEM {HONOM}', famUt: 'barnet', rel: -2, famParty: -5, tip: 'Kungaparet hör om det. Det hjälper lite.' },
     ],
   },
   {
@@ -1082,7 +1082,7 @@ export const EVENTS = [
     choices: [
       { text: 'BE VETERANERNA OM URSÄKT', cost: { pp: 3 }, idn: { pride: -2 }, famOvm: -10, tip: 'Du besöker veteranföreningen. Kaffet är starkt och tystnaden lång.' },
       { text: '{BARN} FÅR BÄRA FLAGGAN PÅ NATIONALDAGEN', idn: { pride: -1 }, famOvm: -15, famBitter: 8, tip: '{barn} bär den, sur men rakryggad. Fotograferna älskar det.' },
-      { text: 'LÅT DET PASSERA', idn: { pride: -4 }, temp: { approval: -2 }, famOvm: 8, tip: 'Folket tycker att du inte bryr dig om landet.' },
+      { text: 'LÅT FLAGGVIDEON PASSERA UTAN KOMMENTAR', idn: { pride: -4 }, temp: { approval: -2 }, famOvm: 8, tip: 'Folket tycker att du inte bryr dig om landet.' },
       { text: 'STATENS TV: VIDEON ÄR EN FÖRFALSKNING', demo: [0, 4], idn: { pride: -2 }, ind: { pressfree: -1 }, famOvm: 5, tip: 'Folk låtsas tro det. Videon delas ändå i smyg.' },
     ],
   },
@@ -1095,7 +1095,7 @@ export const EVENTS = [
       { text: 'ÖVERTALA MINISTERN ATT STANNA', cost: { pp: 5 }, famOvm: -5, temp: { stability: -1 }, tip: 'Ministern stannar. Han bär mössa på alla möten.' },
       { text: 'LÅT MINISTERN AVGÅ', temp: { stability: -2, polpower: -1 }, famOvm: 10, famParty: 10, tip: '{barn} har vunnit. Alla ministrar har förstått vad det betyder.' },
       { text: 'STRAFFA {BARN}: INGA PENGAR PÅ ETT HALVÅR', famOvm: -15, famSpoil: -10, famBitter: 10, tip: '{barn} är rasande. Ministern skickar dig en tackblomma.' },
-      { text: 'SKICKA HEM {HONOM}', famUt: 'barnet', famParty: -8, famOvm: -5, tip: 'Regeringen andas ut. {barn} räknar redan sina nästa drag.' },
+      { text: 'SKICKA HEM {HONOM} FÖR HÄMNDEN PÅ MINISTERN', famUt: 'barnet', famParty: -8, famOvm: -5, tip: 'Regeringen andas ut. {barn} räknar redan sina nästa drag.' },
     ],
   },
   {
@@ -1106,7 +1106,7 @@ export const EVENTS = [
     choices: [
       { text: 'GÅ DIT TILLSAMMANS MED {BARN} OCH BE OM URSÄKT', cost: { pp: 3 }, famOvm: -15, famSpoil: -5, temp: { approval: 1 }, tip: '{barn} spelar kort med de boende i tre timmar och förlorar varje parti.' },
       { text: 'TA TELEFONEN', famOvm: -10, temp: { approval: -1 }, tip: 'Inga fler videor. Den första finns kvar.' },
-      { text: 'LÅT DET VARA', temp: { approval: -3, welfare: -1 }, soc: { sent: -6 }, famOvm: 8, tip: 'Pensionärernas förbund kräver en ursäkt. De får ingen.' },
+      { text: 'LÅT VIDEON FRÅN BILEN LIGGA KVAR', temp: { approval: -3, welfare: -1 }, soc: { sent: -6 }, famOvm: 8, tip: 'Pensionärernas förbund kräver en ursäkt. De får ingen.' },
       { text: 'GE ÄLDREBOENDET EN NY TRÄDGÅRD', cost: { money: 15 }, temp: { welfare: 1, approval: 1 }, famSpoil: 3, tip: 'Trädgården är fin. Alla vet varför den anlades.' },
     ],
   },
@@ -1130,7 +1130,7 @@ export const EVENTS = [
     choices: [
       { text: 'STÖTTA LÄRAREN OFFENTLIGT', temp: { approval: 1 }, famOvm: -15, famBitter: 8, tip: 'Läraren får blommor från hela landet. {barn} sitter kvar på kvarsittningen.' },
       { text: 'TA BORT INLÄGGET OCH TALA MED {HONOM}', famOvm: -10, famSpoil: -5, tip: '{barn} lyssnar, lite. Inlägget är borta efter en dag.' },
-      { text: 'SÄG INGENTING', temp: { approval: -3 }, famOvm: 10, soc: { sent: -5 }, tip: 'Tystnaden blir dagens rubrik.' },
+      { text: 'TA INTE STÄLLNING I BRÅKET MED LÄRAREN', temp: { approval: -3 }, famOvm: 10, soc: { sent: -5 }, tip: 'Tystnaden blir dagens rubrik.' },
       { text: 'FLYTTA LÄRAREN', demo: [0, 4], temp: { approval: -2, freedom: -1 }, famOvm: 15, famSpoil: 10, perm: { corruption: 1 }, tip: 'Läraren flyttar. Alla andra lärare har förstått.' },
     ],
   },

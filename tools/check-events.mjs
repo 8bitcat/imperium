@@ -630,5 +630,85 @@ for (const [id, e] of allEv) {
   const f = seen.get(id) || '';
   if (!only || resolve(join(ROOT, f)) === only) { console.log(`✗ ${f} ${id}: kedjehändelsen nås aldrig — inget val har next: '${id}'`); errors++; }
 }
+// 5.39 (Carl 12-21): «på varje minister händelse, oavsett bra, dålig, pinsam och för familjen, får ingen ha samma val,
+// alla måste ha olika». En valtext (platshållarna utbytta mot X) får bara finnas i EN av ministrarnas, de ungas,
+// könens (konen.js), sabotagets, familjens och ytterligheternas händelser — och inte i någon av följderna
+// (minister-fallout.js), som byggs här för varje sak och varje mål.
+{
+  const UNIQ_PRE = ['min_', 'ung_', 'kon_', 'sab_', 'fam_', 'fam2_', 'ex_'];
+  const norm = (s) => String(s).replace(/\{[^}]*\}/g, 'X').toUpperCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+  const owners = new Map();   // normaliserad text → Set av var den finns
+  const own = (txt, where) => { const k = norm(txt); if (!owners.has(k)) owners.set(k, new Set()); owners.get(k).add(where); };
+  for (const f of files) {
+    let list;
+    try { list = (await imp(f)).EVENTS; } catch { continue; }
+    const base = f.replace(/\\/g, '/').split('/').pop();
+    for (const ev of list || []) {
+      const id = String(ev?.id || '');
+      if (!UNIQ_PRE.some((p) => id.startsWith(p))) continue;
+      if (id.startsWith('kon_') && base !== 'konen.js') continue;   // konsekvenser.js har också prefixet kon_
+      for (const c of ev.choices || []) own(c.text, id);
+    }
+  }
+  // följderna: varje sak × varje mål, med ett kort namn (texterna) och ett långt (längden)
+  let FO = null;
+  try { FO = await imp(join(JS, 'minister-fallout.js')); } catch (e) { console.log(`✗ minister-fallout.js kan inte läsas: ${e.message.split('\n')[0]}`); errors++; }
+  if (FO) {
+    const fe0 = errors;
+    const FE = (msg) => { console.log('✗ minister-fallout.js ' + msg); errors++; };
+    const PX = { han: 'X', hans: 'X', honom: 'X' }, PLONG = { han: 'hon', hans: 'hennes', honom: 'henne' };
+    const mX = { id: 'x', first: 'X', n: 'X X' }, mLong = { id: 'y', first: 'Maximiliana', n: 'Maximiliana Q' };
+    const trig = [];
+    for (const [mood, n] of Object.entries(FO.FALLOUT_KEYS.deep)) for (let i = 0; i < n; i++) trig.push({ kind: 'deep', mood, key: i });
+    for (const k of FO.FALLOUT_KEYS.sab) trig.push({ kind: 'sab', key: k, text: 'Sabotage', mood: 'rasande' });
+    for (const k of FO.FALLOUT_KEYS.impuls) trig.push({ kind: 'impuls', key: k, text: 'Tabbe' });
+    for (const k of FO.FALLOUT_KEYS.bus) trig.push({ kind: 'bus', key: k, text: 'Pinsamt' });
+    for (const kind of ['sab', 'impuls', 'bus']) trig.push({ kind, key: '__reserv', text: 'Reserv' });   // reserven när en sak saknas
+    // varje sak som kan bli en följd i spelet måste ha egna val
+    const need = [...MIN.SABOTAGE_IDS.map((k) => ['sab', k]),
+      ...MIN.IMPULS.filter((x) => !MIN.impulsGood(x)).map((x) => ['impuls', x.k]),
+      ...[...MIN.BUS, ...MIN.PINSAM].filter((b) => b[1] < 0).map((b) => ['bus', b[3]])];
+    for (const [kind, k] of need) if (!k || !FO.FALLOUT_KEYS[kind].includes(k)) FE(`${kind} '${k}': saken saknar egna val (lägg till den i ${kind === 'sab' ? 'SAB_CHOICES' : kind === 'impuls' ? 'IMPULS_CHOICES' : 'BUS_CHOICES'})`);
+    const keysIn = new Set([...MIN.BUS, ...MIN.PINSAM].map((b) => b[3]));
+    if (keysIn.size !== MIN.BUS.length + MIN.PINSAM.length) FE('BUS/PINSAM: varje rad måste ha en egen nyckel (fjärde fältet)');
+    if (new Set(MIN.IMPULS.map((x) => x.k)).size !== MIN.IMPULS.length) FE('IMPULS: varje rad måste ha en egen nyckel (k)');
+    const ids = new Map();
+    for (const t of trig) {
+      const texts = new Set();
+      let id = null;
+      for (const target of Object.keys(FO.TARGETS)) {
+        for (const [m, pron] of [[mX, PX], [mLong, PLONG]]) {
+          const ev = FO.falloutEvent({ ...t, target, m, post: 'finance', postName: 'finansminister' }, pron, () => 0.3);
+          if (!ev) { FE(`${t.kind} ${t.key}: ingen händelse`); continue; }
+          id = ev.id;
+          const ch = ev.choices || [];
+          if (ch.length < 3 || ch.length > 5) FE(`${ev.id}: ${ch.length} val (3–5)`);
+          if (!ch.some((c) => !c.cost || Object.values(c.cost).every((v) => !v))) FE(`${ev.id}: inget gratis val`);
+          ch.forEach((c, i) => {
+            if (!(c.text?.length <= 70)) FE(`${ev.id} val ${i + 1}: «${c.text}» är längre än 70 tecken med ett långt namn`);
+            if (c.tip != null && !(c.tip.length <= 100)) FE(`${ev.id} val ${i + 1}: tipset är längre än 100 tecken med ett långt namn`);
+            if (c.risk && !(c.risk.win.text?.length >= 10 && c.risk.lose.text?.length >= 10)) FE(`${ev.id} val ${i + 1}: risk saknar text`);
+            if (/\{\w+\}|undefined|NaN/.test(JSON.stringify(c))) FE(`${ev.id} val ${i + 1}: ofylld platshållare eller undefined`);
+            if (m === mX) texts.add(c.text);
+          });
+        }
+      }
+      if (!id) continue;
+      if (t.key !== '__reserv' && !id.endsWith('_' + (t.kind === 'deep' ? `${t.mood}_${t.key}` : t.key))) FE(`${id}: id ska vara mf_${t.kind}_<sak>`);
+      if (ids.has(id)) FE(`${id}: samma id för två saker`);
+      ids.set(id, t);
+      for (const x of texts) own(x, id);
+    }
+    if (errors === fe0) console.log(`✓ minister-fallout.js: ${ids.size} följder (en per sak), alla med egna val`);
+  }
+  let dup = 0;
+  for (const [k, where] of owners) {
+    if (where.size < 2) continue;
+    dup++;
+    console.log(`✗ samma val i ${where.size} händelser: «${k}» — ${[...where].join(', ')}`);
+  }
+  errors += dup;
+  console.log(`${dup ? '✗' : '✓'} unika val: ${owners.size} valtexter i ministrarnas, familjens och följdernas händelser, ${dup} dubbletter`);
+}
 console.log(`\n${errors ? '✗' : '✓'} ${total} händelser kontrollerade — ${errors} fel, ${warnings} varningar`);
 process.exit(errors ? 1 : 0);
