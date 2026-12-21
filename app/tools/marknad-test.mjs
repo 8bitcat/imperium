@@ -33,6 +33,7 @@ const ok = (villkor, text) => { console.log(`${villkor ? '✓' : '✗'} ${text}`
 // Capacitor-attrappen: native, InAppReview räknar, App sparar lyssnaren på appUrlOpen
 const ATTRAPP = (forinstallt) => {
   window.__fragor = 0;
+  window.__julIdag = '2027-01-15';   // julkalendern (20–31 dec) öppnar sig själv i spelet och skulle hålla betygsfrågan borta
   // sviten (notiser.js) har redan gett dagens belöning – annars lägger sig rutan över knapparna mitt i provet
   try { const d = new Date(), i = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!localStorage.getItem('imperium.app.svit')) localStorage.setItem('imperium.app.svit', JSON.stringify({ senast: i, hamtad: i, dagar: 1, basta: 1, vantar: [], timmar: [] })); } catch { /* */ }
   window.Capacitor = {

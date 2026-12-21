@@ -269,7 +269,7 @@ export const TOPPLISTOR = [
 ];
 // en återkommande topplista (vecka: true) börjar nästa måndag 00:00 UTC och upprepas var 7:e dag (P7D)
 const nastaMandag = (t = Date.now()) => { const d = new Date(t); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7)); return d.toISOString().replace('.000Z', 'Z'); };
-export const ATERKOMMANDE = () => ({ recurrenceStartDate: nastaMandag(), recurrenceDuration: 'PT168H', recurrenceRule: 'FREQ=WEEKLY;INTERVAL=1' });
+export const ATERKOMMANDE = () => ({ recurrenceStartDate: nastaMandag(), recurrenceDuration: 'PT168H', recurrenceRule: 'FREQ=DAILY;INTERVAL=7' });
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt
 {
@@ -336,7 +336,7 @@ if (cmd === 'skapa') {
     const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC', ...(t.vecka ? ATERKOMMANDE() : {}) };
     // en återkommande topplista (dagens kris): börjar om varje dygn från i morgon midnatt UTC (ej provkört mot API:t än)
     if (t.upprepas) { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(0, 0, 0, 0); const dur = /T/.test(t.upprepas) ? t.upprepas : `PT${parseInt(t.upprepas.slice(1), 10) * 24}H`;   // Apple: «ISO 8601 duration with time components»
-      Object.assign(attrs, { recurrenceStartDate: d.toISOString(), recurrenceDuration: dur, recurrenceRule: t.regel || (/^PT168H/.test(dur) ? 'FREQ=WEEKLY;INTERVAL=1' : 'FREQ=DAILY;INTERVAL=1') }); }
+      Object.assign(attrs, { recurrenceStartDate: d.toISOString(), recurrenceDuration: dur, recurrenceRule: t.regel || (/^PT168H/.test(dur) ? 'FREQ=DAILY;INTERVAL=7' : 'FREQ=DAILY;INTERVAL=1') }); }
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return 'finns'; }
       lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
