@@ -408,12 +408,49 @@
     lista.dataset.svklar = String(kort.length);
   }
 
+  // ---------- RIKET → LAGAR (apprapporten 21 dec, u5): förklaringen på en rad som går att fälla ut ----------
+  // Webben skriver tre rutor förklaring (byteskostnad, ideologisk harmoni, ✨/💀/buffad) före första lagen. De läggs i en
+  // ihopfälld rad, så att lagarna syns direkt. Rutan ritas om av spelet vid varje lagbyte; raden minns om den är öppen.
+  let lagInfoOppen = false;
+  function lagInfo() {
+    const nat = $('#nation');
+    const body = $('#natbody');
+    if (!body || !nat?.classList.contains('show') || nat.dataset.tab !== 'lagar') return;
+    const pp = Math.floor(solo()?.res?.pp ?? 0);
+    const sumText = `\u{24D8} ${'SÅ FUNGERAR LAGARNA'} · ${'DU HAR'} ${pp} \u{2696}\u{FE0F}`;
+    let d = body.querySelector(':scope > details.svlaginfo');
+    if (!d) {
+      const forst = [];
+      for (const el of body.children) {
+        if (el.id === 'lawconfirm' || el.classList.contains('statbar') || el.classList.contains('lawcat')) break;
+        if (el.tagName === 'DIV') forst.push(el);
+      }
+      if (!forst.length) return;
+      d = document.createElement('details');
+      d.className = 'svlaginfo';
+      d.open = lagInfoOppen;
+      d.innerHTML = '<summary><span></span><b>\u{25BE}</b></summary>';
+      d.append(...forst);
+      body.prepend(d);
+      d.addEventListener('toggle', () => { lagInfoOppen = d.open; });
+    }
+    const sp = d.querySelector('summary span');
+    if (sp && sp.textContent !== sumText) sp.textContent = sumText;
+  }
+  const vaktaLagar = () => {
+    const b = $('#natbody');
+    if (!b) { setTimeout(vaktaLagar, 500); return; }
+    new MutationObserver(lagInfo).observe(b, { childList: true });
+  };
+  vaktaLagar();
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
     document.body.classList.toggle('svp', pa);
     faktionerna();
     skalen();
+    lagInfo();
     if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();
