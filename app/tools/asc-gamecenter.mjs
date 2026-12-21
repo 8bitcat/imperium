@@ -324,7 +324,8 @@ if (cmd === 'skapa') {
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
     const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
     // en återkommande topplista (dagens kris): börjar om varje dygn från i morgon midnatt UTC (ej provkört mot API:t än)
-    if (t.upprepas) { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(0, 0, 0, 0); Object.assign(attrs, { recurrenceStartDate: d.toISOString(), recurrenceDuration: t.upprepas }); }
+    if (t.upprepas) { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(0, 0, 0, 0); const dur = /T/.test(t.upprepas) ? t.upprepas : `PT${parseInt(t.upprepas.slice(1), 10) * 24}H`;   // Apple: «ISO 8601 duration with time components»
+      Object.assign(attrs, { recurrenceStartDate: d.toISOString(), recurrenceDuration: dur, recurrenceRule: t.regel || (/^PT168H/.test(dur) ? 'FREQ=WEEKLY;INTERVAL=1' : 'FREQ=DAILY;INTERVAL=1') }); }
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return 'finns'; }
       lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
@@ -342,6 +343,7 @@ if (cmd === 'skapa') {
       });
     }
   }
+  if (a1 === 'topplistor') process.exit(process.exitCode || 0);   // skapa topplistor = hoppa över prestationerna
   const harA = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterAchievements?limit=200`);
   for (const p of PRESTATIONER) {
     let a = harA.find((x) => x.attributes.vendorIdentifier === p.id);
