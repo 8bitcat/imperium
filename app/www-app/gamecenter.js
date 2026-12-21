@@ -16,6 +16,11 @@
 
   const P = (x) => 'imperium.ach.' + x;
   const T = (x) => 'imperium.lb.' + x;
+  // s4 DAGENS KRIS (scenario.js): dagens bästa poäng. Topplistan ska vara återkommande (en ny varje dygn) i App Store Connect.
+  const KRIS_LB = 'io.eightbitcat.imperium.dagenskris';
+  const idag = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // dagens kris skickas en gång per dag och nytt bästa, de andra topplistorna när resultatet blivit bättre än någonsin
+  const bastaNyckel = (id) => (id === KRIS_LB ? `${id}@${idag()}` : id);
   // Europa utan Ryssland (och utan Cypern, Turkiet och Kaukasus): ISO-numeriska id:n som i world-atlas
   const EUROPA = ['008', '040', '056', '070', '100', '112', '191', '203', '208', '233', '246', '250', '276', '300', '348',
     '352', '372', '380', '428', '440', '442', '498', '499', '528', '578', '616', '620', '642', '688', '703', '705', '724',
@@ -86,6 +91,8 @@
     // 1.6.3 (lobbyrapporten s6): flest länder i en publik värld (lobby.js vet om världen syns i listan)
     const me = S()?.mode === 'player' && !S()?.me?.spec ? S()?.me : null;
     if (me && window.__lobby?.publik?.()) { const n = (me.claims || []).length; if (n > 0) poang[T('flerspel_lander')] = n; }
+    const kris = lsJson('imperium.app.scen')?.kris?.[idag()];
+    if (kris?.poang > 0) poang[KRIS_LB] = kris.poang | 0;
     return { klara, poang };
   }
 
@@ -101,9 +108,14 @@
         if (r?.ok) { L.klara.push(id); spara(); }
       }
       for (const [id, v] of Object.entries(poang)) {
-        if (!(v > (L.basta[id] | 0))) continue;
+        const bk = bastaNyckel(id);
+        if (!(v > (L.basta[bk] | 0))) continue;
         const r = await g.submitScore({ leaderboardId: id, score: v }).catch(() => null);
-        if (r?.ok) { L.basta[id] = v; spara(); }
+        if (r?.ok) {
+          L.basta[bk] = v;
+          for (const k of Object.keys(L.basta)) if (k.startsWith(KRIS_LB + '@') && k !== bastaNyckel(KRIS_LB)) delete L.basta[k];   // gårdagens behövs inte
+          spara();
+        }
       }
     } finally { upptagen = false; }
   }
@@ -153,7 +165,7 @@
     // inloggningen kan bli klar senare (Apples ruta eller Inställningar): prova igen när appen kommer tillbaka
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !inloggad) loggaIn(); });
   }
-  window.__imperiumGC = { lage, vakt, EUROPA };
+  window.__imperiumGC = { lage, vakt, visa, EUROPA, KRIS_LB, finns: () => !!GC() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(starta, 1500));
   else setTimeout(starta, 1500);
 })();
