@@ -109,6 +109,7 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #buildcorner { bottom: calc(max(var(--sab), 17px) + 70px) !important; }
   #penbar { bottom: calc(max(var(--sab), 17px) + 74px); }
   #infralegend { bottom: calc(max(var(--sab), 17px) + 66px); min-width: 0; width: calc(100vw - 12px); }
+  #pollegend { bottom: calc(max(var(--sab), 17px) + 66px); min-width: 0; width: calc(100vw - 12px); max-height: 34vh; overflow-y: auto; }   /* 5.39: ideologi- och demokratikartan */
   #hint { display: none !important; }   /* låg under knapparna; dra/nyp är självklart på en telefon */
   .cphead .btn { width: auto; margin: 0; padding: 6px 10px; font-size: 7px; }
 }
@@ -137,6 +138,7 @@ body:has(#appmeny.oppen) #toasts { display: none; }
   #hint { font-size: 6px; bottom: 3px; }
   #penbar { bottom: calc(max(var(--sab), 17px) + 38px); padding: 6px 10px; }
   #infralegend { bottom: calc(max(var(--sab), 17px) + 34px); padding: 5px 10px 6px; }
+  #pollegend { bottom: calc(max(var(--sab), 17px) + 34px); padding: 5px 10px 6px; }
 
   /* panelerna: mellan toppraden (36 px) och knappraden (~40 px), skrollar när innehållet är längre */
   .panel { font-size: 8px; padding: 8px 10px; }

@@ -22,7 +22,8 @@ import { initSocial, cleanSocial, bindSocial, socialSummary, socialMods, socialC
   banInfluencer, socialEventCtx, socialEventVars, applySocialChoice, socialEffectBits, socialPush, socialPost, socialTrend, socialViral,
   TOOLS as SOCIAL_TOOLS } from './social.js';   // SOCIALA MEDIER
 import { renderSocialTab } from './social-ui.js';
-import { shapeChoices } from './regime-choices.js';   // 5.39 STATSSKICKET STYR VALEN   // SOCIALA MEDIER: fliken
+import { shapeChoices } from './regime-choices.js';
+import { tradeState, tradeFlows, tradeRatio, tradeIncome, tradeMods, tradeIndMul, ftaChance, FTA_PP, FTA_COOLDOWN, EMB_PP as EMBARGO_PP, DEAL_FREE_PRICE, DEAL_FREE_UPKEEP, TAG_INFO, theirTariff } from './trade.js';   // 5.39 HANDELN   // 5.39 STATSSKICKET STYR VALEN   // SOCIALA MEDIER: fliken
 import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COSTS, KINDS as AG_KINDS, KIND_IDS as AG_KIND_IDS,
   LOGO_STYLES, EMBLEMS, emblemSvg, logoSvg, cleanLogo, defaultLogo, agencyListFor, initAgencies, newAgency, agencyMods,
   agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies,
@@ -189,6 +190,7 @@ state.debug = {
     return !!state.pendingEvent;
   },
   family: () => familyState(), familyEvent: (kid) => { state.flavorAt = []; return maybeFamilyEvent(kid); }, famToggle: (id) => famToggle(id),
+  trade: { now: () => tradeNow(true), fta: (cid) => { const h = tradeState(state.solo); h.fta[cid] = state.solo.clock.day; tradeDirty = true; return tradeNow(true); }, emb: (cid) => toggleEmbargo(cid), income: () => tradeIncomeNow(), bond: (cid) => autoBond(cid) },   // 5.39 HANDELN
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
   // V5.22 STOLTHETEN
   idn: { state: () => idnState(), ctx: () => idnCtx(), mods: () => idnSourceMods(), target: () => prideTarget(idnState()), flagNow: () => flagNow(), pass: () => passportPower(),
@@ -1539,12 +1541,18 @@ function renderFactTrade(c, dealsOnly = false) {
   ft.innerHTML = '';
   const deals = (s.trade || []).filter((d) => d.cid === c.id);
   const owned = ownedResources();
-  const theirs = dealsOnly ? [] : resourcesOf(c.id).filter((r) => !owned.has(r));
-  if (!deals.length && !theirs.length) return;
+  const embargo = !!s.handel?.emb?.[c.id];   // 5.39: embargo = inga nya råvaruavtal
+  const theirs = dealsOnly || embargo ? [] : resourcesOf(c.id).filter((r) => !owned.has(r));
+  const pacts = !dealsOnly && !s.claims?.[c.id] && c.id !== s.home;
+  if (!deals.length && !theirs.length && !pacts) return;
   const title = document.createElement('div');
   title.style.cssText = 'font-size:7px;color:var(--holo-dim);margin:6px 0 2px';
-  title.textContent = `\u{1F91D} HANDEL (${(s.trade || []).length}/${tradeSlots()} AVTAL)`;
+  // 5.39 HANDELN: flödet med landet och tullarna
+  const fl = pacts ? tradeNow()?.list.find((x) => x.cid === c.id) : null;
+  const flTxt = fl ? ` \u{00B7} FLÖDE ${fl.flow.toFixed(1)} \u{00B7} ${fl.free ? 'TULLFRITT' : `TULL ${fl.myT} % / ${fl.thT} %`}${fl.emb ? ' \u{00B7} EMBARGO' : ''}` : '';
+  title.textContent = `\u{1F91D} HANDEL (${(s.trade || []).length}/${tradeSlots()} AVTAL)${flTxt}`;
   ft.appendChild(title);
+  if (pacts) ft.appendChild(tradePactButtons(c));
   const row = document.createElement('div');
   row.className = 'armybuild';
   for (const d of deals) {
@@ -1565,7 +1573,8 @@ function renderFactTrade(c, dealsOnly = false) {
   const ideoWall = bond ? null : tradeBlockedBy(s.nation, ideoOf(c.id));
   // ideologisk fiendskap fördyrar; egen infrastruktur gör handeln billigare
   const infraCut = tradeDevFactor(worldCtx().world, Object.keys(s.claims || {}));
-  const priceMul = (bond ? 0.7 : tradeCostFactor(s.nation, ideoOf(c.id))) * infraCut;
+  const freeT = tradeFta(c.id);   // 5.39: med frihandel blir avtalen billigare
+  const priceMul = (freeT ? DEAL_FREE_PRICE : 1) * (bond || freeT ? (bond ? 0.7 : 1) : tradeCostFactor(s.nation, ideoOf(c.id))) * infraCut;
   if (bond) {
     const note = document.createElement('div');
     note.style.cssText = 'font-size:6px;line-height:1.9;margin:2px 0;color:#ffb03a';
@@ -1586,7 +1595,7 @@ function renderFactTrade(c, dealsOnly = false) {
   for (const r of theirs) {
     const [basePrice, baseUpkeep] = TRADE_PRICES[r] || TRADE_DEFAULT;
     const price = Math.round(basePrice * priceMul);
-    const upkeep = Math.round(baseUpkeep * priceMul);
+    const upkeep = Math.round(baseUpkeep * priceMul * (freeT ? DEAL_FREE_UPKEEP / DEAL_FREE_PRICE : 1));
     const btn = document.createElement('button');
     btn.className = 'armybtn';
     btn.innerHTML = `KÖP ${RESOURCES[r].icon} ${RESOURCES[r].name.toUpperCase()}<br>${money(price)} + ${money(upkeep)}/DAG`;
@@ -1890,7 +1899,7 @@ function recomputeNation() {
     research: researchMods(s.nation),
     modifiers: modifierMods(s.mods),
     development: devSrc,
-    extra: mergeMods(mergeMods(mergeMods(mergeMods(mergeMods(s.extra, s.permMods), s.factionMods), s.leaderMods), cabinetMods(s.nation)), familyMods(s.family)),   // 5.35: + familjen
+    extra: mergeMods(mergeMods(mergeMods(mergeMods(mergeMods(s.extra, s.permMods), s.factionMods), s.leaderMods), cabinetMods(s.nation)), mergeMods(familyMods(s.family), tradeModsNow())),   // 5.35: + familjen
     faith: chaosMods(s.faith?.chaos || 0),   // V5.12: religiöst kaos
     bank: crisisMods(s.bank?.crisis || 0),   // V5.13: statsbankruttens kris
     // V5.16: missnöjet — protester och strejker. V5.24: forskningen i oro m.m. dämpar dem
@@ -2464,7 +2473,7 @@ function worldSanction() {
   let tot = 0, hostile = 0, deep = 0;
   for (const c of globe.countries) {
     const cid = c.id;
-    if (cid === s.home || s.claims[cid] || isAlly(cid) || autoBond(cid)) continue;   // 5.39: diktaturer sanktionerar inte varandra
+    if (cid === s.home || s.claims[cid] || isAlly(cid) || autoBond(cid) || tradeFta(cid)) continue;   // 5.39: frihandel = inga sanktioner   // 5.39: diktaturer sanktionerar inte varandra
     const w = Math.max(0.2, econOf(state.facts[cid]?.p, cid));
     tot += w;
     const r = s.rel[cid] ?? 0;
@@ -2831,6 +2840,7 @@ function applyGameToIndicators(out, target = false) {
   applyPolicyToIndicators(out, target, softPre);   // STATISTIKEN V4: politikens mål (budget + forskning + lagar)
   applySocialFx(out);             // SOCIALA MEDIER: psykisk hälsa, förtroende, valdeltagande, pressfrihet …
   applySentToIndicators(out, target);   // STRAFFEN: brotten, fångarna, strafftiden och återfallen
+  applyTradeToIndicators(out);   // 5.39 HANDELN: exporten och importen följer handeln
   applyIdnToIndicators(out);   // V5.22: turismen, utvandringen, förfalskningarna och helgdagarnas BNP
   if (s?.bank && hasIndicatorData()) {
     out.rating = bankRating().idx;
@@ -4657,6 +4667,155 @@ function tradeSlots() {
   return 1 + allBuildings().filter((b) => BUILDINGS[b]?.tradeSlot).length;
 }
 
+// ---------- 5.39 HANDELN (trade.js) ----------
+function homeNear(cid) { const nb = globe.neighbors?.[state.solo?.home]; return !!nb && (nb.has ? nb.has(cid) : [...nb].includes(cid)); }
+// Flödena räknas om var femte dag eller när något ändras (`tradeDirty`). Allt mot startläget `h.s0`.
+let tradeCache = null, tradeDirty = true;
+function tradeBlocFree(cid) {   // ett frihandelsblock: fri handel mellan alla medlemmar
+  const b = state.solo?.bloc;
+  return !!(b && b.rules?.includes('trade') && b.members?.includes(cid));
+}
+function tradeFta(cid) { return !!state.solo?.handel?.fta?.[cid] || tradeBlocFree(cid); }
+function tradeCtx() {
+  const s = state.solo;
+  const h = tradeState(s);
+  const myE = econOf(state.facts[s.home]?.p, s.home);
+  const near = new Set();
+  for (const cid of [s.home, ...Object.keys(s.claims || {})]) for (const n of globe.neighbors?.[cid] || []) near.add(n);
+  const owned = ownedResources();
+  const sanc = s.sanction ? 1 : 0;
+  return {
+    myE, econ: (cid) => econOf(state.facts[cid]?.p, cid), near: (cid) => near.has(cid),
+    bloc: tradeBlocFree, fta: (cid) => !!h.fta[cid], emb: (cid) => !!h.emb[cid], rel: (cid) => relOf(cid),
+    bond: (cid) => autoBond(cid), fric: (cid) => tradeCostFactor(s.nation, ideoOf(cid)),
+    complement: (cid) => resourcesOf(cid).filter((r) => !owned.has(r)).length,
+    myTariff: s.budget?.cur?.reg?.tariff ?? 5, sanction: sanc,
+    infra: 2 - tradeDevFactor(worldCtx().world, Object.keys(s.claims || {})),
+  };
+}
+function tradeNow(force = false) {
+  const s = state.solo;
+  if (!s?.nation || !globe.countries?.length) return null;
+  const day = s.clock?.day ?? 0;
+  if (!force && !tradeDirty && tradeCache && day - tradeCache.day < 5) return tradeCache;
+  const h = tradeState(s);
+  const cids = globe.countries.map((c) => c.id).filter((id) => id !== s.home && !s.claims?.[id]);
+  const t = tradeFlows(tradeCtx(), cids);
+  if (!h.f0) {   // startläget: första mätningen, per land
+    h.f0 = {};
+    for (const f of t.list) h.f0[f.cid] = Math.round(f.flow * 1000) / 1000;
+    h.s0 = t.total || 1;
+  }
+  t.ratio = tradeRatio(t.list, h.f0);
+  t.day = day;
+  tradeCache = t; tradeDirty = false;
+  return t;
+}
+function tradeIncomeNow() { const t = tradeNow(); return t ? tradeIncome(t.ratio, moneyPerDay()) : 0; }
+function tradeModsNow() {
+  if (!state.solo?.handel?.s0) return {};
+  const t = tradeCache; return t ? tradeMods(t.ratio, t.freeShare) : {};
+}
+function applyTradeToIndicators(out) {
+  const t = tradeCache;
+  if (!out || !t || !state.solo?.handel?.s0) return;
+  for (const [k, f] of Object.entries(tradeIndMul(t.ratio, t.freeShare))) {
+    if (!Number.isFinite(out[k]) || f === 1) continue;
+    const d = IND[k];
+    out[k] = Math.max(d?.min ?? 0, Math.min(d?.max ?? 1e15, out[k] * f));
+  }
+}
+function tickTrade() {
+  const s = state.solo;
+  const t = tradeNow();
+  if (!t) return;
+  const inc = tradeIncome(t.ratio, moneyPerDay());
+  const h = s.handel;
+  h.acc = (h.acc || 0) + inc;
+  const whole = Math.trunc(h.acc);
+  if (whole) { s.res.money += whole; h.acc -= whole; }
+  if (s.clock.day % 30 === 0) {
+    h.hist.push([s.clock.day, Math.round(t.ratio * 100)]);
+    if (h.hist.length > 40) h.hist.shift();
+  }
+  if (s.clock.day % 5 === 0) recomputeNation();
+}
+function proposeFta(cid) {
+  const s = state.solo, h = tradeState(s);
+  if (h.fta[cid] || tradeBlocFree(cid)) return;
+  if ((s.res.pp || 0) < FTA_PP) { warn(`FRIHANDELSAVTAL KOSTAR ${FTA_PP} \u{2696}\u{FE0F}`); return; }
+  if (h.cd[cid] && s.clock.day - h.cd[cid] < FTA_COOLDOWN) { warn(`${cname(cid)} VILL INTE PRATA HANDEL IGEN ÄN (${FTA_COOLDOWN - (s.clock.day - h.cd[cid])} DAGAR)`); return; }
+  s.res.pp -= FTA_PP;
+  const p = ftaChance(relOf(cid), { bond: autoBond(cid), near: homeNear(cid), war: !!s.wars?.[cid] });
+  if (Math.random() < p) {
+    h.fta[cid] = s.clock.day;
+    delete h.emb[cid];
+    relChange(cid, 6, 'FRIHANDELSAVTAL');
+    toast(`\u{1F4DC} FRIHANDELSAVTAL MED ${cname(cid)} — INGA TULLAR, INGA SANKTIONER MELLAN ER`, 'amber', 8000);
+    logEvent(`\u{1F4DC} FRIHANDELSAVTAL MED ${cname(cid)}`, { mine: true });
+    newsFor('trade', { land: globe.getCountry(cid)?.name || '?' });
+  } else {
+    h.cd[cid] = s.clock.day;
+    s.res.pp += Math.round(FTA_PP / 2);
+    toast(`\u{1F4DC} ${cname(cid)} SA NEJ TILL FRIHANDEL (CHANS ${Math.round(p * 100)} %)`, 'red', 6000);
+  }
+  tradeDirty = true; recomputeNation(); renderResbar(); refreshInfoPanel();
+  if (natTab === 'handel') renderNationTab();
+}
+function endFta(cid) {
+  const h = tradeState(state.solo);
+  if (!h.fta[cid]) return;
+  delete h.fta[cid];
+  relChange(cid, -10, 'FRIHANDELSAVTALET UPPSAGT');
+  toast(`\u{1F4DC} FRIHANDELSAVTALET MED ${cname(cid)} ÄR UPPSAGT`, '', 5000);
+  tradeDirty = true; recomputeNation(); refreshInfoPanel();
+  if (natTab === 'handel') renderNationTab();
+}
+function toggleEmbargo(cid) {
+  const s = state.solo, h = tradeState(s);
+  if (h.emb[cid]) {
+    delete h.emb[cid];
+    toast(`\u{1F6AB} EMBARGOT MOT ${cname(cid)} ÄR HÄVT`, 'amber', 5000);
+  } else {
+    if ((s.res.pp || 0) < EMBARGO_PP) { warn(`EMBARGO KOSTAR ${EMBARGO_PP} \u{2696}\u{FE0F}`); return; }
+    s.res.pp -= EMBARGO_PP;
+    h.emb[cid] = s.clock.day;
+    delete h.fta[cid];
+    s.trade = (s.trade || []).filter((d) => d.cid !== cid);
+    relChange(cid, -18, 'EMBARGO');
+    toast(`\u{1F6AB} EMBARGO MOT ${cname(cid)} — ALL HANDEL STOPPAD`, 'red', 6000);
+    logEvent(`\u{1F6AB} EMBARGO MOT ${cname(cid)}`, { mine: true });
+  }
+  tradeDirty = true; recomputeNation(); renderResbar(); refreshInfoPanel();
+  if (natTab === 'handel') renderNationTab();
+}
+// knapparna i landkortet
+function tradePactButtons(c) {
+  const s = state.solo, h = tradeState(s);
+  const wrap = document.createElement('div');
+  wrap.className = 'armybuild';
+  const free = tradeFta(c.id);
+  const btn = (html, fn, why) => {
+    const b = document.createElement('button');
+    b.className = 'armybtn';
+    b.innerHTML = html;
+    if (why) { b.disabled = true; b.title = why; }
+    b.addEventListener('click', () => { if (why) { warn(why); return; } fn(); });
+    wrap.appendChild(b);
+  };
+  if (tradeBlocFree(c.id)) {
+    btn('\u{1F91D} FRIHANDELSBLOCK<br>FRI HANDEL GÄLLER', () => {}, 'NI ÄR I SAMMA FRIHANDELSBLOCK — FRI HANDEL GÄLLER');
+  } else if (h.fta[c.id]) {
+    btn('\u{1F4DC} SÄG UPP<br>FRIHANDELSAVTALET', () => endFta(c.id));
+  } else if (!h.emb[c.id]) {
+    const p = ftaChance(relOf(c.id), { bond: autoBond(c.id), near: homeNear(c.id), war: !!s.wars?.[c.id] });
+    btn(`\u{1F4DC} FRIHANDELSAVTAL<br>${FTA_PP} \u{2696}\u{FE0F} · CHANS ${Math.round(p * 100)} %`, () => proposeFta(c.id),
+      s.wars?.[c.id] ? 'NI ÄR I KRIG' : (s.res.pp || 0) < FTA_PP ? `KRÄVER ${FTA_PP} \u{2696}\u{FE0F}` : null);
+  }
+  if (!free) btn(h.emb[c.id] ? '\u{1F6AB} HÄV EMBARGOT' : `\u{1F6AB} EMBARGO<br>${EMBARGO_PP} \u{2696}\u{FE0F}`, () => toggleEmbargo(c.id));
+  return wrap;
+}
+
 function battleBoost() {
   const s = state.solo;
   if (!s?.stats) return { INF: 0, MEK: 0, TANK: 0, HELI: 0, JAKT: 0 };
@@ -4794,8 +4953,10 @@ function tickDay() {
   }
   // V5: omvärldens sanktioner biter på ekonomin
   s.sanction = worldSanction();
+  tickTrade();   // 5.39 HANDELN: flödena mot startläget blir pengar varje dag
   if (s.sanction) {
-    const hit = Math.round(Math.abs(s.sanction.income) * 30);
+    // 5.39: med frihandelsavtal och frihandelsblock biter sanktionerna bara på resten av handeln
+    const hit = Math.round(Math.abs(s.sanction.income) * 30 * (1 - (tradeCache?.freeShare || 0)));
     s.res.money -= hit;
     if (s.clock.day % 40 === 0) {
       toast(`${s.sanction.icon} ${s.sanction.name} — ${s.sanction.desc} (-${money(hit)}/DAG)`, 'red', 8000);
@@ -7217,6 +7378,7 @@ function renderNationTab() {
   if (natTab === 'myndigheter') return renderAgencyTab(body);   // V5.21
   if (natTab === 'budget') return renderBudgetTab(body, budgetApi());   // BUDGETEN
   if (natTab === 'banken') return renderBankTab(body);   // V5.13
+  if (natTab === 'handel') return renderTradeTab(body);   // 5.39 HANDELN
   if (natTab === 'lagar') return renderLawsTab(body);
   if (natTab === 'ideologi') return renderIdeologyTab(body);
   if (natTab === "forskning") return renderResearchTab(body);
@@ -11763,6 +11925,100 @@ function failIdeoShift() {
 // ---------- FORSKNING-fliken ----------
 // V5: BLOCK — grunda en faktion och bjud in länder
 let blocPick = [];
+// 5.39 HANDELN: fliken
+let tradeQuery = '', tradeFilter = 'alla';
+function renderTradeTab(body) {
+  const s = state.solo;
+  body.innerHTML = '';
+  const t = tradeNow(true);
+  if (!t) { body.textContent = 'HANDELN RÄKNAS FRAM …'; return; }
+  const h = tradeState(s);
+  const inc = tradeIncome(t.ratio, moneyPerDay());
+  const pct = Math.round((t.ratio - 1) * 100);
+  const nFta = Object.keys(h.fta).length;
+  const bloc = s.bloc?.rules?.includes('trade') ? s.bloc : null;
+  const nBloc = bloc ? bloc.members.filter((m) => m !== s.home).length : 0;
+  const nBond = t.list.filter((f) => f.bond).length;
+  const g = document.createElement('div');
+  g.className = 'natgroup';
+  g.innerHTML = `<div class="gtitle">\u{25B8} \u{1F6A2} HANDELN</div>
+    <div style="font-size:7px;line-height:2;color:var(--holo-dim)">
+    HANDELN MOT START: <b style="color:${pct >= 0 ? '#4ae37a' : 'var(--red)'}">${pct >= 0 ? '+' : ''}${pct} %</b>
+    &nbsp;\u{00B7}&nbsp; PENGAR FRÅN HANDELN: <b style="color:${inc >= 0 ? '#4ae37a' : 'var(--red)'}">${inc >= 0 ? '+' : ''}${money(Math.round(inc))}/DAG</b><br>
+    FRI HANDEL: <b>${Math.round(t.freeShare * 100)} %</b> AV FLÖDET (${nFta} AVTAL${bloc ? `, ${nBloc} I BLOCKET ${bloc.name.toUpperCase()}` : ''})
+    &nbsp;\u{00B7}&nbsp; DIN TULL: <b>${s.budget?.cur?.reg?.tariff ?? 5} %</b> (BUDGET \u{2192} VARDAGEN)
+    &nbsp;\u{00B7}&nbsp; EMBARGON: <b>${t.embargoes}</b>
+    ${nBond ? `<br><span style="color:#ffb03a">\u{1F985} DIKTATURBANDET: ${nBond} LÄNDER HANDLAR MED DIG UTAN FRIKTION OCH NÄSTAN UTAN TULL</span>` : ''}
+    ${s.sanction ? `<br><span style="color:var(--red)">${s.sanction.icon} ${s.sanction.name}: FRIHANDELN SKYDDAR ${Math.round(t.freeShare * 100)} % AV HANDELN</span>` : ''}
+    </div>
+    <div style="font-size:6px;line-height:1.9;color:var(--holo-dim);margin-top:4px">FRIHANDEL GÄLLER FULLT UT: ETT FRIHANDELSAVTAL ELLER ETT FRIHANDELSBLOCK TAR BORT ALLA TULLAR ÅT BÅDA HÅLL, SANKTIONERNA GÄLLER INTE MELLAN ER OCH RÅVARUAVTALEN BLIR BILLIGARE. MER HANDEL ÄN VID START GER PENGAR, BNP OCH INDUSTRI VARJE DAG.</div>`;
+  if (h.hist.length > 1) {
+    const max = Math.max(150, ...h.hist.map((x) => x[1]));
+    const w = 260, hh = 46;
+    const pts = h.hist.map((x, i) => `${Math.round(i * w / (h.hist.length - 1))},${Math.round(hh - x[1] / max * hh)}`).join(' ');
+    g.insertAdjacentHTML('beforeend', `<svg width="${w}" height="${hh + 2}" style="display:block;margin-top:4px"><line x1="0" x2="${w}" y1="${Math.round(hh - 100 / max * hh)}" y2="${Math.round(hh - 100 / max * hh)}" stroke="#555" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" stroke="#4ae37a" stroke-width="2"/></svg>`);
+  }
+  body.appendChild(g);
+  // partnerna
+  const p = document.createElement('div');
+  p.className = 'natgroup';
+  p.innerHTML = `<div class="gtitle">\u{25B8} HANDELSPARTNERNA</div>`;
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;align-items:center';
+  const q = document.createElement('input');
+  q.className = 'lawsearch';
+  q.placeholder = 'SÖK LAND …';
+  q.value = tradeQuery;
+  q.style.cssText = 'font:inherit;font-size:7px;padding:3px 5px;min-width:120px';
+  bar.appendChild(q);
+  for (const [id, lbl] of [['alla', 'ALLA'], ['fri', 'FRIHANDEL'], ['granne', 'GRANNAR'], ['diktatur', 'DIKTATURBAND'], ['tull', 'TULLAR'], ['emb', 'EMBARGO']]) {
+    const b = document.createElement('button');
+    b.className = 'tbtn' + (tradeFilter === id ? ' on' : '');
+    b.style.cssText = 'font-size:6px;padding:3px 5px';
+    b.textContent = lbl;
+    b.addEventListener('click', () => { tradeFilter = id; renderTradeTab(body); });
+    bar.appendChild(b);
+  }
+  p.appendChild(bar);
+  const list = document.createElement('div');
+  p.appendChild(list);
+  const draw = () => {
+    const qq = tradeQuery.trim().toUpperCase();
+    const rows = t.list.filter((f) => {
+      if (qq && !cname(f.cid).includes(qq)) return false;
+      if (tradeFilter === 'fri') return f.free;
+      if (tradeFilter === 'granne') return f.near;
+      if (tradeFilter === 'diktatur') return f.bond;
+      if (tradeFilter === 'tull') return !f.free && (f.myT + f.thT) > 8;
+      if (tradeFilter === 'emb') return f.emb;
+      return true;
+    }).slice(0, 40);
+    const top = t.list[0]?.flow || 1;
+    list.innerHTML = '';
+    for (const f of rows) {
+      const r = document.createElement('div');
+      r.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:7px;padding:3px 0;border-bottom:1px solid rgba(120,160,200,.12)';
+      const tags = f.tags.filter((x) => x !== 'tariff' || !f.free).map((x) => {
+        const [ic, nm, col] = TAG_INFO[x] || ['', x, '#aaa'];
+        return `<span style="color:${col};white-space:nowrap">${ic} ${x === 'tariff' ? `TULL ${f.myT}/${f.thT} %` : nm}</span>`;
+      }).join(' ');
+      r.innerHTML = `<span style="min-width:110px">${cname(f.cid)}</span>
+        <span style="flex:0 0 70px;height:6px;background:rgba(120,160,200,.15);position:relative"><span style="position:absolute;inset:0;width:${Math.max(2, Math.round(f.flow / top * 100))}%;background:${f.free ? '#4ae37a' : f.emb ? 'var(--red)' : '#9fd3ff'}"></span></span>
+        <span style="min-width:34px;text-align:right">${f.flow.toFixed(1)}</span>
+        <span style="flex:1;font-size:6px;line-height:1.8">${tags}</span>`;
+      const btns = tradePactButtons({ id: f.cid, name: globe.getCountry(f.cid)?.name || '?' });
+      btns.style.cssText = 'display:flex;gap:3px;flex-wrap:nowrap';
+      btns.querySelectorAll('button').forEach((b) => { b.style.fontSize = '6px'; b.style.padding = '3px 4px'; });
+      r.appendChild(btns);
+      list.appendChild(r);
+    }
+    if (!rows.length) list.innerHTML = '<div style="font-size:7px;color:var(--holo-dim)">INGA LÄNDER MATCHAR.</div>';
+  };
+  q.addEventListener('input', () => { tradeQuery = q.value; draw(); });
+  draw();
+  body.appendChild(p);
+}
+
 function renderBlocTab(body) {
   const s = state.solo;
   const b = myBloc();
@@ -14495,7 +14751,7 @@ function gamePayload() {
         // V5.16: lagar som slår igenom, missnöjet, lagändringarna och statistikens historik
         lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],
         lawFxBy: s.lawFxBy || null,   // V5.19
-        lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
+        lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, handel: s.handel || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
         crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
         fisc: s.fisc || null,   // V5.24: budgetens saldo (skulden växer bara i underskott)
         budget: s.budget || null,   // BUDGETEN
@@ -14579,7 +14835,7 @@ function saveSession() {
       eventQueue: s.eventQueue || [],   // V5.15
       lawFx: s.lawFx, ideoFx: s.ideoFx, griev: s.griev || {}, lawLog: s.lawLog || [], indHist: s.indHist || [],   // V5.16
       lawFxBy: s.lawFxBy || null,   // V5.19
-      lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
+      lawSince: s.lawSince || {}, utopiaWarned: s.utopiaWarned || {}, crackAt: s.crackAt || {}, expelled: s.expelled || 0, media: s.media || null, news: (s.news || []).slice(0, 40), social: s.social || null, family: s.family || null, handel: s.handel || null, symbols: s.symbols || null, agencies: s.agencies || null, identity: s.identity || null, poll: s.poll || null, leaders: s.leaders || null, fails: s.fails || null, defenses: s.defenses || null, supplyBad: s.supplyBad || 0,   // V5.17 … V5.22
       crimeHist: s.crimeHist || [], crimeNews: s.crimeNews || [], crimeStart: s.crimeStart || 0,   // V5.18
       fisc: s.fisc || null,   // V5.24
       budget: s.budget || null,   // BUDGETEN
@@ -14654,6 +14910,7 @@ function restoreSession(snap, home) {
   s.media = snap.media || null; s.news = snap.news || [];   // V5.20
   s.social = snap.social || null;   // SOCIALA MEDIER (gamla partier: skapas med standardvärden i socialStateMain)
   s.family = snap.family || null;   // 5.35 FAMILJEN
+  s.handel = snap.handel || null;   // 5.39 HANDELN
   s.agencies = snap.agencies || null;   // V5.21
   s.budget = snap.budget || null;   // BUDGETEN (saknas i äldre partier — budgetState skapar startläget)
   s.sentencing = snap.sentencing || null;   // STRAFFEN (saknas i äldre partier — sentState skapar startläget)

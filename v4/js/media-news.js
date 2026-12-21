@@ -361,6 +361,31 @@ export const HEADLINES = {
     ],
   },
 
+  // 5.39 HANDELN: ett frihandelsavtal är klart
+  trade: {
+    friendly: [
+      'Frihandel med {land}: billigare varor och nya jobb',
+      'Tullarna mot {land} rivs — exportföretagen jublar',
+      '{rike} och {land} öppnar sina marknader för varandra',
+      'Nytt avtal: fri handel med {land} från i dag',
+    ],
+    neutral: [
+      '{rike} skriver frihandelsavtal med {land}',
+      'Inga tullar längre mellan {rike} och {land}',
+      'Handelsministern undertecknar avtalet med {land}',
+    ],
+    critical: [
+      'Frihandel med {land} — vem skyddar våra bönder?',
+      'Billig import från {land} hotar industrin',
+      'Fackförbunden oroliga efter avtalet med {land}',
+    ],
+    propaganda: [
+      '{land} böjer sig för {ledare}s handelsgeni!',
+      'Hela världen vill handla med {rike}!',
+      '{ledare} öppnar {land}s marknad för vårt folk!',
+    ],
+  },
+
   conquest: {
     friendly: [
       '{land} blir en del av {rike} — "En trygg framtid"',

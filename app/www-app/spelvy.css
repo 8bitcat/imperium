@@ -83,6 +83,7 @@ body.svp.mrail #buildcorner { left: calc(var(--sal) + 6px) !important; bottom: a
 body.svp #newsticker { bottom: var(--svtab); }
 body.svp.svlada #newsticker { display: none; }
 body.svp #infralegend { bottom: calc(var(--svtab) + 50px); }
+body.svp #pollegend { bottom: calc(var(--svtab) + 50px); }
 body.svp #penbar { bottom: calc(var(--svtab) + 6px); }
 body.svp #msheet { left: calc(var(--sal) + 6px); }
 
