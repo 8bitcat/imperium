@@ -873,12 +873,12 @@
   function byggToppknappar() {
     const box = document.createElement('div');
     box.id = 'apptopp';
-    box.innerHTML = '<button id="appnation" class="tbtn" title="NATION">&#127963;&#65039;</button><button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
+    box.innerHTML = '<button id="appnation" class="tbtn" title="RIKET">&#127963;&#65039;</button><button id="apphem" class="tbtn" title="MITT HEMLAND">&#127968;</button><button id="appmenyknapp" class="tbtn" title="MENY">&#9776;</button>';
     document.body.appendChild(box);
     const meny = document.createElement('div');
     meny.id = 'appmeny';
     meny.className = 'panel';
-    meny.innerHTML = `<button class="btn" data-g="nation">&#127963;&#65039; NATION</button>
+    meny.innerHTML = `<button class="btn" data-g="nation">&#127963;&#65039; RIKET</button>
       <button class="btn" data-g="stader">&#127961; STÄDER &amp; BYGGNADER</button>
       <button class="btn" data-g="hem">&#127968; MITT HEMLAND</button>
       <button class="btn" data-g="hist">&#128220; VÄRLDSHISTORIK</button>

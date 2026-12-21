@@ -54,6 +54,13 @@ lappa('js/main.js', "} else if (s.army?.units.length && !state.battle) {\n      
 // spelvy.js: fartknappen ritar om resursraden direkt
 lappa('js/main.js', 'window.__imperium.renderColorPick = renderColorPick;', 'window.__imperium.renderColorPick = renderColorPick;\nwindow.__imperium.renderResbar = renderResbar;\nwindow.__imperium.selected = () => selectedCountry;');
 
+// apprapporten u11 (21 dec): ett namn på panelen – RIKET. I appen hette den DIN NATION i rubriken, NATION på knapparna och
+// NATION-PANELEN/NATION-FLIKEN i texterna, fast resten av appen säger riket (RIKETS SYMBOLER, HELA RIKET). Webbspelet behåller NATION.
+lappa('js/main.js', ': `DIN NATION — ${home?.name.toUpperCase() || \'\'}`;', ': `RIKET — ${home?.name.toUpperCase() || \'\'}`;');
+lappa('js/main.js', "BYGG DIN ARMÉ I \\u{1F3DB}\\u{FE0F} NATION-PANELEN — SEN KAN DU RÄTTFÄRDIGA KRIG", "BYGG DIN ARMÉ I \\u{1F3DB}\\u{FE0F} RIKET — SEN KAN DU RÄTTFÄRDIGA KRIG");
+lappa('js/main.js', 'Du kan ta upp den igen från NATION-fliken.', 'Du kan ta upp den igen i RIKET.');
+lappa('index.html', '<button id="nationbtn" class="btn" style="display:none">&#127963;&#65039; NATION</button>', '<button id="nationbtn" class="btn" style="display:none">&#127963;&#65039; RIKET</button>');
+
 // ---- vendor: kontrollera låset och kopiera ----
 const las = JSON.parse(fs.readFileSync(path.join(VENDOR, 'lås.json'), 'utf8'));
 for (const [rel, sha] of Object.entries(las)) {

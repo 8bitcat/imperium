@@ -207,7 +207,7 @@
     snabb.innerHTML = `<button type="button" class="btn amber" data-s="bygg"></button>
       <button type="button" class="btn" data-s="forband">\u{2694}\u{FE0F} BYGG FÖRBAND</button>
       <button type="button" class="btn" data-s="stader">\u{1F3D9}\u{FE0F} STÄDER</button>
-      <button type="button" class="btn" data-s="nation">\u{1F3DB}\u{FE0F} NATION</button>`;
+      <button type="button" class="btn" data-s="nation">\u{1F3DB}\u{FE0F} RIKET</button>`;   // u11: ett namn, RIKET
     sum.after(snabb);
     snabb.addEventListener('click', (e) => {
       const v = e.target.closest('[data-s]')?.dataset.s;
