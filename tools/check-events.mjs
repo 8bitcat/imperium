@@ -68,7 +68,7 @@ for (const k of ['soc', 'plattform', 'influencer', 'verktyg']) { CHOICE_KEYS.add
 EVENT_KEYS.add('plat'); EVENT_KEYS.add('infl');
 for (const k of ['hashtag', 'influencer', 'plattform']) PLACEHOLDERS.add(k);
 // 5.35 FAMILJEN: fältet fam, valen famSpoil/famIn/famUt/famParty och {partner} {partnerord} {barn} {barnord}
-for (const k of ['famSpoil', 'famIn', 'famUt', 'famParty']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }
+for (const k of ['famSpoil', 'famIn', 'famUt', 'famParty', 'famOvm', 'famBitter']) { CHOICE_KEYS.add(k); OUTCOME_KEYS.add(k); EFFECT_KEYS.push(k); }   // FAMILJEN V2: + famOvm, famBitter
 EVENT_KEYS.add('fam');
 for (const k of ['partner', 'partnerord', 'barn', 'barnord']) PLACEHOLDERS.add(k);
 const nextRefs = [];   // [var, id] — kontrolleras när alla filer är lästa
@@ -203,6 +203,18 @@ function sampleCtx(emptyInd = false) {
       const barn = dotter + son, n = partner + barn, spoiled = barn ? rnd(15, 100) : rnd(0, 40);
       const o = { any: n, in: n, partner, dotter, son, barn, hemma: 2 - barn, spoiled, bortskamd: barn && spoiled >= 70 ? Math.ceil(rnd(0, barn)) : 0,
         party: n ? Math.floor(rnd(0, 100)) : Math.floor(rnd(0, 20)) };
+      // FAMILJEN V2: övermodet, tyrannerna, de nya, de bittra hemma och partnerns egna mått
+      o.ovm = barn ? Math.round(spoiled >= 70 ? rnd(10, 100) : rnd(0, 60)) : 0;
+      o.overmodig = o.ovm >= 50 ? Math.ceil(rnd(0, barn)) : 0;
+      o.tyrann = barn && spoiled >= 90 ? Math.ceil(rnd(0, barn)) : 0;
+      o.nyss = barn && Math.random() < 0.25 ? 1 : 0;
+      o.bitter = o.hemma ? Math.round(n ? rnd(0, 100) : Math.random() < 0.3 ? rnd(0, 70) : 0) : 0;
+      o.bittra = o.bitter >= 40 ? Math.ceil(rnd(0, o.hemma)) : 0;
+      o.partnerSpoil = partner ? Math.round(rnd(0, 100)) : 0;
+      o.partnerOvm = partner ? Math.round(rnd(0, 100) * (0.4 + o.partnerSpoil / 120)) : 0;
+      o.partnerNyss = partner && Math.random() < 0.25 ? 1 : 0;
+      o.partnerBitter = !partner && Math.random() < 0.45 ? Math.round(rnd(0, 100)) : 0;
+      o.left = Math.random() < 0.6 ? 999 : Math.floor(rnd(0, 400));
       return strictProxy(o, 'c.fam', new Set(Object.keys(o)));
     })(),
     // STRAFFEN: antal brott per straff, skärpta/mildrade mot start, fångarna mot start
@@ -395,15 +407,21 @@ function checkEvent(ev, where) {
     if (/(^|[^\p{L}])(hen|hens|henom)(?![\p{L}])/iu.test(js)) E('«hen» i texten — skriv han/hon, eller {han} {hans} {honom}');
     if (/\{(han|hans|honom)\}/i.test(js) && !ev.min && !ev.infl && !ev.fam) E('{han}/{hans}/{honom} kräver fältet min, infl eller fam'); }
   // 5.35 FAMILJEN: fam väljer familjemedlemmen — villkoret måste fråga c.fam
-  { const famKeys = (o) => o && (o.famSpoil || o.famIn || o.famUt || o.famParty);
+  { const famKeys = (o) => o && (o.famSpoil || o.famIn || o.famUt || o.famParty || o.famOvm || o.famBitter);
     const usesFam = /\{(partner|partnerord|barn|barnord)\}/i.test(JSON.stringify(ev)) || (ev.choices || []).some((c) => famKeys(c) || famKeys(c.risk?.win) || famKeys(c.risk?.lose));
     if (ev.fam != null && !FAM.FAM_FILTERS[ev.fam]) E(`fam "${ev.fam}" finns inte (${Object.keys(FAM.FAM_FILTERS).join(', ')})`);
-    if (usesFam && ev.fam == null) E("{partner} / {barn} / fam…-val kräver fältet fam ('any' | 'partner' | 'barn' | 'bortskamd' | 'hemma')");
-    const FNEED = { any: /c\.fam\.(any|in)\b/, partner: /c\.fam\.partner\b/, barn: /c\.fam\.(barn|dotter|son)\b/, bortskamd: /c\.fam\.bortskamd\b/, hemma: /c\.fam\.hemma\b/ };
+    if (usesFam && ev.fam == null) E(`{partner} / {barn} / fam…-val kräver fältet fam (${Object.keys(FAM.FAM_FILTERS).join(' | ')})`);
+    const FNEED = { any: /c\.fam\.(any|in)\b/, partner: /c\.fam\.partner\b/, barn: /c\.fam\.(barn|dotter|son)\b/, bortskamd: /c\.fam\.bortskamd\b/, hemma: /c\.fam\.hemma\b/,
+      // FAMILJEN V2
+      nyss: /c\.fam\.nyss\b/, partnernyss: /c\.fam\.partnerNyss\b/, overmodig: /c\.fam\.(overmodig|ovm)\b/, tyrann: /c\.fam\.tyrann\b/,
+      bitter: /c\.fam\.(bitter|bittra)\b/, partnerbortskamd: /c\.fam\.partnerSpoil\b/, partnerovermodig: /c\.fam\.partnerOvm\b/, partnerbitter: /c\.fam\.partnerBitter\b/ };
+    if (ev.fam != null && !FNEED[ev.fam]) E(`fam: '${ev.fam}' saknar en regel i FNEED (tools/check-events.mjs)`);
     if (ev.fam != null && !ev.chain && FNEED[ev.fam] && !FNEED[ev.fam].test(String(ev.when))) E(`fam: '${ev.fam}' kräver att when frågar ${FNEED[ev.fam].source.replace(/\\/g, '')}`);
     for (const c of [...(ev.choices || []), ...(ev.choices || []).flatMap((x) => [x.risk?.win, x.risk?.lose])].filter(Boolean)) {
       if (c.famSpoil != null && (!Number.isInteger(c.famSpoil) || !c.famSpoil || Math.abs(c.famSpoil) > 50)) E('famSpoil heltal ±50 (inte 0)');
       if (c.famParty != null && (!Number.isInteger(c.famParty) || !c.famParty || Math.abs(c.famParty) > 50)) E('famParty heltal ±50 (inte 0)');
+      if (c.famOvm != null && (!Number.isInteger(c.famOvm) || !c.famOvm || Math.abs(c.famOvm) > 50)) E('famOvm heltal ±50 (inte 0)');
+      if (c.famBitter != null && (!Number.isInteger(c.famBitter) || !c.famBitter || Math.abs(c.famBitter) > 50)) E('famBitter heltal ±50 (inte 0)');
       if (c.famIn != null && !['partner', 'dotter', 'son', 'barnet', 'barnen', 'vem'].includes(c.famIn)) E("famIn = 'partner' | 'dotter' | 'son' | 'barnet' | 'barnen' | 'vem'");
       if (c.famUt != null && !['partner', 'dotter', 'son', 'barnet', 'barnen', 'alla', 'vem'].includes(c.famUt)) E("famUt = 'partner' | 'dotter' | 'son' | 'barnet' | 'barnen' | 'alla' | 'vem'");
     } }
