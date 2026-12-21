@@ -281,7 +281,7 @@
     d.dataset.kort = w.kod;
     const info = [w.vard ? `${T('VÄRD')}: ${esc(upp(w.vard))}` : '', `\u{1F465} ${w.spelare || 1}/${w.max || 8}`,
       w.ar ? `${T('ÅR')} ${w.ar}` : '', fartText[w.fart] ? esc(T(fartText[w.fart])) : '', w.ai === 'still' ? esc(T('\u{1F54A}\u{FE0F} AI STÅR STILL')) : '',
-      w.lang ? esc(upp(w.lang)) : ''].filter(Boolean).join(' \u{2022} ');
+      w.lang ? esc(upp(w.lang)) : '', w.seger ? `\u{1F3C6} ${esc(T('VUNNEN'))}` : ''].filter(Boolean).join(' \u{2022} ');
     const knapp = annan ? `<span class="lbnot">${esc(T('ANNAN VERSION – UPPDATERA APPEN'))}</span>`
       : full ? `<button class="btn lbin" data-kod="${esc(w.kod)}" data-spec="1">${esc(T('\u{1F441} TITTA'))}</button>`
         : `<button class="btn amber lbin" data-kod="${esc(w.kod)}" data-van="${van ? 1 : 0}">${esc(T('GÅ IN'))}</button>`;
@@ -350,7 +350,7 @@
     const tagna = new Set(lista.map(([, l]) => l).filter(Boolean));
     const vanIn = lista.find(([n, l]) => l && vn.has(upp(n)));
     const mal = vanIn ? narmastLediga(vanIn[1], tagna) : null;
-    const spel = lista.map(([n, l, f]) => `<div class="lbsp">${vn.has(upp(n)) ? '\u{1F91D}' : '\u{25CF}'} ${fanaHtml(f)}${esc(upp(n))} <span>${l ? `${flagga(l)} ${esc(landNamn(l))}` : esc(T('VÄLJER LAND'))}</span></div>`).join('');
+    const spel = lista.map(([n, l, f, k]) => `<div class="lbsp">${vn.has(upp(n)) ? '\u{1F91D}' : '\u{25CF}'} ${fanaHtml(f)}${esc(upp(n))}${k ? ` <b class="lbkoal">\u{1F91D}${esc(k)}</b>` : ''} <span>${l ? `${flagga(l)} ${esc(landNamn(l))}` : esc(T('VÄLJER LAND'))}</span></div>`).join('');
     const info = [`${T('VÄRD')}: ${esc(upp(w.vard))}`, `\u{1F465} ${w.spelare || 1}/${w.max || 8}`, w.ar ? `${T('ÅR')} ${w.ar}` : '',
       esc(T(fartText[w.fart] || 'NORMAL')), esc(T(w.ai === 'still' ? '\u{1F54A}\u{FE0F} AI STÅR STILL' : '\u{2694}\u{FE0F} AI ERÖVRAR')), w.lang ? esc(upp(w.lang)) : ''].filter(Boolean).join(' \u{2022} ');
     const k = $('#lbkort');
@@ -361,6 +361,8 @@
       <div class="lbinfo" dir="auto">${info}</div>
       <div class="tagline">${esc(T('SPELARNA'))}</div>
       <div class="lbspel">${spel}</div>
+      ${koalRad(lista)}
+      ${w.seger ? `<div class="lbmal">\u{1F3C6} ${esc(T('VÄRLDEN ÄR VUNNEN AV {0}').replace('{0}', upp(w.seger)))}</div>` : ''}
       ${mal ? `<div class="lbmal">\u{1F4CD} ${esc(T('FÖRSLAG'))}: ${esc(landNamn(mal))} – ${esc(T('NÄRA {0}').replace('{0}', upp(vanIn[0])))}</div>` : ''}
       <div class="lbinfo ${annan ? 'lbfel' : 'lbok'}">${esc(annan ? T('ANNAN VERSION – UPPDATERA APPEN') : T('\u{2713} SAMMA VERSION SOM DIN'))}</div>
       ${annan ? '' : full ? `<button class="btn amber" data-ga="spec">${esc(T('\u{1F441} TITTA'))}</button>`
@@ -368,6 +370,12 @@
       <button class="btn" data-ga="stang">${esc(T('STÄNG'))}</button>
     </div>`;
     k.classList.add('show');
+  }
+  // s8: koalitionerna i världen – «🤝 KOALITION 1: ANNA + BO»
+  function koalRad(lista) {
+    const g = new Map();
+    for (const [n, , , k] of lista) if (k) { if (!g.has(k)) g.set(k, []); g.get(k).push(upp(n)); }
+    return [...g].filter(([, m]) => m.length > 1).map(([k, m]) => `<div class="lbinfo">\u{1F91D} ${esc(T('KOALITION {0}').replace('{0}', k))}: ${esc(m.join(' + '))}</div>`).join('');
   }
   function kortKlick(e) {
     const k = $('#lbkort');
@@ -480,7 +488,14 @@
   // ---------- värden: öppna världen och pulsa ----------
   let min = null;   // { kod, publik }
   const kodNu = () => { const k = ($('#qrcodeTxt')?.textContent || '').trim().toUpperCase(); return /^[A-Z0-9]{4}$/.test(k) ? k : null; };
-  const spelarLista = () => (S()?.players || []).filter((p) => !p.spec).slice(0, 12).map((p) => (p.fana ? [String(p.name || '').slice(0, 16), p.home || '', p.fana] : [String(p.name || '').slice(0, 16), p.home || '']));
+  // [namn, land, fana?, koalition?] – s8: koalitionens nummer i världen (1, 2 …) sist, fanan '' om den saknas
+  const spelarLista = () => (S()?.players || []).filter((p) => !p.spec).slice(0, 12).map((p) => {
+    const r = [String(p.name || '').slice(0, 16), p.home || ''], nr = (p.koal && window.__imperium?.koal?.nr?.(p.koal)) || 0;
+    if (p.fana || nr) r.push(p.fana || '');
+    if (nr) r.push(nr);
+    return r;
+  });
+  const segerText = () => (S()?.roomSeger?.m || []).map((m) => String(m.namn || '').slice(0, 16)).join(' + ').slice(0, 40);
   async function vardVakt() {
     const s = S();
     const kod = s?.hosting && s.mode === 'player' ? kodNu() : null;
@@ -489,19 +504,26 @@
     const spelare = Math.max(1, (s.players || []).filter((p) => !p.offline && !p.spec).length);
     const ar = Math.floor((s.solo?.clock?.day || 0) / 120) + 1;
     if (!min) {
-      const v = nastaVarld || { publik: false, varld: '' };   // webbens SKAPA RUM utan lobbyn: bara med kod
-      nastaVarld = null;
-      const data = { kod, namn: s.me?.name || namn(), varld: v.varld || forslag(), publik: v.publik, max: v.max || 8, fart: v.fart || 'normal', ai: v.ai || 'erovrar', ver: ver(), lang: lang() };
-      let r = await post('/varld/oppna', v.kvall ? { ...data, kvall: true, tz: tz(), max: v.max || 12 } : data);
-      if (v.kvall && r && !r.ok) {
-        // någon hann före: världen blir en vanlig publik värld (kvällens riktiga syns först i listan)
-        r = await post('/varld/oppna', { ...data, varld: T('KVÄLLENS KRIG') + ' II', publik: true });
-        window.__appBelon?.meddela?.(T('KVÄLLENS KRIG HADE REDAN ÖPPNATS – DIN VÄRLD SYNS OCKSÅ I LISTAN'), 6000);
-      }
-      if (r?.ok) { min = { kod, publik: v.publik || v.kvall, t: 0, max: v.max || 8 }; if (min.publik) stat('varld_publik'); if (inne) Object.assign(inne, { kod, publik: min.publik }); }
+      if (oppnar) return;   // (ett långsamt svar: nästa varv får inte anmäla världen en gång till, då utan namn och som privat)
+      oppnar = true;
+      try { await oppnaVarld(s, kod); } finally { oppnar = false; }
       return;
     }
-    if (Date.now() - min.t > 55000) { min.t = Date.now(); post('/varld/puls', { kod, spelare, ar, max: min.max, lista: spelarLista() }); }
+    if (Date.now() - min.t > 55000) { min.t = Date.now(); post('/varld/puls', { kod, spelare, ar, max: min.max, lista: spelarLista(), seger: segerText() || undefined }); }
+  }
+  let oppnar = false;
+  async function oppnaVarld(s, kod) {
+    const v = nastaVarld || { publik: false, varld: '' };   // webbens SKAPA RUM utan lobbyn: bara med kod
+    nastaVarld = null;
+    const data = { kod, namn: s.me?.name || namn(), varld: v.varld || forslag(), publik: v.publik, max: v.max || 8, fart: v.fart || 'normal', ai: v.ai || 'erovrar', ver: ver(), lang: lang() };
+    let r = await post('/varld/oppna', v.kvall ? { ...data, kvall: true, tz: tz(), max: v.max || 12 } : data);
+    if (v.kvall && r && !r.ok) {
+      // någon hann före: världen blir en vanlig publik värld (kvällens riktiga syns först i listan)
+      r = await post('/varld/oppna', { ...data, varld: T('KVÄLLENS KRIG') + ' II', publik: true });
+      window.__appBelon?.meddela?.(T('KVÄLLENS KRIG HADE REDAN ÖPPNATS – DIN VÄRLD SYNS OCKSÅ I LISTAN'), 6000);
+    }
+    if (r?.ok) { min = { kod, publik: v.publik || v.kvall, t: 0, max: v.max || 8 }; if (min.publik) stat('varld_publik'); if (inne) Object.assign(inne, { kod, publik: min.publik }); }
+    else if (!r) nastaVarld = v;   // (ingen kontakt: försök igen nästa varv med samma val)
   }
 
   // ---------- in i världen: kameran till vännernas land (a3) och förslaget ----------
