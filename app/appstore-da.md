@@ -10,7 +10,7 @@ Imperium: Love & Nationer
 
 **Subtitle** (max 30)
 ```
-Strategi: styr hele verden
+Erobr verden som diktator
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Ingen konto nødvendig – dine spil gemmes på din enhed. I enkeltspiller kan d
 
 **Keywords** (max 100, commas without spaces)
 ```
-politik,regering,simulator,krig,diplomati,præsident,geopolitik,valg,statsminister,diktator,rige,land
+politik,regering,simulator,krig,diplomati,præsident,geopolitik,valg,statsminister,nation,rige,land
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Egen server: gem op til tre verdener online – vennerne spiller gratis og kan åbne verdenen, når du er væk. Nyt: Lobbyfanen, et emblem ved dit navn.
+Historiske startår: begynd i 1914, 1939, 1962 eller 1989 med datidens grænser, riger og ledere.
 
-Lobby: Spil med venner viser nu alle åbne verdener. Gå ind med ét tryk, tryk Spil nu, eller opret din egen verden – åben for alle eller kun med kode. AI'en spiller de tomme lande. Hovedmenuen viser, hvor mange der er online og spiller lige nu.
+Dagens krise: den samme krise for alle hver dag, med egen rangliste i Game Center. Ugeligaen: dyst i din liga hver uge og hent belønningen.
 
-Ny guide: fem korte trin fører dig fra første start til din første sejr. Åbn den igen når som helst under menuen → Guiden. Musik og lyd spiller nu også på iPhone.
-Venner: alle spillere har nu en vennekode. Del den eller skriv din vens kode under Venner, så får I en notifikation, når den anden åbner et rum.
-Inviter en ven deler nu App Store-linket med din rumkode, og Flere spil viser altid vores nyeste spil.
+Med venner: vennekrige på skift – tag dit træk, når du vil. Koalitioner i verdenerne – vind sammen. Gem i skyen: tag dit spil med til en anden telefon.
 
-Venus – en ny verden:
+Ny guide med dit første slag, hurtigstart på et minut, kampagnen Det første imperium og fire scenarier. Vinteroffensiven starter 2. januar.
 
-- Venus: 322 ægte territorier fra NASAs Magellan-kort med IAU-navnene
-- Vesperhoffet, den stærkeste fremmede art indtil nu – styrt Skytronen og spil som dem
-- Tolv relikvier på Månen, Mars og Venus – find dem alle og få rigets gyldne glans
-- Rigets glans: glødende kanter om dit rige på globussen
-- Seks nye præstationer og ranglisten Største rumrige i Game Center
+Hurtigere slag, fredsvilkår du kan trykke på og bynavne på dit sprog.
 ```

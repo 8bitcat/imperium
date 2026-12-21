@@ -12,7 +12,7 @@ Imperium: Lagar & Nationer
 
 **Subtitle** (högst 30)
 ```
-Strategi: styr hela världen
+Erövra världen som diktator
 ```
 
 **Promotional Text** (högst 170)
@@ -53,7 +53,7 @@ Inget konto behövs – partierna sparas på din enhet. I solospelet kan en anno
 
 **Keywords** (högst 100, komman utan mellanslag)
 ```
-politik,land,regering,krig,diplomati,president,geopolitik,stat,val,diktator,ekonomi,simulator,armé
+politik,land,regering,krig,diplomati,president,geopolitik,stat,val,nation,ekonomi,simulator,armé
 ```
 
 **Support URL**
@@ -66,21 +66,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Egen server: spara upp till tre världar i molnet – vännerna spelar gratis och kan öppna världen när du är borta. Nytt: Lobbyfanan, ett emblem vid ditt namn.
+Historiska startår: börja 1914, 1939, 1962 eller 1989 med tidens gränser, riken och ledare.
 
-Lobbyn: SPELA MED KOMPISAR visar nu alla öppna världar. Gå in med ett tryck, tryck SPELA NU eller skapa en egen värld – öppen för alla eller bara med kod. AI:n spelar de tomma länderna. Startmenyn visar hur många som är online och spelar just nu.
+Dagens kris: samma kris för alla varje dag, med en egen topplista i Game Center. Veckoligan: tävla i din liga varje vecka och hämta belöningen.
 
-Ny guide: fem korta steg tar dig från första start till din första seger. Öppna den igen när du vill under menyn → Guiden. Musik och ljud spelas nu också på iPhone.
-Vänner: varje spelare har nu en vänkod. Dela den eller skriv in kompisens kod under Vänner, så får ni en notis när den andra öppnar ett rum.
-Bjud in en kompis delar nu App Store-länken med rummets kod, och Fler spel visar alltid våra senaste spel.
+Med vänner: kompiskrig i turordning – gör ditt drag när du vill. Koalitioner i världarna – vinn tillsammans. Molnsparning: ta med ditt parti till en annan telefon.
 
-Venus – en ny värld:
+Ny guide med din första strid, snabbstart på en minut, kampanjen Första imperiet och fyra scenarier. Vinteroffensiven börjar 2 januari.
 
-- Venus: 322 riktiga territorier ur NASA:s Magellankarta och IAU:s namn
-- Vesperhovet, den starkaste främmande arten hittills – besegra Molntronen och spela som dem
-- Tolv reliker på månen, Mars och Venus – hitta alla och få rikets gyllene glans
-- Rikets glans: glödande kanter runt ditt rike på jordgloben
-- Sex nya prestationer och topplistan Största rymdriket i Game Center
+Snabbare strider, fredsvillkor du kan trycka på och städernas namn på ditt språk.
 ```

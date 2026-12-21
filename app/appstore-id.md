@@ -10,7 +10,7 @@ Imperium: Hukum & Bangsa
 
 **Subtitle** (max 30)
 ```
-Strategi: kuasai dunia
+Diktator: taklukkan dunia
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Tanpa akun – permainanmu tersimpan di perangkatmu. Di mode pemain tunggal, ikl
 
 **Keywords** (max 100, commas without spaces)
 ```
-politik,pemerintah,simulator,perang,diplomasi,presiden,geopolitik,kerajaan,pemilu,kekaisaran,negara
+politik,pemerintah,perang,diplomasi,presiden,geopolitik,kerajaan,pemilu,kekaisaran,negara,bangsa
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Server sendiri: simpan hingga tiga dunia secara online – teman bermain gratis dan bisa membuka dunia saat kamu pergi. Baru: panji lobi, lambang di samping namamu.
+Tahun awal bersejarah: mulai pada 1914, 1939, 1962, atau 1989 dengan perbatasan, kekaisaran, dan pemimpin masa itu.
 
-Lobi: Main bersama teman kini menampilkan semua dunia yang terbuka. Masuk dengan satu ketukan, ketuk Main sekarang, atau buat dunia Anda sendiri – terbuka untuk semua atau hanya dengan kode. AI memainkan negara yang kosong. Menu utama menampilkan berapa banyak pemain yang sedang online dan bermain.
+Krisis Hari Ini: krisis yang sama untuk semua setiap hari, dengan papan peringkat Game Center sendiri. Liga Mingguan: bersaing di ligamu setiap minggu dan ambil hadiahnya.
 
-Panduan baru: lima langkah singkat membawa Anda dari awal permainan ke kemenangan pertama. Buka lagi kapan saja lewat menu → Panduan. Musik dan suara kini juga berbunyi di iPhone.
-Teman: setiap pemain kini punya kode teman. Bagikan kodenya atau masukkan kode temanmu di Teman, lalu kalian akan dapat notifikasi saat yang lain membuka room.
-Undang teman kini membagikan tautan App Store beserta kode room Anda, dan Game lainnya selalu menampilkan game terbaru kami.
+Bersama teman: perang antarteman bergiliran, jalankan langkahmu kapan saja. Koalisi di dunia, menang bersama. Simpan di cloud: bawa permainanmu ke ponsel lain.
 
-Venus – dunia baru:
+Panduan baru dengan pertempuran pertamamu, mulai cepat dalam satu menit, kampanye Kekaisaran Pertama, dan empat skenario. Serangan Musim Dingin dimulai 2 Januari.
 
-- Venus: 322 wilayah nyata dari peta Magellan NASA dengan nama-nama IAU
-- Istana Vesper, spesies alien terkuat sejauh ini – jatuhkan Takhta Awan dan mainkan mereka
-- Dua belas relik di Bulan, Mars, dan Venus – temukan semuanya untuk kilau emas kekaisaranmu
-- Kilau kekaisaran: tepi bercahaya di sekeliling kekaisaranmu di bola dunia
-- Enam pencapaian baru dan papan peringkat Kekaisaran antariksa terbesar di Game Center
+Pertempuran lebih cepat, syarat damai yang bisa diketuk, dan nama kota dalam bahasamu.
 ```

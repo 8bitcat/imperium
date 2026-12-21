@@ -13,7 +13,7 @@ Imperium: Laws & Nations
 
 **Subtitle** (max 30)
 ```
-Grand strategy: rule the world
+Conquer the world as dictator
 ```
 
 **Promotional Text** (max 170)
@@ -54,7 +54,7 @@ No account needed – your games are saved on your device. Ads may be shown afte
 
 **Keywords** (max 100, commas without spaces – words already in the name and subtitle are indexed anyway)
 ```
-politics,country,government,war,diplomacy,president,geopolitics,empire,election,dictator,economy
+politics,country,government,war,diplomacy,president,geopolitics,empire,election,nation,economy,army
 ```
 
 **Support URL**
@@ -67,23 +67,17 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Own Server: keep up to three worlds saved online – friends play for free and can open the world when you're away. New Lobby Banner: an emblem next to your name.
+Historical start years: begin in 1914, 1939, 1962 or 1989 with the borders, empires and leaders of the time.
 
-Lobby: Play with friends now shows every open world. Join with one tap, press Play now, or create your own world – open to everyone or code only. The AI plays the empty countries. The main menu shows how many people are online and playing right now.
+Daily Crisis: the same crisis for everyone every day, with its own Game Center leaderboard. Weekly League: compete in your league every week and claim the reward.
 
-New guide: five short steps take you from your first start to your first victory. Open it again anytime from the menu → Guide. Music and sound now play on iPhone too.
-Friends: every player now has a friend code. Share it or enter your friend's code under Friends, and you'll get a notification when the other opens a room.
-Invite a friend now shares the App Store link with your room code, and More Games always shows our latest games.
+With friends: friendly wars in turns – make your move whenever you like. Coalitions in worlds – win together. Cloud save: take your game to another phone.
 
-Venus – a new world:
+New guide with your first battle, a one-minute quick start, the First Empire campaign and four scenarios. The Winter Offensive starts January 2.
 
-- Venus: 322 real territories from NASA's Magellan map and the IAU names
-- The Vesper Court, the strongest alien species yet – defeat the Cloud Throne and play as them
-- Twelve relics on the Moon, Mars and Venus – find them all for your empire's golden glow
-- Empire glow: glowing borders around your empire on the globe
-- Six new achievements and the Largest Space Empire leaderboard in Game Center
+Faster battles, peace terms you can tap and city names in your language.
 ```
 
 **Notes** (App Review, English)

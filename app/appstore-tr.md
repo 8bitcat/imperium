@@ -10,7 +10,7 @@ Imperium: Yasalar & Uluslar
 
 **Subtitle** (max 30)
 ```
-Strateji: dünyayı yönet
+Diktatör ol, dünyayı fethet
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Hesap gerekmez – oyunların cihazında kaydedilir. Tek oyunculu modda olaylard
 
 **Keywords** (max 100, commas without spaces)
 ```
-siyaset,politika,hükümet,simülatör,savaş,diplomasi,başkan,jeopolitik,imparatorluk,devlet,seçim,ülke
+siyaset,politika,hükümet,simülatör,savaş,diplomasi,başkan,jeopolitik,imparatorluk,devlet,seçim,ulus
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Kendi sunucun: üç dünyaya kadar çevrimiçi kaydet – arkadaşların ücretsiz oynar ve sen yokken dünyayı açabilir. Yeni: adının yanında bir amblem olan lobi sancağı.
+Tarihi başlangıç yılları: 1914, 1939, 1962 veya 1989'da o dönemin sınırları, imparatorlukları ve liderleriyle başla.
 
-Lobi: Arkadaşlarla oyna artık tüm açık dünyaları gösteriyor. Tek dokunuşla katıl, Şimdi oyna'ya dokun ya da kendi dünyanı kur – herkese açık ya da sadece kodla. Boş ülkeleri yapay zeka oynar. Ana menü şu anda kaç kişinin çevrimiçi olduğunu ve oynadığını gösterir.
+Günün krizi: her gün herkes için aynı kriz, Game Center'da kendi sıralamasıyla. Haftalık lig: her hafta liginde yarış ve ödülünü al.
 
-Yeni rehber: beş kısa adım seni ilk açılıştan ilk zaferine götürür. İstediğin zaman menü → Rehber ile yeniden aç. Müzik ve ses artık iPhone'da da çalıyor.
-Arkadaşlar: artık her oyuncunun bir arkadaş kodu var. Kodunu paylaş ya da arkadaşının kodunu Arkadaşlar bölümüne gir; biri oda açtığında diğerine bildirim gider.
-Arkadaşını davet et artık oda kodunla birlikte App Store bağlantısını paylaşıyor; Daha fazla oyun her zaman en yeni oyunlarımızı gösteriyor.
+Arkadaşlarla: sırayla arkadaş savaşları, hamleni istediğin zaman yap. Dünyalarda koalisyonlar, birlikte kazanın. Bulut kaydı: oyununu başka bir telefona taşı.
 
-Venüs – yeni bir dünya:
+İlk savaşınla yeni rehber, bir dakikada hızlı başlangıç, İlk İmparatorluk seferi ve dört senaryo. Kış Taarruzu 2 Ocak'ta başlıyor.
 
-- Venüs: NASA'nın Magellan haritasından, IAU adlarıyla 322 gerçek bölge
-- Vesper Sarayı, şimdiye kadarki en güçlü uzaylı tür – Bulut Tahtı'nı devir ve onlarla oyna
-- Ay, Mars ve Venüs'te on iki kalıntı – hepsini bul, imparatorluğun altın parıltıyı kazansın
-- İmparatorluk parıltısı: küre üzerinde imparatorluğunun etrafında parlayan sınırlar
-- Game Center'da altı yeni başarı ve En büyük uzay imparatorluğu sıralaması
+Daha hızlı savaşlar, dokunulabilen barış şartları ve kendi dilinde şehir adları.
 ```

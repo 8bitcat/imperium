@@ -10,7 +10,7 @@ Imperium: Leis & Nações
 
 **Subtitle** (max 30)
 ```
-Estratégia: governe o mundo
+Ditador: conquiste o mundo
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Sem conta – suas partidas ficam salvas no seu aparelho. No modo solo, anúncio
 
 **Keywords** (max 100, commas without spaces)
 ```
-política,governo,simulador,guerra,diplomacia,presidente,geopolítica,império,estado,eleição,país
+política,governo,simulador,guerra,diplomacia,presidente,geopolítica,império,estado,eleição,nação
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Servidor próprio: salve até três mundos online – os amigos jogam de graça e podem abrir o mundo quando você não está. Novo: estandarte do lobby, um emblema ao lado do seu nome.
+Anos de início históricos: comece em 1914, 1939, 1962 ou 1989 com as fronteiras, os impérios e os líderes da época.
 
-Lobby: Jogar com amigos agora mostra todos os mundos abertos. Entre com um toque, toque em Jogar agora ou crie seu próprio mundo, aberto a todos ou só com código. A IA joga os países vazios. O menu principal mostra quantos estão online e jogando agora.
+Crise do dia: a mesma crise para todos todo dia, com ranking próprio no Game Center. Liga semanal: dispute sua liga toda semana e pegue a recompensa.
 
-Novo guia: cinco passos curtos levam você do primeiro início à sua primeira vitória. Abra-o novamente quando quiser em o menu → Guia. Música e som agora tocam também no iPhone.
-Amigos: agora cada jogador tem um código de amigo. Compartilhe-o ou digite o código do seu amigo em Amigos, e vocês serão avisados quando o outro abrir uma sala.
-Convidar um amigo agora compartilha o link da App Store com o código da sua sala, e Mais jogos sempre mostra nossos jogos mais recentes.
+Com amigos: guerras entre amigos em turnos, faça sua jogada quando quiser. Coalizões nos mundos: vençam juntos. Salvamento na nuvem: leve sua partida para outro celular.
 
-Vénus, um mundo novo:
+Novo guia com sua primeira batalha, início rápido em um minuto, a campanha Primeiro Império e quatro cenários. A Ofensiva de Inverno começa em 2 de janeiro.
 
-- Vénus: 322 territórios reais do mapa Magalhães da NASA com os nomes da UAI
-- A Corte de Vesper, a espécie alienígena mais forte até agora: derrube o Trono das Nuvens e jogue com ela
-- Doze relíquias na Lua, em Marte e em Vénus: encontre todas e ganhe o brilho dourado do império
-- Brilho do império: contornos luminosos à volta do seu império no globo
-- Seis novas conquistas e a classificação Maior império espacial no Game Center
+Batalhas mais rápidas, termos de paz que dá para tocar e nomes das cidades no seu idioma.
 ```

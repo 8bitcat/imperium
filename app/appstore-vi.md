@@ -10,7 +10,7 @@ Imperium: Luật & Quốc Gia
 
 **Subtitle** (max 30)
 ```
-Chiến lược: thống trị thế giới
+Độc tài: chinh phục thế giới
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Không cần tài khoản – ván chơi được lưu trên thiết bị của 
 
 **Keywords** (max 100, commas without spaces)
 ```
-chính trị,chính phủ,chiến tranh,ngoại giao,tổng thống,đế chế,bầu cử,độc tài,đất nước,bản đồ
+chính trị,chính phủ,chiến tranh,ngoại giao,tổng thống,đế chế,bầu cử,quốc gia,đất nước,bản đồ
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Máy chủ riêng: lưu tối đa ba thế giới trực tuyến – bạn bè chơi miễn phí và có thể mở thế giới khi bạn vắng mặt. Mới: cờ sảnh, huy hiệu cạnh tên bạn.
+Năm bắt đầu lịch sử: khởi đầu vào 1914, 1939, 1962 hoặc 1989 với biên giới, đế chế và lãnh đạo của thời đó.
 
-Sảnh chờ: Chơi với bạn bè giờ hiển thị mọi thế giới đang mở. Vào chỉ với một chạm, nhấn Chơi ngay hoặc tạo thế giới của riêng bạn – mở cho mọi người hoặc chỉ với mã. AI chơi các nước còn trống. Menu chính cho biết có bao nhiêu người đang trực tuyến và đang chơi.
+Khủng hoảng hôm nay: cùng một cuộc khủng hoảng cho mọi người mỗi ngày, có bảng xếp hạng Game Center riêng. Giải đấu tuần: thi đấu trong giải của bạn mỗi tuần và nhận thưởng.
 
-Hướng dẫn mới: năm bước ngắn đưa bạn từ lần mở đầu tiên đến chiến thắng đầu tiên. Mở lại bất cứ lúc nào trong menu → Hướng dẫn. Nhạc và âm thanh giờ cũng phát trên iPhone.
-Bạn bè: mỗi người chơi giờ có một mã kết bạn. Chia sẻ mã hoặc nhập mã của bạn bè trong mục Bạn bè, và hai bạn sẽ nhận thông báo khi người kia mở phòng.
-Mời bạn bè giờ chia sẻ liên kết App Store kèm mã phòng của bạn, và Thêm trò chơi luôn hiển thị các trò chơi mới nhất của chúng tôi.
+Cùng bạn bè: chiến tranh giữa bạn bè theo lượt, đi nước của bạn khi nào tùy ý. Liên minh trong các thế giới, cùng nhau chiến thắng. Lưu trên đám mây: mang ván chơi sang điện thoại khác.
 
-Sao Kim – một thế giới mới:
+Hướng dẫn mới với trận đánh đầu tiên, khởi động nhanh trong một phút, chiến dịch Đế chế đầu tiên và bốn kịch bản. Cuộc tấn công mùa đông bắt đầu ngày 2 tháng 1.
 
-- Sao Kim: 322 lãnh thổ thật từ bản đồ Magellan của NASA với tên của IAU
-- Triều Vesper, loài ngoài hành tinh mạnh nhất từ trước đến nay – lật đổ Ngai Mây và chơi bằng họ
-- Mười hai thánh tích trên Mặt Trăng, Sao Hỏa và Sao Kim – tìm đủ để đế chế có hào quang vàng
-- Hào quang đế chế: viền phát sáng quanh đế chế của bạn trên quả địa cầu
-- Sáu thành tựu mới và bảng xếp hạng Đế chế vũ trụ lớn nhất trong Game Center
+Trận đánh nhanh hơn, điều khoản hòa bình có thể chạm và tên thành phố bằng ngôn ngữ của bạn.
 ```

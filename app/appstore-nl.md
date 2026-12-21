@@ -10,7 +10,7 @@ Imperium: Wetten & Naties
 
 **Subtitle** (max 30)
 ```
-Strategie: regeer de wereld
+Verover de wereld als dictator
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Geen account nodig – je spellen worden op je apparaat opgeslagen. In singlepla
 
 **Keywords** (max 100, commas without spaces)
 ```
-politiek,regering,simulator,oorlog,diplomatie,president,geopolitiek,rijk,premier,dictator,land,staat
+politiek,regering,simulator,oorlog,diplomatie,president,geopolitiek,rijk,premier,natie,land,staat
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Eigen server: bewaar tot drie werelden online – vrienden spelen gratis en kunnen de wereld openen als jij weg bent. Nieuw: het lobbyvaandel, een embleem naast je naam.
+Historische startjaren: begin in 1914, 1939, 1962 of 1989 met de grenzen, rijken en leiders van die tijd.
 
-Lobby: Spelen met vrienden toont nu alle open werelden. Doe mee met één tik, tik op Nu spelen of maak je eigen wereld – open voor iedereen of alleen met code. De AI speelt de lege landen. Het hoofdmenu toont hoeveel spelers nu online zijn en spelen.
+Crisis van de dag: elke dag dezelfde crisis voor iedereen, met een eigen ranglijst in Game Center. Weekcompetitie: speel elke week in je competitie en haal de beloning.
 
-Nieuwe tutorial: vijf korte stappen brengen je van je eerste start naar je eerste overwinning. Open hem altijd opnieuw via het menu → Tutorial. Muziek en geluid spelen nu ook op iPhone.
-Vrienden: elke speler heeft nu een vriendcode. Deel hem of vul de code van je vriend in bij Vrienden, dan krijgen jullie een melding als de ander een kamer opent.
-Nodig een vriend uit deelt nu de App Store-link met je kamercode, en Meer games toont altijd onze nieuwste games.
+Met vrienden: vriendenoorlogen in beurten – doe je zet wanneer je wilt. Coalities in de werelden – win samen. Opslag in de cloud: neem je spel mee naar een andere telefoon.
 
-Venus – een nieuwe wereld:
+Nieuwe gids met je eerste veldslag, snelstart in een minuut, de campagne Eerste rijk en vier scenario's. Het Winteroffensief begint op 2 januari.
 
-- Venus: 322 echte gebieden uit NASA's Magellankaart met de namen van de IAU
-- Het Vesperhof, de sterkste buitenaardse soort tot nu toe – versla de Wolkentroon en speel als hen
-- Twaalf relikwieën op de Maan, Mars en Venus – vind ze allemaal voor de gouden glans van je rijk
-- Rijksglans: gloeiende randen rond je rijk op de wereldbol
-- Zes nieuwe prestaties en het klassement Grootste ruimterijk in Game Center
+Snellere veldslagen, vredesvoorwaarden om op te tikken en stadsnamen in jouw taal.
 ```

@@ -10,7 +10,7 @@ Imperium: Gesetze & Nationen
 
 **Subtitle** (max 30)
 ```
-Strategie: regiere die Welt
+Erobere die Welt als Diktator
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Kein Konto nötig – deine Spielstände werden auf deinem Gerät gespeichert. I
 
 **Keywords** (max 100, commas without spaces)
 ```
-politik,regierung,staat,krieg,diplomatie,präsident,geopolitik,weltkarte,wahl,diktator,simulator
+politik,regierung,staat,krieg,diplomatie,präsident,geopolitik,weltkarte,wahl,nation,simulator,armee
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Eigener Server: Bis zu drei Welten online speichern – Freunde spielen gratis und können die Welt öffnen, wenn du weg bist. Neu: Lobby-Banner, ein Emblem neben deinem Namen.
+Historische Startjahre: Beginne 1914, 1939, 1962 oder 1989 mit den Grenzen, Reichen und Anführern der Zeit.
 
-Lobby: Mit Freunden spielen zeigt jetzt alle offenen Welten. Tritt mit einem Tippen bei, tippe auf Jetzt spielen oder erstelle deine eigene Welt – offen für alle oder nur mit Code. Die KI spielt die leeren Länder. Das Hauptmenü zeigt, wie viele gerade online sind und spielen.
+Krise des Tages: jeden Tag dieselbe Krise für alle, mit eigener Game-Center-Rangliste. Wochenliga: Tritt jede Woche in deiner Liga an und hol dir die Belohnung.
 
-Neue Anleitung: Fünf kurze Schritte führen dich vom ersten Start zu deinem ersten Sieg. Öffne sie jederzeit erneut unter Menü → Anleitung. Musik und Sound laufen jetzt auch auf dem iPhone.
-Freunde: Jeder Spieler hat jetzt einen Freundescode. Teile ihn oder gib unter Freunde den Code deines Freundes ein, dann bekommt ihr eine Mitteilung, wenn der andere einen Raum öffnet.
-Freunde einladen teilt jetzt den App-Store-Link mit deinem Raumcode, und Mehr Spiele zeigt immer unsere neuesten Spiele.
+Mit Freunden: Freundeskriege in Zügen – mach deinen Zug, wann du willst. Koalitionen in den Welten – gewinnt gemeinsam. Cloud-Speicher: Nimm deine Partie auf ein anderes Handy mit.
 
-Venus – eine neue Welt:
+Neue Anleitung mit deiner ersten Schlacht, Schnellstart in einer Minute, die Kampagne Erstes Imperium und vier Szenarien. Die Winteroffensive beginnt am 2. Januar.
 
-- Venus: 322 echte Gebiete aus der Magellan-Karte der NASA mit den Namen der IAU
-- Der Vesperhof, die bisher stärkste außerirdische Spezies – stürze den Wolkenthron und spiele selbst als sie
-- Zwölf Relikte auf Mond, Mars und Venus – finde alle für den goldenen Glanz deines Reiches
-- Reichsglanz: leuchtende Grenzen um dein Reich auf dem Globus
-- Sechs neue Erfolge und die Bestenliste Größtes Weltraumreich in Game Center
+Schnellere Schlachten, antippbare Friedensbedingungen und Städtenamen in deiner Sprache.
 ```

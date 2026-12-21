@@ -10,7 +10,7 @@ Imperium: Prawa & Narody
 
 **Subtitle** (max 30)
 ```
-Strategia: rządź światem
+Dyktator: podbij cały świat
 ```
 
 **Promotional Text** (max 170)
@@ -51,7 +51,7 @@ Bez konta – rozgrywki zapisują się na twoim urządzeniu. W grze jednoosobowe
 
 **Keywords** (max 100, commas without spaces)
 ```
-polityka,rząd,symulator,wojna,dyplomacja,prezydent,geopolityka,państwo,mocarstwo,dyktator,kraj
+polityka,rząd,symulator,wojna,dyplomacja,prezydent,geopolityka,państwo,mocarstwo,naród,kraj,armia
 ```
 
 **Support URL**
@@ -64,21 +64,15 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.3)
+**What's New** (1.6.4)
 ```
-Własny serwer: zapisz do trzech światów online – znajomi grają za darmo i mogą otworzyć świat, gdy cię nie ma. Nowość: sztandar lobby, emblemat przy twoim imieniu.
+Historyczne lata startu: zacznij w 1914, 1939, 1962 lub 1989 z granicami, imperiami i przywódcami tamtych czasów.
 
-Lobby: Graj ze znajomymi pokazuje teraz wszystkie otwarte światy. Dołącz jednym dotknięciem, wybierz Graj teraz albo stwórz własny świat – otwarty dla wszystkich lub tylko z kodem. Pustymi krajami gra SI. Menu główne pokazuje, ilu graczy jest teraz online i gra.
+Kryzys dnia: każdego dnia ten sam kryzys dla wszystkich, z własnym rankingiem w Game Center. Liga tygodnia: rywalizuj w swojej lidze co tydzień i odbierz nagrodę.
 
-Nowy samouczek: pięć krótkich kroków prowadzi od pierwszego uruchomienia do pierwszego zwycięstwa. Otwórz go ponownie w menu → Samouczek. Muzyka i dźwięk działają teraz także na iPhonie.
-Znajomi: każdy gracz ma teraz kod znajomego. Udostępnij go lub wpisz kod znajomego w zakładce Znajomi, a dostaniecie powiadomienie, gdy drugi otworzy pokój.
-Zaproś znajomego udostępnia teraz link do App Store z kodem twojego pokoju, a Więcej gier zawsze pokazuje nasze najnowsze gry.
+Ze znajomymi: wojny ze znajomymi w turach – wykonaj ruch, kiedy chcesz. Koalicje w światach – wygrywajcie razem. Zapis w chmurze: przenieś grę na inny telefon.
 
-Wenus – nowy świat:
+Nowy przewodnik z pierwszą bitwą, szybki start w minutę, kampania Pierwsze imperium i cztery scenariusze. Ofensywa zimowa zaczyna się 2 stycznia.
 
-- Wenus: 322 prawdziwe terytoria z mapy Magellan NASA z nazwami IAU
-- Dwór Vespera, najsilniejszy obcy gatunek do tej pory – obal Tron Chmur i graj nim
-- Dwanaście reliktów na Księżycu, Marsie i Wenus – znajdź wszystkie, a imperium zyska złoty blask
-- Blask imperium: świecące granice wokół twojego imperium na globie
-- Sześć nowych osiągnięć i ranking Największe imperium kosmiczne w Game Center
+Szybsze bitwy, warunki pokoju do kliknięcia i nazwy miast w twoim języku.
 ```
