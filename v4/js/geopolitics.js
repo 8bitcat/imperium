@@ -265,7 +265,8 @@ function tickColdWars(api) {
     if (!api.exists(cw.a) || !api.exists(cw.b)) { w.coldWars = w.coldWars.filter((x) => x !== cw); continue; }
     if (api.atWar(cw.a, cw.b)) continue;   // redan varmt — väntar ut kriget
     const gap = gapOf(api, cw.a, cw.b);
-    if (gap < COLD_WAR_END_GAP) { endColdWar(api, cw, 'IDEOLOGIERNA HAR NÄRMAT SIG'); continue; }
+    // HISTORISKA STARTÅR (eras.js): tidens rivaliteter håller i sig `hold` dagar även när ideologierna ligger nära
+    if (gap < COLD_WAR_END_GAP && !((cw.hold || 0) > api.day)) { endColdWar(api, cw, 'IDEOLOGIERNA HAR NÄRMAT SIG'); continue; }
     const A = api.name(cw.a), B = api.name(cw.b);
     const mine = involvesPlayer(api, cw);
     // en kris som byggts upp avgörs nu: oftast drar sig båda tillbaka

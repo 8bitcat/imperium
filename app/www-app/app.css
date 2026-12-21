@@ -360,6 +360,7 @@ html.gaktiv #svtips { display: none !important; }
 #menu .card.appstart > .tagline, #menu .card.appstart > #menuversion, #menu .card.appstart > #menucredits { display: none; }
 #menu .card.appstart > #btnContinue { order: 1; }
 #menu .card.appstart > #btnSolo { order: 2; }
+#menu .card.appstart > #btnEra { order: 3; }   /* HISTORISKA STARTÅR (imperium-guide s9) direkt under ERÖVRA VÄRLDEN */
 #menu .card.appstart > #btnSolo, #menu .card.appstart > #btnContinue { min-height: 64px; font-size: 13px; letter-spacing: 1px; background: linear-gradient(180deg, #5a3d08, #3a2604); color: #ffd24f; border-color: #ffb02e; box-shadow: 0 0 18px rgba(255, 176, 46, 0.45); }
 #menu .card.appstart > #btnContinue:not([style*="none"]) ~ #btnSolo { min-height: 42px; font-size: inherit; box-shadow: none; background: none; color: inherit; }   /* finns ett parti är FORTSÄTT störst */
 #menu .card.appstart > #menuerr { order: 8; }

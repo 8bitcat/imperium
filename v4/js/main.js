@@ -111,6 +111,7 @@ import { grudgeOf, mutualGrudge, hatersOf, hateLabel, relPenaltyOf, GRUDGE_SHOW,
   shiftPlan, shiftRisk, shiftTurbulence, shiftSpeed } from './grudges.js';
 import { isExtreme, extremePick, crisisLevel, doctrineFor, provokeColdWar, reformLaws as geoReformLaws, revolutionRisk } from './geopolitics.js';
 import { hateIntegration, aiIntegRate } from './integration.js';
+import { ERAS, ERA_IDS, eraOf, eraYear, eraIdeology, eraWorld } from './eras.js';   // HISTORISKA STARTÅR (imperium-guide s9)
 
 const $ = (s) => document.querySelector(s);
 const PLAYER_COLORS = ['#ff4f4f', '#4fa8ff', '#ffd24f', '#b06bff', '#ff9f3e', '#3ee6c8', '#ff6fd8', '#a4e34a'];
@@ -700,6 +701,7 @@ function refreshInfoPanel() {
   show($('#nukebtn'), false);
   show($('#interceptbtn'), false);
   show($('#movebtn'), false);
+  if ($('#erafree')) show($('#erafree'), false);   // HISTORISKA STARTÅR
   const fb = $('#fbuild');
   fb.innerHTML = '';
   show(fb, false);
@@ -741,6 +743,7 @@ function refreshInfoPanel() {
       $('#istatus').style.color = '';
       claimBtn.textContent = 'GÖR TILL HEMLAND';
       show(claimBtn, true);
+      renderEraChoice(c, claimBtn);   // HISTORISKA STARTÅR: ett land i ett rike
     } else {
       const defUnits = state.mode === 'solo' ? countryArmy(c.id).units : defenderArmy(c, state.facts[c.id]);
       const defN = defUnits.length;
@@ -1808,6 +1811,7 @@ $('#claimbtn').addEventListener('click', () => {
   if (state.mode === 'solo') {
     const s = state.solo;
     if (s.home) return;
+    if (s.era) { eraClaimHome(selectedCountry.id); return; }   // HISTORISKA STARTÅR: riket följer med
     s.home = selectedCountry.id;
     s.claims[selectedCountry.id] = { color: soloColor(), playerName: 'DU' };
     initNation(selectedCountry.id);
@@ -1852,7 +1856,7 @@ function armyCap(cid) {
 
 function initNation(countryId) {
   const s = state.solo;
-  const start = countryIdeology(countryId);
+  const start = (s.era && eraIdeology(s.era, countryId, IDEOLOGIES)) || countryIdeology(countryId);   // HISTORISKA STARTÅR
   s.nation = { laws: defaultLaws(), ideology: start.ideology, doctrine: start.doctrine, research: {} };
   enforceRequirements(s.nation);
   s.res = { money: 500, man: 20, rp: 0, pp: 100 };
@@ -4870,7 +4874,7 @@ function battleBoost() {
 function renderResbar() {
   const s = state.solo;
   if (!s?.res) return;
-  $('#rday').textContent = 'DAG ' + s.clock.day;
+  $('#rday').textContent = 'DAG ' + s.clock.day + eraYearText();   // HISTORISKA STARTÅR: + året
   renderTicker();   // V5.20: nyhetsbandet (ritas bara om när rubrikerna ändrats)
   $('#rmoney').textContent = money(s.res.money);
   $('#rmoney').classList.toggle('neg', s.res.money < 0);   // V5.16: underskott
@@ -7624,6 +7628,7 @@ function setCountryName(cid, name) {
 
 function applyIdent() {
   const s = state.solo;
+  applyEraNames();   // HISTORISKA STARTÅR: tidens namn (SOVJETUNIONEN …) — ett eget namn på hemlandet går före
   if (s?.home && s.ident?.renamed) setCountryName(s.home, s.ident.short);
   if (s?.symbols?.capital != null) applyCapitalName();   // V5.20
   if (s?.home) syncFlagVisuals();
@@ -13860,6 +13865,7 @@ function startWorldLoad() {
   loadWorld((countries, level, topo) => {
     state.mapLevel = level;
     globe.setCountries(countries);
+    applyEraNames();   // HISTORISKA STARTÅR: de nya landsobjekten får tidens namn igen
     globe.setTopology(topo);
     globe.setClaims(claimsMap());
   globe.setPartials(partialsMap());
@@ -14743,6 +14749,7 @@ function saveMeta(g) {
     color: s.color || '', day: s.clock?.day || 1, countries: Object.keys(s.claims || {}).length,
     ideo: I ? `${I.icon || ''} ${I.name}` : '', leader: s.leader?.n || '', money: Math.round(s.res?.money || 0),
     version: VERSION, at: g.at, created: s.saveCreated, copy: s.saveCopy || undefined,
+    era: s.era ? eraYear(s.era, s.clock?.day, YEAR_DAYS) : undefined,   // HISTORISKA STARTÅR: året i spelet
   };
 }
 
@@ -14798,6 +14805,7 @@ function gamePayload() {
         sentencing: s.sentencing || null,   // STRAFFEN
         ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
         space: s.space || null,   // V5.33 RYMDEN
+        era: s.era || null,   // HISTORISKA STARTÅR
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -14882,6 +14890,7 @@ function saveSession() {
       sentencing: s.sentencing || null,   // STRAFFEN
       ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
       space: s.space || null,   // V5.33 RYMDEN
+      era: s.era || null,   // HISTORISKA STARTÅR
       towns: savedTowns(),   // 5.35 SMÅSTÄDERNA
     }));
   } catch (e) { /* privat läge / fullt lager — strunt samma */ }
@@ -14942,6 +14951,7 @@ function restoreSession(snap, home) {
   s.lawFxBy = snap.lawFxBy || null;   // V5.19
   s.ideoShift = snap.ideoShift || null; s.ideoCooldown = snap.ideoCooldown || 0;   // HISTORIENS ÄRR
   s.space = snap.space || null;   // V5.33 RYMDEN
+  s.era = snap.era || null;   // HISTORISKA STARTÅR
   state.pendingTowns = snap.towns || null; applyPendingTowns();   // 5.35 SMÅSTÄDERNA
   s.griev = snap.griev || {}; s.lawLog = snap.lawLog || []; s.indHist = snap.indHist || [];
   s.lawSince = snap.lawSince || {}; s.utopiaWarned = snap.utopiaWarned || {};   // V5.17
@@ -15170,10 +15180,189 @@ function resumeGame(g, id = null, meta = null) {
   return false;
 }
 
+// ---------- HISTORISKA STARTÅR (eras.js, apprapporten imperium-guide s9) ----------
+// Menyn → 📜 HISTORISKT STARTÅR → 1914, 1939, 1962 eller 1989. Ett solospel som vanligt, men världen börjar med tidens
+// riken (aiOwned/aiEmpires), statsskick (state.world), ledare, block och kalla krig. state.solo.era = '1939' (sparas).
+// Väljer spelaren ett land i ett rike styr hen hela riket — eller gör landet självständigt (#erafree).
+function eraYearText() {
+  const s = state.solo;
+  const y = s?.era ? eraYear(s.era, s.clock?.day, YEAR_DAYS) : null;
+  return y ? ` \u{2022} ${y}` : '';
+}
+
+// tidens namn på kartan (TYSKA KEJSARDÖMET, SOVJETUNIONEN …). Ett eget namn på hemlandet (s.ident) går före.
+function applyEraNames() {
+  const s = state.solo;
+  if (state.mode !== 'solo' || !s?.era) return;
+  for (const [cid, n] of Object.entries(eraOf(s.era)?.names || {})) {
+    if (cid === s.home && s.ident?.renamed) continue;
+    setCountryName(cid, n);
+  }
+}
+
+function openEras() {
+  overlay('#menu', false);
+  const list = $('#eralist');
+  list.innerHTML = ERA_IDS.map((id) => {
+    const e = ERAS[id];
+    return `<button class="erarow" data-era="${id}"><span class="erayear">${e.icon}<small>${e.year}</small></span>`
+      + `<span class="erainfo"><span class="eraname">${escHtml(e.name)}</span><span class="erawhen">${escHtml(e.when)}</span>`
+      + `<span class="eradesc">${escHtml(e.desc)}</span></span></button>`;
+  }).join('');
+  list.querySelectorAll('[data-era]').forEach((b) => b.addEventListener('click', () => startEra(b.dataset.era)));
+  overlay('#eras', true);
+}
+$('#eraclose').addEventListener('click', () => { overlay('#eras', false); overlay('#menu', true); refreshMenuSaves(); });
+
+function startEra(id) {
+  if (!eraOf(id)) return;
+  overlay('#eras', false);
+  persistSaves();
+  startSolo(false, id);
+}
+
+function eraWorldWhenReady() {
+  if (state.mode !== 'solo' || !state.solo?.era || state.solo.home) return;
+  if (!globe.countries.length) { setTimeout(eraWorldWhenReady, 300); return; }
+  applyEraWorld();
+}
+
+// startårets värld läggs in innan hemlandet väljs, så kartan visar rikena direkt
+function applyEraWorld() {
+  const s = state.solo;
+  const E = eraOf(s?.era);
+  if (!E || s.home) return;
+  const W = eraWorld(s.era, (cid) => !!globe.getCountry(cid));
+  applyEraNames();
+  const wstate = (state.world ||= {});
+  for (const cid of Object.keys(W.ideo)) {
+    const n = { laws: defaultLaws(), ...eraIdeology(s.era, cid, IDEOLOGIES) };
+    geoReformLaws(n, 2);   // lagarna följer statsskicket en bit
+    wstate[cid] = n;
+  }
+  s.aiOwned = { ...W.aiOwned };
+  s.aiInteg = { ...W.aiInteg };
+  s.aiEmpires = {};
+  for (const e of W.empires) {
+    const emp = ensureAiEmpire(s, e.core, { color: e.color });
+    emp.owned = [...e.lands];
+    if (e.name) emp.name = e.name;
+    // länderna i riket styrs som kärnlandet (Ukraina 1962 visar kommunism, inte dagens demokrati)
+    const core = wstate[e.core];
+    if (core) for (const cid of e.lands) if (!W.ideo[cid]) wstate[cid] = { laws: { ...core.laws }, ideology: core.ideology, doctrine: core.doctrine || null };
+  }
+  s.leaders = { ...W.leaders };
+  s.aiBlocs = W.aiBlocs.map((b) => ({ ...b, ideology: b.ideology || ideoOf(b.founder).ideology }));
+  s.coldWars = W.coldWars;
+  applyState();
+  logEvent(`${E.icon} ${E.when}: ${E.name}`);
+  toast(`${E.icon} ${E.when} — ${E.name}. VÄLJ DITT HEMLAND`, 'amber', 9000);
+}
+
+// vilket rike hör landet till? (kärnlandet, eller null)
+function eraCoreOf(cid) {
+  const s = state.solo;
+  if (!s?.era || !cid) return null;
+  if (s.aiOwned?.[cid]) return s.aiOwned[cid];
+  return s.aiEmpires?.[cid]?.owned?.length ? cid : null;
+}
+const eraEmpName = (core) => String(state.solo?.aiEmpires?.[core]?.name || cname(core)).toUpperCase();
+
+// landkortet innan hemlandet är valt: ett land i ett rike visar riket och två val
+function renderEraChoice(c, claimBtn) {
+  const s = state.solo;
+  const core = eraCoreOf(c.id);
+  if (!core) return;
+  const name = eraEmpName(core);
+  const n = s.aiEmpires[core].owned.length + 1;
+  $('#istatus').innerHTML = core === c.id ? `\u{1F451} ${escHtml(name)} — ETT RIKE MED ${n} LÄNDER` : `\u{1F3DB}\u{FE0F} DEL AV ${escHtml(name)}`;
+  $('#istatus').style.color = s.aiEmpires[core].color;
+  claimBtn.textContent = `\u{1F451} STYR ${name} (${n} LÄNDER)`;
+  if (core === c.id) return;
+  let b = $('#erafree');
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'erafree';
+    b.className = 'btn';
+    b.addEventListener('click', () => { if (selectedCountry && !state.solo?.home) eraClaimHome(selectedCountry.id, true); });
+  }
+  claimBtn.after(b);
+  b.textContent = `\u{1F54A}\u{FE0F} GÖR ${c.name.toUpperCase()} SJÄLVSTÄNDIGT`;
+  show(b, true);
+}
+
+// hemlandet i ett startår: riket följer med (free = landet bryter sig loss ur sitt rike)
+function eraClaimHome(cid, free = false) {
+  const s = state.solo;
+  if (!s || s.home || !globe.getCountry(cid)) return;
+  const E = eraOf(s.era);
+  const core = eraCoreOf(cid);
+  let home = cid;
+  const lands = [], pct = {};
+  if (core && !free) {
+    home = core;
+    for (const l of s.aiEmpires[core]?.owned || []) {
+      lands.push(l);
+      pct[l] = s.aiInteg?.[l]?.pct ?? 100;
+      delete s.aiOwned[l]; delete s.aiInteg?.[l]; delete s.countryArmies?.[l];
+    }
+    delete s.aiEmpires[core];
+  } else if (core) {
+    const emp = s.aiEmpires[core];
+    emp.owned = emp.owned.filter((x) => x !== cid);
+    delete s.aiOwned[cid]; delete s.aiInteg?.[cid];
+    if (!emp.owned.length) delete s.aiEmpires[core];
+  }
+  const blocs = s.aiBlocs || [];
+  s.home = home;
+  s.claims[home] = { color: soloColor(), playerName: 'DU' };
+  for (const l of lands) s.claims[l] = { color: soloColor(), playerName: 'DU' };
+  initNation(home);   // startideologin ur eras.js (eraIdeology)
+  s.aiBlocs = blocs;  // initNation tömmer blocken — tidens block står kvar
+  s.integ = {};
+  for (const l of lands) s.integ[l] = { pct: pct[l], unrestDays: 0 };
+  const L = s.leaders?.[home];
+  if (L) { s.leader = { n: L.n, m: { ...L.m } }; s.leaderMods = { ...L.m }; delete s.leaders[home]; }
+  // blocken: de andra medlemmarna blir allierade, och leder du blocket blir det ditt
+  s.allySince ||= {};
+  for (const b of [...s.aiBlocs]) {
+    if (!b.members.includes(home)) continue;
+    for (const m of b.members) {
+      if (m === home || s.claims[m] || s.allies.includes(m)) continue;
+      s.allies.push(m);
+      s.allySince[m] = 1;
+      s.rel[m] = Math.max(relOf(m), 60);
+    }
+    if (b.founder === home) {
+      s.bloc = { name: b.name, rules: [...b.rules], ideology: s.nation.ideology, founder: home, members: [...b.members] };
+      s.aiBlocs = s.aiBlocs.filter((x) => x !== b);
+    }
+  }
+  // de kalla krigen: motståndaren ser dig som fiende — och riket du lämnade glömmer inte
+  s.coldWars ||= [];
+  if (core && free && s.aiEmpires[core] && !findColdWar(s.coldWars, core, home)) s.coldWars.push({ a: core, b: home, since: 1, tension: 60, last: '', hold: 240 });
+  for (const cw of s.coldWars) {
+    if (cw.a !== home && cw.b !== home) continue;
+    const o = otherSide(cw, home);
+    s.rel[o] = Math.min(relOf(o), -40);
+  }
+  recomputeNation();
+  spawnArmy(home);
+  applyState();
+  renderResbar();
+  const nm = realmName().toUpperCase();
+  toast(lands.length ? `\u{1F451} DU STYR ${nm} — ${lands.length + 1} LÄNDER` : `${nm} ÄR DITT HEMLAND`, 'amber', 7000);
+  if (core && free) toast(`\u{1F54A}\u{FE0F} ${nm} HAR BRUTIT SIG LOSS UR ${eraEmpName(core)}`, 'amber', 8000);
+  if (s.leader) toast(`\u{1F3A9} ${s.leader.n.toUpperCase()} LEDER LANDET — ${leaderDesc(s.leader)}`, '', 7000);
+  logEvent(`${E?.icon || ''} ${nm}: DITT RIKE ${E?.when || ''}`, { mine: true });
+  openFactionPick();
+}
+
 // ---------- erövringsläge (solo-prototyp) ----------
-function startSolo(resuming) {
+function startSolo(resuming, era = null) {
   state.mode = 'solo';
   state.solo = {
+    era: eraOf(era) ? String(era) : null,   // HISTORISKA STARTÅR: '1914' | '1939' | '1962' | '1989'
     claims: {}, home: null, army: null, prevAt: null,
     wars: {},          // targetId -> {cb, status: 'justifying'|'ready', days}
     reparations: [],   // {from, daily, days}
@@ -15193,6 +15382,7 @@ function startSolo(resuming) {
   renderTopbar();
   announceVersion();
   if (!resuming) toast('VÄLJ DITT HEMLAND — KLICKA PÅ ETT LAND', 'amber', 6000);
+  if (!resuming && state.solo.era) eraWorldWhenReady();
 }
 
 // ---------- meny + start ----------
@@ -15208,6 +15398,7 @@ renderLegend();
 $('#btnTV').addEventListener('click', () => { persistSaves(); startTV(); });
 $('#btnSolo').addEventListener('click', () => { persistSaves(); startSolo(); });
 $('#btnSaves').addEventListener('click', () => openSavesPanel());
+$('#btnEra').addEventListener('click', () => openEras());   // HISTORISKA STARTÅR
 
 // ---------- V5.18 SPARADE SPEL: menyn, panelen och att byta parti ----------
 // pågående partier? erbjud att fortsätta det senaste, och visa alla
@@ -15292,7 +15483,8 @@ async function renderSavesPanel(note = '') {
     head.innerHTML = `<div class="svnow">DU SPELAR: <b>${escHtml(String(nm).toUpperCase())}</b></div>`
       + `<div class="svtools"><button class="btn amber" data-a="savenow">&#128190; SPARA NU</button>`
       + `<button class="btn" data-a="saveas">&#128209; SPARA SOM NYTT PARTI</button>`
-      + `<button class="btn" data-a="newgame">&#9876; NYTT PARTI</button></div>`
+      + `<button class="btn" data-a="newgame">&#9876; NYTT PARTI</button>`
+      + `<button class="btn" data-a="newera">&#128220; NYTT PARTI MED STARTÅR</button></div>`
       + `<div class="svask" id="svasbox" style="display:none"><input id="svasname" class="field" maxlength="32" autocomplete="off" spellcheck="false">`
       + `<button class="btn amber" data-a="saveasgo">SPARA KOPIAN</button></div>`;
   }
@@ -15304,7 +15496,7 @@ async function renderSavesPanel(note = '') {
     const sub = m.mode === 'tv'
       ? [`${m.players || 0} SPELARE`, m.code ? `RUM ${escHtml(m.code)}` : '']
       : [m.country && String(m.country).toUpperCase() !== String(m.name).toUpperCase() ? escHtml(String(m.country).toUpperCase()) : '',
-        `DAG ${m.day || 1} (ÅR ${Math.floor((m.day || 1) / YEAR_DAYS) + 1})`,
+        m.era ? `DAG ${m.day || 1} (\u{1F4DC} ${m.era})` : `DAG ${m.day || 1} (ÅR ${Math.floor((m.day || 1) / YEAR_DAYS) + 1})`,
         `${m.countries || 1} ${(m.countries || 1) === 1 ? 'LAND' : 'LÄNDER'}`, escHtml(String(m.ideo || '').toUpperCase())];
     const tags = [m.copy ? 'KOPIA' : '', m.imported ? 'UPPLADDAT' : '', m.id === cur ? 'SPELAS NU' : ''].filter(Boolean);
     row.innerHTML = `<div class="svflag" style="border-color:${escHtml(m.color || 'var(--holo-dim)')}">${flag}</div>`
@@ -15391,6 +15583,9 @@ $('#savecur').addEventListener('click', async (e) => {
   } else if (a === 'newgame') {
     await saveGame();
     reloadInto('new');
+  } else if (a === 'newera') {   // HISTORISKA STARTÅR: välj året efter omladdningen
+    await saveGame();
+    reloadInto('eras');
   }
 });
 $('#saveclose').addEventListener('click', () => closeSavesPanel());
@@ -15410,6 +15605,7 @@ const pendingLoad = (() => {
   try { const v = sessionStorage.getItem(LOAD_KEY); sessionStorage.removeItem(LOAD_KEY); return v; } catch (e) { return null; }
 })();
 if (!SERVER && pendingLoad === 'new') startSolo();
+else if (!SERVER && pendingLoad === 'eras') openEras();   // HISTORISKA STARTÅR
 else if (!SERVER && pendingLoad) {
   overlay('#menu', false);
   readSave(pendingLoad).then((r) => {
