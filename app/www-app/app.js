@@ -1108,13 +1108,27 @@
   // Står spelet i startmenyn fortsätter länken det sparade partiet (FORTSÄTT SPELET) om det finns ett, annars stannar
   // appen i menyn. På webben fungerar samma sak med ?lank=budget (och testet anropar window.__imperiumLank).
   // 1.6: imperium://venus öppnar rymden på fliken VENUS (händelsen «Venus öppnar» i App Store)
-  const LANKAR = { budget: ['budget'], straffen: ['brott', 'straffen'], lagar: ['lagar'], forskning: ['forskning'], nation: ['oversikt'], venus: ['@venus'], rymden: ['@venus'] };
+  const LANKAR = { budget: ['budget'], straffen: ['brott', 'straffen'], lagar: ['lagar'], forskning: ['forskning'], nation: ['oversikt'], venus: ['@venus'], rymden: ['@venus'], kris: ['@kris'] };
+  // 1.6.4 (imperium-guide s2): imperium://kris visar DAGENS KRIS-kortet (händelsen «Dagens kris» i App Store) – från
+  // startmenyn, eller så öppnas menyn först om ett parti är igång
   let lankTimer = null;
   function oppnaLank(url) {
     const m = /^(?:imperium:\/\/|\/?)([a-z]+)/i.exec(String(url || '').trim());
     const mal = m && LANKAR[m[1].toLowerCase()];
     if (!mal) return false;
     clearInterval(lankTimer);
+    if (mal[0] === '@kris') {
+      let kv = 0;
+      lankTimer = setInterval(() => {
+        if (++kv > 60) return void clearInterval(lankTimer);
+        const sc = window.__scenario;
+        if (!sc?.visaKris || $('#eventovl')?.classList.contains('show') || $('#battle')?.classList.contains('show')) return;
+        clearInterval(lankTimer);
+        if (!$('#menu')?.classList.contains('show')) { try { API().openMenu?.(); } catch { /* */ } }
+        setTimeout(() => sc.visaKris(), 300);
+      }, 500);
+      return true;
+    }
     let varv = 0, fortsatt = false;
     lankTimer = setInterval(() => {
       if (++varv > 120) return void clearInterval(lankTimer);   // högst en minut

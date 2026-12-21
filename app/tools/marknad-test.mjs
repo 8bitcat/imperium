@@ -144,6 +144,13 @@ const betyg = (page) => page.evaluate(() => ({ fragor: window.__fragor, lage: JS
   await page.waitForFunction(() => document.querySelector('.nattab.on')?.dataset.tab === 'brott' && document.querySelector('#natbody .landsub .cur')?.dataset.sub === 'straffen', null, { timeout: 8000 }).catch(() => {});
   flik = await page.evaluate(() => ({ flik: document.querySelector('.nattab.on')?.dataset.tab, sub: document.querySelector('#natbody .landsub .cur')?.dataset.sub }));
   ok(flik.flik === 'brott' && flik.sub === 'straffen', `imperium://straffen öppnar BROTT → STRAFFEN (${JSON.stringify(flik)})`);
+  // 1.6.4 (s2): imperium://kris – menyn öppnas och DAGENS KRIS-kortet visas
+  await page.evaluate(() => window.__appUrlOpen({ url: 'imperium://kris' }));
+  await page.waitForFunction(() => document.querySelector('#appscenkort')?.classList.contains('show'), null, { timeout: 8000 }).catch(() => {});
+  const kris = await page.evaluate(() => ({ kort: !!document.querySelector('#appscenkort.show'), text: document.querySelector('#appscenkort .ogband')?.textContent || '' }));
+  ok(kris.kort && /DAGENS KRIS/.test(kris.text), `imperium://kris visar DAGENS KRIS (${JSON.stringify(kris)})`);
+  await page.screenshot({ path: path.join(SHOTS, 'marknad-kris.png') });
+  await page.evaluate(() => document.querySelector('#appscenkort')?.classList.remove('show'));
   const okand = await page.evaluate(() => window.__imperiumLank('imperium://finnsinte'));
   ok(okand === false, 'en okänd länk gör ingenting');
   await ctx.close();
