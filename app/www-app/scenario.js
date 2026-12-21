@@ -336,7 +336,7 @@
     ko.push({ html: `<div class="ogband">\u{1F5FA}\u{FE0F} ${'SCENARIO'} · ${esc(sc.namn)}</div>
       <div class="logo" style="font-size:14px">${n ? 'MÅLET ÄR NÅTT' : 'TIDEN ÄR UTE'}</div>
       <div class="malstj">${stjarnor(n)}</div>
-      <div class="ogtext" style="text-align:center">${n ? `${'PÅ'} ${anvant} ${'AV'} ${sc.dagar} ${'DAGAR'}` : esc(sc.matare(s, r)[2])}</div>
+      <div class="ogtext" style="text-align:center">${n ? `PÅ ${anvant} AV ${sc.dagar} DAGAR` : esc(sc.matare(s, r)[2])}</div>
       ${gav ? `<div class="ogtext" style="text-align:center">${'BELÖNING'}: <b>+${esc(gav)}</b></div>` : ''}
       <div class="ogtext">${n === 3 ? 'BÄTTRE GÅR INTE. PROVA ETT ANNAT SCENARIO.' : 'SPELA IGEN FRÅN STARTSIDAN FÖR FLER STJÄRNOR. PARTIET FORTSÄTTER SOM VANLIGT.'}</div>`,
       knappar: [{ t: 'SPELA VIDARE', amber: true }] });
