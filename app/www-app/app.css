@@ -448,6 +448,7 @@ html #menu .card.appstart > .logo { order: 0; margin: 0 0 4px; font-size: 22px; 
 html #menu .card.appstart > #malmeny { order: 2; margin: -2px 0 0; }
 html #menu .card.appstart > #btnContinue, html #menu .card.appstart > #btnContinueRoom { order: 1; }
 html #menu .card.appstart > #btnSolo { order: 3; }
+html #menu .card.appstart > #btnEra { order: 3; }   /* HISTORISKT STARTÅR (s9) direkt under ERÖVRA VÄRLDEN (DOM-ordningen) */
 html #menu .card.appstart > #btnKampanj { order: 4; }
 html #menu .card.appstart > #scenrad { order: 5; }
 /* ⚡ SNABBSTART (guide.js, s4) delar rad med KAMPANJ */

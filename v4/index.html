@@ -1339,6 +1339,20 @@
   .svempty, .svnote { font-size: 7px; color: var(--holo-dim); line-height: 2; text-align: center; margin: 10px 0; }
   .svnote { color: var(--amber); }
   @media (max-width: 820px) { .svrow { flex-wrap: wrap; } .svbtns { max-width: none; width: 100%; justify-content: flex-start; } }
+  /* HISTORISKA STARTÅR (eras.js) */
+  .eracard { width: min(620px, 94vw); max-height: 90vh; overflow-y: auto; }
+  .eracard .tagline { line-height: 2; }
+  #eras .btn, #btnEra, #erafree { min-height: 44px; }
+  #eralist { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; text-align: left; }
+  .erarow { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 64px; padding: 10px; margin: 0; text-align: left; border: 1px solid rgba(55,224,255,0.35); background: rgba(10, 30, 45, 0.6); color: var(--text); font-family: inherit; cursor: pointer; }
+  .erarow:hover, .erarow:focus-visible { border-color: var(--amber); background: rgba(40, 28, 6, 0.6); }
+  .erayear { font-size: 16px; color: var(--amber); flex: none; width: 74px; text-align: center; line-height: 1.5; }
+  .erayear small { display: block; font-size: 14px; }
+  .erainfo { flex: 1; min-width: 0; }
+  .eraname { font-size: 9px; color: var(--amber); line-height: 1.7; }
+  .erawhen { font-size: 6px; color: var(--holo); line-height: 1.9; }
+  .eradesc { font-size: 6px; color: var(--text); line-height: 2; }
+  .eraname, .erawhen, .eradesc { display: block; }
   /* V5.18 LAG OCH ORDNING: fliken BROTT */
   .crtab .good { color: #4ae37a; } .crtab .bad { color: var(--red); } .crtab .flat { color: var(--amber); }
   .crtab .est { color: var(--holo-dim); margin-right: 2px; }
@@ -1659,12 +1673,23 @@
     <button id="btnContinue" class="btn amber" style="display:none">&#8635; FORTSÄTT SPELET</button>
     <button id="btnSaves" class="btn">&#128190; SPARADE SPEL</button>
     <button id="btnSolo" class="btn amber">&#9876; ERÖVRA VÄRLDEN (PROTOTYP)</button>
+    <button id="btnEra" class="btn">&#128220; HISTORISKT STARTÅR</button>
     <button id="btnJoin" class="btn amber">&#128101; SPELA MED KOMPISAR</button>
     <button id="btnTV" class="btn">&#128250; STARTA TV-LÄGE (STOR SKÄRM)</button>
     <a id="btnAppStore" class="btn" href="https://apps.apple.com/app/id6840295031?pt=129555837&amp;ct=imperium-webb&amp;mt=8" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">&#128241; HÄMTA I APP STORE</a>
     <div class="err" id="menuerr"></div>
     <a class="v1link" href="../v3/">&#8592; V3 — ARMÉER &amp; STRID</a>
     <div style="font-size:6px; color:var(--holo-dim); margin-top:10px; line-height:1.8">SPRITES: BERKLEYTORENO &amp; UMREX (NEWGROUNDS) — CC BY-NC-SA 3.0<br>TILES: KENNEY.NL — CC0 &nbsp;&#8226;&nbsp; INOFFICIELLT FANVERK<br>AUDIO: STABLE AUDIO OPEN — POWERED BY STABILITY AI &nbsp;&#8226;&nbsp; ACE-STEP<br>SMÅSTÄDER: GEONAMES.ORG — CC BY 4.0</div>
+  </div>
+</div>
+
+<!-- HISTORISKA STARTÅR (eras.js): börja 1914, 1939, 1962 eller 1989 med tidens gränser, ledare och allianser -->
+<div id="eras" class="overlay">
+  <div class="card eracard">
+    <div class="logo" style="font-size:14px">&#128220; HISTORISKT STARTÅR</div>
+    <div class="tagline">BÖRJA I EN ANNAN TID: DÅTIDENS GRÄNSER, RIKEN, LEDARE OCH ALLIANSER</div>
+    <div id="eralist"></div>
+    <button id="eraclose" class="btn">TILLBAKA</button>
   </div>
 </div>
 
