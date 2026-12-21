@@ -422,7 +422,13 @@ export class BattleA {
     });
   }
 
-  _sleep(ms) { return new Promise((r) => setTimeout(r, this.o.quick ? 0 : ms)); }
+  _sleep(ms, side = this.turn) { return new Promise((r) => setTimeout(r, this.o.quick ? 0 : ms / this._fart(side))); }
+  // appens guide (www-app/guide.js): fiendens drag i första striden går fortare (o.fiendeFart), och när generalen spelar
+  // dina förband (o.generalFart) går de också fortare. Pauserna och närstriden kortas, inget annat ändras.
+  _fart(side) {
+    const f = side === (this.mySide < 0 ? 0 : this.mySide) ? this.o.generalFart : this.o.fiendeFart;
+    return f > 1 ? Math.min(f, 6) : 1;
+  }
 
   // AI:n flyttar och anfaller med alla förband på sidan `side`. V5.30: den väljer rutan att skjuta ifrån efter
   // skadan (med höjdfördelen) och skyddet, söker sig fram över faktiskt farbar mark (broarna, gatorna) och ställer
@@ -516,7 +522,8 @@ export class BattleA {
     // försvararen svarar vid 1,9 s. Egna förband låter från vänster, fiendens från höger.
     const mine = this.mySide < 0 ? 0 : this.mySide;
     const panA = att.side === mine ? -0.45 : 0.45;
-    const ljudOm = (ms, f) => setTimeout(() => { if (!this.done || ms < 2000) f(); }, ms);
+    const fart = this._fart(att.side);
+    const ljudOm = (ms, f) => setTimeout(() => { if (!this.done || ms < 2000) f(); }, ms / fart);
     ljudOm(520, () => ljud.skott(att.type, { pan: panA }));
     ljudOm(1250, () => ljud.traff(def.type, dA >= def.hp, { pan: -panA }));
     if (dD) {
@@ -525,7 +532,7 @@ export class BattleA {
     }
     return new Promise((resolve) => {
       this.o.klinchEl.style.display = 'flex';
-      this.klinch = { att, def, dA, dD, t0: null, dur: dD ? 3000 : 2100, resolve };
+      this.klinch = { att, def, dA, dD, t0: null, dur: dD ? 3000 : 2100, fart, resolve };
     });
   }
 
@@ -533,7 +540,7 @@ export class BattleA {
     const k = this.klinch;
     if (!k) return;
     if (k.t0 == null) k.t0 = t;
-    const el = t - k.t0;
+    const el = (t - k.t0) * (k.fart || 1);
     const c = this.kctx, W = this.kcv.width, H = this.kcv.height;
     const B = this.biome;
     c.imageSmoothingEnabled = false;

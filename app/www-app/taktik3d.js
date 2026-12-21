@@ -452,7 +452,7 @@ class VyA extends Vy {
     const va = this.vis.get(k.att), vd = this.vis.get(k.def);
     // klockan startar först när båda står på sina rutor
     if (k.t0 == null || (va && va.gar) || (vd && vd.gar)) k.t0 = t;
-    const el = t - k.t0;
+    const el = (t - k.t0) * (k.fart || 1);   // guidens strid: fiendens tur och generalen går fortare (BattleA._fart)
     const p1 = Math.max(0, Math.min(1, (el - 500) / 900));
     const p2 = k.dD ? Math.max(0, Math.min(1, (el - 1900) / 900)) : 0;
     return {
@@ -635,26 +635,42 @@ class VyA extends Vy {
     b.floats = b.floats.filter((f) => f.ttl > 0);
   }
 
-  // tryck → ruta: nära ett förband = förbandets ruta (även flygplanet i luften), annars rutan under fingret (strålen
-  // mot marken, kullarna med)
+  // tryck → ruta (apprapporten m8: «trycket där handen pekar ska alltid ta»). Ett tryck på förbandets figur räknas som
+  // ett tryck på dess ruta: avståndet mäts till hela figuren (från foten till huvudet, flygplanet i luften), inte bara
+  // till en punkt vid foten. Står förbanden tätt väljs det förband eller den ruta som går att använda just nu (ett eget
+  // förband som inte gjort sitt drag, en fiende som blinkar, en ljus ruta) före det som inget gör.
   tryck(e) {
-    const r = this.b.canvas.getBoundingClientRect();
+    const b = this.b, r = b.canvas.getBoundingClientRect();
     const W = this.cw(), H = this.ch();
     const sx = (e.clientX - r.left) / r.width * W, sy = (e.clientY - r.top) / r.height * H;
-    let bast = null, bd = 12;
-    for (const u of this.b.units) {
-      const v = this.vis.get(u);
-      if (!v || u.hp <= 0) continue;
-      const [x, y] = this.proj(v.rot.position.clone().setY(isAir(u.type) ? (v.hojd || FLYG) : v.rot.position.y + 0.9));
-      const d = Math.hypot(x - sx, y - sy);
-      if (d < bd) { bd = d; bast = u; }
-    }
-    if (bast) return [bast.tx, bast.ty];
+    // rutan under fingret (strålen mot marken, kullarna med)
     this.ray.setFromCamera(new THREE.Vector2(sx / W * 2 - 1, -(sy / H * 2 - 1)), this.kam);
     const hit = this.falt ? this.ray.intersectObject(this.falt, false)[0] : null;
     const p = hit ? hit.point : new THREE.Vector3();
-    if (!hit && !this.ray.ray.intersectPlane(this.mark, p)) return [-1, -1];
-    return [Math.floor(p.x / T + COLS / 2), Math.floor(p.z / T + ROWS / 2)];
+    const mark = hit || this.ray.ray.intersectPlane(this.mark, p) ? [Math.floor(p.x / T + COLS / 2), Math.floor(p.z / T + ROWS / 2)] : [-1, -1];
+    const me = b.mySide;
+    const nytta = (u) => (b.sel ? (u.side !== me && b.attackFrom.has(u)) || (u.side === me && !u.moved && u !== b.sel) : u.side === me && !u.moved);
+    const markU = b.unitAt?.(mark[0], mark[1]);
+    if (markU && nytta(markU)) return mark;
+    // figurerna: avståndet till sträckan fot–huvud på skärmen
+    const nara = [];
+    for (const u of b.units) {
+      const v = this.vis.get(u);
+      if (!v || u.hp <= 0) continue;
+      const luft = isAir(u.type), y0 = v.rot.position.y;
+      const [ax, ay] = this.proj(v.rot.position.clone().setY(luft ? (v.hojd || FLYG) - 0.8 : y0 + 0.2));
+      const [bx, by] = this.proj(v.rot.position.clone().setY(luft ? (v.hojd || FLYG) + 1.2 : y0 + (u.type === 'INF' ? 3.4 : 2.9)));
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      const k = Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / l2));
+      const d = Math.hypot(sx - (ax + k * dx), sy - (ay + k * dy));
+      if (d < 18) nara.push({ u, d });
+    }
+    nara.sort((x, y) => x.d - y.d);
+    const bra = nara.find((x) => nytta(x.u));
+    if (bra) return [bra.u.tx, bra.u.ty];
+    if (markU || (b.sel && b.reach.has(mark[0] + ',' + mark[1]))) return mark;
+    if (nara.length && nara[0].d < 12) return [nara[0].u.tx, nara[0].u.ty];
+    return mark;
   }
 
   stang() {
