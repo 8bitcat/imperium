@@ -1,59 +1,61 @@
-# Överlämning (Imperium) – 2026-12-21 natt
+# Överlämning (Imperium) – 2026-12-21 kväll
 
-**Läget nu:** klart för stunden. Webben 5.39.0 är släppt. Ingen vakt, loop, byggkö eller grafikkortsjobb körs från den här
-sessionen. Tre bakgrundsagenter och en översättningsworkflow stoppades av 5-timmarsgränsen (se «Halvfärdigt» nedan).
-Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+**Läget nu:** webben 5.39.1 är klar och släppt. Inget arbete pågår. Ingen vakt, loop, byggkö eller grafikkortsjobb körs
+från den här sessionen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
 ## Klart
 
-- **Webben 5.39.0 «STATSSKICKET»:** 6067f5c, pushad, Pages `built 6067f5c`, `smoke.mjs` och `smoke.mjs --live` ALLT GRÖNT.
-  Carl 12-20 bad om färre händelser, varierade val som följer statsskicket, kartorna och att diktaturerna samarbetar.
-  - Vardags- och ministerhändelser kommer högst 3 per spelminut, oftast 1 (`flavorOk` i main.js).
-  - Varje händelse får 1–2 val som beror på statsskick, ideologi, lagar, krig och kassa (`v4/js/regime-choices.js`).
-    Val som bara passar fria eller hårda stater döljs.
-  - Följderna efter ministrarnas känslor drar sina val ur en pool (`minister-fallout.js`).
-  - Två nya kartlager, IDEOLOGI och DEMOKRATI, med legend. Skärmbilderna finns i scratchpad `k539/ideo.png` och `demo.png`.
-  - Diktaturbandet (`autoBond`): +22 i relationerna, inga ideologiska murar för allians, block och handel, 30 % billigare
-    råvaruavtal och inga sanktioner mellan diktaturer.
-- **Appen 1.6.3 (lobbyn)** är inskickad till App Review: bygge 33, inskicks-id b350b15e, `AFTER_APPROVAL`.
-- **i18n-reglerna** för `agencies-data2.js` och `minister-names.js` är gjorda (79d2a17). Det saknas ~4 200 nycklar per språk.
+- **Webben 5.39.1 «STATSSKICKET»:** e156113 är pushad, Pages `built e156113`, och `smoke.mjs` och `smoke.mjs --live` ger
+  ALLT GRÖNT. `check-events` ger 3 590 händelser och 0 fel. Det här är hela Carls begäran från 12-20:
+  - **Takten:** högst 3 vardagshändelser per spelminut, oftast 1.
+  - **Valen** följer statsskicket och politiken (`regime-choices.js`). Följderna drar sina val ur en pool.
+  - **Kartorna IDEOLOGI och DEMOKRATI** med legend.
+  - **Diktaturbandet:** relationer, allianser, block, handel och inga sanktioner mellan diktaturer.
+  - **Handeln** (`trade.js`, c7bc171):
+    - flöden per land, frihandelsavtal och embargo;
+    - ett frihandelsblock betyder fri handel: inga tullar och inga sanktioner mellan medlemmarna;
+    - fliken HANDEL och knapparna i landkortet.
+    - Bevis: scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\315618319302\scratchpad\handel.png` och `kort.png`.
+  - **Familjen V2** (merge 733eae3): 90 nya `fam2_`-händelser, övermod och bitterhet.
+  - **VARDAGEN V2** (merge dfdc1aa): 179 nya reglage, nu 322 i 21 grupper, och en sökruta.
+- **Appen 1.6.3 (lobbyn)** är inskickad: bygge 33, inskicks-id b350b15e, `AFTER_APPROVAL`.
 
-## Halvfärdigt (stoppades av gränsen 20 dec, återupptas efter 00:40)
+## Byggt men inte släppt (appspåret, rapportval s4 s5 s8)
 
-Allt detta är en del av Carls begäran 12-20 och ska ut i 5.39.x på webben:
+Agenterna har committat på egna grenar, som inte är inmergade i main än:
 
-1. **Handeln:** `v4/js/trade.js` är skriven men **inte inkopplad och inte committad**. Den innehåller flöden per land,
-   frihandelsavtal, embargo och ett frihandelsblock = fri handel. Kvar att göra:
-   - koppla in den i main.js: `s.handel` i `gamePayload`, `saveSession` och `restoreSession`, inkomsten i `tickDay`,
-     `tradeMods` i `extra`-kedjan och `tradeIndMul` i `applyGameToIndicators`;
-   - fliken 🚢 HANDEL i NATION;
-   - knapparna FRIHANDELSAVTAL och EMBARGO i landkortet (`renderFactTrade`);
-   - sanktionernas avdrag × (1 − andelen fri handel).
-2. **Familjen:** agenten `ae8d24096cdb33a96` i worktree `.claude/worktrees/agent-ae8d24096cdb33a96` ska lägga till
-   `family.js` FAM_V 2 och `events/familj2.js`. Återuppta den med SendMessage, granska och merga.
-3. **VARDAGEN V7:** agenten `ad40b48671b8d626f` i worktree `.claude/worktrees/agent-ad40b48671b8d626f` ska skriva
-   `budget-data7.js`. Återuppta den med SendMessage, granska och merga.
-4. Appens CSS för `#pollegend` (`app.css` och `spelvy.css`, som `#infralegend`).
-5. **Appspåret 1.6.4:**
-   - Agent A (s4 + s5) i `.claude/worktrees/agent-aa21ba0c7d2ab8741` och agent B (s8) i
-     `.claude/worktrees/agent-a0ba12ea6a8e48c4f` ska återupptas.
-   - Översättningsworkflowen ska köras vidare: `Workflow({scriptPath: …imperium-i18n-538-wf_3e1939dc-1e4.js,
-     resumeFromRunId: 'wf_3e1939dc-1e4'})`. de 04–07, id, nb, nl, pl, pt, tr och vi saknas.
+- **s4 Dagens kris och s5 Scenarier:** gren `worktree-agent-aa21ba0c7d2ab8741`, commits b838a12 och aec9d29. Fem
+  Playwright-prov gick igenom.
+  - Kvar: topplistan `io.eightbitcat.imperium.dagenskris` ska skapas i ASC (`node app/tools/asc-gamecenter.mjs skapa`,
+    sedan `koppla <version>`). Den dagliga omstarten är inte provad mot API:t.
+  - Gammalt fel: målet «BLI VÄRLDENS RIKASTE» blir klart direkt för USA (`mal.js`).
+- **s8 Kompiskrig i turordning:** gren `worktree-agent-a0ba12ea6a8e48c4f`, commits c81e5bb (servern) och 4344ea9 (appen).
+  Servertestet och tvåspelarprovet går igenom.
+  - Servern kan deployas före appen: `bash tools/server-deploy.sh` och sedan `node server/test.mjs https://imperium.8bitcat.io`.
+  - `app/build.mjs` kan krocka vid merge. Behåll båda sidor.
 
 ## Väntar
 
-- **På Apple:** godkännande av 1.6.3. Den släpps själv. Ingen OTA och inget nytt inskick medan den granskas.
+- **På Apple:** godkännande av 1.6.3. Ingen OTA och inget nytt inskick medan den granskas.
 
 ## Nästa steg när 1.6.3 är godkänd
 
-1. Gör klart översättningarna: `i18n-in.mjs`, och sedan 5.39-texterna.
-2. Skapa 1.6.4 med `asc-app.mjs ny-version` och What's New på 16 språk.
-3. Bygg via byggkön och kör `asc-testflight.mjs --bundle io.eightbitcat.imperium`. Carl ska stå som ACCEPTED eller INSTALLED.
-4. Kör likhetskollen och skicka in med `asc-app.mjs skicka`.
-5. Rör inte andra sessioners ocommittade filer: `.gitignore`, `ios-linux/inskickskoll.py`, `paketera.sh`, `.smoke-venus/`,
+1. Merga s4/s5 och s8 in i main och deploya servern för s8.
+2. Översätt:
+   - Kör översättningsworkflowen vidare (`resumeFromRunId: 'wf_3e1939dc-1e4'`). Där saknas de 04–07, id, nb, nl, pl, pt, tr
+     och vi.
+   - Översätt texterna från 5.39: regime-choices, minister-fallout, trade, familj2, budget-data7 (i18n-reglerna för
+     `budget-data7.js` saknas), scenario.js och kompiskrig.js.
+   - Avsluta med `i18n-in.mjs`.
+3. Skapa topplistan i Game Center och sedan version 1.6.4 (`asc-app.mjs ny-version`, What's New på 16 språk).
+4. Bygg via byggkön och kör `asc-testflight.mjs --bundle io.eightbitcat.imperium`. Carl ska stå som ACCEPTED eller INSTALLED.
+5. Kör likhetskollen, skicka in och bocka av s4, s5 och s8 med `framsteg.mjs`. Skicka klart-notiser.
+6. p3 (PPO) och p5 (AdMob) står på väntar.
+7. Rör inte andra sessioners ocommittade filer: `.gitignore`, `ios-linux/inskickskoll.py`, `paketera.sh`, `.smoke-venus/`,
    `app/grep.exe.stackdump`.
 
 ## Öppna frågor till Carl
 
-- Är en vardagshändelse per spelminut rätt takt (`FLAVOR_MAX` 3, `FLAVOR_EXTRA` 0,1 i main.js)?
-- Ska symbolerna `bu_scythe` och `he_keys` vara kvar i flaggskaparen?
+- Är en vardagshändelse per spelminut rätt takt (`FLAVOR_MAX` 3 och `FLAVOR_EXTRA` 0,1 i main.js)?
+- Familjen blir bortskämd och övermodig på ungefär 400 dagar om man alltid ger efter. Är det för fort (`familyDay`)?
+- Handeln kan som mest ge +150 % av dagsinkomsten (`GAIN_MAX` i trade.js). Är det rätt nivå?
