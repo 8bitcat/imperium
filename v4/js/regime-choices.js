@@ -166,7 +166,7 @@ export function shapeChoices(ev, c, r = Math.random, opt = {}) {
   th.delete('vardag');
   if (!th.size) return list;
   const fits = VAL.filter((v) => v.need.some((n) => tags.has(n)) && !v.th.includes('*') && v.th.some((x) => th.has(x))
-    && !list.some((ch) => ch.text === v.t) && !opt.recent?.(v.t)
+    && !list.some((ch) => ch.text === v.t) && !opt.recent?.('v' + VAL.indexOf(v))
     && (!v.minLedig && !v.minHumor || th.has('minister') && ev.choices.some((ch) => ch.minAvgang || ch.minHumor || ch.minLedig || ch.minXp)));
   if (!fits.length) return list;
   // de mest särskilda först (ett val för ett tema slår ett för alla teman), och sedan slumpen
@@ -189,7 +189,7 @@ export function shapeChoices(ev, c, r = Math.random, opt = {}) {
       ch.risk.win.vars = ch.risk.lose.vars = ch.vars;
       delete ch.temp;
     }
-    opt.mark?.(v.t);
+    opt.mark?.('v' + VAL.indexOf(v));
     list.push(ch);
   }
   return list;
