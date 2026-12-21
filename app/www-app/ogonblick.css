@@ -70,3 +70,17 @@
 #appogk .ogtid { color: var(--holo); opacity: 0.85; text-align: center; }
 #appogk .ogkn { display: flex; gap: 8px; margin-top: 14px; }
 #appogk .ogkn .btn { flex: 1; min-height: 44px; }
+
+/* HÄNDELSERUTAN (ogonblick.js glidRuta, apprapporten 12-21 a3): glider upp och tonas in på 0,25 s, tonas ut när den stängs */
+#eventovl.show, #modovl.show { animation: evtona 0.25s ease-out both; }
+#eventovl.show > .card, #modovl.show > .card { animation: evglid 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+#eventovl.evut:not(.show), #modovl.evut:not(.show) { display: flex; pointer-events: none; animation: evtonaut 0.25s ease-in both; }
+#eventovl.evut:not(.show) > .card, #modovl.evut:not(.show) > .card { animation: evglidut 0.25s ease-in both; }
+@keyframes evtona { from { opacity: 0; } }
+@keyframes evtonaut { to { opacity: 0; } }
+@keyframes evglid { from { opacity: 0; transform: translateY(28px) scale(0.97); } }
+@keyframes evglidut { to { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  #eventovl.show, #modovl.show, #eventovl.show > .card, #modovl.show > .card { animation: none; }
+  #eventovl.evut:not(.show), #modovl.evut:not(.show) { display: none; }
+}
