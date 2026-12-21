@@ -14,7 +14,18 @@
 .malbar { flex-basis: 100%; height: 6px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(55, 224, 255, 0.3); }
 .malbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb02e, #ffd24f); transition: width 0.4s; }
 .malstj { font-size: 10px; letter-spacing: 2px; }
-#appmal .malstj { text-align: center; font-size: 22px; margin: 6px 0 10px; animation: ogin 0.5s 0.2s both; }
+#appmal .malstj { text-align: center; font-size: 16px; margin: 4px 0 8px; }
+#appmal .malstj.stor { font-size: 24px; margin: 6px 0 10px; }
+/* a8: stjärnorna tänds en i taget (mal.js stjHtml sätter animation-delay) */
+#appmal .malstj i { display: inline-block; font-style: normal; margin: 0 3px; }
+#appmal .malstj i.pa { animation: maltand 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+#appmal .malstj i.av { opacity: 0.35; animation: ogin 0.3s 0.3s both; }
+@keyframes maltand {
+  0% { transform: scale(0.3) rotate(-30deg); opacity: 0.15; filter: grayscale(1); }
+  60% { transform: scale(1.35) rotate(8deg); opacity: 1; filter: grayscale(0) drop-shadow(0 0 10px rgba(255, 210, 79, 0.95)); }
+  100% { transform: none; opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 210, 79, 0.6)); }
+}
+@media (prefers-reduced-motion: reduce) { #appmal .malstj i { animation: none !important; } }
 #appmal { z-index: 88; }
 #appmal .card { max-width: 380px; text-align: left; }
 #appmal .logo { text-align: center; margin-bottom: 8px; }

@@ -6,6 +6,12 @@
 //     Danmark, ena Norden) med 1–3 stjärnor efter hur snabbt de klaras och startpengar för varje. Startas med
 //     knappen 🎖️ KAMPANJ på startsidan och hör till det partiet.
 // Allt sparas i telefonen per parti (saveId), inte i sparfilen: localStorage imperium.app.mal.
+// 12-21 (apprapporten imperium-guide):
+//   • malfix: BLI VÄRLDENS RIKASTE var klart direkt för USA (BNP:n är redan 29 000 mdr $). Ett rike som börjar nära
+//     USA:s BNP ska i stället fördubbla sin egen (startvärdet sparas per parti: p.bnp0).
+//   • a8: belöningen ges när spelaren trycker OK och flyger till resursraden (notiser.js flyg, som sviten), och
+//     kampanjens stjärnor tänds en i taget. Kort som väntar sparas (p.ej), så att ingen belöning går förlorad.
+//   • a9: ATT GÖRA får RIKETS MÅL innan rutan hinner visas (rutan hoppade när målen kom en sekund senare).
 (() => {
   'use strict';
   if (/[?&]server=1/.test(location.search)) return;
@@ -42,6 +48,9 @@
   const forband = (s) => (s.army?.units?.length || 0) + Object.values(s.garrisons || {}).reduce((a, g) => a + (g?.length || 0), 0);
   const dag = (s) => s?.clock?.day || 0;
   const RIKAST = 2.9e13;   // USA:s BNP 2024 i dollar – världens största ekonomi
+  // målet för just det här partiet: USA:s BNP, eller dubbla den egna för ett rike som redan är (nästan) lika rikt
+  const rikMal = (p) => (p?.bnp0 >= RIKAST * 0.8 ? p.bnp0 * 2 : RIKAST);
+  const mdr = (v) => Math.round(v / 1e9).toLocaleString('sv-SE');
   let bnpCache = { t: 0, v: 0 };
   function bnp() {
     if (performance.now() - bnpCache.t < 5000) return bnpCache.v;
@@ -67,7 +76,8 @@
       matare: (s) => { const m = new Set(egna(s)); const n = NORDEN.filter((c) => m.has(c)).length; return [n, 5, `${n}/5 LÄNDER`]; },
       lon: [{ typ: 'pengar', dagar: 30 }, { typ: 'pp', dagar: 20 }] },
     { id: 'rikast', ikon: '\u{1F4B0}', namn: 'BLI VÄRLDENS RIKASTE', text: 'EN BNP STÖRRE ÄN USA:S I DAG (29 000 MDR $)',
-      matare: () => { const v = bnp(); return [Math.min(v, RIKAST), RIKAST, `${Math.round(v / 1e9).toLocaleString('sv-SE')} / 29 000 MDR $`]; },
+      text2: (p) => `${'DU ÄR REDAN VÄRLDENS RIKASTE – FÖRDUBBLA DIN BNP'} (${mdr(rikMal(p))} ${'MDR $'})`,
+      matare: (s, p) => { const v = bnp(), m = rikMal(p); return [Math.min(v, m), m, `${mdr(v)} / ${mdr(m)} ${'MDR $'}`]; },
       lon: [{ typ: 'pengar', dagar: 60 }, { typ: 'rp', dagar: 30 }] },
     { id: 'manen', ikon: '\u{1F315}', namn: 'NÅ MÅNEN', text: 'FORSKA FRAM RYMDEN V OCH LANDA PÅ MÅNEN',
       matare: (s) => { const land = !!s.space?.bodies?.moon?.landed; const n = Math.min(5, rymdNiva()) + (land ? 1 : 0); return [n, 6, land ? 'LANDAT' : `RYMDEN ${Math.min(5, rymdNiva())}/5`]; },
@@ -98,7 +108,7 @@
       },
       lon: [{ typ: 'pengar', dagar: 20 }, { typ: 'rp', dagar: 15 }] },
     { id: 'k5', namn: 'ENA NORDEN', text: 'SVERIGE, NORGE, DANMARK, FINLAND OCH ISLAND I ETT RIKE', snabb: 300,
-      matare: (s) => MAL[0].matare(s),
+      matare: (s, k, p) => MAL[0].matare(s, p),
       lon: [{ typ: 'pengar', dagar: 60 }, { typ: 'pp', dagar: 30 }] },
   ];
   const stjarnor = (n) => '\u{2B50}'.repeat(n) + '\u{2606}'.repeat(3 - n);
@@ -111,21 +121,56 @@
   };
 
   // ---------- korten när något nås ----------
-  const ko = [];
-  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+  // p.ej = [{ t: 'mal', id } | { t: 'k', id, stj, steg, alla }]: korten som väntar på att visas (sparas). Belöningen
+  // ges först när spelaren trycker OK, och flyger då från knappen till resursraden (a8).
+  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar')
     && !document.querySelector('.overlay.show, #battle.show, #nation.show, #eventovl.show, #msheet.show, #appmeny.oppen, #mgora.show');
+  // stjärnorna tänds en i taget (mal.css .stj)
+  const stjHtml = (n, stor) => `<div class="malstj${stor ? ' stor' : ''}">${[0, 1, 2].map((i) => `<i class="${i < n ? 'pa' : 'av'}" style="animation-delay:${(0.45 + i * 0.4).toFixed(2)}s">${i < n ? '\u{2B50}' : '\u{2606}'}</i>`).join('')}</div>`;
+  function kortet(e, s, p) {
+    if (e.t === 'mal') {
+      const m = MAL.find((x) => x.id === e.id);
+      if (!m) return null;
+      const v = belopp(m.lon);
+      return { lon: m.lon, html: `<div class="ogband">\u{1F3AF} ${'MÅLET ÄR NÅTT'}</div><div class="logo" style="font-size:14px">${m.ikon} ${esc(m.namn)}</div>
+        ${v ? `<div class="ogtext" style="text-align:center">${'BELÖNING'}: <b>+${esc(v)}</b></div>` : ''}` };
+    }
+    const u = UPPDRAG.find((x) => x.id === e.id);
+    if (!u) return null;
+    const v = belopp(u.lon);
+    const nasta = UPPDRAG[e.steg];
+    return { lon: u.lon, html: `<div class="ogband">\u{1F396}\u{FE0F} ${'FÖRSTA IMPERIET'} · ${'UPPDRAG'} ${e.steg}/5</div>
+      <div class="logo" style="font-size:14px">${esc(u.namn)}</div>
+      ${stjHtml(e.stj, true)}
+      ${v ? `<div class="ogtext" style="text-align:center">${'STARTPENGAR'}: <b>+${esc(v)}</b></div>` : ''}
+      ${nasta ? `<div class="ogrubrik">${'NÄSTA UPPDRAG'}: ${esc(nasta.namn)}</div><div class="ogtext">${esc(nasta.text)}</div>`
+        : `<div class="ogrubrik">${'KAMPANJEN ÄR KLAR'}:</div>${stjHtml(e.alla || 1)}<div class="ogtext">${'NORDEN ÄR ETT RIKE. NU ÄR RESTEN AV VÄRLDEN DIN.'}</div>`}` };
+  }
+  let visas = null;
   function visaKo() {
-    if (!ko.length || !lugnt()) return;
-    const k = ko.shift();
+    const s = solo(), p = parti();
+    if (visas || !p?.ej?.length || !lugnt()) return;
+    const e = p.ej[0];
+    const k = kortet(e, s, p);
+    if (!k) { p.ej.shift(); spara(); return; }
     let ov = $('#appmal');
     if (!ov) { ov = document.createElement('div'); ov.id = 'appmal'; ov.className = 'overlay'; document.body.appendChild(ov); }
     ov.innerHTML = `<div class="card ogin">${k.html}<div class="ogkn"><button class="btn amber">OK</button></div></div>`;
-    ov.querySelector('.btn').addEventListener('click', () => ov.classList.remove('show'));
+    visas = e;
+    ov.querySelector('.btn').addEventListener('click', (ev) => {
+      const i = p.ej.indexOf(e);
+      if (i >= 0) p.ej.splice(i, 1);
+      spara();
+      // belöningen nu: mynten flyger från OK till resursraden och siffran räknar upp
+      let d = [];
+      try { d = B()?.ge?.(k.lon) || []; } catch { d = []; }
+      if (d.length) { try { window.__notiser?.flyg?.(ev.currentTarget, d); } catch { /* bara utan animation */ } }
+      ov.classList.remove('show');
+      visas = null;
+    }, { once: true });
     ov.classList.add('show');
   }
-  function belona(lon) {
-    try { const d = B()?.ge?.(lon) || []; return d.length ? B().belopp(d) : ''; } catch { return ''; }
-  }
+  const belopp = (lon) => { try { return B()?.belopp?.(B()?.varde?.(lon) || []) || ''; } catch { return ''; } };
 
   // ---------- varje sekund: räkna, belöna, spara ----------
   function kampanjStart(s, p) {
@@ -138,7 +183,11 @@
     if (sessionStorage.getItem(NY_KAMPANJ) === '1' && s && !s.home && Object.keys(S()?.cities || {}).length) {
       try {
         const g = A().globe, c = g.getCountry('752');
-        if (c && g.selectedId !== '752' && !document.querySelector('.overlay.show')) { g.select('752'); g.onSelect(c); g.animateTo?.(c.centroid, 2.6, 1400); }
+        if (c && g.selectedId !== '752' && !document.querySelector('.overlay.show')) {
+          g.select('752'); g.onSelect(c);
+          // a5: rakt till Sverige, ovanför landsrutan (kamera.js räknar bort rutans höjd)
+          if (window.__kamera?.tillLand) window.__kamera.tillLand('752', 2.6, 1400); else g.animateTo?.(c.centroid, 2.6, 1400);
+        }
       } catch { /* kartan laddas */ }
     }
     const p = parti();
@@ -149,17 +198,23 @@
       else if (!p.kampanj) kampanjStart(s, p);
     }
     let andrat = false;
+    // malfix: rikets BNP när partiet började (ett parti som redan pågick när rättningen kom: USA fördubblar)
+    if (p.bnp0 == null) {
+      const v = bnp();
+      if (v > 0 && (dag(s) <= 30 || s.home === '840')) { p.bnp0 = v; andrat = true; }
+      else if (v > 0) { p.bnp0 = 0; andrat = true; }
+    }
+    p.ej ||= [];
     // målen
     for (const m of MAL) {
       if (p.mal[m.id]) continue;
-      const [nu, mal] = m.matare(s);
+      if (m.id === 'rikast' && p.bnp0 == null) continue;   // (målet räknas först när startvärdet finns)
+      const [nu, mal] = m.matare(s, p);
       if (nu >= mal && mal > 0) {
-        const gav = belona(m.lon);
         p.mal[m.id] = dag(s);
+        p.ej.push({ t: 'mal', id: m.id });
         andrat = true;
         stat('mal_klart', { text: m.id });
-        ko.push({ html: `<div class="ogband">\u{1F3AF} ${'MÅLET ÄR NÅTT'}</div><div class="logo" style="font-size:14px">${m.ikon} ${esc(m.namn)}</div>
-          ${gav ? `<div class="ogtext" style="text-align:center">${'BELÖNING'}: <b>+${esc(gav)}</b></div>` : ''}` });
       }
     }
     // kampanjen
@@ -167,24 +222,17 @@
     if (k && k.steg < UPPDRAG.length) {
       const u = UPPDRAG[k.steg];
       if (u.id === 'k2' && k.bas == null) { k.bas = forband(s); andrat = true; }
-      const [nu, mal] = u.matare(s, k);
+      const [nu, mal] = u.matare(s, k, p);
       if (nu >= mal) {
         const dagar = dag(s) - (k.sedan ?? k.start);
         const n = dagar <= u.snabb ? 3 : dagar <= u.snabb * 2 ? 2 : 1;
-        const gav = belona(u.lon);
         k.klar.push({ id: u.id, dag: dag(s), stj: n });
         k.steg++;
         k.sedan = dag(s);
         k.bas = null;
         andrat = true;
         stat('kampanj_uppdrag', { text: u.id, stj: n });
-        const nasta = UPPDRAG[k.steg];
-        ko.push({ html: `<div class="ogband">\u{1F396}\u{FE0F} ${'FÖRSTA IMPERIET'} · ${'UPPDRAG'} ${k.steg}/5</div>
-          <div class="logo" style="font-size:14px">${esc(u.namn)}</div>
-          <div class="malstj">${stjarnor(n)}</div>
-          ${gav ? `<div class="ogtext" style="text-align:center">${'STARTPENGAR'}: <b>+${esc(gav)}</b></div>` : ''}
-          ${nasta ? `<div class="ogrubrik">${'NÄSTA UPPDRAG'}: ${esc(nasta.namn)}</div><div class="ogtext">${esc(nasta.text)}</div>`
-            : `<div class="ogrubrik">${'KAMPANJEN ÄR KLAR'}: ${stjarnor(Math.round(k.klar.reduce((a, x) => a + x.stj, 0) / 5))}</div><div class="ogtext">${'NORDEN ÄR ETT RIKE. NU ÄR RESTEN AV VÄRLDEN DIN.'}</div>`}` });
+        p.ej.push({ t: 'k', id: u.id, stj: n, steg: k.steg, alla: Math.round(k.klar.reduce((a, x) => a + x.stj, 0) / 5) });
       }
     }
     // startsidan: det närmaste målet
@@ -196,11 +244,11 @@
   }
   function sammanfattning(s, p) {
     const k = p.kampanj;
-    if (k && k.steg < UPPDRAG.length) { const u = UPPDRAG[k.steg]; return `\u{1F396}\u{FE0F} ${'UPPDRAG'} ${k.steg + 1}/5: ${u.namn} · ${u.matare(s, k)[2]}`; }
+    if (k && k.steg < UPPDRAG.length) { const u = UPPDRAG[k.steg]; return `\u{1F396}\u{FE0F} ${'UPPDRAG'} ${k.steg + 1}/5: ${u.namn} · ${u.matare(s, k, p)[2]}`; }
     let bast = null;
     for (const m of MAL) {
       if (p.mal[m.id]) continue;
-      const [nu, mal, t] = m.matare(s);
+      const [nu, mal, t] = m.matare(s, p);
       const andel = mal ? nu / mal : 0;
       if (!bast || andel > bast.andel) bast = { andel, text: `\u{1F3AF} ${m.namn} · ${t}` };
     }
@@ -224,21 +272,27 @@
         const klar = k.klar.find((x) => x.id === u.id);
         if (klar) { h += `<div class="malrad klar"><b>${i + 1}. ${esc(u.namn)}</b><span class="malstj">${stjarnor(klar.stj)}</span></div>`; return; }
         if (i !== k.steg) { h += `<div class="malrad las"><b>${i + 1}. ${esc(u.namn)}</b><span>\u{1F512}</span></div>`; return; }
-        const [nu, mal, t] = u.matare(s, k);
+        const [nu, mal, t] = u.matare(s, k, p);
         h += `<div class="malrad nu"><b>${i + 1}. ${esc(u.namn)}</b><span>${esc(t)}</span><div class="maltext">${esc(u.text)}</div>${matarHtml(nu, mal)}</div>`;
       });
     }
     h += `<div class="malh">\u{1F3AF} ${'RIKETS MÅL'} <span>${MAL.filter((m) => p.mal[m.id]).length}/${MAL.length}</span></div>`;
     for (const m of MAL) {
-      const [nu, mal, t] = m.matare(s);
+      const [nu, mal, t] = m.matare(s, p);
       const klar = !!p.mal[m.id];
-      const text = m.id === 'kontinent' ? `${'ALLA LÄNDER PÅ DIN KONTINENT'}` : m.text;
+      const text = m.id === 'kontinent' ? `${'ALLA LÄNDER PÅ DIN KONTINENT'}` : m.text2 && rikMal(p) !== RIKAST ? m.text2(p) : m.text;
       h += `<div class="malrad ${klar ? 'klar' : ''}"><b>${m.ikon} ${esc(m.namn)}</b><span>${klar ? '\u{2705}' : esc(t)}</span>
         ${klar ? '' : `<div class="maltext">${esc(text)} · ${'BELÖNING'}: ${esc(belopp(m.lon))}</div>${matarHtml(nu, mal)}`}</div>`;
     }
     if (sek.dataset.h !== h) { sek.innerHTML = h; sek.dataset.h = h; }
   }
-  const belopp = (lon) => { try { return B()?.belopp?.(B()?.varde?.(lon) || []) || ''; } catch { return ''; } };
+  // a9: målen ritas i samma ögonblick som ATT GÖRA öppnas (före första bildrutan), inte upp till en sekund senare
+  const vaktaGora = () => {
+    const g = $('#mgora');
+    if (!g) return void setTimeout(vaktaGora, 300);
+    new MutationObserver(() => { if (g.classList.contains('show')) ritaAttGora(); }).observe(g, { attributes: true, attributeFilter: ['class'] });
+  };
+  vaktaGora();
 
   // ---------- startsidan: KAMPANJ-knappen och det närmaste målet ----------
   function startsidan() {
@@ -265,5 +319,5 @@
   setInterval(() => { if ($('#menu.show')) startsidan(); }, 1000);
 
   setInterval(tick, 1000);
-  window.__mal = { las: () => st, tick, MAL, UPPDRAG, nollstall: () => { st = { p: {} }; spara(); } };   // provkörningen
+  window.__mal = { las: () => st, tick, MAL, UPPDRAG, parti, rikMal, nollstall: () => { st = { p: {} }; spara(); } };   // provkörningen
 })();

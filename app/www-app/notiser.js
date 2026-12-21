@@ -222,6 +222,16 @@
       }, 800 + ti * 160);
     });
   }
+  // 12-21 a8: samma flygning för målen, kampanjen, julgåvorna och vinterns belöningar. delar = vad __appBelon.ge gav
+  // ([{typ, v}]), redan lagt i kassan: siffran räknar upp från värdet före gåvan. fran = knappen (eller null = mitten).
+  function flyg(fran, delar) {
+    if (!Array.isArray(delar) || !delar.length) return;
+    const RK = { pengar: 'money', rp: 'rp', pp: 'pp', man: 'man' };
+    const fore = kassa();
+    for (const d of delar) if (RK[d.typ] && typeof fore[RK[d.typ]] === 'number') fore[RK[d.typ]] -= d.v || 0;
+    const el = fran?.getBoundingClientRect ? fran : { getBoundingClientRect: () => ({ left: innerWidth / 2 - 20, top: innerHeight * 0.45, width: 40, height: 40 }) };
+    flygIn(el, delar.map((d) => ({ typ: d.typ })), fore);
+  }
   // belöningar som väntar på ett solospel
   function vantandeBelon() {
     if (!st.vantar.length || !iRiket() || !B()?.ge) return;
@@ -604,5 +614,5 @@
     setInterval(vantandeBelon, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', koppla); else koppla();
-  window.__notiser = { las: () => st, rakna, visaSvit, planera, bjudIn, rumLank, belonFor, hamtaNyheter, nytt: () => nyttKo };   // provkörningen
+  window.__notiser = { las: () => st, rakna, visaSvit, planera, bjudIn, rumLank, belonFor, hamtaNyheter, flyg, nytt: () => nyttKo };   // provkörningen (flyg: mal.js, jul.js, vinter.js)
 })();
