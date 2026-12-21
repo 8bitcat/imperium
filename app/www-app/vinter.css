@@ -9,12 +9,18 @@
 #appvinter .vistege > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border: 1px solid rgba(191, 227, 255, 0.25); opacity: 0.6; }
 #appvinter .vistege > div.fatt { opacity: 1; border-color: #8fd0ff; background: rgba(143, 208, 255, 0.12); }
 #appvinter .vistege span { font-size: 14px; }
-#appvinter .vistege b { font-size: 7px; color: #dff3ff; font-weight: normal; }
-#appvinter .vistege i { font-size: 5px; font-style: normal; line-height: 1.4; text-align: center; color: var(--holo-dim); }
+#appvinter .vistege b { font-size: 8px; color: #dff3ff; font-weight: normal; }
+#appvinter .vistege i { font-size: 7px; letter-spacing: -0.5px; overflow-wrap: anywhere; font-style: normal; line-height: 1.4; text-align: center; color: var(--holo-dim); }
 #appvinter .ogrubrik { font-size: 8px; color: #8fd0ff; margin: 12px 0 4px; }
-#appvinter .ogtext { font-size: 7px; line-height: 1.7; margin: 6px 0; }
+#appvinter .ogtext { font-size: 8px; line-height: 1.8; margin: 6px 0; }
 #appvinter .vidim { color: var(--holo-dim); }
-#appvinter .viupp { font-size: 7px; line-height: 1.7; padding: 6px 8px; border: 1px solid rgba(191, 227, 255, 0.3); }
+#appvinter .viupp { font-size: 8px; line-height: 1.7; padding: 8px 8px; border: 1px solid rgba(191, 227, 255, 0.3); }
 #appvinter .viupp.klar { border-color: #4ae37a; color: #4ae37a; }
-#appvinter .btn { width: 100%; margin-top: 8px; }
+#appvinter .btn { width: 100%; margin-top: 8px; min-height: 44px; }
 #menu .card.appstart > #btnVinter { order: 3; border-color: #bfe3ff; color: #dff3ff; }
+
+/* u8: på en stående telefon två kolumner, så att belöningarnas namn (POLARFORSKNINGEN) ryms på en rad i 7 punkter */
+@media (max-width: 500px) {
+  #appvinter .vistege { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #appvinter .vistege i { overflow-wrap: normal; }
+}

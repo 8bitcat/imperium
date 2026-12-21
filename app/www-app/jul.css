@@ -19,9 +19,9 @@
 #appjul .julrad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 12px 0 10px; }
 #appjul .jd { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; font-family: inherit; color: inherit;
   border: 1px solid rgba(200, 60, 60, 0.45); border-radius: 6px; background: rgba(30, 6, 10, 0.65); cursor: default; }
-#appjul .jd small { font-size: 5px; color: var(--holo-dim); }
+#appjul .jd small { font-size: 7px; letter-spacing: -0.5px; color: var(--holo-dim); }
 #appjul .jd span { font-size: 16px; line-height: 1; }
-#appjul .jd b { font-weight: normal; font-size: 6px; line-height: 1.5; color: var(--holo-dim); min-height: 12px; display: flex; align-items: center; }
+#appjul .jd b { font-weight: normal; font-size: 7px; line-height: 1.5; color: var(--holo-dim); min-height: 12px; display: flex; align-items: center; }
 #appjul .jd.klar { border-color: #4ae37a; background: rgba(20, 60, 40, 0.5); }
 #appjul .jd.klar b { color: #4ae37a; font-size: 9px; }
 #appjul .jd.missad { opacity: 0.45; }
@@ -29,14 +29,14 @@
 #appjul .jd.idag b { color: var(--amber); }
 @keyframes julpuls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 #appjul .julgava { font-size: 8px; line-height: 2; color: var(--amber); margin-bottom: 8px; }
-#appjul .julmiss { color: var(--holo-dim); font-size: 6px; }
+#appjul .julmiss { color: var(--holo-dim); font-size: 7px; }
 #appjul .juluppdrag { display: flex; flex-direction: column; gap: 6px; padding: 8px; margin-bottom: 10px; font-size: 8px; line-height: 1.6;
   border: 1px dashed rgba(255, 211, 74, 0.55); border-radius: 6px; background: rgba(40, 30, 6, 0.55); }
 #appjul .juluppdrag b { font-weight: normal; color: #ffd34a; }
-#appjul .juluppdrag small { font-size: 6px; color: var(--holo-dim); }
+#appjul .juluppdrag small { font-size: 7px; color: var(--holo-dim); }
 #appjul .juluppdrag.klart { border-color: #4ae37a; }
 #appjul .juluppdrag.klart b { color: #4ae37a; }
-#appjul .julantal { font-size: 6px; color: var(--holo-dim); margin-top: 8px; }
+#appjul .julantal { font-size: 7px; color: var(--holo-dim); margin-top: 8px; }
 /* snön: fyrkantiga flingor bakom innehållet */
 .julsno { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; image-rendering: pixelated; }
 #menu > .julsno { position: fixed; }
@@ -44,3 +44,6 @@
 #btnJul.julny { animation: julpuls 1.4s ease-in-out infinite; box-shadow: 0 0 12px rgba(255, 211, 74, 0.5); }
 /* över vänsterspalten och ☰-arket (meny.css 79–80), under meddelandena (#toasts 95) – annars täcker spalten luckorna i stående läge */
 #appjul { z-index: 90; }
+
+/* u8 (apprapporten 21 dec): STÄNG och knapparna i kalendern minst 44 punkter höga */
+#appjul .julcard .btn { min-height: 44px; }

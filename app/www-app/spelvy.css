@@ -182,3 +182,14 @@ body.svp #chA::after { content: attr(data-rek); position: absolute; top: -9px; r
 #cblist .cbcard .svmer { position: absolute; right: 8px; bottom: 8px; padding: 6px 8px; min-height: 30px; font: inherit; font-size: 7px; background: rgba(120, 220, 255, 0.12); border: 1px solid rgba(120, 220, 255, 0.5); color: #cfe9f5; cursor: pointer; }
 #cblist .cbcard.svrek { outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); margin-top: 12px; }
 #cblist .cbcard.svrek::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: #ffb02e; color: #1a1004; }
+
+/* ---- u8 (apprapporten 21 dec): större text i nedre raden och i lådans handtag, lådan helt täckande ---- */
+body.svp #mrail button { flex: 1 1 auto; font-size: 7px; letter-spacing: -0.5px; padding: 6px 1px 4px; min-height: 44px; }
+body.svp #mrail .ml { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.svp #infopanel { background: #07111d; }   /* kartans namn syns inte längre igenom */
+body.svp #infopanel .ptitle { padding-top: 22px; }
+body.svp #infopanel .svhandtag { gap: 3px; }
+body.svp #infopanel .svhandtag i { width: 52px; height: 5px; background: var(--holo); opacity: 0.7; }
+body.svp #infopanel .svhandtag b { font-size: 7px; color: var(--holo); }
+/* meddelandena (app.js meddela) ovanför nedre raden i stället för över den */
+body.svp.svispel #appmsg { bottom: calc(var(--svtab) + 10px); }
