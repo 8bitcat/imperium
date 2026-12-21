@@ -112,7 +112,11 @@
   }
 
   // ---------- en liten ruta i spelets stil ----------
+  // (apprapporten 12-21 u4/a4: i ett parti på en stående telefon går meddelandet genom spelvyns lappkö, som väntar
+  // medan ATT GÖRA, RIKET, en händelse eller kampanjen är öppen. I butiken och köprutorna syns det direkt som förut.)
+  const KOPRUTOR = '#menu.show, #appbutik.show, #appfx.show, #appglans.show, #apprymd.show, #appbelon.show, #appogk.show, #bresult.show, #apptillbaka.show';
   function meddela(text, ms = 4500) {
+    if (solo()?.home && !document.querySelector(KOPRUTOR) && window.__spelvy?.lapp?.(text, 'amber')) return;
     let el = $('#appmsg');
     if (!el) {
       el = document.createElement('div');
@@ -832,9 +836,10 @@
     const id = s?.solo?.home || s?.me?.home;
     const c = id && g?.getCountry(id);
     if (!c) { meddela('DU HAR INGET HEMLAND ÄN – TRYCK PÅ ETT LAND OCH GÖR DET TILL HEMLAND', 4000); return; }
-    g.animateTo(c.centroid, Math.max(2.2, g.zoom || 0), 1200);
     g.select(c.id);
     try { g.onSelect?.(c); } catch { /* panelen öppnas inte i alla lägen */ }
+    // (12-21 a5) efter att landsrutan öppnats: kameran siktar så att landet hamnar ovanför den, inte bakom
+    if (!window.__kamera?.tillLand?.(c, Math.max(2.2, g.zoom || 0), 1200)) g.animateTo(c.centroid, Math.max(2.2, g.zoom || 0), 1200);
   }
   function tillMenyn() {
     let ov = $('#apptillbaka');

@@ -24,4 +24,4 @@
 
 /* a5: svitbelöningen flyger till kassan och siffran räknar upp */
 .svflyg { position: fixed; z-index: 9800; font-size: 22px; pointer-events: none; transform: translate(-50%, -50%); filter: drop-shadow(0 0 6px rgba(255, 210, 79, 0.8)); }
-#rmoney.svraknar { color: #ffd24f; text-shadow: 0 0 10px rgba(255, 210, 79, 0.9); transition: color .3s; }
+#rmoney.svraknar, #rrp.svraknar, #rpp.svraknar, #rman.svraknar { color: #ffd24f; text-shadow: 0 0 10px rgba(255, 210, 79, 0.9); transition: color .3s; }

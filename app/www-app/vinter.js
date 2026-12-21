@@ -17,7 +17,7 @@
   const meddela = (t, ms) => (B()?.meddela ? B().meddela(t, ms) : console.log(t));
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const iRiket = () => !!solo()?.home && !!solo()?.nation && S()?.mode === 'solo' && !$('#menu')?.classList.contains('show');
-  const lugnt = () => iRiket() && !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+  const lugnt = () => iRiket() && !S()?.battle && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar')
     && !document.querySelector('.overlay.show, #battle.show, #nation.show, #eventovl.show, #msheet.show, #mgora.show, #appmeny.oppen');
 
   const NYCKEL = 'imperium.app.vinter';
@@ -93,7 +93,8 @@
     st.fatt.push(t.sno);
     if (t.drakt) { st.drakt = true; st.pa = true; kladsel(); spara(); meddela('\u{1F9E5} VINTERDRÄKTEN ÄR DIN – DINA FÖRBAND STRIDER NU I VITT', 6000); stat('vinter_drakt'); return; }
     spara();
-    if (iRiket() && B()?.ge) { const v = B().ge(t.innehall); if (v.length) meddela(`${t.ikon} ${t.namn}: +${B().belopp(v)}`, 6000); }
+    // (12-21 a8: belöningen flyger till resursraden och räknas upp, som sviten – notiser.js flyg)
+    if (iRiket() && B()?.ge) { const v = B().ge(t.innehall); if (v.length) { try { window.__notiser?.flyg?.($('#appvinter.show #vistang'), v); } catch { /* */ } meddela(`${t.ikon} ${t.namn}: +${B().belopp(v)}`, 6000); } }
   }
 
   function vakt() {

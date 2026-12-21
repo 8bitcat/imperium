@@ -1,4 +1,4 @@
-/* KAMERAN OCH MARSCHEN (kamera.js, apprapporten a2, a7) */
+/* KAMERAN OCH MARSCHEN (kamera.js, apprapporten a2, a7; imperium-guide a5, a6, a10) */
 
 /* a2: klotet dyker mot fronten medan slagfältet tonas fram på 1 s */
 html.svdyk canvas#globe { transform: scale(2.4); transition: transform 0.9s cubic-bezier(0.5, 0, 0.9, 0.6); }
@@ -19,7 +19,27 @@ body.svp #infopanel.svmarsch .ptitle::after {
   content: '\2694\FE0F  ARMÉN MARSCHERAR'; display: block; margin-top: 4px; font-size: 7px; color: var(--amber);
   animation: svblink 1.6s ease-in-out infinite;
 }
+/* a10: landets ruta hålls stängd från framkomsten tills dyket ner i striden är klart */
+#infopanel.svdold, html.svdyk #infopanel { visibility: hidden; }
+
+/* a6: erövringen fylls på klotet – din färg sprider sig från huvudstaden, flaggan planteras där */
+#sverovra { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; }
+.svflagga { position: fixed; z-index: 7; width: 70px; height: 64px; pointer-events: none; transform: translate(-24px, -62px); transition: opacity 0.35s; }
+.svflagga.ut { opacity: 0; }
+.svflagga .ogstang {
+  position: absolute; left: 22px; bottom: 0; width: 4px; height: 0; background: linear-gradient(#e8d9b0, #8a7a55);
+  box-shadow: 0 0 0 1px #2a1c1e; animation: ogstang 0.35s 0.15s ease-out forwards;
+}
+.svflagga .ogduk {
+  position: absolute; left: 26px; top: 2px; font-size: 30px; line-height: 1; transform-origin: left center;
+  opacity: 0; animation: ogduk 0.5s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards, ogvaj 2.4s 1s ease-in-out infinite;
+}
+/* medan erövringen visas: inga paneler över klotet */
+html.sverovrar #infopanel { visibility: hidden; }
+
 @media (prefers-reduced-motion: reduce) {
   html.svdyk canvas#globe { transform: none; transition: none; }
   html.svdyk #battle.show { animation: none; }
+  .svflagga .ogstang { animation: none; height: 60px; }
+  .svflagga .ogduk { animation: none; opacity: 1; }
 }

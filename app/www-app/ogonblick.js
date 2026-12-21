@@ -24,7 +24,8 @@
   try { st = JSON.parse(localStorage.getItem(NYCKEL) || '{}') || {}; } catch { st = {}; }
   const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(st)); } catch { /* fullt */ } };
   const stat = (h, f) => { try { B()?.stat?.('h', h, f); } catch { /* ingen statistik */ } };
-  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+  // (12-21 a6: inte heller medan erövringen fylls på klotet – kamera.js – eller precis innan den börjar)
+  const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar') && !window.__kamera?.vantar?.()
     && !document.querySelector('.overlay.show, #battle.show, #nation.show, #eventovl.show, #msheet.show, #appmeny.oppen, #appogk.show');
 
   // ---------- NEDERLAGET ----------
@@ -208,6 +209,28 @@
     }
   }
 
+  // ---------- HÄNDELSERUTAN GLIDER IN OCH TONAS UT (apprapporten 12-21 a3) ----------
+  // Webbspelet slår bara av och på .show. In: CSS-animationen på .show (0,25 s upp och fram). Ut: rutan behåller
+  // display i 0,25 s med klassen .evut (utan tryck) och tonas bort. Kommer en ny händelse under tiden visas den direkt.
+  function glidRuta(id) {
+    const ov = document.getElementById(id);
+    if (!ov) return void setTimeout(() => glidRuta(id), 500);
+    let var_ = ov.classList.contains('show'), t = 0;
+    new MutationObserver(() => {
+      const nu = ov.classList.contains('show');
+      if (nu === var_) return;
+      var_ = nu;
+      clearTimeout(t);
+      if (nu) { ov.classList.remove('evut'); return; }
+      ov.classList.add('evut');
+      // (borttagen när toningen är klar – en tung bildruta kan skjuta upp starten, därför inte en fast tid)
+      t = setTimeout(() => ov.classList.remove('evut'), 900);
+    }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    ov.addEventListener('animationend', (e) => { if (e.target === ov && e.animationName === 'evtonaut') { clearTimeout(t); ov.classList.remove('evut'); } });
+  }
+  glidRuta('eventovl');
+  glidRuta('modovl');
+
   // ---------- allt tillsammans ----------
   let resVisad = false;
   function tick() {
@@ -228,5 +251,13 @@
     matning();
   }
   setInterval(tick, 200);
+  // (12-21 a9) NEDERLAG/SEGER läses av direkt när rutan visas – före första bildrutan – så att MOBILISERING och flaggan
+  // finns från start och rutan inte glider in en gång till 200 ms senare
+  const vaktaResultat = () => {
+    const r = $('#bresult');
+    if (!r) return void setTimeout(vaktaResultat, 500);
+    new MutationObserver(() => { if (syns(r) !== resVisad) tick(); }).observe(r, { attributes: true, attributeFilter: ['class'] });
+  };
+  vaktaResultat();
   window.__ogonblick = { las: () => st, nollstall: () => { st = {}; spara(); }, tick, erbjudande, nyttLand };   // provkörningen
 })();

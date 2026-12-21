@@ -19,9 +19,11 @@
   const iRiket = () => !!solo()?.home && !!solo()?.nation && S()?.mode !== 'player' && !$('#menu')?.classList.contains('show');
   const meddela = (t, ms) => (B()?.meddela ? B().meddela(t, ms) : console.log(t));
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // 12-21 a8: gåvan flyger till resursraden och räknas upp, som sviten (notiser.js flyg)
+  const flyg = (fran, v) => { try { window.__notiser?.flyg?.(fran, v); } catch { /* bara utan animation */ } };
   // m4/m5: aldrig medan hemlandet och faktionen väljs (menyn är stängd men riket finns inte än) eller guiden syns
   const valjer = () => !$('#menu')?.classList.contains('show') && !(solo()?.home && solo()?.nation);
-  const lugnt = () => !S()?.battle && !valjer() && !document.documentElement.classList.contains('gaktiv')
+  const lugnt = () => !S()?.battle && !valjer() && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar')
     && !document.querySelector('.overlay.show:not(#menu), #battle.show, #nation.show, #eventovl.show, #msheet.show');
 
   const NYCKEL = 'imperium.app.jul';
@@ -95,19 +97,21 @@
     spara();
     stat('jul_uppdrag');
     const v = B()?.ge ? B().ge(UPPDRAG_GAVA) : [];
+    flyg($('#appjul.show #julstang'), v);
     meddela(`\u{1F384} JULUPPDRAGET ÄR KLART: +${v.length ? B().belopp(v) : '5 DAGARS INKOMST + 5 DAGARS FORSKNING'}`, 6000);
     if ($('#appjul')?.classList.contains('show')) visa();
   }
 
   // ---------- att öppna en lucka ----------
   const kanOppna = (n) => pagar() && !st.gavor.includes(n) && (n === lucka() || (n === lucka() - 1 && !st.gavor.includes(lucka() - 1) && st.tagitIgen !== idag()));
-  function oppna(n) {
+  function oppna(n, fran) {
     if (!kanOppna(n)) return;
     const g = GAVOR[n - 1];
     st.gavor.push(n);
     if (n !== lucka()) st.tagitIgen = idag();
     if (iRiket() && B()?.ge) {
       const v = B().ge(g.innehall);
+      flyg(fran, v);
       meddela(`\u{1F381} LUCKA ${n}: +${B().belopp(v)}`, 5000);
     } else {
       st.vantar.push(g.innehall);
@@ -122,6 +126,7 @@
     const alla = st.vantar.splice(0);
     spara();
     const v = alla.flatMap((x) => B().ge(x));
+    flyg(null, v);
     if (v.length) meddela(`\u{1F381} DINA JULGÅVOR LIGGER NU I RIKET: +${B().belopp(v)}`, 5000);
   }
 
@@ -135,7 +140,7 @@
       document.body.appendChild(ov);
       ov.addEventListener('click', (e) => {
         const l = e.target.closest('[data-lucka]');
-        if (l) return void oppna(+l.dataset.lucka);
+        if (l) return void oppna(+l.dataset.lucka, l);
         if (e.target.closest('#julstang') || e.target === ov) { ov.classList.remove('show'); sno(false, ov); }
       });
     }
