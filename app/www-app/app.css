@@ -389,3 +389,22 @@ html.gaktiv #svtips { display: none !important; }
 #demands .demseg .lawopt { min-height: 36px; margin: 0; padding: 5px 4px; font-size: 7px; line-height: 1.6; text-align: center; white-space: normal; }
 #demands .demseg .lawopt.cur { box-shadow: inset 0 0 0 1px var(--amber); }
 #demConfirm { min-height: 48px; }
+
+/* ---- a7 SEGERÖGONBLICKET (strid3d.js segra): SEGER! över slagfältet i 1,5 s, guiden viker undan, sedan tonas
+   FREDSVILLKOR in ---- */
+.b3wrap .b3seger { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(4, 8, 15, 0.55) 0%, rgba(4, 8, 15, 0.15) 55%, rgba(4, 8, 15, 0) 75%);
+  animation: b3segerIn 0.35s ease-out both; }
+.b3wrap .b3seger b { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: clamp(22px, 9vw, 44px); letter-spacing: 3px; color: #ffd24f;
+  text-shadow: 3px 3px 0 #2a1c1e, 0 0 18px rgba(255, 176, 46, 0.85), 0 0 40px rgba(255, 176, 46, 0.45);
+  animation: b3segerText 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both, b3segerPuls 1.1s 0.55s ease-in-out infinite; }
+@keyframes b3segerIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes b3segerText { 0% { transform: scale(2.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes b3segerPuls { 50% { text-shadow: 3px 3px 0 #2a1c1e, 0 0 26px rgba(255, 210, 79, 1), 0 0 60px rgba(255, 176, 46, 0.6); } }
+html.b3seger #appguide { display: none !important; }
+html.b3seger #toasts { visibility: hidden; }
+html.b3kravin #demands.show { animation: b3kravIn 0.6s ease-out both; }
+html.b3kravin #demands.show .card { animation: b3kravKort 0.6s ease-out both; }
+@keyframes b3kravIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes b3kravKort { from { transform: translateY(18px) scale(0.97); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .b3wrap .b3seger b { animation: none; } html.b3kravin #demands.show, html.b3kravin #demands.show .card { animation: none; } }

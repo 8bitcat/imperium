@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BattleB } from '../js/battleB.js';
 import { BIOMES, drawHpBadge, UNIT_TYPES, isAir, normType } from '../js/units.js';
 import { ALIENS } from '../js/space-data.js';
+import { ljud } from '../js/ljud.js';
 
 const W = 480, H = 270;          // BattleB:s värld i bildpunkter
 const S = 0.15;                  // meter per bildpunkt: slagfältet blir 72 × 40,5 m
@@ -26,6 +27,11 @@ const SKALA = { INF: 1.9 };   // större än verkligheten, som i ett strategispe
 // flyghöjden: helikoptern lägre än jaktplanet (V5.29: FLYG delades i HELI och JAKT; gamla FLYG räknas som JAKT)
 const HOJD = { INF: 0, MEK: 0, TANK: 0, HELI: 5.6, JAKT: 7.5, FLYG: 7.5 };
 const MARKFORDON = (typ) => typ === 'MEK' || typ === 'TANK';
+// a14: siffrornas duk i HUD_K gånger BattleB:s upplösning; etiketten 3/4 så stor som förr, bredvid förbandet
+const HUD_K = 2, ETIKETT = 1.5;
+// a7: segerns tider (ms och s): SEGER! kommer efter `band` ms och står `visas` ms, sedan kraven. Stången reses vid
+// `stang` s och duken hissas vid `hissa` s.
+const SEGER = { band: 450, visas: 1500, stang: 0.45, hissa: 0.95 };
 // fraktionernas egna fordon (Carl 12-08: «varje faktion måste få helt egna enheter»): <klass>_<fraktion>
 export const KORT = { jarngardet: 'jarn', vintergardet: 'vinter', askgardet: 'ask', stjarnsamvaldet: 'stjarn', skuggkaren: 'skugg', sollegionen: 'sol', vargharen: 'varg' };
 const KLASS = { MEK: 'mek', TANK: 'vagn', HELI: 'heli', JAKT: 'jakt' };
@@ -396,6 +402,9 @@ class Vy {
     this.forra = null;
     this.ray = new THREE.Raycaster();
     this.mark = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    // a7 SEGERÖGONBLICKET: när sista fienden faller väntar kraven tills segern har synts på slagfältet
+    const slut = b.o?.onEnd;
+    if (b.o) b.o.onEnd = (r) => this.slutet(r, slut);
     this.bygg().then(() => { if (!this.borta) { this.klar = true; this.wrap.classList.add('b3on'); } })
       .catch((e) => { console.warn('3D-striden kunde inte byggas, ritar 2D', e); this.trasig = true; });
   }
@@ -459,6 +468,9 @@ class Vy {
     for (const u of b.units) await this.skapa(u);
     this.ringGeo = new THREE.RingGeometry(0.95, 1.2, 28).rotateX(-Math.PI / 2);
     this.ringar(b.units);
+    // a14 (apprapporten 12-21): siffrorna i dubbel upplösning, mindre och bredvid förbanden (se hud())
+    this.hk = HUD_K;
+    b.canvas.width = W * HUD_K; b.canvas.height = H * HUD_K;
   }
 
   ringar(units) {
@@ -672,6 +684,131 @@ class Vy {
     this.fx = this.fx.filter((f) => f.liv > 0);
   }
 
+  // ---------------------------------------------------------------- a7 SEGERÖGONBLICKET
+  // Apprapporten 12-21: «Sista fienden faller, och bilden klipps hårt till FREDSVILLKOR». Nu: kameran zoomar ut, dina
+  // förband jublar (hoppar, skjuter salut och snurrar), din flagga reses där den sista fienden föll och SEGER! står i
+  // 1,5 s. Sedan kommer kraven (FREDSVILLKOR tonas in, app.css). Bara när du själv vann och alla fiender är borta –
+  // reträtt, tidsgräns, åskådare och provkörningar (o.quick) går direkt vidare som förut.
+  slutet(r, slut) {
+    const b = this.b, me = Math.max(0, b.mySide ?? 0);
+    const kvar = (b.units || []).some((u) => u.side !== me && u.hp > 0);
+    if (this.seger || r?.winner !== me || r.retreat || r.foeRetreat || r.timeout || kvar || (b.mySide ?? 0) < 0 || b.o?.quick
+      || !this.klar || this.trasig || this.borta) return slut?.(r);
+    this.segra(r, slut);
+  }
+  segra(r, slut) {
+    const t0 = performance.now();
+    // var föll den sista fienden? (den som just försvann ur striden, annars mitt bland dina förband)
+    const me = Math.max(0, this.b.mySide ?? 0);
+    let plats = null;
+    for (const [u, v] of this.vis) if (u.side !== me) plats = v.rot.position.clone();
+    for (const v of this.doende) if (v.sida !== me) plats = v.rot.position.clone();
+    if (!plats) {
+      const mina = [...this.vis.values()].filter((v) => v.sida === me);
+      plats = mina.reduce((a, v) => a.add(v.rot.position), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, mina.length));
+    }
+    plats.y = this.hv ? this.hv(plats.x, plats.z) : 0;
+    this.seger = { t0, plats };
+    this.flagga = this.byggFlagga(plats);
+    try { ljud.fanfar('seger'); } catch { /* */ }
+    const html = document.documentElement;
+    html.classList.add('b3seger');
+    const band = this.segerBand = document.createElement('div');
+    band.className = 'b3seger';
+    band.innerHTML = '<b></b>';
+    band.firstChild.textContent = 'SEGER!';
+    setTimeout(() => { if (!this.borta) this.wrap.appendChild(band); }, SEGER.band);
+    // BattleA slutar rita när striden är slut: segern ritas här
+    const loop = (t) => { if (this.borta || !this.seger) return; this.rita(t); this.segerRaf = requestAnimationFrame(loop); };
+    this.segerRaf = requestAnimationFrame(loop);
+    setTimeout(() => {
+      html.classList.remove('b3seger');
+      html.classList.add('b3kravin');   // FREDSVILLKOR tonas in
+      setTimeout(() => html.classList.remove('b3kravin'), 900);
+      this.seger = null;
+      cancelAnimationFrame(this.segerRaf);
+      slut?.({ ...r, fanfarKlar: true });
+    }, SEGER.band + SEGER.visas);
+  }
+  // en flaggstång med din flagga (eget märke eller landets) som reses ur marken
+  byggFlagga(p) {
+    const g = new THREE.Group(), hoj = (this.tak || 5) * 1.6;
+    const metall = new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.35, metalness: 0.7 });
+    const stang = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, hoj, 8).translate(0, hoj / 2, 0), metall);
+    const knopp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffd24f, roughness: 0.3, metalness: 0.8 }));
+    knopp.position.y = hoj + 0.12;
+    const fot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.25, 10), new THREE.MeshStandardMaterial({ color: 0x6b6358, roughness: 0.9 }));
+    fot.position.y = 0.12;
+    const bw = hoj * 0.56, bh = bw * 2 / 3;
+    const dukGeo = new THREE.PlaneGeometry(bw, bh, 14, 4).translate(bw / 2, -bh / 2, 0);
+    const dukMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide });
+    const duk = new THREE.Mesh(dukGeo, dukMat);
+    duk.userData.x0 = Float32Array.from(dukGeo.attributes.position.array);
+    // färgen tills bilden laddats (och om den inte finns): rikets färg
+    const S = window.IMPERIUM, s = S?.solo, hem = s?.home;
+    const farg = (S?.mode === 'player' ? S?.me?.color : s?.color) || s?.claims?.[hem]?.color || FARG[0];
+    dukMat.color.set(farg);
+    const a2 = S?.facts?.[hem]?.a2?.toLowerCase();
+    const url = (a2 && window.__imperium?.globe?._custom?.[a2.toUpperCase()]) || (a2 && `vendor/flags/w80/${a2}.png`);
+    if (url) new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; dukMat.map = t; dukMat.color.set(0xffffff); dukMat.needsUpdate = true; }, undefined, () => {});
+    const lyft = new THREE.Group(); lyft.add(duk);
+    lyft.position.y = 0.6;
+    for (const m of [stang, knopp, fot, duk]) { m.castShadow = true; m.receiveShadow = true; }
+    g.add(fot, stang, knopp, lyft);
+    g.position.copy(p);
+    g.scale.set(1, 0.001, 1);
+    // dukens yta vänd mot kameran (lite snett), och lyft uppåt mot den: kameran ser striden snett uppifrån, så en lodrät
+    // duk syns annars bara som en kant
+    const mot = this.kam.position.clone().sub(p); g.rotation.y = Math.atan2(mot.x, mot.z) - 0.4;
+    duk.rotation.x = -Math.asin(Math.min(1, mot.y / Math.max(1e-6, mot.length()))) * 0.7;
+    this.scen.add(g);
+    return { g, lyft, duk, hoj, bh };
+  }
+  // jublet, flaggan och kameran, varje bildruta under segern (efter uppdatera())
+  jubla(t) {
+    const sg = this.seger; if (!sg) return;
+    const e = (performance.now() - sg.t0) / 1000, me = Math.max(0, this.b.mySide ?? 0);
+    const mjuk = (x) => { x = Math.min(1, Math.max(0, x)); return 1 - Math.pow(1 - x, 3); };
+    let i = 0;
+    for (const [u, v] of this.vis) {
+      if (u.side !== me || u.hp <= 0) continue;
+      const fas = i++ * 1.7, hopp = Math.max(0, Math.sin(e * 9 + fas));
+      if (v.man) {
+        v.man.forEach((s, j) => { if (!s.dod) s.o.position.y = Math.max(0, Math.sin(e * 10 + fas + j * 1.1)) * 0.6; });
+        // salut: ett skott rakt upp då och då
+        if (e > 0.3 && t >= (v.salut || 0)) {
+          v.salut = t + 450 + Math.random() * 500;
+          const s = v.man.find((x) => !x.dod);
+          if (s) { const fran = s.o.localToWorld(new THREE.Vector3(0.6, 1.5, 0)); this.skott(fran, fran.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 9, (Math.random() - 0.5) * 2)), v.eld, 0.035, 0.2); }
+        }
+      } else if (v.vagn) {
+        v.vagn.rot.position.y += hopp * 0.22;
+        if (v.vagn.torn) v.vagn.torn.rotation.y = Math.sin(e * 3 + fas) * 0.7;
+      } else if (v.plan) {
+        v.riktning += 0.035; v.rot.rotation.y = v.riktning;            // ett ärevarv
+        v.plan.position.y += Math.sin(e * 4 + fas) * 0.5;
+      }
+      if (v.ring) { v.ring.material.color.set(Math.floor(e * 4) % 2 ? '#ffd24f' : FARG[me]); v.ring.material.opacity = 0.85; }
+    }
+    // flaggan: stången reses (0,5–1,1 s), duken hissas (1,0–1,6 s) och vajar
+    const f = this.flagga;
+    if (f) {
+      f.g.scale.y = Math.max(0.001, mjuk((e - SEGER.stang) / 0.6));
+      f.lyft.position.y = 0.6 + (f.hoj - 0.6) * mjuk((e - SEGER.hissa) / 0.6) - 0.05;
+      const pos = f.duk.geometry.attributes.position, x0 = f.duk.userData.x0;
+      for (let k = 0; k < pos.count; k++) { const x = x0[k * 3]; pos.setZ(k, Math.sin(x * 2.2 - e * 7) * 0.12 * x); }
+      pos.needsUpdate = true; f.duk.geometry.computeVertexNormals();
+    }
+    this.segerKamera?.(e, mjuk);
+  }
+  // realtidsstriden: kameran står still i striden – zooma ut från den
+  segerKamera(e, mjuk) {
+    this.kam0 ||= this.kam.position.clone();
+    const k = 1 + 0.16 * mjuk(e / 1.4);
+    this.kam.position.copy(this.kam0).multiplyScalar(k);
+    this.kam.lookAt(0, 0, 2.5);
+  }
+
   rita(t) {
     const r = this.wrap.getBoundingClientRect();
     const bw = Math.round(r.width), bh = Math.round(r.height);
@@ -683,6 +820,7 @@ class Vy {
       this.kam.aspect = bw / bh; this.kam.updateProjectionMatrix();
     }
     this.uppdatera(t);
+    if (this.seger) this.jubla(t);
     renderer.render(this.scen, this.kam);
     this.hud();
   }
@@ -693,7 +831,8 @@ class Vy {
     return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H];
   }
   hud() {
-    const b = this.b, c = b.ctx;
+    const b = this.b, c = b.ctx, k = this.hk || 1;
+    c.setTransform(k, 0, 0, k, 0, 0);   // allt nedan i BattleB:s 480×270
     c.clearRect(0, 0, W, H);
     c.imageSmoothingEnabled = false;
     for (const u of b.units) {
@@ -704,10 +843,15 @@ class Vy {
         c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(Math.round(bx) - 1, Math.round(by) - 1, 3, 3);
       }
     }
+    // a14: etiketten bredvid förbandet (ringens högra kant sett från kameran), i förbandets mitthöjd
+    const hoger = new THREE.Vector3().setFromMatrixColumn(this.kam.matrixWorld, 0).setY(0).normalize();
     for (const u of b.units) {
       if (u.hp <= 0) continue;
-      const [x, y] = this.skarm(u.x, u.y, HOJD[u.type] + (u.type === 'INF' ? 3.8 : 3.2));
-      drawHpBadge(c, u.hp, Math.round(x) + 4, Math.round(y) - 4, 1);
+      const v = this.vis.get(u), typ = normType(u.type);
+      const mitt = varld(u.x, u.y, (HOJD[typ] || 0) + (HOJD[typ] ? 0.4 : 1.1));
+      const [, y] = this.proj3(mitt);
+      const [x] = this.proj3(mitt.addScaledVector(hoger, (v?.ring?.scale.x || 3) * 1.2));
+      drawHpBadge(c, u.hp, Math.round(x * k + ETIKETT) / k, Math.round(y * k - 11 * ETIKETT / 2) / k, ETIKETT / k);
     }
     if (b.box) {
       const { x0, y0, x1, y1 } = b.box;
@@ -715,7 +859,9 @@ class Vy {
       c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath();
       hörn.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.stroke();
     }
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
+  proj3(p) { const q = p.clone().project(this.kam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; }
 
   // tryck → världen: nära en enhet = enheten (även flygplanet i luften), annars punkten på marken
   tillVarld(e) {
@@ -737,6 +883,9 @@ class Vy {
 
   stang() {
     this.borta = true;
+    this.seger = null; cancelAnimationFrame(this.segerRaf);
+    this.segerBand?.remove();
+    document.documentElement.classList.remove('b3seger');
     this.wrap?.classList.remove('b3on', 'b3vant', 'b3a');
     if (this.scen) {
       this.scen.traverse((o) => { if (o.isMesh && o.geometry && !o.isInstancedMesh) { /* mallarnas geometrier delas – rör dem inte */ } });
@@ -765,6 +914,7 @@ P._draw = function (t) {
   if (v.klar && !v.trasig && !v.borta) { try { v.wrap.classList.remove('b3vant'); return v.rita(t); } catch (e) { console.warn('3D-striden föll, ritar 2D', e); v.trasig = true; v.wrap?.classList.remove('b3on'); } }
   if (!v.trasig && !v.borta) { v.wrap?.classList.add('b3vant'); return vanta(this.canvas, t); }
   v.wrap?.classList.remove('b3vant');
+  if (this.canvas.width !== W) { this.canvas.width = W; this.canvas.height = H; }   // siffrornas dubbla upplösning (a14) bort
   return draw2d.call(this, t);   // nödfallet: ingen WebGL på telefonen
 };
 P._toWorld = function (e) {
@@ -780,7 +930,7 @@ P._frame = function (t) {
   if (w && !w.klar && !w.trasig && !this.done) { this.lastT = null; this._draw(t); this._raf = requestAnimationFrame((tt) => this._frame(tt)); return; }
   frame2d.call(this, t);
   const v = this._v3;
-  if (this.done && v?.klar && !v.borta && (v.doende.length || v.fx.length) && !this.booms.length) {
+  if (this.done && v?.klar && !v.borta && !v.seger && (v.doende.length || v.fx.length) && !this.booms.length) {
     this._raf = requestAnimationFrame((tt) => this._frame(tt));
   }
 };
