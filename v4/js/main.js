@@ -13325,6 +13325,14 @@ function startBattle(kind) {
   // hela arméerna skickas in — BattleA slår själv ihop dem så att de får plats
   const def = (state.mode === 'solo' ? countryArmy(target.id).units : defenderArmy(target, state.facts[target.id])).map((u) => ({ ...u }));
   if (!def.length) def.push(mkUnit('INF', 1)); // sista garnisonen
+  // appens guide (app/www-app/guide.js, apprapporten m2): den första striden är liten. state.guideBattle = { cid, maxDef }
+  // låter bara de svagaste maxDef förbanden försvara landet; resten står kvar hemma (state.battleRest, finishBattle)
+  state.battleRest = null;
+  const gb = state.mode === 'solo' && state.guideBattle && String(state.guideBattle.cid) === String(target.id) ? state.guideBattle : null;
+  if (gb?.maxDef > 0 && def.length > gb.maxDef) {
+    def.sort((a, b) => (UNIT_W[a.type] || 1) * (a.hp ?? 10) - (UNIT_W[b.type] || 1) * (b.hp ?? 10));
+    state.battleRest = def.splice(gb.maxDef);
+  }
   const atk = state.solo.army.units.map((u) => ({ ...u }));
   state.battleCount = { mine: atk.length, foe: def.length, w: forceValue(atk), fw: forceValue(def) };   // 5.38.1 (m14): NEDERLAG säger varför
   const biome = biomeFor(target);
@@ -13349,6 +13357,7 @@ function startBattle(kind) {
     setStatus: (s) => { $('#bstatus').textContent = s; },
     setTerrain: renderTerrBadge,
     onEnd: (result) => finishBattle(result),
+    fiendeFart: gb?.fart || 1,   // guidens strid: fiendens tur går fortare (BattleA._fart)
   };
   state.battle = kind === 'A' ? new BattleA(opts) : new BattleB(opts);
   if (state.battle.mapName) $('#btitle').textContent += ` • ${state.battle.mapName}`;   // V5.30
@@ -13367,8 +13376,11 @@ function finishBattle(result) {
 
   // försvararens förluster består — den stående armén tar stryk
   if (state.mode === 'solo' && result.defSurvivors) {
-    countryArmy(target.id).units = expandUnits(result.defSurvivors).map((u) => ({ ...u, side: 1 }));
+    // guidens strid: förbanden som stod utanför kommer tillbaka om landet håller (vid en seger är försvaret slaget)
+    const rest = result.winner === 0 ? [] : state.battleRest || [];
+    countryArmy(target.id).units = [...expandUnits(result.defSurvivors), ...rest].map((u) => ({ ...u, side: 1 }));
   }
+  state.battleRest = null;
 
   const victory = result.winner === 0;
   if (!result.retreat) newsFor(victory ? 'war_won' : 'war_lost', { land: target?.name || '' });   // V5.20
