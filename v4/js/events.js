@@ -138,6 +138,9 @@ import { money, people } from './real.js';
 //   5.35 FAMILJEN (family.js, events/familj.js fam_): fältet fam ('any' | 'partner' | 'barn' | 'bortskamd' | 'hemma'),
 //   c.fam.any/in/partner/dotter/son/barn/hemma/spoiled/bortskamd/party, {partner} {partnerord} {barn} {barnord},
 //   valen famSpoil ±N, famIn, famUt, famParty ±N.
+//   FAMILJEN V2 (events/familj2.js fam2_): filtren nyss, partnernyss, overmodig, tyrann, bitter, partnerbortskamd,
+//   partnerovermodig, partnerbitter; c.fam.ovm/overmodig/tyrann/nyss/bitter/bittra/partnerSpoil/partnerOvm/partnerNyss/
+//   partnerBitter/left; valen famOvm ±N och famBitter ±N.
 //
 // SOCIALA MEDIER (social.js, fliken NATION → 📱 SOCIALA, händelserna i events/sociala.js):
 //   c.soc.users, screen, pol, desinfo, sent, shown, follow, vpn, viral, bots, netfree   användare % · skärmtid h/dag ·
@@ -202,6 +205,7 @@ import { EVENTS as SOCIALA } from './events/sociala.js';   // SOCIALA MEDIER
 import { EVENTS as KONEN } from './events/konen.js';   // KABINETTET V3: de unga killarna och tjejerna
 import { EVENTS as SABOTAGE } from './events/sabotage.js';   // KABINETTET V3: sabotaget med flit
 import { EVENTS as FAMILJEN } from './events/familj.js';   // 5.35 FAMILJEN I REGERINGEN
+import { EVENTS as FAMILJEN2 } from './events/familj2.js';   // FAMILJEN V2 (fam2_)
 
 export const BASE_EVENTS = [
 
@@ -1254,7 +1258,7 @@ export const EVENTS = [
   ...BUDGETEN,   // STATISTIKEN V4
   ...SOCIALA,   // SOCIALA MEDIER
   ...KONEN, ...SABOTAGE,   // KABINETTET V3
-  ...FAMILJEN,   // 5.35 FAMILJEN
+  ...FAMILJEN, ...FAMILJEN2,   // 5.35 FAMILJEN (+ V2)
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

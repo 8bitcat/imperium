@@ -96,6 +96,8 @@ import { SABOTAGE, isDeep, profileOf, fillPron } from './ministers.js';   // KAB
 import { falloutEvent } from './minister-fallout.js';   // V5.38 FÖLJDERNA: tabbar och djupa känslor som händelser
 import { ROLES as FAM_ROLES, ROLE_IDS as FAM_IDS, KIDS as FAM_KIDS, FAM_COST, SPOILED as FAM_SPOILED, makeFamily, cleanFamily, roleWord, roleName,
   inGov as famInGov, kidsIn as famKidsIn, spoilName, familyMods, familyDay, familyCtx, familyPick } from './family.js';   // 5.35 FAMILJEN
+import { PARTNER_FILTERS as FAM_PARTNER_FILTERS, FAM_SEVERITY, filtersFor as famFiltersFor, familyRelPenalty, applySpoil as famApplySpoil,
+  partnerSpoilName, ovmName, bitterName, OVERMOD as FAM_OVERMOD, BITTER as FAM_BITTER } from './family.js';   // FAMILJEN V2
 import { BLOC_RULES, BLOC_FOUND_COST, BLOC_INVITE_COST, BLOC_NAMES, canJoinBloc,
   IDEO_FLAGS, EMPIRE_FLAGS, flagHtml, nationColors, ideologyFlagFor, FLAG_COLORS } from './blocs.js';
 import { YEAR as IDN_YEAR, START_YEAR as IDN_START_YEAR, setIdentityData, realOf, hasIdentityData, worldMedianOf, animalEmoji, flagScore, gradeOf, REAL_FLAG_SCORE,
@@ -189,7 +191,7 @@ state.debug = {
     flushFallout();
     return !!state.pendingEvent;
   },
-  family: () => familyState(), familyEvent: (kid) => { state.flavorAt = []; return maybeFamilyEvent(kid); }, famToggle: (id) => famToggle(id),
+  family: () => familyState(), familyEvent: (kid, id) => { state.flavorAt = []; return maybeFamilyEvent(kid, id); }, famToggle: (id) => famToggle(id),   // FAMILJEN V2: id = en bestämd händelse
   trade: { now: () => tradeNow(true), fta: (cid) => { const h = tradeState(state.solo); h.fta[cid] = state.solo.clock.day; tradeDirty = true; return tradeNow(true); }, emb: (cid) => toggleEmbargo(cid), income: () => tradeIncomeNow(), bond: (cid) => autoBond(cid) },   // 5.39 HANDELN
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
   // V5.22 STOLTHETEN
@@ -2334,20 +2336,32 @@ function tickFamily() {
   if (nIn && day % 10 === 0) recomputeNation();
   if (fd.demands.length) maybeFamilyEvent(fd.demands[0]);
 }
-function maybeFamilyEvent(kid) {
+// FAMILJEN V2: händelserna ur både familj.js (fam_) och familj2.js (fam2_). Den som kräver något får helst en
+// händelse ur sitt allvarligaste filter (tyrann > övermodig/bitter > bortskämd/nyss > barn/hemma/partner > any):
+// 65 % chans per steg att stanna där, så att en tyrann oftast beter sig som en tyrann. forceId = debug.
+const FAM_PREFIX = /^fam2?_/;
+function maybeFamilyEvent(kid, forceId = null) {
   const s = state.solo;
-  if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
-  const f = s.family, m = f?.members?.[kid];
-  if (!m) return;
+  if (!forceId && (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show'))) return;
+  const f = s.family || familyState(), m = f?.members?.[kid];
+  if (!m && !forceId) return;
   const c = eventCtx(), seen = (s.seenEvents ||= {});
-  const want = m.in ? (m.spoil >= FAM_SPOILED ? ['bortskamd', 'barn', 'any'] : ['barn', 'any']) : ['hemma'];
-  const pool = EVENTS.filter((e) => e.id.startsWith('fam_') && !e.chain && want.includes(e.fam)
-    && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
-    && (() => { try { return e.when(c); } catch { return false; } })());
-  if (!pool.length) return;
-  const ev = pool[Math.floor(Math.random() * pool.length)];
+  let ev = null;
+  if (forceId) ev = EVENTS.find((e) => e.id === forceId) || null;
+  else {
+    const want = famFiltersFor(f, kid);
+    const pool = EVENTS.filter((e) => FAM_PREFIX.test(e.id) && !e.chain && want.includes(e.fam)
+      && !(seen[e.id] && c.day - seen[e.id] < (e.cooldown || 400))
+      && (() => { try { return e.when(c); } catch { return false; } })());
+    if (!pool.length) return;
+    let use = pool;
+    const tiers = [...new Set(pool.map((e) => FAM_SEVERITY[e.fam] || 0))].sort((a, b) => b - a);
+    for (const t of tiers) { if (Math.random() < 0.65) { use = pool.filter((e) => (FAM_SEVERITY[e.fam] || 0) === t); break; } }
+    ev = pickWeighted(use, c, seen);
+  }
+  if (!ev) return;
   seen[ev.id] = c.day;
-  openEventDialog(eventInstance(ev, famEventVars(ev.fam, !ev.min, kid)));
+  openEventDialog(eventInstance(ev, famEventVars(ev.fam || 'any', !ev.min, kid)));
 }
 // platshållarna: {partner} {partnerord} {barn} {barnord} (+ {han} {hans} {honom} = den händelsen handlar om)
 function famEventVars(filter, pron = true, prefer = null) {
@@ -2356,23 +2370,41 @@ function famEventVars(filter, pron = true, prefer = null) {
   const p = familyPick(f, filter, Math.random, prefer);
   const kid = p && FAM_KIDS.includes(p.id) ? p : (familyPick(f, 'barn', Math.random, prefer) || familyPick(f, 'hemma', Math.random, prefer) || { id: 'dotter', m: f.members.dotter });
   const who = p || kid;
-  const v = { famId: who.id, kidId: kid.id, partner: P.n.split(' ')[0], partnerord: roleWord('partner', P), barn: kid.m.n.split(' ')[0], barnord: kid.id };
+  const v = { famId: who.id, kidId: kid.id, famFilter: filter, partner: P.n.split(' ')[0], partnerord: roleWord('partner', P), barn: kid.m.n.split(' ')[0], barnord: kid.id };
   if (pron) Object.assign(v, pronVars(who.m.kon));
   return v;
 }
-const famChoiceAny = (ch) => ch && (ch.famSpoil || ch.famIn || ch.famUt || ch.famParty);
+const famChoiceAny = (ch) => ch && (ch.famSpoil || ch.famIn || ch.famUt || ch.famParty || ch.famOvm || ch.famBitter);
+// FAMILJEN V2: vem famSpoil/famOvm/famBitter träffar — partnern i partnerns händelser, annars barnet (eller båda barnen)
+function famTargets(ch, M) {
+  if (FAM_PARTNER_FILTERS.includes(ch.vars?.famFilter)) return ['partner'];
+  const kid = ch.vars?.kidId && M[ch.vars.kidId] ? ch.vars.kidId : null;
+  return kid ? [kid] : FAM_KIDS;
+}
+// skicka hem: bitter av att bli bortvald (mer ju mer bortskämd), och dagen minns (left)
+function famSendHome(m, day) {
+  if (!m?.in) return;
+  m.in = false; m.left = day;
+  m.bitter = Math.min(100, (m.bitter || 0) + 15 + (m.spoil || 0) / 5);
+}
+function famTakeIn(m, day) {
+  if (!m || m.in) return;
+  m.in = true; m.since = day;
+  m.bitter = Math.max(0, (m.bitter || 0) - 30);
+}
 function applyFamChoice(ch) {
   if (!famChoiceAny(ch)) return;
   const s = state.solo, f = familyState(), M = f.members;
   const kid = ch.vars?.kidId && M[ch.vars.kidId] ? ch.vars.kidId : null;
   const who = ch.vars?.famId && M[ch.vars.famId] ? ch.vars.famId : kid;
-  if (ch.famSpoil) {
-    const ids = kid ? [kid] : FAM_KIDS;
-    for (const id of ids) M[id].spoil = Math.max(0, Math.min(100, (M[id].spoil || 0) + ch.famSpoil));
-  }
+  const tg = famTargets(ch, M);
+  const cl = (x) => Math.max(0, Math.min(100, x));
+  if (ch.famSpoil) for (const id of tg) famApplySpoil(M[id], ch.famSpoil);   // V2: drar också övermodet
+  if (ch.famOvm) for (const id of tg) M[id].ovm = cl((M[id].ovm || 0) + ch.famOvm);
+  if (ch.famBitter) for (const id of tg) M[id].bitter = cl((M[id].bitter || 0) + ch.famBitter);
   const ref = (x) => (x === 'barnet' ? (kid ? [kid] : []) : x === 'barnen' ? FAM_KIDS : x === 'alla' ? FAM_IDS : x === 'vem' ? (who ? [who] : []) : FAM_IDS.includes(x) ? [x] : []);
-  if (ch.famIn) for (const id of ref(ch.famIn)) { if (!M[id].in) { M[id].in = true; M[id].since = s.clock.day; } }
-  if (ch.famUt) for (const id of ref(ch.famUt)) M[id].in = false;
+  if (ch.famIn) for (const id of ref(ch.famIn)) famTakeIn(M[id], s.clock.day);
+  if (ch.famUt) for (const id of ref(ch.famUt)) famSendHome(M[id], s.clock.day);
   if (ch.famParty) f.party = Math.max(0, Math.min(100, (f.party || 0) + ch.famParty));
   recomputeNation();
 }
@@ -2381,10 +2413,14 @@ function famEffectBits(ch) {
   const M = familyState().members, out = [];
   const kidName = (ch.vars?.barn || 'BARNET').toUpperCase();
   const nm = (x) => (x === 'barnet' ? kidName : x === 'barnen' ? 'BARNEN' : x === 'alla' ? 'HELA FAMILJEN' : x === 'vem' ? (ch.vars?.famId && M[ch.vars.famId] ? M[ch.vars.famId].n.split(' ')[0].toUpperCase() : kidName) : M[x] ? M[x].n.split(' ')[0].toUpperCase() : String(x).toUpperCase());
-  if (ch.famSpoil) out.push(`<span class="${ch.famSpoil < 0 ? 'ep' : 'en'}">\u{1F451} ${ch.vars?.kidId ? kidName : 'BARNEN'} ${ch.famSpoil > 0 ? 'MER' : 'MINDRE'} BORTSKÄMD (${ch.famSpoil > 0 ? '+' : ''}${ch.famSpoil})</span>`);
+  const tg = FAM_PARTNER_FILTERS.includes(ch.vars?.famFilter) ? (ch.vars?.partner || 'PARTNERN').toUpperCase() : ch.vars?.kidId ? kidName : 'BARNEN';
+  const sg = (n) => (n > 0 ? '+' : '') + n;
+  if (ch.famSpoil) out.push(`<span class="${ch.famSpoil < 0 ? 'ep' : 'en'}">\u{1F451} ${tg} ${ch.famSpoil > 0 ? 'MER' : 'MINDRE'} BORTSKÄMD (${sg(ch.famSpoil)})</span>`);
+  if (ch.famOvm) out.push(`<span class="${ch.famOvm < 0 ? 'ep' : 'en'}">\u{1F60F} ${tg} ${ch.famOvm > 0 ? 'MER' : 'MINDRE'} ÖVERMODIG (${sg(ch.famOvm)})</span>`);
+  if (ch.famBitter) out.push(`<span class="${ch.famBitter < 0 ? 'ep' : 'en'}">\u{1F612} ${tg} ${ch.famBitter > 0 ? 'MER' : 'MINDRE'} BITTER (${sg(ch.famBitter)})</span>`);
   if (ch.famIn) out.push(`<span class="ec">\u{1F3DB}\u{FE0F} ${nm(ch.famIn)} IN I REGERINGEN \u{2014} KORRUPTIONEN STIGER</span>`);
   if (ch.famUt) out.push(`<span class="ec">\u{1F3E0} ${nm(ch.famUt)} UT UR REGERINGEN</span>`);
-  if (ch.famParty) out.push(`<span class="${ch.famParty < 0 ? 'ep' : 'en'}">\u{1F3DB}\u{FE0F} PARTIETS ILSKA ${ch.famParty > 0 ? '+' : ''}${ch.famParty}</span>`);
+  if (ch.famParty) out.push(`<span class="${ch.famParty < 0 ? 'ep' : 'en'}">\u{1F3DB}\u{FE0F} PARTIETS ILSKA ${sg(ch.famParty)}</span>`);
   return out;
 }
 function famToggle(id) {
@@ -2394,12 +2430,12 @@ function famToggle(id) {
   s.res.pp -= FAM_COST;
   const first = m.n.split(' ')[0].toUpperCase();
   if (!m.in) {
-    m.in = true; m.since = s.clock.day;
+    famTakeIn(m, s.clock.day);   // V2: bitterheten lägger sig
     f.party = Math.min(100, (f.party || 0) + 8);
     toast(`${FAM_ROLES[id].icon} ${roleName(id, m)} ${first} ${FAM_ROLES[id].act} \u{2014} KORRUPTIONEN STIGER OCH PARTIET MUTTRAR`, 'red', 7000);
     logEvent(`${FAM_ROLES[id].icon} ${roleName(id, m)} ${first} IN I REGERINGEN`, { mine: true });
   } else {
-    m.in = false;
+    famSendHome(m, s.clock.day);   // V2: bortvald — bitter, och mer ju mer bortskämd
     f.party = Math.max(0, (f.party || 0) - 5);
     // ett bortskämt barn tar det inte bra
     if (FAM_KIDS.includes(id) && m.spoil >= 45 && Math.random() < 0.6) {
@@ -2422,10 +2458,13 @@ function renderFamily(body) {
     + `BARNEN BLIR BORTSKÄMDA OCH KRÄVER SAKER, OCH PARTIET BLIR ARGT \u{2014} MINISTRARNAS LOJALITET SJUNKER FÖR VARJE DAG.</div>`;
   for (const id of FAM_IDS) {
     const m = f.members[id], R = FAM_ROLES[id], kid = FAM_KIDS.includes(id);
-    const sp = Math.round(m.spoil || 0);
+    const sp = Math.round(m.spoil || 0), ov = Math.round(m.ovm || 0), bt = Math.round(m.bitter || 0);
     h += `<div class="cabrow famrow" data-fam="${id}"><div class="cabinfo">${R.icon} ${roleName(id, m)} ${escHtml(m.n.toUpperCase())} \u{2022} ${Math.floor(m.age)} ÅR`
       + `<br><span style="color:${m.in ? 'var(--amber)' : 'var(--holo-dim)'}">${m.in ? '\u{1F3DB}\u{FE0F} ' + R.act : '\u{1F3E0} HEMMA'}</span>`
-      + (kid ? ` \u{2022} <span style="color:${sp >= FAM_SPOILED ? 'var(--red)' : sp >= 45 ? 'var(--amber)' : 'var(--text)'}">\u{1F451} ${spoilName(sp)} ${sp}/100</span>` : '')
+      + ` \u{2022} <span style="color:${sp >= FAM_SPOILED ? 'var(--red)' : sp >= 45 ? 'var(--amber)' : 'var(--text)'}">\u{1F451} ${kid ? spoilName(sp) : partnerSpoilName(sp)} ${sp}/100</span>`
+      // FAMILJEN V2: övermodet (i regeringen) och bitterheten (hemma)
+      + (ov >= 10 ? ` \u{2022} <span style="color:${ov >= FAM_OVERMOD ? 'var(--red)' : 'var(--amber)'}">\u{1F60F} ${ovmName(ov)} ${ov}/100</span>` : '')
+      + (!m.in && bt >= 10 ? ` \u{2022} <span style="color:${bt >= FAM_BITTER ? 'var(--red)' : 'var(--amber)'}">\u{1F612} ${bitterName(bt)} ${bt}/100</span>` : '')
       + `<br><span style="color:var(--holo-dim)">${escHtml(R.desc.toUpperCase())}</span></div>`
       + `<div class="cabbtns"><button class="armybtn" data-famtoggle="${id}">${m.in ? 'SKICKA<br>HEM' : 'TA IN'} ${FAM_COST} \u{2696}\u{FE0F}</button></div></div>`;
   }
@@ -3083,6 +3122,7 @@ function naturalRelTo(cid) {
   // V5.28: utrikesministern drar upp alla relationer — en uppköpt sådan gynnar bara sin köpare
   const fm = s.nation?.cabinet?.foreign;
   base += cabinetRelBonus(s.nation) + (fm?.bought?.cid === cid ? 15 : 0);
+  base -= familyRelPenalty(s.family);   // FAMILJEN V2: en övermodig familj och en liten tyrann skämmer ut dig i världen
   const sh = brutalShame() + idnShame() + sentShame();   // V5.22: symbolpolitiken · STRAFFEN: avrättningar, spöstraff, familjestraff
   return sh ? Math.max(-95, Math.round(base - sh * shameWeight(axesOf(ideoOf(cid)).auth))) : Math.max(-95, Math.min(95, Math.round(base)));
 }
