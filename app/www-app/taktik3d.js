@@ -452,7 +452,7 @@ class VyA extends Vy {
     const va = this.vis.get(k.att), vd = this.vis.get(k.def);
     // klockan startar först när båda står på sina rutor
     if (k.t0 == null || (va && va.gar) || (vd && vd.gar)) k.t0 = t;
-    const el = t - k.t0;
+    const el = (t - k.t0) * (k.fart || 1);   // guidens strid: fiendens tur och generalen går fortare (BattleA._fart)
     const p1 = Math.max(0, Math.min(1, (el - 500) / 900));
     const p2 = k.dD ? Math.max(0, Math.min(1, (el - 1900) / 900)) : 0;
     return {
