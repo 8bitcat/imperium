@@ -343,6 +343,65 @@ function capitalLL(countryId) {
 // 5.37 (lobbyrapporten p4): LOBBYFANAN – ett emblem i en färg som syns vid namnet (köps i appen, värden litar på appen)
 const FANA_EMBLEM = { varg: '\u{1F43A}', orn: '\u{1F985}', lejon: '\u{1F981}', drake: '\u{1F409}', krona: '\u{1F451}', svard: '\u{2694}\u{FE0F}', stjarna: '\u{2B50}', sol: '\u{2600}\u{FE0F}', skold: '\u{1F6E1}\u{FE0F}', ankare: '\u{2693}' };
 const fanaOk = (f) => { const m = /^([a-z]{2,10}):([0-9a-f]{6})$/.exec(String(f || '')); return m && FANA_EMBLEM[m[1]] ? m[0] : ''; };
+
+// KOALITIONER (apprapporten imperium-guide s8: «spelare i samma värld kan bilda koalition och vinna tillsammans»).
+// Värden äger koalitionerna. Allt ligger på spelarna och följer med i state och sparfilen: p.koal (koalitionens id),
+// p.koalInv ({ fran, t, farg }: en inbjudan som väntar på svar) och p.koalFred ({ namn: tid }: vapenvila efter att någon
+// lämnat). Medlemmarna kan inte anfalla varandra (värden nekar 'pvp'), och världens segervillkor – först till
+// SEGER_ANDEL av världens länder – räknar koalitionens samlade länder. Segern (hostWorld.seger) sätts en gång.
+const KOAL_MAX = 4, KOAL_INV_MS = 120000, KOAL_FRED_MS = 120000, SEGER_ANDEL = 0.25;
+const samKoal = (a, b) => !!(a && b && a !== b && a.koal && a.koal === b.koal);
+const koalFred = (a, b) => Math.max(+(a?.koalFred?.[b?.name] || 0), +(b?.koalFred?.[a?.name] || 0)) > Date.now();
+const koalMedlemmar = (id) => (id ? state.players.filter((p) => !p.spec && p.koal === id) : []);
+const segerMal = () => Math.max(2, Math.ceil((globe.countries.length || 0) * SEGER_ANDEL));
+// koalitionernas nummer i världen (1, 2 …) – i spelarnas ordning, så att alla ser samma nummer
+function koalNr(id) {
+  if (!id) return 0;
+  const ids = [];
+  for (const p of state.players) if (p.koal && !p.spec && !ids.includes(p.koal)) ids.push(p.koal);
+  return ids.indexOf(id) + 1;
+}
+// spelarna i grupper: en koalition eller en ensam spelare, med samlade länder
+function koalGrupper() {
+  const g = new Map();
+  for (const p of state.players) {
+    if (p.spec || (!p.koal && !p.home)) continue;
+    const k = p.koal || '@' + p.name;
+    if (!g.has(k)) g.set(k, []);
+    g.get(k).push(p);
+  }
+  return [...g.entries()].map(([k, m]) => ({ koal: k[0] === '@' ? '' : k, m, lander: new Set(m.flatMap((p) => p.claims || [])).size }));
+}
+function lamnaKoal(p) {
+  const kvar = koalMedlemmar(p.koal).filter((x) => x !== p);
+  const tills = Date.now() + KOAL_FRED_MS;
+  for (const x of kvar) { (x.koalFred ||= {})[p.name] = tills; (p.koalFred ||= {})[x.name] = tills; }
+  delete p.koal;
+  if (kvar.length < 2) for (const x of kvar) delete x.koal;
+}
+// (värden) koalitioner med en medlem upplöses, gamla inbjudningar och vapenvilor glöms
+function stadaKoal() {
+  const nu = Date.now(), n = {};
+  for (const p of state.players) if (p.koal && !p.spec) n[p.koal] = (n[p.koal] || 0) + 1;
+  for (const p of state.players) {
+    if (p.koal && (p.spec || n[p.koal] < 2)) delete p.koal;
+    if (p.koalInv && (nu - p.koalInv.t > KOAL_INV_MS || !state.players.some((x) => x.name === p.koalInv.fran && !x.spec))) delete p.koalInv;
+    if (p.koalFred) { for (const [k, t] of Object.entries(p.koalFred)) if (t < nu) delete p.koalFred[k]; if (!Object.keys(p.koalFred).length) delete p.koalFred; }
+  }
+}
+// (värden) världens segervillkor: den första spelaren eller koalitionen som äger segerMal() länder vinner världen
+function kollaSeger() {
+  const w = state.hostWorld;
+  if (!w || w.seger || !globe.countries.length) return;
+  const mal = segerMal();
+  const vinn = koalGrupper().filter((g) => g.lander >= mal).sort((a, b) => b.lander - a.lander)[0];
+  if (!vinn) return;
+  w.seger = { t: Date.now(), mal, lander: vinn.lander, koal: vinn.koal,
+    m: vinn.m.map((p) => ({ namn: p.name, farg: p.color, fana: fanaOk(p.fana), lander: (p.claims || []).length })) };
+  const namn = vinn.m.map((p) => p.name.toUpperCase()).join(' + ');
+  toast(`\u{1F3C6} ${namn} HAR VUNNIT VÄRLDEN — ${vinn.lander} LÄNDER`, 'amber', 12000);
+}
+
 function renderRoster() {
   const list = $('#rosterlist');
   list.innerHTML = '';
@@ -364,7 +423,7 @@ function renderRoster() {
       ? `${p.formation.icon || ''} ${p.formation.name}`
       : (globe.getCountry(p.home)?.name || '?');
     home.textContent = p.home
-      ? `— ${label} ${p.factionIcon || ''}${p.ideoIcon || IDEOLOGIES[countryIdeology(p.home).ideology].icon}${nClaims > 1 ? ` \u{1F30D}${nClaims}` : ''}${p.busy ? ' \u{2694}' : ''}`
+      ? `— ${label} ${p.factionIcon || ''}${p.ideoIcon || IDEOLOGIES[countryIdeology(p.home).ideology].icon}${nClaims > 1 ? ` \u{1F30D}${nClaims}` : ''}${p.koal ? ` \u{1F91D}${koalNr(p.koal)}` : ''}${p.busy ? ' \u{2694}' : ''}`
       : '— väljer land…';
     row.append(chip, name, home);
     list.appendChild(row);
@@ -768,7 +827,16 @@ function refreshInfoPanel() {
         $('#istatus').style.color = color;
       };
       const war = s.wars[c.id];
-      if (!war) {
+      // s8: en koalitionspartners land går inte att anfalla – inte heller under vapenvilan efter att någon lämnat
+      const mig = state.mode === 'player' ? state.players.find((p) => p.id === net.myId) || state.me : null;
+      if (ownerP && (samKoal(mig, ownerP) || koalFred(mig, ownerP))) {
+        setStatus(`FÖRSVAR: ${soldiersText(defUnits)} (${defN} FÖRBAND)${conqTxt}`, '');
+        $('#istatus').innerHTML += samKoal(mig, ownerP)
+          ? `<br><span style="color:#4ae37a">\u{1F91D} DIN KOALITION — NI KAN INTE ANFALLA VARANDRA</span>`
+          : `<br><span style="color:var(--holo)">\u{1F54A}\u{FE0F} VAPENVILA EFTER KOALITIONEN</span>`;
+        renderFactDiplomacy(c);
+        renderFactTrade(c);
+      } else if (!war) {
         const truce = truceLeft(c.id);
         setStatus(`FÖRSVAR: ${soldiersText(defUnits)} (${defN} FÖRBAND)${conqTxt}`, '');
         if (truce) {
@@ -13220,6 +13288,11 @@ $('#attackbtn').addEventListener('click', () => {
   // PvP: målet ägs av en annan spelare → värden avgör (och köar om upptagen)
   if (state.mode === 'player') {
     const ownerP = playerOwning(target.id);
+    const mig = state.players.find((p) => p.id === net.myId) || state.me;
+    if (ownerP && ownerP.id !== net.myId && (samKoal(mig, ownerP) || koalFred(mig, ownerP))) {
+      toast(`\u{1F91D} ${ownerP.name.toUpperCase()} ÄR I DIN KOALITION — NI KAN INTE ANFALLA VARANDRA`, 'red', 5000);
+      return;
+    }
     if (ownerP && ownerP.id !== net.myId) {
       net.send('pvp', { target: target.id });
       toast(`ANFALLSORDER MOT ${target.name.toUpperCase()} SKICKAD — VÄRDEN AVGÖR (KÖAS OM ${ownerP.name.toUpperCase()} STRIDER)`, 'amber', 6000);
@@ -14060,6 +14133,52 @@ function startTV(wantCode) {
         net.broadcast('app', { k, v, name: player.name, color: player.color, id: peerId });
         return;
       }
+      if (t === 'koal') {
+        // s8: KOALITIONER – bjud in (a: 'bjud', med: namn), svara (a: 'ja' | 'nej') och lämna (a: 'lamna')
+        const p = state.players.find((x) => x.id === peerId);
+        const a = String(d?.a || ''), med = String(d?.med || '').trim().slice(0, 12).toUpperCase();
+        if (!p || p.spec) return;
+        const nu = Date.now();
+        const svara = (h, extra = {}) => net.sendTo(peerId, 'app', { k: 'koal', h, ...extra });
+        if (a === 'bjud') {
+          const b = state.players.find((x) => !x.spec && x.name.toUpperCase() === med);
+          if (!b || b === p) return;
+          if (samKoal(p, b)) { svara('redan', { name: b.name }); return; }
+          if (p.koal && koalMedlemmar(p.koal).length >= KOAL_MAX) { svara('full', { max: KOAL_MAX }); return; }
+          if (nu - (p.koalT || 0) < 3000) return;   // (högst en inbjudan per 3 s)
+          p.koalT = nu;
+          b.koalInv = { fran: p.name, t: nu, farg: p.color };
+          svara('bjuden', { name: b.name });
+        } else if (a === 'ja') {
+          const inv = p.koalInv;
+          delete p.koalInv;
+          const v = inv && state.players.find((x) => !x.spec && x.name === inv.fran);
+          if (!v || nu - inv.t > KOAL_INV_MS) { svara('gammal'); broadcastState(); return; }
+          if (v.koal && koalMedlemmar(v.koal).filter((x) => x !== p).length >= KOAL_MAX) { svara('full', { max: KOAL_MAX }); broadcastState(); return; }
+          if (p.koal && p.koal !== v.koal) lamnaKoal(p);
+          v.koal ||= 'k' + Math.random().toString(36).slice(2, 8);
+          p.koal = v.koal;
+          if (p.koalFred) delete p.koalFred[v.name];
+          if (v.koalFred) delete v.koalFred[p.name];
+          // anfall som låg i kön mellan medlemmarna stryks
+          const vem = (id) => state.players.find((x) => x.id === id);
+          state.battles.queued = state.battles.queued.filter((e) => !samKoal(vem(e.att), vem(e.def)));
+          net.sendTo(v.id, 'app', { k: 'koal', h: 'ja', name: p.name });
+          toast(`\u{1F91D} ${p.name.toUpperCase()} OCH ${v.name.toUpperCase()} ÄR I SAMMA KOALITION`, 'amber', 6000);
+        } else if (a === 'nej') {
+          const inv = p.koalInv;
+          delete p.koalInv;
+          const v = inv && state.players.find((x) => x.name === inv.fran);
+          if (v) net.sendTo(v.id, 'app', { k: 'koal', h: 'nej', name: p.name });
+        } else if (a === 'lamna') {
+          if (!p.koal) return;
+          lamnaKoal(p);
+          toast(`\u{1F91D} ${p.name.toUpperCase()} LÄMNADE KOALITIONEN`, '', 5000);
+        } else return;
+        broadcastState();
+        applyState();
+        return;
+      }
       if (t === 'hello') {
         const name = String(d?.name || '').trim().slice(0, 12) || 'SPELARE';
         // 5.36 (u5): värden har kastat ut namnet – det kommer inte in igen i den här världen
@@ -14225,6 +14344,8 @@ function startTV(wantCode) {
         const id = String(d?.target || '');
         const def = playerOwning(id);
         if (!att || !def || def.id === att.id) return;
+        // s8: medlemmar i samma koalition anfaller inte varandra (och inte under vapenvilan efter att någon lämnat)
+        if (samKoal(att, def) || koalFred(att, def)) { net.sendTo(att.id, 'deny', { reason: samKoal(att, def) ? 'koal' : 'fred', name: def.name }); return; }
         const entry = { att: att.id, def: def.id, target: id };
         // en PvP-strid i taget — annars kapar nästa par den pågående striden
         if (state.pvpPending || def.busy || att.busy) {
@@ -14268,6 +14389,12 @@ function resolvePvp(entry) {
   const D = state.players.find((p) => p.id === entry.def);
   const c = globe.getCountry(entry.target);
   if (!A || !D || !c) { processBattleQueue(); return; }
+  // s8: ordern låg i kön när de bildade koalition
+  if (samKoal(A, D) || koalFred(A, D)) {
+    net.sendTo(A.id, 'deny', { reason: samKoal(A, D) ? 'koal' : 'fred', name: D.name });
+    processBattleQueue();
+    return;
+  }
   // landet kan ha bytt ägare medan ordern låg i kön — då är striden inte längre giltig
   if (playerOwning(entry.target)?.id !== D.id) {
     net.sendTo(A.id, 'pvpresult', { target: entry.target, win: false, survivors: A.units || [], foe: D.name, stale: true });
@@ -14408,9 +14535,12 @@ function aiWorldSummary() {
 function broadcastState() {
   if (state.mode !== 'tv') return;
   rebuildActiveBattles();
+  stadaKoal();   // s8: koalitionerna och världens segervillkor
+  kollaSeger();
   net.broadcast('state', {
-    players: state.players.map(({ units, appT, ...p }) => p), // arméernas detaljer stannar hos värden
+    players: state.players.map(({ units, appT, koalT, ...p }) => p), // arméernas detaljer stannar hos värden
     host: ROOM_HOST,   // 5.36 (m6): «CARL ÄR BORTA – VÄRLDEN VÄNTAR»
+    seger: state.hostWorld?.seger || null, segerMal: segerMal(),
     aiWorld: aiWorldSummary(),
     battles: state.battles,
   });
@@ -14492,6 +14622,13 @@ function startPlayer(name, code) {
       } else if (t === 'state') {
         state.players = d.players;
         if (d.host) state.hostName = d.host;
+        // s8: världens segervillkor och segern (appen visar segerrutan, webben en rad)
+        state.roomSegerMal = d.segerMal || 0;
+        if (d.seger && !state.roomSeger) {
+          const namn = (d.seger.m || []).map((m) => String(m.namn || '').toUpperCase()).join(' + ');
+          if (window.dispatchEvent(new CustomEvent('imperium-room', { detail: { hand: 'seger', seger: d.seger }, cancelable: true }))) toast(`\u{1F3C6} ${namn} HAR VUNNIT VÄRLDEN — ${d.seger.lander} LÄNDER`, 'amber', 10000);
+        }
+        state.roomSeger = d.seger || null;
         state.aiWorldRemote = d.aiWorld || null;
         // HISTORIENS ÄRR: AI-ländernas ideologier lever på värden — relationerna och ärren läser dem här
         for (const [cid, [ideology, doctrine]] of Object.entries(d.aiWorld?.ideo || {})) {
@@ -14560,7 +14697,11 @@ function startPlayer(name, code) {
       } else if (t === 'eliminated') {
         backToLobby(d?.by);
       } else if (t === 'deny') {
-        toast(d?.reason === 'spec' ? '\u{1F441} DU TITTAR – GÅ MED I EN ANNAN VÄRLD FÖR ATT SPELA' : 'LANDET ÄR REDAN TAGET!', 'red');
+        const vem = String(d?.name || '').toUpperCase();
+        toast(d?.reason === 'spec' ? '\u{1F441} DU TITTAR – GÅ MED I EN ANNAN VÄRLD FÖR ATT SPELA'
+          : d?.reason === 'koal' ? `\u{1F91D} ${vem} ÄR I DIN KOALITION — NI KAN INTE ANFALLA VARANDRA`
+            : d?.reason === 'fred' ? `\u{1F54A}\u{FE0F} VAPENVILA MED ${vem} EFTER KOALITIONEN — VÄNTA EN STUND`
+              : 'LANDET ÄR REDAN TAGET!', 'red');
       } else if (t === 'app') {
         // 5.36 (s4): snabbmeddelanden – appen ritar dem (webben visar en rad)
         const ev = new CustomEvent('imperium-app', { detail: d, cancelable: true });
@@ -14818,6 +14959,7 @@ function gamePayload() {
         spaceNations: w.spaceNations, aiInteg: w.aiInteg, fails: w.fails,
         devLevels: w.devLevels, aiPuppets: w.aiPuppets,   // V5
         coldWars: w.coldWars, revolutions: w.revolutions, rest: w.rest,   // V5.8
+        seger: w.seger,   // s8: världen är vunnen (en gång)
         known: [...(w.known || [])],
       },
       world: state.world || {},
@@ -15506,7 +15648,9 @@ window.__imperium = {
   get state() { return state; },
   get globe() { return globe; },
   // 5.36 (lobbyrapporten s4/u5): appens lobby – skicka till värden, och värden (spelarsidan) kastar ut ett namn
-  roomSend: (t, d) => { if (state.mode === 'player' && t === 'app') net.send('app', d); },
+  roomSend: (t, d) => { if (state.mode === 'player' && (t === 'app' || t === 'koal')) net.send(t, d); },
+  koal: { nr: koalNr, grupper: () => (state.mode === 'tv' ? koalGrupper() : null), mal: segerMal, KOAL_MAX, SEGER_ANDEL,   // s8 (appen och proven)
+    pvp: (cid) => { if (state.mode === 'player') net.send('pvp', { target: String(cid) }); } },   // (provet: ett anfall förbi knappen – värden ska neka)
   kick: (name) => { if (state.hosting) document.querySelector('#roomserver')?.contentWindow?.postMessage({ imperium: 'kick', name }, location.origin); },
   // 5.37 (p3, s3): appens Egen server – öppna rummet ur imperium.room (som FORTSÄTT RUMMET) med valfritt namn
   openRoom: (name, resume = true) => { overlay('#menu', false); overlay('#join', true); $('#joinname').value = name; createRoom(name, !!resume); },
