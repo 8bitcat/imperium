@@ -466,6 +466,65 @@
     }
   }
 
+  // ---------- HELA RYMDEN efter den gratis månlandningen (p5) ----------
+  // PROVA RYMDEN (ogonblick.js, s7) ger en gratis expedition till månen. När den har landat visas köpet HELA RYMDEN
+  // (rymd-alla, finns redan i butiken – samma köp och pris) en gång, med vad Mars och Venus ger. Bara när rymden inte
+  // redan är köpt, och bara när inget annat ligger framme.
+  const P5 = 'imperium.app.helarymden';
+  const B = () => window.__appBelon || null;
+  const lugntP5 = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+    && !document.querySelector('.overlay.show, #battle.show, #eventovl.show, #msheet.show, #appmeny.oppen, #appogk.show, #klinch[style*="flex"]');
+  function helaRymden() {
+    if (ls(P5) || S()?.mode !== 'solo') return;
+    const sp = solo()?.space, mane = sp?.bodies?.moon;
+    if (sp?.trial?.moon !== 'used' || !mane?.landed || mane.pending) return;
+    const gate = window.__imperiumSpaceGate;
+    let lasta = false;
+    try { lasta = !!gate?.locked?.('moon') && !!gate?.locked?.('venus'); } catch { /* */ }
+    if (!lasta) { ls(P5, 'agd'); return; }   // redan köpt (eller webben, där rymden är öppen): visas aldrig
+    if (!lugntP5()) return;
+    ls(P5, '1');
+    visaHelaRymden();
+  }
+  function visaHelaRymden() {
+    const b = B();
+    const p = b?.produkt?.('rymd-alla');
+    if (!p) return;
+    try { b.stat?.('h', 'erbjudande_visat', { plats: 'manlandning', sku: 'rymden.alla' }); } catch { /* */ }
+    let ov = $('#apphelarymd');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'apphelarymd';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = `<div class="card">
+      <div class="hrband">\u{1F315} ${'DU HAR LANDAT PÅ MÅNEN!'}</div>
+      <div class="logo">${p.namn}</div>
+      <div class="hrtext">${'DIN GRATIS EXPEDITION ÄR FRAMME. MED HELA RYMDEN SKJUTER DU UPP SÅ MYCKET DU VILL – OCH TAR STEGET VIDARE.'}</div>
+      <div class="hrrad"><span>\u{1F315}</span><div><b>${'MÅNEN'}</b>${'311 TERRITORIER, HELIUM-3 OCH METALLER. XHOLSVÄRMEN LANDAR PÅ BAKSIDAN.'}</div></div>
+      <div class="hrrad"><span>\u{1F534}</span><div><b>${'MARS'}</b>${'345 TERRITORIER, IS OCH JÄRN. KARMINVÄLDET ÄGER PLANETEN OCH HÅLLER OLYMPUS MONS.'}</div></div>
+      <div class="hrrad"><span>\u{1F7E1}</span><div><b>${'VENUS'}</b>${'322 TERRITORIER, DEN STARKASTE ARTEN – VESPERHOVET – OCH FYRA RELIKER.'}</div></div>
+      <div class="hrtext hrdim">${'BESEGRA EN ART OCH DU KAN BÖRJA SOM DEN I NYA SPEL. KÖPET GÄLLER FÖR ALLTID.'}</div>
+      <button class="btn amber" id="hrkop">\u{1F30C} ${'HELA RYMDEN'} <span id="hrpris"></span></button>
+      <div class="err" id="hrmsg"></div>
+      <button class="btn" id="hrsen">${'SENARE'}</button>
+    </div>`;
+    ov.classList.add('show');
+    const stang = () => ov.classList.remove('show');
+    ov.querySelector('#hrsen').addEventListener('click', () => { stang(); b.meddela?.(`\u{1F30C} ${'HELA RYMDEN FINNS I BUTIKEN'}`, 3500); });
+    b.pris?.('rymd-alla').then((pr) => { const e = ov.querySelector('#hrpris'); if (e) e.textContent = pr ? `· ${pr}` : ''; });
+    const k = ov.querySelector('#hrkop');
+    k.addEventListener('click', async () => {
+      k.disabled = true;
+      const m = ov.querySelector('#hrmsg');
+      m.textContent = '…';
+      const svar = await b.kop?.('rymd-alla', 'efter_manlandning');
+      m.textContent = svar || '';
+      if (/TACK/.test(svar || '')) setTimeout(stang, 1800); else k.disabled = false;
+    });
+  }
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
@@ -474,6 +533,7 @@
     skalen();
     lagInfo();
     rymden();
+    helaRymden();
     if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();
