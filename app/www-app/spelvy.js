@@ -485,12 +485,132 @@
     lista.dataset.svklar = String(kort.length);
   }
 
+  // ---------- RIKET → LAGAR (apprapporten 21 dec, u5): förklaringen på en rad som går att fälla ut ----------
+  // Webben skriver tre rutor förklaring (byteskostnad, ideologisk harmoni, ✨/💀/buffad) före första lagen. De läggs i en
+  // ihopfälld rad, så att lagarna syns direkt. Rutan ritas om av spelet vid varje lagbyte; raden minns om den är öppen.
+  let lagInfoOppen = false;
+  function lagInfo() {
+    const nat = $('#nation');
+    const body = $('#natbody');
+    if (!body || !nat?.classList.contains('show') || nat.dataset.tab !== 'lagar') return;
+    const pp = Math.floor(solo()?.res?.pp ?? 0);
+    const sumText = `\u{24D8} ${'SÅ FUNGERAR LAGARNA'} · ${'DU HAR'} ${pp} \u{2696}\u{FE0F}`;
+    let d = body.querySelector(':scope > details.svlaginfo');
+    if (!d) {
+      const forst = [];
+      for (const el of body.children) {
+        if (el.id === 'lawconfirm' || el.classList.contains('statbar') || el.classList.contains('lawcat')) break;
+        if (el.tagName === 'DIV') forst.push(el);
+      }
+      if (!forst.length) return;
+      d = document.createElement('details');
+      d.className = 'svlaginfo';
+      d.open = lagInfoOppen;
+      d.innerHTML = '<summary><span></span><b>\u{25BE}</b></summary>';
+      d.append(...forst);
+      body.prepend(d);
+      d.addEventListener('toggle', () => { lagInfoOppen = d.open; });
+    }
+    const sp = d.querySelector('summary span');
+    if (sp && sp.textContent !== sumText) sp.textContent = sumText;
+  }
+  const vaktaLagar = () => {
+    const b = $('#natbody');
+    if (!b) { setTimeout(vaktaLagar, 500); return; }
+    new MutationObserver(lagInfo).observe(b, { childList: true });
+  };
+  vaktaLagar();
+
+  // ---------- RYMDEN (u9): nedre raden ligger kvar, KARTAN/RIKET … tar en tillbaka till jorden ----------
+  const iRymden = () => !!$('#spaceview')?.classList.contains('show');
+  document.addEventListener('click', (e) => {
+    const v = e.target.closest?.('#mrail [data-v]')?.dataset.v;
+    if (!v || !iRymden()) return;
+    if (v === 'rymden') { e.stopPropagation(); e.preventDefault(); return; }   // redan där
+    if (v !== 'mer') $('#spacetabs [data-body="earth"]')?.click();          // stänger rymden, sedan gör knappen sitt
+  }, true);
+  function rymden() {
+    const pa = iRymden();
+    document.body.classList.toggle('svrymd', pa);
+    if (!pa || !STAND.matches) return;
+    // upphovsraden under flikarna (förr låg den ovanpå panelens knapp)
+    const tabs = $('#spacetabs')?.getBoundingClientRect(), cr = $('#spacecredit');
+    if (tabs && cr && tabs.height) { const top = Math.round(tabs.bottom + 4) + 'px'; if (cr.style.top !== top) cr.style.top = top; }
+    // lapparna under flikarna (de låg över JORDEN/MÅNEN/MARS), panelen slutar ovanför flikarna
+    if (tabs?.height) {
+      const v = Math.round(tabs.bottom + 30) + 'px';
+      if (document.body.style.getPropertyValue('--svrymdtopp') !== v) document.body.style.setProperty('--svrymdtopp', v);
+    }
+  }
+
+  // ---------- HELA RYMDEN efter den gratis månlandningen (p5) ----------
+  // PROVA RYMDEN (ogonblick.js, s7) ger en gratis expedition till månen. När den har landat visas köpet HELA RYMDEN
+  // (rymd-alla, finns redan i butiken – samma köp och pris) en gång, med vad Mars och Venus ger. Bara när rymden inte
+  // redan är köpt, och bara när inget annat ligger framme.
+  const P5 = 'imperium.app.helarymden';
+  const B = () => window.__appBelon || null;
+  const lugntP5 = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv')
+    && !document.querySelector('.overlay.show, #battle.show, #eventovl.show, #msheet.show, #appmeny.oppen, #appogk.show, #klinch[style*="flex"]');
+  function helaRymden() {
+    if (ls(P5) || S()?.mode !== 'solo') return;
+    const sp = solo()?.space, mane = sp?.bodies?.moon;
+    if (sp?.trial?.moon !== 'used' || !mane?.landed || mane.pending) return;
+    const gate = window.__imperiumSpaceGate;
+    let lasta = false;
+    try { lasta = !!gate?.locked?.('moon') && !!gate?.locked?.('venus'); } catch { /* */ }
+    if (!lasta) { ls(P5, 'agd'); return; }   // redan köpt (eller webben, där rymden är öppen): visas aldrig
+    if (!lugntP5()) return;
+    ls(P5, '1');
+    visaHelaRymden();
+  }
+  function visaHelaRymden() {
+    const b = B();
+    const p = b?.produkt?.('rymd-alla');
+    if (!p) return;
+    try { b.stat?.('h', 'erbjudande_visat', { plats: 'manlandning', sku: 'rymden.alla' }); } catch { /* */ }
+    let ov = $('#apphelarymd');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'apphelarymd';
+      ov.className = 'overlay';
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = `<div class="card">
+      <div class="hrband">\u{1F315} ${'DU HAR LANDAT PÅ MÅNEN!'}</div>
+      <div class="logo">${p.namn}</div>
+      <div class="hrtext">${'DIN GRATIS EXPEDITION ÄR FRAMME. MED HELA RYMDEN SKJUTER DU UPP SÅ MYCKET DU VILL – OCH TAR STEGET VIDARE.'}</div>
+      <div class="hrrad"><span>\u{1F315}</span><div><b>${'MÅNEN'}</b>${'311 TERRITORIER, HELIUM-3 OCH METALLER. XHOLSVÄRMEN LANDAR PÅ BAKSIDAN.'}</div></div>
+      <div class="hrrad"><span>\u{1F534}</span><div><b>${'MARS'}</b>${'345 TERRITORIER, IS OCH JÄRN. KARMINVÄLDET ÄGER PLANETEN OCH HÅLLER OLYMPUS MONS.'}</div></div>
+      <div class="hrrad"><span>\u{1F7E1}</span><div><b>${'VENUS'}</b>${'322 TERRITORIER, DEN STARKASTE ARTEN – VESPERHOVET – OCH FYRA RELIKER.'}</div></div>
+      <div class="hrtext hrdim">${'BESEGRA EN ART OCH DU KAN BÖRJA SOM DEN I NYA SPEL. KÖPET GÄLLER FÖR ALLTID.'}</div>
+      <button class="btn amber" id="hrkop">\u{1F30C} ${'HELA RYMDEN'} <span id="hrpris"></span></button>
+      <div class="err" id="hrmsg"></div>
+      <button class="btn" id="hrsen">${'SENARE'}</button>
+    </div>`;
+    ov.classList.add('show');
+    const stang = () => ov.classList.remove('show');
+    ov.querySelector('#hrsen').addEventListener('click', () => { stang(); b.meddela?.(`\u{1F30C} ${'HELA RYMDEN FINNS I BUTIKEN'}`, 3500); });
+    b.pris?.('rymd-alla').then((pr) => { const e = ov.querySelector('#hrpris'); if (e) e.textContent = pr ? `· ${pr}` : ''; });
+    const k = ov.querySelector('#hrkop');
+    k.addEventListener('click', async () => {
+      k.disabled = true;
+      const m = ov.querySelector('#hrmsg');
+      m.textContent = '…';
+      const svar = await b.kop?.('rymd-alla', 'efter_manlandning');
+      m.textContent = svar || '';
+      if (/TACK/.test(svar || '')) setTimeout(stang, 1800); else k.disabled = false;
+    });
+  }
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
     document.body.classList.toggle('svp', pa);
     faktionerna();
     skalen();
+    lagInfo();
+    rymden();
+    helaRymden();
     if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();

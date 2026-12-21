@@ -9,12 +9,48 @@
 #appvinter .vistege > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border: 1px solid rgba(191, 227, 255, 0.25); opacity: 0.6; }
 #appvinter .vistege > div.fatt { opacity: 1; border-color: #8fd0ff; background: rgba(143, 208, 255, 0.12); }
 #appvinter .vistege span { font-size: 14px; }
-#appvinter .vistege b { font-size: 7px; color: #dff3ff; font-weight: normal; }
-#appvinter .vistege i { font-size: 5px; font-style: normal; line-height: 1.4; text-align: center; color: var(--holo-dim); }
+#appvinter .vistege b { font-size: 8px; color: #dff3ff; font-weight: normal; }
+#appvinter .vistege i { font-size: 7px; letter-spacing: -0.5px; overflow-wrap: anywhere; font-style: normal; line-height: 1.4; text-align: center; color: var(--holo-dim); }
 #appvinter .ogrubrik { font-size: 8px; color: #8fd0ff; margin: 12px 0 4px; }
-#appvinter .ogtext { font-size: 7px; line-height: 1.7; margin: 6px 0; }
+#appvinter .ogtext { font-size: 8px; line-height: 1.8; margin: 6px 0; }
 #appvinter .vidim { color: var(--holo-dim); }
-#appvinter .viupp { font-size: 7px; line-height: 1.7; padding: 6px 8px; border: 1px solid rgba(191, 227, 255, 0.3); }
+#appvinter .viupp { font-size: 8px; line-height: 1.7; padding: 8px 8px; border: 1px solid rgba(191, 227, 255, 0.3); }
 #appvinter .viupp.klar { border-color: #4ae37a; color: #4ae37a; }
-#appvinter .btn { width: 100%; margin-top: 8px; }
+#appvinter .btn { width: 100%; margin-top: 8px; min-height: 44px; }
 #menu .card.appstart > #btnVinter { order: 3; border-color: #bfe3ff; color: #dff3ff; }
+
+/* ---- a13 (apprapporten 21 dec): snön över klotet, flingorna som flyger till räknaren, vinterdräktens ruta ---- */
+#vinsno { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 39; pointer-events: none; image-rendering: pixelated; }
+#vinsno[hidden], #vinraknare[hidden] { display: none; }
+#vinraknare {
+  display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: 9px; color: #dff3ff; cursor: pointer;
+  min-height: 36px; padding: 0 10px; background: rgba(20, 50, 80, 0.6); border: 2px solid #8fd0ff;
+  text-shadow: 0 0 8px rgba(160, 220, 255, 0.7);
+}
+#vinraknare span { font-size: 13px; }
+#vinraknare.studs { animation: vinstuds 0.3s ease-out; }
+@keyframes vinstuds { 40% { transform: scale(1.25); border-color: #fff8ec; } }
+.vinflinga { position: fixed; z-index: 94; font-size: 18px; font-style: normal; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 6px rgba(190, 230, 255, 0.95)); transform: translate(-50%, -50%); }
+.vinrubrik {
+  position: fixed; z-index: 94; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  font-size: 10px; color: #fff8ec; padding: 9px 14px; background: rgba(8, 24, 40, 0.92); border: 2px solid #8fd0ff;
+  text-shadow: 0 0 10px rgba(160, 220, 255, 0.8); animation: vinrubrik 2.6s ease-out both; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+}
+@keyframes vinrubrik { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -90%); } }
+@media (prefers-reduced-motion: reduce) { .vinrubrik { animation: none; } #vinraknare.studs { animation: none; } }
+#appvindrakt { z-index: 89; }
+#appvindrakt .card { position: relative; overflow: hidden; max-width: 400px; text-align: center; background: linear-gradient(180deg, #10263d, #07111d); border-color: #fff8ec; box-shadow: 0 0 30px rgba(160, 220, 255, 0.45); }
+#appvindrakt .card > *:not(.vdsno) { position: relative; z-index: 1; }
+#appvindrakt .vdsno { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; image-rendering: pixelated; pointer-events: none; }
+#appvindrakt .vdband { display: inline-block; font-size: 8px; color: #07111d; background: #dff3ff; padding: 5px 10px; margin-bottom: 10px; }
+#appvindrakt .vdfigur { font-size: 64px; line-height: 1.1; margin: 4px 0 8px; filter: drop-shadow(0 0 14px rgba(190, 230, 255, 0.9)); animation: vdfigur 1.8s ease-in-out infinite; }
+@keyframes vdfigur { 50% { transform: translateY(-5px) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { #appvindrakt .vdfigur { animation: none; } }
+#appvindrakt .vilogo { font-size: 12px; line-height: 1.6; color: #fff8ec; text-shadow: 0 0 12px rgba(160, 220, 255, 0.8); margin-bottom: 8px; }
+#appvindrakt .ogtext { font-size: 8px; line-height: 1.9; margin: 6px 0 4px; }
+#appvindrakt .btn { width: 100%; min-height: 44px; margin-top: 8px; }
+/* u8: på en stående telefon två kolumner, så att belöningarnas namn (POLARFORSKNINGEN) ryms på en rad i 7 punkter */
+@media (max-width: 500px) {
+  #appvinter .vistege { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #appvinter .vistege i { overflow-wrap: normal; }
+}

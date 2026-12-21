@@ -205,3 +205,64 @@ body.svp #chA::after { content: attr(data-rek); display: block; padding: 3px 6px
 #cblist .cbcard .svmer { position: absolute; right: 8px; bottom: 8px; padding: 6px 8px; min-height: 30px; font: inherit; font-size: 7px; background: rgba(120, 220, 255, 0.12); border: 1px solid rgba(120, 220, 255, 0.5); color: #cfe9f5; cursor: pointer; }
 #cblist .cbcard.svrek { outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); margin-top: 12px; }
 #cblist .cbcard.svrek::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: #ffb02e; color: #1a1004; }
+
+/* ---- u8 (apprapporten 21 dec): större text i nedre raden och i lådans handtag, lådan helt täckande ---- */
+body.svp #mrail button { flex: 1 1 auto; font-size: 7px; letter-spacing: -0.5px; padding: 6px 1px 4px; min-height: 44px; }
+body.svp #mrail .ml { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.svp #infopanel { background: #07111d; }   /* kartans namn syns inte längre igenom */
+body.svp #infopanel .ptitle { padding-top: 22px; }
+body.svp #infopanel .svhandtag { gap: 3px; }
+body.svp #infopanel .svhandtag i { width: 52px; height: 5px; background: var(--holo); opacity: 0.7; }
+body.svp #infopanel .svhandtag b { font-size: 7px; color: var(--holo); }
+/* meddelandena (app.js meddela) ovanför nedre raden i stället för över den */
+body.svp.svispel #appmsg { bottom: calc(var(--svtab) + 10px); }
+
+/* ---- u5: RIKET → LAGAR – förklaringen på en rad, valen 40 punkter i två kolumner, gruppraden syns hela ---- */
+#natbody details.svlaginfo { margin: 0 0 10px; border: 1px solid rgba(55, 224, 255, 0.35); background: rgba(10, 30, 45, 0.55); }
+#natbody details.svlaginfo > summary {
+  list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; cursor: pointer;
+  font-size: 7px; line-height: 1.6; color: var(--holo); -webkit-tap-highlight-color: transparent;
+}
+#natbody details.svlaginfo > summary::-webkit-details-marker { display: none; }
+#natbody details.svlaginfo > summary span { flex: 1; min-width: 0; }
+#natbody details.svlaginfo > summary b { font-weight: normal; font-size: 10px; transition: transform 0.15s; }
+#natbody details.svlaginfo[open] > summary b { transform: rotate(180deg); }
+#natbody details.svlaginfo > div { padding: 0 10px; }
+#natbody details.svlaginfo[open] > div:last-child { padding-bottom: 8px; }
+body.svp #nation[data-tab="lagar"] #lawq { min-height: 40px; font-size: 8px; }
+body.svp #nation[data-tab="lagar"] .lawcat { margin-bottom: 16px; }
+body.svp #nation[data-tab="lagar"] .lawcat .lname { font-size: 8px; line-height: 1.8; }
+body.svp #nation[data-tab="lagar"] .lawopts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+body.svp #nation[data-tab="lagar"] .lawopt { min-height: 40px; margin: 0; padding: 6px 6px; font-size: 7px; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
+body.svp #nation[data-tab="lagar"] .lawopt.locked { opacity: 0.3; border-style: dashed; }
+/* gruppraden: alla fem grupper syns (LÄGET låg utanför kanten), underflikarna bryts i stället för att gömmas åt sidan */
+body.svp #mgrupp:not(.forsk) .mgr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; overflow: visible; }
+body.svp #mgrupp .mgr button { min-height: 36px; padding: 0 2px; font-size: 7px; letter-spacing: -0.5px; border-radius: 14px; overflow: hidden; text-overflow: ellipsis; }
+body.svp #mgrupp .msub, body.svp #mgrupp .mforsk { flex-wrap: wrap; overflow: visible; }
+body.svp #mgrupp .msub button, body.svp #mgrupp .mforsk button { flex: 1 1 auto; min-height: 34px; font-size: 7px; padding: 4px 8px; }
+body.svp #natclose { min-height: 40px; min-width: 44px; }
+
+/* ---- u9: RYMDEN – nedre raden ligger kvar, rymdens knappar 44 höga ---- */
+body.svp:has(#spaceview.show) #mrail { display: flex; }
+body.svp:has(#spaceview.show) #mrail button[aria-current="true"] { color: var(--holo-dim); background: none; box-shadow: none; }
+body.svp:has(#spaceview.show) #mrail [data-v="rymden"] { color: var(--amber); background: rgba(255, 176, 46, 0.13); box-shadow: inset 0 3px 0 var(--amber); }
+body.svp #spacetabs button { min-height: 44px; min-width: 44px; font-size: 8px; padding: 6px 10px; }
+body.svp #spacepanel { bottom: calc(var(--svtab) + 6px); max-height: min(46vh, calc(100vh - var(--svrymdtopp, 300px) - var(--svtab) - 4px)); }
+body.svp.svrymd #toasts { top: var(--svrymdtopp, calc(var(--resbot, 130px) + 110px)); }
+body.svp .sptabs2 button { min-height: 44px; }
+body.svp .spbtn { min-height: 44px; }
+body.svp .sppack { min-height: 44px; justify-content: center; }
+body.svp #spacecredit { bottom: auto; left: calc(var(--sal) + 10px); right: calc(var(--sar) + 10px); }
+body.svp:has(#spaceview.show) #newsticker { display: none; }
+
+/* ---- p5: HELA RYMDEN efter den gratis månlandningen ---- */
+#apphelarymd { z-index: 9200; }
+#apphelarymd .card { max-width: 440px; text-align: left; border-color: #ffd23a; background: linear-gradient(180deg, #0b1020, #04080f); }
+#apphelarymd .hrband { text-align: center; font-size: 8px; color: #1a1200; background: #ffd23a; padding: 6px; margin: -4px 0 10px; }
+#apphelarymd .logo { font-size: 12px; line-height: 1.6; text-align: center; margin-bottom: 8px; }
+#apphelarymd .hrtext { font-size: 8px; line-height: 1.9; margin: 6px 0; }
+#apphelarymd .hrdim { color: var(--holo-dim); font-size: 7px; }
+#apphelarymd .hrrad { display: flex; gap: 10px; align-items: flex-start; padding: 8px; margin: 6px 0; border: 1px solid rgba(255, 210, 58, 0.35); background: rgba(40, 30, 6, 0.35); font-size: 7px; line-height: 1.8; }
+#apphelarymd .hrrad span { font-size: 18px; line-height: 1; flex: none; }
+#apphelarymd .hrrad b { display: block; font-weight: normal; color: #ffd23a; font-size: 8px; }
+#apphelarymd .btn { display: block; width: 100%; min-height: 44px; margin: 8px 0 0; }
