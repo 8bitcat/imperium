@@ -30,6 +30,10 @@ const KAM = { pos: new THREE.Vector3(0, 72, 34), mal: new THREE.Vector3(0, 0, 4)
 // rutorna är desamma; trycken räknas om med samma stråle mot marken. Duken för siffrorna (HUD) får stående mått.
 const KAM_ST = { pos: new THREE.Vector3(-50, 114, 0), mal: new THREE.Vector3(-4, 0, 0) };
 const staende = () => document.body.classList.contains('svp');
+// a14: siffrornas duk ritas i HUD_K gånger BattleA:s upplösning. I översikten är etiketten 3/4 så stor som förr och står
+// bredvid förbandet (till höger om ringen), så att modellen syns; i närstriden står den som förr över förbandet.
+const HUD_K = 2, ETIKETT_LITEN = 1.5, ETIKETT_NARA = 2;
+const SEGER_UT = 1.16;   // a7: hur långt kameran går ut vid segern (gånger översiktens avstånd)
 const ruta = (tx, ty, h = 0) => new THREE.Vector3((tx + 0.5 - COLS / 2) * T, h, (ty + 0.5 - ROWS / 2) * T);
 const hash = (x, y) => Math.abs((x * 73856093) ^ (y * 19349663)) % 997;
 
@@ -418,6 +422,10 @@ class VyA extends Vy {
     for (const u of b.units) await this.skapa(u);
     this.ringGeo = new THREE.RingGeometry(0.95, 1.2, 28).rotateX(-Math.PI / 2);
     this.ringar(b.units);
+    // a14 (apprapporten 12-21): siffrorna ritas i dubbel upplösning, så att översiktens etiketter kan vara mindre och
+    // ändå skarpa. Duken skalas med CSS till samma ruta; trycken räknas i andelar av den (tryck(), BattleA:s lyssnare).
+    this.hk = HUD_K;
+    b.canvas.width = this.cw() * HUD_K; b.canvas.height = this.ch() * HUD_K;
   }
 
   // markens höjd under rutan (där förbanden står och lagren ligger)
@@ -551,7 +559,9 @@ class VyA extends Vy {
         pos = mal.clone().add(K.pos.clone().sub(K.mal).multiplyScalar(this.st ? 0.3 : 0.42));
       }
     }
-    const f = 1 - Math.exp(-dt * 3.2);
+    // a7: segern – kameran går ut förbi översikten, så att hela slagfältet, jublet och flaggan syns
+    if (this.seger) pos = K.mal.clone().add(K.pos.clone().sub(K.mal).multiplyScalar(SEGER_UT));
+    const f = 1 - Math.exp(-dt * (this.seger ? 2.2 : 3.2));
     this.kamPos.lerp(pos, f); this.kamMal.lerp(mal, f);
     this.kam.position.copy(this.kamPos); this.kam.lookAt(this.kamMal);
     // närstriden slut: samma avslut som BattleA:s klinch-skärm
@@ -600,6 +610,7 @@ class VyA extends Vy {
     if (b.sel && this.valRam) this.valRam.material.color.set(Math.floor(t / 250) % 2 ? 0xffffff : 0xffd24f);
   }
 
+  segerKamera() { /* kameran sköts i uppdatera() */ }
   cw() { return this.st ? ROWS * 32 : AW; }
   ch() { return this.st ? COLS * 32 : AH; }
   proj(p) { const q = p.clone().project(this.kam); return [(q.x + 1) / 2 * this.cw(), (1 - q.y) / 2 * this.ch()]; }
@@ -612,25 +623,42 @@ class VyA extends Vy {
   }
 
   hud() {
-    const b = this.b, c = b.ctx, kl = this.kl;
-    c.clearRect(0, 0, this.cw(), this.ch());
+    const b = this.b, c = b.ctx, kl = this.kl, k = this.hk || 1;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, b.canvas.width, b.canvas.height);
     c.imageSmoothingEnabled = false;
+    // närbild = närstriden pågår eller kameran är på väg dit/tillbaka; annars översikten
+    const K = this.K || KAM;
+    const nara = !!kl || (!this.seger && this.kamPos.distanceTo(K.pos) > 12);
+    this.etikettLage = nara ? 'over' : 'bredvid';
+    const hoger = nara ? null : new THREE.Vector3().setFromMatrixColumn(this.kam.matrixWorld, 0).setY(0).normalize();
     for (const u of b.units) {
       const v = this.vis.get(u);
       const hp = kl ? kl.hp(u) : u.hp;
       if (!v || hp <= 0) continue;
-      const [x, y] = this.proj(v.rot.position.clone().setY(v.rot.position.y + (v.hojd || 0) + (u.type === 'INF' ? 3.4 : 2.9)));
-      drawHpBadge(c, hp, Math.round(x) + 3, Math.round(y) - 4, 1);
+      const topp = v.rot.position.y + (v.hojd || 0);
+      if (nara) {
+        const [x, y] = this.proj(v.rot.position.clone().setY(topp + (u.type === 'INF' ? 3.4 : 2.9)));
+        drawHpBadge(c, hp, Math.round(x * k) + 3 * k, Math.round(y * k) - 4 * k, ETIKETT_NARA * k / 2);
+        continue;
+      }
+      // bredvid: ringens högra kant (sett från kameran), i förbandets mitthöjd
+      const mitt = v.rot.position.clone().setY(topp + (isAir(u.type) ? 0.4 : 1.1));
+      const [, y] = this.proj(mitt);
+      const [x] = this.proj(mitt.clone().addScaledVector(hoger, (v.ring?.scale.x || 1.95) * 1.2));
+      const s = ETIKETT_LITEN * k / 2, hb = 11 * s;
+      drawHpBadge(c, hp, Math.round(x * k + s), Math.round(y * k - hb / 2), s);
     }
     // skadan och läkningen som stiger upp ur rutan (BattleA:s floats)
     const dt = this.forraHud == null ? 16 : Math.min(60, this.t - this.forraHud);
     this.forraHud = this.t;
-    c.font = '9px "Press Start 2P", monospace'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.font = `${9 * k}px "Press Start 2P", monospace`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     for (const f of b.floats) {
       f.ttl -= dt;
       const [x, y] = this.proj(ruta(f.x, f.y, 4 + this.hojd(f.x, f.y)));
-      c.fillStyle = '#0a0f16'; c.fillText(f.txt, x + 1, y + 1 - (1100 - f.ttl) / 60);
-      c.fillStyle = f.heal ? '#4ae37a' : '#ff6b5e'; c.fillText(f.txt, x, y - (1100 - f.ttl) / 60);
+      const upp = (1100 - f.ttl) / 60;
+      c.fillStyle = '#0a0f16'; c.fillText(f.txt, (x + 1) * k, (y + 1 - upp) * k);
+      c.fillStyle = f.heal ? '#4ae37a' : '#ff6b5e'; c.fillText(f.txt, x * k, (y - upp) * k);
     }
     b.floats = b.floats.filter((f) => f.ttl > 0);
   }
@@ -675,7 +703,8 @@ class VyA extends Vy {
 
   stang() {
     this.wrap?.removeEventListener('pointerdown', this.lyss, true);
-    if (this.st) { this.wrap?.classList.remove('b3st'); this.b.canvas.width = AW; this.b.canvas.height = AH; }
+    if (this.st) this.wrap?.classList.remove('b3st');
+    this.b.canvas.width = AW; this.b.canvas.height = AH;
     super.stang();
   }
 }
@@ -690,7 +719,7 @@ A._draw = function (t) {
   if (aktiv(v)) { try { v.wrap.classList.remove('b3vant'); return v.rita(t); } catch (e) { console.warn('TAKTIK i 3D föll, ritar 2D', e); v.trasig = true; v.wrap?.classList.remove('b3on'); } }
   if (!v.trasig && !v.borta) { v.wrap?.classList.add('b3vant'); return vanta(this.canvas, t); }
   v.wrap?.classList.remove('b3vant');
-  if (v.st && this.canvas.width !== AW) { v.wrap?.classList.remove('b3st'); this.canvas.width = AW; this.canvas.height = AH; }   // 2D ritar liggande
+  if (this.canvas.width !== AW || this.canvas.height !== AH) { v.wrap?.classList.remove('b3st'); this.canvas.width = AW; this.canvas.height = AH; }   // 2D ritar liggande i sin egen upplösning
   return drawA.call(this, t);   // nödfallet: ingen WebGL
 };
 // närstriden spelas på kartan i 3D – den pixlade klinch-skärmen visas bara i nödfallet

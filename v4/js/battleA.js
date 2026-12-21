@@ -34,7 +34,7 @@ export class BattleA {
   // quick = inga pauser i AI:ns drag och ingen klinch (test)
   constructor(opts) {
     // V5.34: fanfaren när striden avgörs (min sida vann eller förlorade; ingen vid reträtt)
-    this.o = { ...opts, onEnd: (r) => { if (!r.retreat && !opts.quick) ljud.fanfar(r.winner === (this.mySide < 0 ? 0 : this.mySide) ? 'seger' : 'nederlag'); opts.onEnd?.(r); } };
+    this.o = { ...opts, onEnd: (r) => { if (!r.retreat && !opts.quick && !r.fanfarKlar) ljud.fanfar(r.winner === (this.mySide < 0 ? 0 : this.mySide) ? 'seger' : 'nederlag'); opts.onEnd?.(r); } };
     this.canvas = opts.canvas;
     this.ctx = this.canvas.getContext('2d');
     this.kcv = opts.klinchCanvas;

@@ -176,14 +176,23 @@ body.svp #battle > #bstatus { order: 2; font-size: 7px; line-height: 1.7; paddin
 body.svp #battle > #svtips { order: 3; display: block; font-size: 7px; line-height: 1.8; color: var(--holo); text-align: center; padding: 0 8px; }
 body.svp #battle > #svtips:empty { display: none; }
 #svtips { display: none; }
-body.svp #battle > #battlehud { order: 4; margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr 60px; gap: 6px; }
-body.svp #battlehud .tbtn { min-height: 46px; font-size: 8px; margin: 0; }
-body.svp #battlehud #bEndTurn { grid-column: 1 / -1; order: -1; font-size: 9px; color: var(--amber); border-color: rgba(255, 176, 46, 0.7); }
-body.svp #battlehud #bSelAll { display: none; }
-body.svp #battlehud #bClose[style*="inline"], body.svp #battlehud #bClose[style*="block"] { grid-column: 1 / -1; }
+body.svp #battle > #svtips[data-tur="fiende"] { color: #ff8a5e; }
+/* knapparna (u7, 12-21): AVSLUTA DRAG över hela bredden, sedan en rad med VÄLJ ALLA (realtid), RETRÄTT och en liten
+   ljudruta. RETRÄTT får det som blir över, så att hela ordet ryms på alla språk */
+body.svp #battle > #battlehud { order: 4; margin-top: auto; width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+body.svp #battlehud .tbtn { min-height: 46px; font-size: 8px; margin: 0; flex: 1 1 0; min-width: 0; padding: 4px 6px; letter-spacing: 0.5px; line-height: 1.6; }
+body.svp #battlehud #bEndTurn { flex: 1 1 100%; order: -1; font-size: 9px; color: var(--amber); border-color: rgba(255, 176, 46, 0.7); transition: opacity 0.25s, filter 0.25s; }
+body.svp #battlehud #bSelAll { display: none; flex: 1.4 1 0; }
+body.svp #battlehud #bRetreat { color: #ff9b9b; border-color: rgba(255, 79, 79, 0.75); }
+body.svp #battlehud #bRetreat::before { content: '\1F3F3\FE0F  '; }
+body.svp #battlehud #bLjud { flex: 0 0 46px; padding: 0; font-size: 14px; }
+body.svp #battlehud #bClose[style*="inline"], body.svp #battlehud #bClose[style*="block"] { flex: 1 1 100%; }
+/* a2: AVSLUTA DRAG tonas ner medan fienden spelar (och medan ditt anfall pågår) – spelvy.js sätter .svvantar */
+body.svp #battlehud #bEndTurn.svvantar { opacity: 0.32; filter: grayscale(1); }
 body.svp #battle #terrbadge { top: calc(var(--sat) + 40px) !important; right: 14px !important; min-width: 0 !important; padding: 4px 8px; font-size: 6px; opacity: 0.92; }
-body.svp #chA { position: relative; }
-body.svp #chA::after { content: attr(data-rek); position: absolute; top: -9px; right: 8px; padding: 3px 6px; font-size: 6px; background: var(--amber); color: #1a1004; }
+/* REKOMMENDERAS (u7): märket på en egen rad inne i knappen, så att knappens sneda hörn inte klipper det */
+body.svp #chA { display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 7px; }
+body.svp #chA::after { content: attr(data-rek); display: block; padding: 3px 6px; font-size: 6px; line-height: 1.5; letter-spacing: 0.5px; background: var(--amber); color: #1a1004; text-shadow: none; }
 
 /* ---- faktionsvalet (m4): det rekommenderade valet överst och markerat ---- */
 #factionlist .cbcard.svrek { position: relative; outline: 2px solid #ffd24f; outline-offset: 1px; box-shadow: 0 0 16px rgba(255, 210, 79, 0.35); margin-top: 12px; }

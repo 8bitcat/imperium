@@ -13060,7 +13060,7 @@ function openDemands(target, cbKey, result) {
     const wrap = document.createElement('div');
     wrap.innerHTML = `<div style="font-size:8px;margin-top:8px">BESLAGTA PENGAR & RESURSER:</div>`;
     const opts = document.createElement('div');
-    opts.className = 'seizeopt';
+    opts.className = 'seizeopt demseg';   // apprapporten u6: segment i appen (app.css)
     for (const pct of [0.1, 0.5, 0.9]) {
       const b = document.createElement('button');
       b.className = 'lawopt' + (pct === 0.5 ? ' cur' : '');
@@ -13088,7 +13088,7 @@ function openDemands(target, cbKey, result) {
     };
     const mkRow = (values, key, fmt) => {
       const row = document.createElement('div');
-      row.className = 'seizeopt';
+      row.className = 'seizeopt demseg';
       for (const v of values) {
         const b = document.createElement('button');
         b.className = 'lawopt' + (demandState.choices[key] === v ? ' cur' : '');

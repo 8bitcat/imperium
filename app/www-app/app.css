@@ -475,3 +475,44 @@ html.klotin #menu { display: flex !important; pointer-events: none; }
 html.klotin #loading { visibility: hidden; }
 html.klotut #menu { opacity: 0; transition: opacity 0.6s ease-out; }
 html.klotut #menu .card { transform: scale(1.06); transition: transform 0.6s ease-in; }
+
+/* ---- FREDSVILLKOREN (apprapporten u6): villkoren är hela rader på 44 punkter, städerna brickor på 36, procent och år
+   segment på 36. Hela raden kryssar i (raden är en <label>), rutan är 22 punkter och ritas av appen ---- */
+#demands .demrow { display: flex; align-items: center; margin-top: 0; min-height: 44px; box-sizing: border-box; padding: 8px 6px; gap: 12px; font-size: 9px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+#demands .demrow:active { background: rgba(255, 176, 46, 0.08); }
+#demands .demrow > span { flex: 1; min-width: 0; }
+#demands .demrow .dd { font-size: 7px; line-height: 1.8; }
+#demands .demrow input {
+  -webkit-appearance: none; appearance: none; flex: 0 0 22px; width: 22px; height: 22px; margin: 0; cursor: pointer;
+  border: 2px solid var(--holo-dim); background: rgba(0, 12, 20, 0.85); border-radius: 0;
+}
+#demands .demrow input:checked {
+  border-color: var(--amber); background: var(--amber) no-repeat center / 16px 16px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231a1004' d='M1 3h1v2H1zM2 4h1v2H2zM3 5h1v2H3zM4 4h1v2H4zM5 3h1v2H5zM6 2h1v2H6zM7 1h1v2H7z'/%3E%3C/svg%3E");
+}
+#demands .demrow:has(input:checked) { color: var(--amber); }
+#demands .seizeopt { gap: 6px; }
+#demands .seizebtn { min-height: 36px; padding: 6px 10px; font-size: 7px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+#demands .demseg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+#demands .demseg .lawopt { min-height: 36px; margin: 0; padding: 5px 4px; font-size: 7px; line-height: 1.6; text-align: center; white-space: normal; }
+#demands .demseg .lawopt.cur { box-shadow: inset 0 0 0 1px var(--amber); }
+#demConfirm { min-height: 48px; }
+
+/* ---- a7 SEGERÖGONBLICKET (strid3d.js segra): SEGER! över slagfältet i 1,5 s, guiden viker undan, sedan tonas
+   FREDSVILLKOR in ---- */
+.b3wrap .b3seger { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(4, 8, 15, 0.55) 0%, rgba(4, 8, 15, 0.15) 55%, rgba(4, 8, 15, 0) 75%);
+  animation: b3segerIn 0.35s ease-out both; }
+.b3wrap .b3seger b { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: clamp(22px, 9vw, 44px); letter-spacing: 3px; color: #ffd24f;
+  text-shadow: 3px 3px 0 #2a1c1e, 0 0 18px rgba(255, 176, 46, 0.85), 0 0 40px rgba(255, 176, 46, 0.45);
+  animation: b3segerText 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both, b3segerPuls 1.1s 0.55s ease-in-out infinite; }
+@keyframes b3segerIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes b3segerText { 0% { transform: scale(2.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes b3segerPuls { 50% { text-shadow: 3px 3px 0 #2a1c1e, 0 0 26px rgba(255, 210, 79, 1), 0 0 60px rgba(255, 176, 46, 0.6); } }
+html.b3seger #appguide { display: none !important; }
+html.b3seger #toasts { visibility: hidden; }
+html.b3kravin #demands.show { animation: b3kravIn 0.6s ease-out both; }
+html.b3kravin #demands.show .card { animation: b3kravKort 0.6s ease-out both; }
+@keyframes b3kravIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes b3kravKort { from { transform: translateY(18px) scale(0.97); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .b3wrap .b3seger b { animation: none; } html.b3kravin #demands.show, html.b3kravin #demands.show .card { animation: none; } }

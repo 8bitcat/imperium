@@ -20,7 +20,7 @@ function mulberry(seed) {
 export class BattleB {
   // opts: {canvas, biome, atk, def, seed, onEnd, setStatus}
   constructor(opts) {
-    this.o = { ...opts, onEnd: (r) => { if (!r.retreat && !opts.quick) ljud.fanfar(r.winner === 0 ? 'seger' : 'nederlag'); opts.onEnd?.(r); } };   // V5.34
+    this.o = { ...opts, onEnd: (r) => { if (!r.retreat && !opts.quick && !r.fanfarKlar) ljud.fanfar(r.winner === 0 ? 'seger' : 'nederlag'); opts.onEnd?.(r); } };   // V5.34
     this.canvas = opts.canvas;
     this.ctx = this.canvas.getContext('2d');
     this.canvas.width = W;

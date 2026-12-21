@@ -415,15 +415,30 @@
     if (!tips) { tips = document.createElement('div'); tips.id = 'svtips'; $('#bstatus')?.after(tips); }
     const b = S()?.battle;
     let txt = '';
-    if (b && bat.classList.contains('show') && !b.done && b.units) {
+    // a2 (12-21): raden följer turen och säger samma sak som stridens statusrad. Förut stod «FIENDEN GÖR SITT DRAG» under
+    // ditt eget anfall (b.busy), och realtidsstriden (ingen tur) fick fiendens rad hela tiden.
+    const tur = b && bat.classList.contains('show') && !b.done && b.units && b.turn != null && (b.mySide ?? 0) >= 0;
+    const egen = tur && b.turn === (b.mySide ?? 0);
+    if (tur) {
       const me = b.mySide ?? 0;
       const mina = b.units.filter((u) => u.side === me && u.hp > 0);
-      if (b.turn !== me || b.busy) txt = 'FIENDEN GÖR SITT DRAG …';
+      if (!egen) txt = 'FIENDEN GÖR SITT DRAG …';
+      else if (b.busy) txt = 'DITT FÖRBAND ANFALLER …';
       else if (b.sel) txt = 'TRYCK PÅ EN LJUS RUTA FÖR ATT FLYTTA – ELLER PÅ EN FIENDE FÖR ATT ANFALLA';
       else if (mina.some((u) => u.moved) && mina.some((u) => !u.moved)) txt = 'NÄSTA FÖRBAND – ELLER TRYCK PÅ AVSLUTA DRAG \u{25B6}';
       else txt = 'DIN TUR: TRYCK PÅ DITT FÖRBAND, SEDAN PÅ EN RUTA ELLER EN FIENDE';
     }
     if (tips.textContent !== txt) tips.textContent = txt;
+    tips.dataset.tur = !tur ? '' : egen ? 'din' : 'fiende';
+    // AVSLUTA DRAG tonas ner medan fienden spelar och medan ditt anfall pågår (knappen gör då ingenting)
+    const slut = $('#bEndTurn');
+    if (slut) {
+      const vantar = !!tur && (!egen || !!b.busy);
+      if (slut.classList.contains('svvantar') !== vantar) { slut.classList.toggle('svvantar', vantar); slut.setAttribute('aria-disabled', vantar ? 'true' : 'false'); }
+    }
+    // statusraden ändras av striden själv: rita tipsraden direkt, inte först vid nästa varv (250 ms)
+    const st = $('#bstatus');
+    if (st && !st.__svObs) { st.__svObs = new MutationObserver(() => striden()); st.__svObs.observe(st, { childList: true, characterData: true, subtree: true }); }
     // förvalet i valet av stridstyp: taktik
     const a = $('#chA');
     if (a && !a.dataset.rek) a.dataset.rek = '\u{2605} REKOMMENDERAS';
