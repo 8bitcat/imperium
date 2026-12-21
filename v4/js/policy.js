@@ -30,6 +30,7 @@ import { IND } from './statistics.js';
 import { AREAS, REGS, TAXES, PROJECTS } from './budget.js';
 import { levelWeight } from './research-effects.js';
 import { POLICY_V5 } from './budget-data5.js';
+import { POLICY_V7 } from './budget-data7.js';   // V5.39 VARDAGEN V2: de nya vardagsreglagen
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const fin = Number.isFinite;
@@ -165,7 +166,7 @@ export const DOMAINS = {
       ['cerealyield', 'x1.5', 'x0.6', { log: 1, k: 0.5 }]] },
 };
 // BUDGETEN V5 (budget-data5.js): de nya posterna läggs in i områdenas budgetposter, reglage och byggprojekt
-for (const [dom, add] of Object.entries(POLICY_V5)) {
+for (const [dom, add] of [...Object.entries(POLICY_V5), ...Object.entries(POLICY_V7)]) {
   const D = DOMAINS[dom];
   if (!D) continue;
   for (const f of ['a', 'r', 'p']) if (add[f]) D[f] = { ...(D[f] || {}), ...add[f] };
