@@ -21,7 +21,8 @@ import { initSocial, cleanSocial, bindSocial, socialSummary, socialMods, socialC
   setTool as socialSetTool, setTone as socialSetTone, blockPlatform, shutdownInternet, startCampaign, govPost, govReply, dealInfluencer,
   banInfluencer, socialEventCtx, socialEventVars, applySocialChoice, socialEffectBits, socialPush, socialPost, socialTrend, socialViral,
   TOOLS as SOCIAL_TOOLS } from './social.js';   // SOCIALA MEDIER
-import { renderSocialTab } from './social-ui.js';   // SOCIALA MEDIER: fliken
+import { renderSocialTab } from './social-ui.js';
+import { shapeChoices } from './regime-choices.js';   // 5.39 STATSSKICKET STYR VALEN   // SOCIALA MEDIER: fliken
 import { BUDGETS as AG_BUDGETS, NORMAL as AG_NORMAL, SKILLS as AG_SKILLS, AG_COSTS, KINDS as AG_KINDS, KIND_IDS as AG_KIND_IDS,
   LOGO_STYLES, EMBLEMS, emblemSvg, logoSvg, cleanLogo, defaultLogo, agencyListFor, initAgencies, newAgency, agencyMods,
   agencyCostPct, agencyBudgetPct, agencyIndTargets, agencySummary, agencyModsAt, rollSkill, hasRealAgencies,
@@ -68,7 +69,7 @@ import { newSaveId, writeSave, listSaves, readSave, deleteSave, renameSave, copy
   persist as persistSaves, storageInfo } from './saves.js';   // V5.18 SPARADE SPEL
 import { svName, alpha2 } from './names.js';
 import { YEAR_DAYS, DEFICIT_FLOOR, RECENT_DAYS, GRIEV_KINDS, GRIEV_IDS, LAW_KIND, LAW_SV, grievFromChange, protestMods,
-  grievTotal, SHOCKS, DEMO_SUBS, NO_LAG, lagStep, migrantCap, regimeOf,
+  grievTotal, SHOCKS, DEMO_SUBS, NO_LAG, lagStep, migrantCap, regimeOf, REGIMES,
   STING_START, STING_DAYS, stingFactor, utopiaFx, shameWeight, LAW_PHASE_DAYS, crackChance } from './realism.js';   // V5.16 VERKLIGHETEN + V5.17 YTTERLIGHETER
 import { PASS_COVERS, PASS_EMBLEMS, passportHtml, defaultIdent, PASS_INKS, PASS_PATTERNS, AVATAR, TITLES, MONTHS, ANIMALS, SHIELDS,
   DIVISIONS, DEFAULT_ARMS, armsSvg, cleanPass, cleanArms } from './passport.js';
@@ -130,9 +131,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.38.0';
-export const VERSION_DATE = '2026-12-20';
-export const VERSION_NAME = 'VARDAGEN';
+export const VERSION = '5.39.0';
+export const VERSION_DATE = '2026-12-21';
+export const VERSION_NAME = 'STATSSKICKET';
 
 const globe = new Globe($('#globe'));
 
@@ -174,7 +175,7 @@ state.debug = {
   demandState: () => demandState, myFlag: () => myFlag(), research: RESEARCH,
   cabinetMods: (n) => cabinetMods(n), tickMinisters: () => tickMinisters(), levelOf: (m) => levelOf(m),
   // 5.35 KABINETTET V3 och FAMILJEN
-  sabotage: (post, kind) => { state.lastFallout = -99; state.falloutQ = []; applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }); flushFallout(); return !!state.pendingEvent; },
+  sabotage: (post, kind) => { state.flavorAt = []; state.lastFallout = -99; state.falloutQ = []; applySabotage({ post, m: state.solo.nation.cabinet[post], kind, mood: 'rasande' }); flushFallout(); return !!state.pendingEvent; },
   // V5.38 FÖLJDERNA: en ministers tabbe eller djupa känsla som händelse (kind 'deep' | 'bus' | 'impuls' | 'sab')
   fallout: (post, kind = 'deep', mood = 'forkrossad') => {
     const m = state.solo.nation.cabinet[post];
@@ -182,11 +183,12 @@ state.debug = {
     if (kind === 'deep') { m.hum = 5; m.kansla = { rasande: 'arg', forkrossad: 'ledsen', djupkrankt: 'krankt', jattepinsam: 'pinsam' }[mood] || 'ledsen'; }
     state.lastFallout = -99;
     state.falloutQ = [];
+    state.flavorAt = [];
     queueFallout({ kind, post, m, mood, text: `${m.first} skickade fel bild till hela regeringen` });
     flushFallout();
     return !!state.pendingEvent;
   },
-  family: () => familyState(), familyEvent: (kid) => maybeFamilyEvent(kid), famToggle: (id) => famToggle(id),
+  family: () => familyState(), familyEvent: (kid) => { state.flavorAt = []; return maybeFamilyEvent(kid); }, famToggle: (id) => famToggle(id),
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
   // V5.22 STOLTHETEN
   idn: { state: () => idnState(), ctx: () => idnCtx(), mods: () => idnSourceMods(), target: () => prideTarget(idnState()), flagNow: () => flagNow(), pass: () => passportPower(),
@@ -971,7 +973,8 @@ function renderFactDiplomacy(c) {
     btn.className = 'btn';
     btn.innerHTML = `\u{1F91D} FÖRESLÅ ALLIANS <small>(KRÄVER RELATION ${ALLY_MIN_REL})</small>`;
     // V5: ideologin kan göra allians omöjlig oavsett hur bra relationen är
-    const ideoWall = allyBlockedBy(s.nation, ideoOf(c.id));
+    const bond = autoBond(c.id);   // 5.39: två diktaturer bryr sig inte om ideologins avgrund
+    const ideoWall = bond ? null : allyBlockedBy(s.nation, ideoOf(c.id));
     const blocked = ideoWall ? ideoWall
       : rel < ALLY_MIN_REL ? `RELATIONEN ÄR FÖR SVAG (${rel}/${ALLY_MIN_REL})`
       : s.wars[c.id] ? 'NI ÄR I KONFLIKT' : null;
@@ -980,7 +983,8 @@ function renderFactDiplomacy(c) {
       if (blocked) { warn(blocked); return; }
       const world = worldCtx().world;
       const threatened = (world.aiWars || []).some((w) => w.target === c.id);
-      if (aiAcceptsAlliance(rel, stanceOf(world, c.id), threatened, s.nation, ideoOf(c.id))) {
+      if (bond ? aiAcceptsAlliance(rel + 15, stanceOf(world, c.id), threatened)
+        : aiAcceptsAlliance(rel, stanceOf(world, c.id), threatened, s.nation, ideoOf(c.id))) {
         (s.allies ||= []).push(c.id);
         (s.allySince ||= {})[c.id] = s.clock.day;   // 5.38.1: efter ett år kan alliansen bli en union
         relChange(c.id, REL_EVENTS.ally, 'ALLIANS SLUTEN');
@@ -1556,10 +1560,18 @@ function renderFactTrade(c, dealsOnly = false) {
     row.appendChild(btn);
   }
   // V5: ideologisk fiendskap fördyrar handeln — och stoppar den helt till slut.
-  const ideoWall = tradeBlockedBy(s.nation, ideoOf(c.id));
+  // 5.39: två diktaturer handlar utan friktion och 30 % billigare
+  const bond = autoBond(c.id);
+  const ideoWall = bond ? null : tradeBlockedBy(s.nation, ideoOf(c.id));
   // ideologisk fiendskap fördyrar; egen infrastruktur gör handeln billigare
   const infraCut = tradeDevFactor(worldCtx().world, Object.keys(s.claims || {}));
-  const priceMul = tradeCostFactor(s.nation, ideoOf(c.id)) * infraCut;
+  const priceMul = (bond ? 0.7 : tradeCostFactor(s.nation, ideoOf(c.id))) * infraCut;
+  if (bond) {
+    const note = document.createElement('div');
+    note.style.cssText = 'font-size:6px;line-height:1.9;margin:2px 0;color:#ffb03a';
+    note.textContent = '\u{1F985} DIKTATURBANDET: INGEN IDEOLOGISK FRIKTION, 30 % BILLIGARE AVTAL';
+    ft.appendChild(note);
+  }
   if (!ideoWall && (Math.abs(priceMul - 1) > 0.01 || infraCut < 1)) {
     const bits = [];
     if (ideoGap(c.id) > 35) bits.push(`<span style="color:var(--red)">\u{26A0}\u{FE0F} IDEOLOGISK FRIKTION (${ideoGap(c.id)})</span>`);
@@ -2190,6 +2202,7 @@ const YOUTH_PREFIX = ['ung_', 'kon_', 'sab_'];
 function maybeYouthEvent() {
   const s = state.solo;
   if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
+  if (!flavorOk()) return;   // 5.39 TAKTEN
   const all = Object.values(s.nation?.cabinet || {}).filter(Boolean);
   if (!all.length) return;
   const young = all.filter((m) => isGenz(m)).length, deep = all.filter((m) => isDeep(m)).length;
@@ -2208,6 +2221,7 @@ function maybeYouthEvent() {
   if (!pool.length) return;
   const ev = pickWeighted(pool, c, seen);   // V5.38: de du inte sett väger mer
   seen[ev.id] = c.day;
+  state.flavorPass = true;
   openEventDialog(eventInstance(ev, null));
 }
 
@@ -2264,6 +2278,7 @@ function flushFallout() {
   if (state.battle || state.pendingEvent || $('#eventovl')?.classList.contains('show')) return;
   const day = s.clock?.day || 0;
   if (day - (state.lastFallout ?? -99) < FALLOUT_GAP) return;
+  if (!flavorOk()) return;   // 5.39 TAKTEN: ministrarnas följder räknas till de vardagliga
   while (q.length) {
     const t = q.shift();
     if (s.nation.cabinet?.[t.post]?.id !== t.m.id) continue;   // ministern har gått
@@ -2271,6 +2286,7 @@ function flushFallout() {
     const ev = falloutEvent({ ...t, postName: POSTS[t.post]?.sv || 'minister' }, pronVars(konOf(t.m)));
     if (!ev) continue;
     state.lastFallout = day;
+    state.flavorPass = true;
     openEventDialog(eventInstance(ev, minVarsOf(t.post, t.m)));
     return;
   }
@@ -2448,7 +2464,7 @@ function worldSanction() {
   let tot = 0, hostile = 0, deep = 0;
   for (const c of globe.countries) {
     const cid = c.id;
-    if (cid === s.home || s.claims[cid] || isAlly(cid)) continue;
+    if (cid === s.home || s.claims[cid] || isAlly(cid) || autoBond(cid)) continue;   // 5.39: diktaturer sanktionerar inte varandra
     const w = Math.max(0.2, econOf(state.facts[cid]?.p, cid));
     tot += w;
     const r = s.rel[cid] ?? 0;
@@ -2487,7 +2503,7 @@ function inviteToBloc(cid) {
   const theirIdeo = (state.world?.[cid] || countryIdeology(cid)).ideology;
   if (!canJoinBloc(b, theirIdeo)) { warn(`${cname(cid)} HAR FEL IDEOLOGI FÖR DETTA BLOCK`); return; }
   // V5: för stort ideologiskt avstånd → de går aldrig med, oavsett relation
-  const ideoWall = blocBlockedBy(s.nation, ideoOf(cid));
+  const ideoWall = autoBond(cid) ? null : blocBlockedBy(s.nation, ideoOf(cid));   // 5.39: diktaturbandet
   if (ideoWall) { warn(`${cname(cid)}: ${ideoWall}`); return; }
   if (s.res.pp < BLOC_INVITE_COST) { warn(`KRÄVER ${BLOC_INVITE_COST} \u{2696}\u{FE0F}`); return; }
   s.res.pp -= BLOC_INVITE_COST;
@@ -3019,9 +3035,38 @@ function brutalShame() {
   return extremeLaws().brutal.reduce((a, b) => a + (b.o.shame || 6), 0);
 }
 // relationen ett land vill ha till dig: ideologin + fördömandet av brutala lagar
+// 5.39 DIKTATURBANDET — Carl 12-20: «Länder som är totalitära eller diktaturer ska kunna samarbeta mycket
+// bättre». En diktatur = demokratiindex under 4 eller en ideologi med auktoritär axel ≥ 70. Två diktaturer
+// litar på varandra (+22), ideologins murar för allianser, block och handel faller, och handeln blir billig.
+// Demokratiindexen läses om var tionde dag (computeIndicatorRows är dyr).
+const AUTO_DEMO = 4, AUTO_AUTH = 70;
+let autoCache = { day: -99, by: {}, me: false };
+function autoRefresh() {
+  const day = state.solo?.clock?.day ?? 0;
+  if (Math.abs(day - autoCache.day) < 10) return autoCache;
+  autoCache.day = day;   // spärr: statistiken kan fråga om relationerna medan den räknas
+  let by = {};
+  try { by = demoMap(); } catch { by = autoCache.by; }
+  let me = false;
+  try { me = demoNow() < AUTO_DEMO || axesOf(state.solo.nation).auth >= AUTO_AUTH; } catch {}
+  autoCache = { day, by, me };
+  return autoCache;
+}
+function isAutocracy(cid) {
+  const c = autoRefresh();
+  const d = c.by[cid];
+  return (d != null && d < AUTO_DEMO) || axesOf(ideoOf(cid)).auth >= AUTO_AUTH;
+}
+function autoBond(cid) {
+  if (!state.solo?.nation || !cid || cid === state.solo.home) return false;
+  return autoRefresh().me && isAutocracy(cid);
+}
+const AUTO_BOND_REL = 22;
+
 function naturalRelTo(cid) {
   const s = state.solo;
   let base = naturalRelation(s.nation, ideoOf(cid), religionFor(s.home), religionFor(cid)) + idnRelTo(cid);   // V5.22: ambassad, visum
+  if (autoBond(cid)) base += AUTO_BOND_REL;   // 5.39: diktaturerna håller ihop
   // HISTORIENS ÄRR: en ideologi som landet aldrig förlåtit (eller som du själv avskyr hos dem)
   const g = mutualGrudge(s.nation, s.home, ideoOf(cid), cid);
   if (g.v) base = Math.max(-95, base - relPenaltyOf(g.v));
@@ -3795,7 +3840,7 @@ function onRegimeChange(world, cid, from, to, kind, changes, sponsor) {
   regimeRelShock(cid, from, to);
   // en ny regim som avskyr din ideologi säger upp alliansen
   const s = state.solo;
-  if (s?.nation && isAlly(cid) && allyBlockedBy(s.nation, ideoOf(cid))) {
+  if (s?.nation && isAlly(cid) && !autoBond(cid) && allyBlockedBy(s.nation, ideoOf(cid))) {
     s.allies = s.allies.filter((x) => x !== cid);
     toast(`\u{1F494} ${cname(cid)}S NYA REGIM SÄGER UPP ALLIANSEN MED DIG`, 'red', 8000);
     logEvent(`\u{1F494} ${cname(cid)} LÄMNADE ALLIANSEN EFTER REGIMSKIFTET`, { mine: true });
@@ -4958,6 +5003,7 @@ function tickDay() {
 
   // försörjningskontroll varje dag
   supplyTick();
+  if (state.polLayer && s.clock.day % 10 === 0) refreshPolLayer();   // 5.39 ideologi- och demokratikartan följer världen
 
   // ländernas stående arméer växer med tiden
   if (s.clock.day % 20 === 0) {
@@ -5222,17 +5268,23 @@ function maybeFireEvent() {
   const c = eventCtx();
   // V5.15: följdhändelser (kedjor) går före lottningen när deras dag har kommit
   // En följd ärver namnen (grannland, stad …) från händelsen som startade den.
-  let ev = null, vars = null;
+  let ev = null, vars = null, queued = false;
   const qi = (s.eventQueue || []).findIndex((q) => q.day <= c.day);
   if (qi >= 0) {
     const q = s.eventQueue.splice(qi, 1)[0];
     ev = EVENT_BY_ID[q.id] || null;
     vars = q.vars || null;
+    queued = !!ev;
   }
-  ev ||= pickEvent(c, s.seenEvents || {});
-  if (!ev) return;
+  // 5.39 TAKTEN: följder av dina val och reaktioner på din politik kommer alltid; de vardagliga bara när grinden är öppen
+  if (!ev) {
+    const open = flavorOk();
+    ev = pickEvent(c, s.seenEvents || {}, open ? null : { reactOnly: true });
+    if (!ev) { if (!open) s.nextEvent = Math.min(s.nextEvent, 3 + Math.floor(Math.random() * 5)); return; }
+    if (isFlavor(ev)) state.flavorPass = true;
+  }
   (s.seenEvents ||= {})[ev.id] = c.day;
-  openEventDialog(eventInstance(ev, vars));
+  openEventDialog({ ...eventInstance(ev, vars), queued });
 }
 
 // V5.15: rikets dagsinkomst ungefär — händelsernas belopp följer den
@@ -5368,7 +5420,26 @@ function effectHtml(ch) {
   return bits.length || risk ? `<span class="efx">${bits.join(' &nbsp;\u{00B7}&nbsp; ')}${risk}</span>` : '';
 }
 
+// ---------- 5.39 TAKTEN (Carl 12-20: «Allt för många event händer nu … så att bara max 3 kan hända varje minut,
+// men helst 1 varje minut (som inte har koppling till din politik eller agerande)») ----------
+// De vardagliga händelserna (allt som inte är en reaktion på din politik, en följd av ett val du gjort eller en kedja)
+// räknas i speltid i verkliga millisekunder (state.playMs, paus räknas inte). Högst FLAVOR_MAX på en minut, och efter
+// den första bara med chansen FLAVOR_EXTRA, så det blir oftast en i minuten.
+const FLAVOR_WINDOW = 60000, FLAVOR_MAX = 3, FLAVOR_EXTRA = 0.1;
+const isFlavor = (ev) => !(ev?.react || ev?.chain || ev?.queued);
+function flavorOk() {
+  const now = state.playMs || 0;
+  state.flavorAt = (state.flavorAt || []).filter((t) => now - t < FLAVOR_WINDOW);
+  if (state.flavorAt.length >= FLAVOR_MAX) return false;
+  return !state.flavorAt.length || Math.random() < FLAVOR_EXTRA;
+}
 function openEventDialog(ev) {
+  // 5.39 TAKTEN: en vardaglig händelse som inte redan gått genom grinden (familjen, andra vägar) prövas här
+  if (isFlavor(ev)) {
+    if (!state.flavorPass && !flavorOk()) return false;
+    state.flavorPass = false;
+    state.flavorAt = [...(state.flavorAt || []), state.playMs || 0];
+  }
   // en händelse har företräde framför en modifierares åtgärdsruta
   overlay('#modovl', false);
   state.pendingEvent = ev;
@@ -5386,6 +5457,11 @@ function openEventDialog(ev) {
     ev = { ...ev, choices: ev.choices.filter((ch) => (!ch.demo || (c.demo >= ch.demo[0] && c.demo <= ch.demo[1])) && ideoMatch(ch.ideo, c.ideo)) };
     state.pendingEvent = ev;
   }
+  // 5.39 STATSSKICKET STYR VALEN: val som inte går i ditt land göms, och ditt statsskick och din politik ger egna val
+  try {
+    ev = { ...ev, choices: shapeChoices(ev, { ...c, mpd: moneyPerDay() }) };
+    state.pendingEvent = ev;
+  } catch (e) { console.warn('shapeChoices', e); }
   // V5.22: går inget val att välja (tom kassa, ingen kredit) får staten ändå svara — med folkets missnöje som pris
   if (ev.choices.every((ch) => affordable(ch, c))) {
     ev = { ...ev, choices: [...ev.choices, { text: 'VI HAR INTE RÅD — STATEN GÖR INGENTING', tip: 'Kassan är tom. Folket märker det.', temp: { approval: -6, unrest: 6, stability: -3 }, griev: 5, kind: 'underskott' }] };
@@ -5498,6 +5574,96 @@ function applyChoice(ch) {
   renderResbar();
   if ($('#nation').classList.contains('show')) renderNationTab();
   return out;
+}
+
+// ---------- 5.39 IDEOLOGIKARTAN OCH DEMOKRATIKARTAN (Carl 12-20: «Lägg till ideologi karta, och demokrati karta») ----------
+// Samma färglager som terrängen och infrastrukturen (globe.setTerrainColors), ett i taget. state.polLayer = 'ideo' | 'demo'.
+const IDEO_MAP_COLORS = {
+  liberalism: '#f2c94c', socialdemocracy: '#e0457b', conservatism: '#2f6fb3', democracy: '#56b4e9', socialism: '#d7301f',
+  communism: '#9e0c0c', anarchism: '#6d6d6d', populism: '#ff8c1a', nationalism: '#7b3fa0', fascism: '#6b4a2b',
+  natsoc: '#3a2f2f', imperialism: '#b5651d', theocracy: '#1f8a5b', monarchism: '#d4af37', greens: '#4caf50',
+  libertarianism: '#e8e46a', technocracy: '#00a6a6', christdem: '#ff9f40', stratocracy: '#6b7a2e',
+};
+// vem styr landet: du, ett AI-imperium eller landet självt
+function rulerOf(cid) {
+  const s = state.solo;
+  if (s?.home && (cid === s.home || (s.claims?.[cid] && !isSplit(cid)))) return { me: true, cid: s.home };
+  const owner = worldCtx().world?.aiOwned?.[cid];
+  return { me: false, cid: owner && owner !== cid ? owner : cid };
+}
+function countryIdeoId(cid) {
+  const r = rulerOf(cid);
+  return r.me ? state.solo.nation?.ideology : ideoOf(r.cid)?.ideology;
+}
+// demokratiindexet per land (samma som STATISTIK, cachat i computeIndicatorRows)
+function demoMap() {
+  const by = {};
+  for (const r of computeIndicatorRows()) if (r.ind?.demo != null) by[r.key] = r.ind.demo;
+  return by;
+}
+function countryDemo(cid, by = demoMap()) {
+  const r = rulerOf(cid);
+  if (r.me) return demoNow();
+  return by[r.cid] ?? by[cid] ?? null;
+}
+function refreshPolLayer() {
+  const kind = state.polLayer;
+  if (!kind) return;
+  const map = {}, count = {};
+  if (kind === 'ideo') {
+    for (const c of globe.countries) {
+      const id = countryIdeoId(c.id);
+      if (!id) continue;
+      map[c.id] = IDEO_MAP_COLORS[id] || '#888888';
+      count[id] = (count[id] || 0) + 1;
+    }
+  } else {
+    const by = demoMap();
+    for (const c of globe.countries) {
+      const d = countryDemo(c.id, by);
+      if (d == null) continue;
+      const rg = regimeOf(d);
+      map[c.id] = rg?.color || '#888888';
+      if (rg) count[rg.id] = (count[rg.id] || 0) + 1;
+    }
+  }
+  globe.setTerrainColors(map);
+  globe.setShowTerrain(true);
+  const lg = $('#pollegend');
+  if (!lg) return;
+  const mine = kind === 'ideo' ? state.solo?.nation?.ideology : regimeOf(demoNow())?.id;
+  if (kind === 'ideo') {
+    const ids = Object.keys(count).sort((a, b) => count[b] - count[a]);
+    lg.innerHTML = '<div class="ilhead">\u{1F3DB}\u{FE0F} IDEOLOGIERNA I VÄRLDEN</div><div class="plgrid">'
+      + ids.map((id) => `<span class="plchip${id === mine ? ' me' : ''}"><i style="background:${IDEO_MAP_COLORS[id] || '#888'}"></i>${IDEOLOGIES[id]?.icon || ''} ${escHtml((IDEOLOGIES[id]?.name || id).toUpperCase())} <b>${count[id]}</b></span>`).join('')
+      + '</div><div class="plnote">DIKTATURER SAMARBETAR LÄTTARE MED VARANDRA</div>';
+  } else {
+    lg.innerHTML = '<div class="ilhead">\u{1F5F3}\u{FE0F} DEMOKRATIN I VÄRLDEN (DEMOKRATIINDEX 0–10)</div><div class="plgrid">'
+      + [...REGIMES].reverse().filter((r) => count[r.id]).map((r) => `<span class="plchip${r.id === mine ? ' me' : ''}"><i style="background:${r.color}"></i>${Math.floor(r.min)}+ ${r.name} <b>${count[r.id]}</b></span>`).join('')
+      + '</div>';
+  }
+}
+function setPolLayer(kind) {
+  state.polLayer = state.polLayer === kind ? null : kind;
+  $('#tgIdeo')?.classList.toggle('on', state.polLayer === 'ideo');
+  $('#tgDemo')?.classList.toggle('on', state.polLayer === 'demo');
+  $('#pollegend')?.classList.toggle('show', !!state.polLayer);
+  if (state.polLayer) {
+    // ett färglager i taget: terrängen och infrastrukturen släcks
+    state.infraLayer = false;
+    $('#infralegend')?.classList.remove('show');
+    $('#tgInfra')?.classList.remove('on');
+    $('#tgTerrain')?.classList.remove('on');
+    refreshPolLayer();
+  } else globe.setShowTerrain(false);
+  toast(state.polLayer === 'ideo' ? '\u{1F3DB}\u{FE0F} IDEOLOGIKARTAN PÅ' : state.polLayer === 'demo' ? '\u{1F5F3}\u{FE0F} DEMOKRATIKARTAN PÅ' : '\u{1F5FA}\u{FE0F} KARTLAGRET AV', '', 3000);
+}
+function clearPolLayer() {
+  if (!state.polLayer) return;
+  state.polLayer = null;
+  $('#pollegend')?.classList.remove('show');
+  $('#tgIdeo')?.classList.remove('on');
+  $('#tgDemo')?.classList.remove('on');
 }
 
 // ---------- V5: INFRASTRUKTUR- OCH STADSNIVÅLAGRET PÅ KARTAN ----------
@@ -6590,6 +6756,7 @@ setInterval(() => {
   const s = state.solo;
   if (!s?.clock || s.clock.paused || state.battle || document.hidden) return;
   if (state.mode === 'solo') checkArrivals();
+  state.playMs = (state.playMs || 0) + 250;   // 5.39 TAKTEN: speltid i verkliga millisekunder (paus räknas inte)
   s.clock.acc += 250;
   let ticked = false;
   while (s.clock.acc >= s.clock.msPerDay) {
@@ -13010,6 +13177,7 @@ function wireToggles() {
     state.infraLayer = false;
     $('#infralegend').classList.remove('show');
     tgIn.classList.remove('on');
+    clearPolLayer();   // 5.39
     if (on) globe.setTerrainColors(terrainColorMap ||= buildTerrainColors());
     globe.setShowTerrain(on);
     tgTe.classList.toggle('on', on);
@@ -13020,11 +13188,14 @@ function wireToggles() {
     state.infraLayer = on;
     tgIn.classList.toggle('on', on);
     tgTe.classList.remove('on');
+    clearPolLayer();   // 5.39
     $('#infralegend').classList.toggle('show', on);
     if (on) { state.infraKind ||= 'infra'; refreshInfraLayer(); }
     else globe.setShowTerrain(false);
     toast(on ? '\u{1F6A7} INFRASTRUKTURLAGRET PÅ' : '\u{1F6A7} INFRASTRUKTURLAGRET AV', '', 3000);
   });
+  $('#tgIdeo')?.addEventListener('click', () => setPolLayer('ideo'));   // 5.39
+  $('#tgDemo')?.addEventListener('click', () => setPolLayer('demo'));
   $('#ilswap').addEventListener('click', () => {
     state.infraKind = state.infraKind === 'tier' ? 'infra' : 'tier';
     refreshInfraLayer();

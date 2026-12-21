@@ -872,6 +872,17 @@
   #ilbar { height: 9px; border: 1px solid rgba(55,224,255,0.3); }
   #illabels { display: flex; justify-content: space-between; font-size: 6px; color: var(--holo-dim); margin-top: 3px; }
   #infralegend .tbtn { margin-top: 6px; }
+  /* 5.39: ideologi- och demokratikartan */
+  #pollegend { position: fixed; left: 50%; transform: translateX(-50%); bottom: 54px; z-index: 45; display: none;
+    background: rgba(3,10,18,0.9); border: 1px solid var(--panel-border); padding: 7px 10px 8px; width: max-content; max-width: min(640px, 96vw); }
+  #pollegend.show { display: block; }
+  #pollegend .ilhead { font-size: 7px; color: var(--amber); letter-spacing: 2px; margin-bottom: 5px; text-align: center; }
+  #pollegend .plgrid { display: flex; flex-wrap: wrap; gap: 3px 10px; justify-content: center; }
+  #pollegend .plchip { font-size: 6px; color: var(--text); display: inline-flex; align-items: center; gap: 4px; line-height: 1.8; }
+  #pollegend .plchip i { width: 10px; height: 8px; display: inline-block; border: 1px solid rgba(255,255,255,0.3); }
+  #pollegend .plchip b { color: var(--holo-dim); font-weight: normal; }
+  #pollegend .plchip.me { color: var(--amber); }
+  #pollegend .plnote { font-size: 6px; color: var(--holo-dim); text-align: center; margin-top: 4px; }
 
   /* utvecklingsraderna i landkortet */
   .devrow { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 7px; }
@@ -1591,6 +1602,8 @@
   <button class="tbtn on" id="tgCities">&#127961; STÄDER</button>
   <button class="tbtn" id="tgTerrain">&#127757; TERRÄNG</button>
   <button class="tbtn" id="tgInfra">&#128647; INFRASTRUKTUR</button>
+  <button class="tbtn" id="tgIdeo">&#127963;&#65039; IDEOLOGI</button>
+  <button class="tbtn" id="tgDemo">&#128499;&#65039; DEMOKRATI</button>
   <button class="tbtn" id="tg3d">&#127760; 3D</button>
   <button class="tbtn" id="tgSpin">&#128260; SNURR</button>
   <button class="tbtn on" id="tgMusik">&#127925; MUSIK</button>
@@ -1606,6 +1619,9 @@
   <div id="illabels"><span>0 INGEN</span><span>50</span><span>100 V&Auml;RLDSLEDANDE</span></div>
   <button class="tbtn" id="ilswap">&#127961; VISA STADSNIV&Aring;</button>
 </div>
+
+<!-- 5.39: ideologikartan och demokratikartan -->
+<div id="pollegend"></div>
 
 <div id="citypanel">
   <div class="cphead"><span id="cptitle">STÄDER</span><button id="cpclose" class="btn">STÄNG &#10005;</button></div>

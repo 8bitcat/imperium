@@ -131,27 +131,60 @@ export function falloutEvent(t, pronVars, r = Math.random) {
   text += ' ' + pick(HARM_TXT[target], r) + ` (${T.icon} DRABBAR ${T.name})`;
   const H = harm(target, grade, r, kansla);
   const choices = [];
-  // 1. låt det vara: gratis, men skadan slår fullt
-  choices.push({ text: pick(['Låt det blåsa över', 'Gör ingenting', 'Tig och hoppas att det går över'], r), tip: 'Kostar inget, men skadan slår igenom fullt ut.', ...H, ...(H.rel ? {} : { rel: undefined }) });
-  // 2. ta ett samtal / be om ursäkt: ⚖️ — lindrar
+  // 5.39 (Carl 12-20: «nästan varje kommer med exakt samma val oavsett händelse»): valen lottas ur förråd per slag
+  // (känsla, sabotage, tabbe, pinsamhet) och per vem som drabbas. Statsskickets egna val läggs till i main.js
+  // (regime-choices.js), så samma händelse ser olika ut i en demokrati och en diktatur.
   const soft = {};
   if (H.temp) soft.temp = Object.fromEntries(Object.entries(H.temp).map(([k, v]) => [k, Math.round(v / 3) || Math.sign(v)]));
-  if (target === 'self') { soft.minHumor = 15; soft.minLojal = 4; } else { soft.minHumor = 8; }
-  choices.push({ text: t.kind === 'bus' || t.kind === 'impuls' ? 'Be om ursäkt å regeringens vägnar' : `Ta ett långt samtal med ${f('{n}')}`,
-    tip: 'Det lindrar skadan, men kostar politisk makt.', cost: { pp: 2 + grade * 2 }, ...soft });
-  // 3. pengar: köp tystnad / plåstra om
-  choices.push({ text: target === 'image' ? 'Betala en pr-byrå för att vända bilden' : target === 'land' ? 'Skicka in krisstöd till departementet' : `Ge ${f('{n}')} hjälp och stöd`,
-    tip: 'Pengarna tar bort det mesta av skadan.', cost: { money: 30 * grade }, minHumor: target === 'self' ? 25 : 5, ...(target === 'self' ? { minLojal: 6 } : {}) });
-  // 4. ledigt eller sparken
+  const lindra = (o) => ({ ...soft, ...o, temp: { ...(soft.temp || {}), ...(o.temp || {}) } });
+  // 1. gratis: skadan slår fullt (alltid ett)
+  const GRATIS = {
+    deep: ['Låt {n} vara ifred tills det går över', 'Låtsas att du inte märkt något', 'Säg åt departementet att jobba runt {hm}'],
+    sab: ['Tig och laga skadan i det tysta', 'Låt det passera — du har viktigare saker', 'Skriv ett internt pm och gå vidare'],
+    impuls: ['Skratta bort det på presskonferensen', 'Låt det blåsa över', 'Säg att det var ett skämt'],
+    bus: ['Gör ingenting och vänta på nästa nyhet', 'Säg att du inte har sett klippet', 'Låt {n} förklara sig själv'],
+  };
+  choices.push({ text: pick(GRATIS[t.kind] || GRATIS.bus, r), tip: 'Kostar inget, men skadan slår igenom fullt ut.', ...H });
+  // 2. förrådet: två eller tre av de här, olika varje gång
+  const pp = 2 + grade * 2, kr = 30 * grade;
+  const POOL = [
+    // samtalet
+    { k: ['deep', 'sab'], text: 'Ta ett långt samtal med {n} i kväll', tip: 'Det lindrar skadan, men kostar politisk makt.', ...lindra({ cost: { pp }, minHumor: target === 'self' ? 15 : 8, minLojal: 3 }) },
+    { k: ['deep'], text: 'Bjud {n} på middag hemma hos dig', tip: 'En kväll utan politik. {H} kommer tillbaka lugnare.', ...lindra({ cost: { money: Math.round(kr / 3) }, minHumor: 22, minLojal: 5 }) },
+    { k: ['deep'], text: 'Ge {n} en ny och finare titel', tip: 'Titlar kostar inget. Men de andra ministrarna märker det.', ...lindra({ cost: { pp: pp + 2 }, minHumor: 30, minLojal: 6, temp: { polpower: -1 } }) },
+    { k: ['deep'], text: 'Skicka {n} till en coach på statens bekostnad', tip: 'Tio samtal om känslor och andning. Det brukar hjälpa.', ...lindra({ cost: { money: kr }, minHumor: 35, minXp: 10 }) },
+    { k: ['deep', 'bus'], text: 'Låt {n} hålla ett stort tal och få tillbaka självkänslan', tip: 'Går det bra är allt glömt. Går det dåligt blir det värre.', risk: { chance: 0.55, win: { text: 'Talet blev en succé.', minHumor: 40, temp: { approval: 2 } }, lose: { text: 'Talet blev ett nytt klipp på nätet.', minHumor: -10, temp: { approval: -3 } } } },
+    // be om ursäkt och pr
+    { k: ['bus', 'impuls'], text: 'Be om ursäkt å regeringens vägnar', tip: 'Det lindrar skadan, men kostar politisk makt.', ...lindra({ cost: { pp } }) },
+    { k: ['bus', 'impuls'], text: 'Låt {n} be om ursäkt i direktsänd tv', tip: 'Pinsamt för {hm}, men folket gillar ärlighet.', ...lindra({ minHumor: -10, temp: { approval: 1 } }) },
+    { k: ['bus', 'impuls', 'sab'], text: target === 'image' ? 'Betala en pr-byrå för att vända bilden' : target === 'land' ? 'Skicka in krisstöd till departementet' : 'Ge {n} hjälp och stöd', tip: 'Pengarna tar bort det mesta av skadan.', cost: { money: kr }, minHumor: target === 'self' ? 25 : 5 },
+    { k: ['bus', 'impuls'], text: 'Gör det till ett skämt i din egen kanal', tip: 'Humor vinner ofta. Ibland skrattar folket åt dig i stället.', risk: { chance: 0.6, win: { text: 'Folket skrattade med dig.', temp: { approval: 3 } }, lose: { text: 'Skämtet föll platt.', temp: { approval: -2 } } } },
+    { k: ['bus'], text: 'Låt {n} göra en välgörenhetsinsats', tip: '{H} delar ut soppa i en vecka. Kamerorna är på plats.', ...lindra({ cost: { money: Math.round(kr / 2) }, temp: { approval: 1, qol: 1 } }) },
+    { k: ['impuls'], text: 'Ta ifrån {n} telefonen i en månad', tip: 'Inga fler impulsiva inlägg. {H} blir sur.', ...lindra({ minHumor: -15, minLojal: -3 }) },
+    { k: ['impuls'], text: 'Sätt en rådgivare bredvid {n} varje dag', tip: 'Någon som säger «vänta» innan {h} gör något. Det kostar en lön.', cost: { money: Math.round(kr / 2), pp: 2 }, minXp: 5 },
+    // sabotaget
+    { k: ['sab'], text: 'Låt revisorerna gå igenom departementet', tip: 'De hittar vad som förstörts och lagar det. {n} vet att du vet.', ...lindra({ cost: { pp: pp + 1 }, minLojal: -4, temp: { corruption: -2 } }) },
+    { k: ['sab'], text: 'Förlåt {n} offentligt och ge {hm} en chans till', tip: 'Storsint. Några kallar det svagt, men {n} glömmer det inte.', ...lindra({ cost: { pp }, minHumor: 20, minLojal: 12, temp: { polpower: -1 } }) },
+    { k: ['sab'], text: 'Flytta {n} till ett mindre departement', tip: 'Ingen sparkas, men alla förstår.', cost: { pp: 4 }, minHumor: -10, minXp: -15, temp: { stability: 1 } },
+    { k: ['sab'], text: 'Kräv att {n} betalar tillbaka skadan', tip: 'Rättvist. {H} blir ännu argare.', res: { money: Math.round(kr / 2) }, minHumor: -15, minLojal: -6 },
+  ];
+  const fits = POOL.filter((x) => x.k.includes(t.kind));
+  for (let i = fits.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [fits[i], fits[j]] = [fits[j], fits[i]]; }
+  for (const x of fits.slice(0, r() < 0.5 ? 2 : 3)) { const { k, ...ch } = x; choices.push(ch); }
+  // 3. ledigt eller sparken
   if (t.kind === 'sab' || grade >= 2) {
-    choices.push({ text: `Sparka ${f('{n}')}`, tip: 'Ministern försvinner. Några tycker att det var rätt, andra blir oroliga.',
+    choices.push({ text: pick(['Sparka {n}', 'Be {n} lämna regeringen i dag', 'Låt {n} avgå «av personliga skäl»'], r), tip: 'Ministern försvinner. Några tycker att det var rätt, andra blir oroliga.',
       minAvgang: true, temp: { approval: target === 'image' ? -1 : 1, stability: -1 } });
   }
-  if (t.kind !== 'sab') {
-    choices.push({ text: `Ge ${f('{n}')} två veckor ledigt`, tip: 'Departementet står still under tiden, men ministern kommer tillbaka på bättre humör.',
+  if (t.kind !== 'sab' && r() < 0.6) {
+    choices.push({ text: pick(['Ge {n} två veckor ledigt', 'Skicka {n} på semester', 'Ge {n} en tjänsteresa långt bort'], r), tip: 'Departementet står still under tiden, men ministern kommer tillbaka på bättre humör.',
       minLedig: 14, minHumor: 30, temp: target === 'land' ? { stability: -1 } : { approval: -1 } });
   }
-  for (const ch of choices) { if (!ch.rel) delete ch.rel; ch.text = f(ch.text); }
+  for (const ch of choices) {
+    if (!ch.rel) delete ch.rel;
+    ch.text = f(ch.text); if (ch.tip) ch.tip = f(ch.tip);
+    if (ch.risk) for (const o of [ch.risk.win, ch.risk.lose]) o.text = f(o.text);
+  }
   return {
     id: `mf_${t.kind}_${t.mood || 'x'}`, icon, title: f(title), text: f(text), target, fallout: true, choices,
   };
