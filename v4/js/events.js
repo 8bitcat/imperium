@@ -206,6 +206,7 @@ import { EVENTS as KONEN } from './events/konen.js';   // KABINETTET V3: de unga
 import { EVENTS as SABOTAGE } from './events/sabotage.js';   // KABINETTET V3: sabotaget med flit
 import { EVENTS as FAMILJEN } from './events/familj.js';   // 5.35 FAMILJEN I REGERINGEN
 import { EVENTS as FAMILJEN2 } from './events/familj2.js';   // FAMILJEN V2 (fam2_)
+import { EVENTS as EXTREM } from './events/extrem.js';   // DET VÄRSTA OCH DET BÄSTA NÅGONSIN (ex_)
 
 export const BASE_EVENTS = [
 
@@ -1259,6 +1260,7 @@ export const EVENTS = [
   ...SOCIALA,   // SOCIALA MEDIER
   ...KONEN, ...SABOTAGE,   // KABINETTET V3
   ...FAMILJEN, ...FAMILJEN2,   // 5.35 FAMILJEN (+ V2)
+  ...EXTREM,   // DET VÄRSTA OCH DET BÄSTA NÅGONSIN
 ];
 
 export const EVENT_BY_ID = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
