@@ -271,8 +271,12 @@
     const dag = st.hamtad === datum() ? (st.dagar || 1) : Math.max(0, (st.dagar || 1) - 1);
     const nasta = belonFor(dag + 1);
     const t = vanligTimme();
+    // s4: notisen dag 2 pekar till DAGENS KRIS (scenario.js) – ett nytt land i kris, samma för alla, med topplista
+    const kris = dag + 1 === 2 ? window.__scenario?.imorgon?.() : null;
     const lista = [
-      { id: 9001, title: `\u{1F525} DAG ${dag + 1} I RAD VÄNTAR`, body: `ÖPPNA IMPERIUM OCH HÄMTA ${nasta.ikon} ${nasta.namn}. ${dag >= 2 ? `DIN SVIT ÄR ${dag} DAGAR – HÅLL DEN VID LIV!` : 'BÖRJA EN SVIT – DAG 7 ÄR KISTAN.'}`, schedule: { at: kl(1, t) } },
+      kris
+        ? { id: 9001, title: `\u{1F525} DAGENS KRIS: ${kris.namn}`, body: `${kris.hot.namn}. SAMMA KRIS FÖR ALLA I DAG – HUR MÅNGA POÄNG KLARAR DU? DAG 2 I RAD GER DESSUTOM ${nasta.ikon} ${nasta.namn}.`, schedule: { at: kl(1, t) }, lank: 'kris' }
+        : { id: 9001, title: `\u{1F525} DAG ${dag + 1} I RAD VÄNTAR`, body: `ÖPPNA IMPERIUM OCH HÄMTA ${nasta.ikon} ${nasta.namn}. ${dag >= 2 ? `DIN SVIT ÄR ${dag} DAGAR – HÅLL DEN VID LIV!` : 'BÖRJA EN SVIT – DAG 7 ÄR KISTAN.'}`, schedule: { at: kl(1, t) } },
       { id: 9003, title: `\u{1F451} ${rikeNamn()} SAKNAR DIG`, body: saknarText(), schedule: { at: kl(3, t) } },
       // 1.6: den som slutat spela och aldrig öppnat Venus får veta att en ny värld är öppen (E6, «Ny värld öppen!»)
       nyVarld()
@@ -282,7 +286,7 @@
     // kvällen i morgon: sviten bryts vid midnatt (bara när det finns en svit att förlora, och inte samma timme)
     if (dag >= 2 && t < 21) lista.push({ id: 9002, title: `\u{23F3} DIN SVIT PÅ ${dag} DAGAR BRYTS I NATT`, body: `ETT TRYCK RÄDDAR DEN – OCH DAG ${dag + 1} GER ${nasta.ikon} ${nasta.namn}.`, schedule: { at: kl(1, 21) } });
     try {
-      await P.schedule({ notifications: lista.map((n) => ({ ...n, title: tr(n.title), body: tr(n.body), extra: { lank: 'svit' } })) });
+      await P.schedule({ notifications: lista.map(({ lank, ...n }) => ({ ...n, title: tr(n.title), body: tr(n.body), extra: { lank: lank || 'svit' } })) });
     } catch (e) { console.warn('notiserna', e); }
   }
   // (texterna går genom språkens ordlista som allt annat; mallar med tal har sina delar redan översatta där det går)
@@ -588,7 +592,12 @@
     kopplaMeny();
     const A = plug('App');
     // 📊 statistiken: appen öppnad genom ett tryck på en av våra notiser
-    try { LN()?.addListener?.('localNotificationActionPerformed', () => window.__imperiumStat?.('notis_oppnad'))?.catch?.(() => {}); } catch { /* äldre */ }
+    try {
+      LN()?.addListener?.('localNotificationActionPerformed', (e) => {
+        window.__imperiumStat?.('notis_oppnad');
+        if (e?.notification?.extra?.lank === 'kris') window.__scenario?.oppnaKris?.();   // s4: notisen dag 2 öppnar dagens kris
+      })?.catch?.(() => {});
+    } catch { /* äldre */ }
     try {
       A?.addListener?.('appStateChange', (e) => { if (e?.isActive) vidOppning(); else planera(); })?.catch?.(() => {});
       A?.addListener?.('appUrlOpen', (e) => rumLank(e?.url))?.catch?.(() => {});

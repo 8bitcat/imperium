@@ -251,6 +251,13 @@ export const TOPPLISTOR = [
     pt: ['Mais países online', ' países', ' país'], pl: ['Najwięcej krajów online', ' krajów', ' kraj'], nl: ['Meeste landen online', ' landen', ' land'],
     nb: ['Flest land på nett', ' land', ' land'], da: ['Flest lande online', ' lande', ' land'], tr: ['Çevrimiçi en çok ülke', ' ülke', ' ülke'],
     id: ['Negara terbanyak daring', ' negara', ' negara'], vi: ['Nhiều quốc gia nhất online', ' quốc gia', ' quốc gia'], ar: ['أكثر الدول عبر الإنترنت', ' دولة', ' دولة'] } },
+  // apprapporten s4 DAGENS KRIS (scenario.js): samma kris för alla varje dag, så topplistan börjar om varje dygn
+  { id: 'io.eightbitcat.imperium.dagenskris', ref: 'Dagens kris (poäng)', upprepas: 'P1D', text: {
+    sv: ['Dagens kris', ' poäng', ' poäng'], en: ['Daily Crisis', ' points', ' point'], es: ['Crisis del día', ' puntos', ' punto'],
+    de: ['Krise des Tages', ' Punkte', ' Punkt'], fr: ['Crise du jour', ' points', ' point'], it: ['Crisi del giorno', ' punti', ' punto'],
+    pt: ['Crise do dia', ' pontos', ' ponto'], pl: ['Kryzys dnia', ' punktów', ' punkt'], nl: ['Crisis van de dag', ' punten', ' punt'],
+    nb: ['Dagens krise', ' poeng', ' poeng'], da: ['Dagens krise', ' point', ' point'], tr: ['Günün krizi', ' puan', ' puan'],
+    id: ['Krisis hari ini', ' poin', ' poin'], vi: ['Khủng hoảng hôm nay', ' điểm', ' điểm'], ar: ['أزمة اليوم', ' نقطة', ' نقطة'] } },
 ];
 
 // kontroller: alla språk, inga emojier, högst 100 poäng var och 1000 totalt
@@ -316,6 +323,8 @@ if (cmd === 'skapa') {
   for (const t of TOPPLISTOR) {
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
     const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
+    // en återkommande topplista (dagens kris): börjar om varje dygn från i morgon midnatt UTC (ej provkört mot API:t än)
+    if (t.upprepas) { const d = new Date(); d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(0, 0, 0, 0); Object.assign(attrs, { recurrenceStartDate: d.toISOString(), recurrenceDuration: t.upprepas }); }
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return 'finns'; }
       lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
