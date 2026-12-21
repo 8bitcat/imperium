@@ -367,3 +367,25 @@ html.gaktiv #svtips { display: none !important; }
 #appinst .card { max-width: 420px; }
 #appinst .aiver { font-size: 8px; line-height: 1.9; color: var(--holo, #78dcff); margin: 10px 0; }
 #appinst .aicred { font-size: 6px; line-height: 1.9; opacity: .75; margin: 12px 0; }
+
+/* ---- FREDSVILLKOREN (apprapporten u6): villkoren är hela rader på 44 punkter, städerna brickor på 36, procent och år
+   segment på 36. Hela raden kryssar i (raden är en <label>), rutan är 22 punkter och ritas av appen ---- */
+#demands .demrow { display: flex; align-items: center; margin-top: 0; min-height: 44px; box-sizing: border-box; padding: 8px 6px; gap: 12px; font-size: 9px; line-height: 1.6; -webkit-tap-highlight-color: transparent; }
+#demands .demrow:active { background: rgba(255, 176, 46, 0.08); }
+#demands .demrow > span { flex: 1; min-width: 0; }
+#demands .demrow .dd { font-size: 7px; line-height: 1.8; }
+#demands .demrow input {
+  -webkit-appearance: none; appearance: none; flex: 0 0 22px; width: 22px; height: 22px; margin: 0; cursor: pointer;
+  border: 2px solid var(--holo-dim); background: rgba(0, 12, 20, 0.85); border-radius: 0;
+}
+#demands .demrow input:checked {
+  border-color: var(--amber); background: var(--amber) no-repeat center / 16px 16px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%231a1004' d='M1 3h1v2H1zM2 4h1v2H2zM3 5h1v2H3zM4 4h1v2H4zM5 3h1v2H5zM6 2h1v2H6zM7 1h1v2H7z'/%3E%3C/svg%3E");
+}
+#demands .demrow:has(input:checked) { color: var(--amber); }
+#demands .seizeopt { gap: 6px; }
+#demands .seizebtn { min-height: 36px; padding: 6px 10px; font-size: 7px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+#demands .demseg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+#demands .demseg .lawopt { min-height: 36px; margin: 0; padding: 5px 4px; font-size: 7px; line-height: 1.6; text-align: center; white-space: normal; }
+#demands .demseg .lawopt.cur { box-shadow: inset 0 0 0 1px var(--amber); }
+#demConfirm { min-height: 48px; }
