@@ -177,7 +177,8 @@
         k.sedan = dag(s);
         k.bas = null;
         andrat = true;
-        stat('kampanj_uppdrag', { text: u.id, stj: n });
+        stat('kampanj_uppdrag', { text: u.id, plats: u.id, stj: n });
+        stat('kampanj_' + u.id, { stj: n });   // p3: ett eget steg per uppdrag, så att tratten ser hur långt spelarna kommer
         const nasta = UPPDRAG[k.steg];
         ko.push({ html: `<div class="ogband">\u{1F396}\u{FE0F} ${'FÖRSTA IMPERIET'} · ${'UPPDRAG'} ${k.steg}/5</div>
           <div class="logo" style="font-size:14px">${esc(u.namn)}</div>
