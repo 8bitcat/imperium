@@ -39,6 +39,7 @@
 //   /varld/oppna  + fart ('lugn'|'normal'|'snabb'), ai ('erovrar'|'still'), kvall + tz (Kvällens krig: en per kväll och
 //                 tidszon – finns den svarar servern 409 med dess kod)
 //   /varld/puls   + lista [[namn, land-id]]   spelarna och deras hemland (världens kort)
+//                 (imperium-guide s8) [namn, land-id, fana|'', koalition 1–9] och seger 'ANNA + BO' när världen är vunnen
 //   /varldar      + tz → kvall { dag, pagar, kvar, kommer, paminn, kod, spelare, max }; med nyckel vanlage
 //                 [{ vid, namn, push, on, var, sedd, kod, varld, land, privat }] (en privat värld syns utan namn och kod)
 //   /online       + hemlig, kod, land → vännerna ser var man är (sparas på spelaren: sedd, var, kod, land)
@@ -308,6 +309,7 @@ export class Vanner {
     // 12-21 (s5): veckoligan – veckans bästa poäng per spelare och hämtade belöningar
     this.sql.exec(`CREATE TABLE IF NOT EXISTS liga (vecka INTEGER NOT NULL, vid TEXT NOT NULL, poang INTEGER, lander INTEGER, rik INTEGER, namn TEXT, a2 TEXT, t INTEGER, PRIMARY KEY (vecka, vid))`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ligapris (vecka INTEGER NOT NULL, vid TEXT NOT NULL, plats INTEGER, t INTEGER, PRIMARY KEY (vecka, vid))`);
+    kol('varld', 'seger', 'TEXT');   // (imperium-guide s8: vem som vann världen – en spelare eller en koalition)
   }
   rad(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   rader(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -413,7 +415,7 @@ export class Vanner {
       const varldar = levande.filter((w) => w.publik).map((w) => ({
         kod: w.kod, varld: w.varld || '', vard: w.vard || '', spelare: w.spelare || 1, max: w.max || 8, ar: w.ar || 0,
         ver: w.ver || '', lang: w.lang || '', van: vanSet.has(w.vid), min: ja && w.vid === ja.vid,
-        lista: lista(w), fart: w.fart || '', ai: w.ai || '', kvall: w.kvall || '', t0: w.t0, fana: fana(w.vid),
+        lista: lista(w), fart: w.fart || '', ai: w.ai || '', kvall: w.kvall || '', t0: w.t0, fana: fana(w.vid), seger: w.seger || '',
       })).sort((a, b) => (!!b.kvall - !!a.kvall) || (b.van - a.van) || ((b.spelare < b.max) - (a.spelare < a.max)) || (b.spelare - a.spelare)).slice(0, 60);
       // vänner som har en egen (inte publik) värld: bara namnet och koden, och bara till deras vänner
       const vanner = levande.filter((w) => !w.publik && vanSet.has(w.vid)).map((w) => ({ namn: w.vard || '', kod: w.kod }));
@@ -587,8 +589,15 @@ export class Vanner {
       if (!w || w.vid !== vid) return svar({ ok: false, fel: 'okänd värld' }, 404);
       if (url.pathname === '/varld/puls') {
         // lista: [[namn, land-id], …] – spelarna och deras hemland (världens kort, u5)
-        const lista = Array.isArray(d.lista) ? d.lista.slice(0, 12).map((x) => { const a = Array.isArray(x) ? x : []; const r = [ren(a[0], 16), /^\d{1,3}$/.test(String(a[1] ?? '')) ? String(a[1]) : '']; if (FANOR.test(String(a[2] || ''))) r.push(String(a[2])); return r; }) : null;
-        this.sql.exec('UPDATE varld SET spelare = ?, ar = ?, max = ?, t = ?, lista = COALESCE(?, lista) WHERE kod = ?', tal(d.spelare, 1, 12, w.spelare), tal(d.ar, 0, 9999, w.ar), tal(d.max, 2, 12, w.max), nu, lista ? JSON.stringify(lista) : null, kod);
+        // s8 (imperium-guide): [namn, land-id, fana|'', koalition 1–9] – koalitionens nummer i världen; seger = vinnarnas namn
+        const lista = Array.isArray(d.lista) ? d.lista.slice(0, 12).map((x) => {
+          const a = Array.isArray(x) ? x : [], r = [ren(a[0], 16), /^\d{1,3}$/.test(String(a[1] ?? '')) ? String(a[1]) : ''];
+          const f = FANOR.test(String(a[2] || '')) ? String(a[2]) : '', k = /^[1-9]$/.test(String(a[3] ?? '')) ? +a[3] : 0;
+          if (f || k) r.push(f);
+          if (k) r.push(k);
+          return r;
+        }) : null;
+        this.sql.exec('UPDATE varld SET spelare = ?, ar = ?, max = ?, t = ?, lista = COALESCE(?, lista), seger = COALESCE(?, seger) WHERE kod = ?', tal(d.spelare, 1, 12, w.spelare), tal(d.ar, 0, 9999, w.ar), tal(d.max, 2, 12, w.max), nu, lista ? JSON.stringify(lista) : null, ren(d.seger, 40) || null, kod);
         return svar({ ok: true });
       }
       if (url.pathname === '/varld/stang') { this.sql.exec('DELETE FROM varld WHERE kod = ?', kod); return svar({ ok: true }); }

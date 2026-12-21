@@ -2,7 +2,8 @@
 // imperium.8bitcat.io och PeerJS. Värden öppnar en publik värld från lobbyn, kompisen ser den i listan och går in,
 // räknaren och pulsen räknar två spelare. Låtsasspelarna raderas på slutet (admin-nyckeln). Slutkod 0 = ALLT GRÖNT.
 // Skärmbilder i .smoke/lobby-*.png.
-//   node app/build.mjs && node app/tools/lobby-test.mjs [--lang en]
+//   node app/build.mjs && node app/tools/lobby-test.mjs [--lang en] [--server http://localhost:8817]
+// --server: en lokal vänserver (cd server && npx wrangler dev --port 8817 --var ADMIN:<nyckeln>) i stället för den riktiga.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WWW = path.join(APP, 'www');
 const SHOTS = path.join(APP, '..', '.smoke');
-const SERVER = 'https://imperium.8bitcat.io';
+const SERVER = (process.argv.includes('--server') ? process.argv[process.argv.indexOf('--server') + 1] : 'https://imperium.8bitcat.io').replace(/\/+$/, '');
+const VANSERVER = SERVER === 'https://imperium.8bitcat.io' ? '' : `&vanserver=${encodeURIComponent(SERVER)}`;
 const LANG = process.argv.includes('--lang') ? process.argv[process.argv.indexOf('--lang') + 1] : 'sv';
 const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
 const { chromium } = createRequire(import.meta.url)(PW);
@@ -40,15 +42,15 @@ async function telefon(namn) {
   page.setDefaultTimeout(60000);
   const sidfel = [];
   page.on('pageerror', (e) => sidfel.push(e.message));
-  await page.goto(`${BAS}/?lang=${LANG}`, { waitUntil: 'domcontentloaded' });
-  await page.addStyleTag({ content: '#appsvit, #appnytt, #appbetyg { display: none !important; }' });   // (välkomstrutorna provas av guide-test)
+  await page.goto(`${BAS}/?lang=${LANG}${VANSERVER}`, { waitUntil: 'domcontentloaded' });
+  await page.addStyleTag({ content: '#appsvit, #appnytt, #appbetyg, #appjul { display: none !important; }' });   // (välkomstrutorna provas av guide-test)
   await page.waitForSelector('#btnJoin');
   await page.waitForFunction(() => !!window.__lobby && !!window.__vanner);
   vids.push(await page.evaluate(() => window.__vanner.vid()));
   return { ctx, page, sidfel };
 }
 // appens välkomstrutor (dagssviten, «nytt i versionen», betyget) kommer en stund efter start – stäng dem före varje tryck
-const rensa = (p) => p.evaluate(() => { for (const e of document.querySelectorAll('#appsvit.show, #appnytt.show, #appbetyg.show')) { e.classList.remove('show'); e.style.display = 'none'; } });
+const rensa = (p) => p.evaluate(() => { for (const e of document.querySelectorAll('#appsvit.show, #appnytt.show, #appbetyg.show, #appjul.show')) { e.classList.remove('show'); e.style.display = 'none'; } document.querySelector('#eventovl.show')?.classList.remove('show'); });
 const tryck = async (p, sel) => { await p.waitForTimeout(300); await rensa(p); await p.click(sel); };
 const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, `lobby-${n}${LANG === 'sv' ? '' : '-' + LANG}.png`) });
 
@@ -121,6 +123,95 @@ ok(w && w.spelare === 2 && w.publik !== 0, `servern: ${kod} har 2 spelare (${JSO
 ok(lista.spelar >= 2, `räknaren: ${lista.online} online, ${lista.spelar} spelar, ${lista.antal} världar`);
 ok(w?.lista?.some(([n, l]) => n === 'PROVKOMPIS' && l === '752') && w.fart === 'snabb' && w.max === 2, `servern har spelarna och länderna (${JSON.stringify(w?.lista)})`);
 await shot(A.page, '5-varden');
+// imperium-guide s8: KOALITIONER – värden (Norge) bjuder in kompisen (Sverige), kompisen säger ja. De kan inte anfalla
+// varandra, världens kort visar koalitionen och världens segervillkor räknar deras samlade länder.
+const faktion = async (p) => {
+  await p.waitForSelector('#factionpick.show', { timeout: 20000 }).catch(() => {});
+  await p.evaluate(() => document.querySelector('#factionlist .cbcard')?.click());
+  await p.waitForTimeout(800);
+  // (klockan står still under provet, så att inga händelserutor lägger sig över knapparna)
+  await p.evaluate(() => { const c = window.IMPERIUM.solo?.clock; if (c) c.paused = true; document.querySelectorAll('.overlay.show').forEach((o) => { if (!/^vb/.test(o.id)) o.classList.remove('show'); }); });
+};
+await faktion(B.page);
+await A.page.evaluate(() => { const g = window.__imperium.globe; g.onSelect(g.getCountry('578')); });
+await A.page.waitForTimeout(400); await rensa(A.page);
+await A.page.evaluate(() => document.querySelector('#claimbtn')?.click());
+await A.page.waitForFunction(() => window.IMPERIUM.me?.home === '578', null, { timeout: 20000 }).catch(() => {});
+ok(await A.page.evaluate(() => window.IMPERIUM.me?.home === '578'), 'värden har Norge');
+await faktion(A.page);
+await A.page.waitForSelector('#vbkoal.show', { timeout: 10000 }).catch(() => {});
+ok(await A.page.isVisible('#vbkoal'), 'värden har 🤝 KOALITIONER bredvid 💬');
+await tryck(A.page, '#vbkoal');
+await A.page.waitForSelector('#vbkoalp.show [data-bjud="PROVKOMPIS"]', { timeout: 10000 }).catch(() => {});
+ok(await A.page.isVisible('#vbkoalp [data-bjud="PROVKOMPIS"]'), 'rutan KOALITIONER: BJUD IN vid kompisen');
+await shot(A.page, 'k1-koalitioner');
+await A.page.click('#vbkoalp [data-bjud="PROVKOMPIS"]');
+await B.page.waitForSelector('#vbkoalinv.show', { timeout: 15000 }).catch(() => {});
+const invText = (await B.page.textContent('#vbkoalinv').catch(() => '')).replace(/\s+/g, ' ');
+ok(/PROVVÄRD/.test(invText) && await B.page.isVisible('#vbkoalinv [data-svar="ja"]'), `kompisen får inbjudan: «${invText.slice(0, 120)}»`);
+await shot(B.page, 'k2-inbjudan');
+await B.page.click('#vbkoalinv [data-svar="ja"]');
+await B.page.waitForFunction(() => /KOALITION/.test(document.querySelector('#vbslips')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+ok(/KOALITION/.test(await B.page.textContent('#vbslips').catch(() => '')), `kompisen ser lappen: «${(await B.page.textContent('#vbslips').catch(() => '')).trim()}»`);
+await shot(B.page, 'k4-lappen');
+await A.page.waitForFunction(() => { const p = window.IMPERIUM.players || []; const a = p.find((x) => x.name === 'PROVVÄRD'), b = p.find((x) => x.name === 'PROVKOMPIS'); return a?.koal && a.koal === b?.koal; }, null, { timeout: 15000 }).catch(() => {});
+ok(await A.page.evaluate(() => { const p = window.IMPERIUM.players || []; const a = p.find((x) => x.name === 'PROVVÄRD'), b = p.find((x) => x.name === 'PROVKOMPIS'); return !!a?.koal && a.koal === b?.koal; }), 'värden och kompisen är i samma koalition');
+await A.page.waitForFunction(() => /DIN KOALITION/.test(document.querySelector('#vbkoalp')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+ok(/PROVKOMPIS/.test(await A.page.textContent('#vbkoalp .vbdin').catch(() => '')), 'rutan visar DIN KOALITION med kompisen');
+await shot(A.page, 'k3-din-koalition');
+await A.page.click('#vbkoalp [data-x]');
+// kompisen tittar på Norge: inget anfall, och värden nekar ett anfall som går förbi knappen
+await B.page.evaluate(() => { const q = document.querySelector('#qrpanel'); if (q) q.style.display = 'none'; const g = window.__imperium.globe; g.onSelect(g.getCountry('578')); });
+await B.page.waitForTimeout(500);
+const norge = (await B.page.textContent('#istatus').catch(() => '')).replace(/\s+/g, ' ');
+ok(/DIN KOALITION/.test(norge) && !(await B.page.isVisible('#justifybtn')) && !(await B.page.isVisible('#attackbtn')), `Norge hos kompisen: «${norge}» utan anfallsknappar`);
+await shot(B.page, 'k5-norge');
+await B.page.evaluate(() => window.__imperium.koal.pvp('578'));
+await B.page.waitForTimeout(1500);
+ok(await A.page.evaluate(() => { const h = document.querySelector('#roomserver')?.contentWindow?.IMPERIUM; return !h?.pvpPending && !(h?.battles?.queued || []).length; }), 'värden nekar anfallet mellan koalitionens medlemmar');
+// världens kort hos servern: koalitionen (nummer 1 sist i spelarlistan)
+await A.page.evaluate(() => window.__lobby.puls());
+await new Promise((r) => setTimeout(r, 1500));
+const wk = (await (await fetch(SERVER + '/varldar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json()).varldar.find((x) => x.kod === kod);
+ok((wk?.lista || []).filter((r) => r[3] === 1).length === 2, `servern har koalitionen i världens kort (${JSON.stringify(wk?.lista)})`);
+// segern: värden ger koalitionen länder upp till målet – båda får segerrutan med båda namnen
+const mal = await A.page.evaluate(() => document.querySelector('#roomserver').contentWindow.__imperium.koal.mal());
+await A.page.evaluate((mal) => {
+  const w = document.querySelector('#roomserver').contentWindow, h = w.IMPERIUM, tagna = new Set();
+  for (const p of h.players) for (const c of p.claims || []) tagna.add(c);
+  const fria = w.__imperium.globe.countries.map((c) => c.id).filter((id) => id && !tagna.has(id) && !h.hostWorld.aiOwned[id]);
+  const a = h.players.find((p) => p.name === 'PROVVÄRD'), b = h.players.find((p) => p.name === 'PROVKOMPIS');
+  const behov = mal - a.claims.length - b.claims.length;
+  b.claims.push(...fria.slice(0, Math.ceil(behov / 2)));
+  a.claims.push(...fria.slice(Math.ceil(behov / 2), behov));
+}, mal);
+ok(true, `segermålet: ${mal} länder`);
+for (const t of [A, B]) await t.page.waitForSelector('#vbseger.show', { timeout: 30000 }).catch(() => {});
+const segA = (await A.page.textContent('#vbseger').catch(() => '')).replace(/\s+/g, ' '), segB = (await B.page.textContent('#vbseger').catch(() => '')).replace(/\s+/g, ' ');
+ok(/NI VANN TILLSAMMANS/.test(segA) && /PROVKOMPIS/.test(segA) && /PROVVÄRD/.test(segA), `värdens segerruta: «${segA.slice(0, 140)}»`);
+ok(/NI VANN TILLSAMMANS/.test(segB), 'kompisen får samma segerruta');
+await A.page.waitForTimeout(1200);
+await shot(A.page, 'k6-seger');
+await shot(B.page, 'k7-seger-kompis');
+const segKnappar = await B.page.evaluate(() => [...document.querySelectorAll('#vbseger .btn, #vbkoalinv .btn, #vbkoal')].map((e) => { const r = e.getBoundingClientRect(); return r.width && r.height ? Math.min(r.width, r.height) : 99; }));
+ok(segKnappar.every((m) => m >= 44), `knapparna är minst 44 punkter (${segKnappar.join(', ')})`);
+await B.page.click('#vbseger [data-x]');
+await A.page.click('#vbseger [data-x]');
+await A.page.evaluate(() => window.__lobby.puls());
+await new Promise((r) => setTimeout(r, 1500));
+const ws = (await (await fetch(SERVER + '/varldar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json()).varldar.find((x) => x.kod === kod);
+ok(/PROVVÄRD/.test(ws?.seger || '') && /PROVKOMPIS/.test(ws?.seger || ''), `listan visar att världen är vunnen (${ws?.seger})`);
+// kompisen lämnar koalitionen
+await tryck(B.page, '#vbkoal');
+await B.page.waitForSelector('#vbkoalp.show [data-lamna]', { timeout: 10000 }).catch(() => {});
+await B.page.click('#vbkoalp [data-lamna]');
+await B.page.click('#vbkoalp [data-lamna]');
+await A.page.waitForFunction(() => !(window.IMPERIUM.players || []).some((p) => p.koal), null, { timeout: 15000 }).catch(() => {});
+ok(await A.page.evaluate(() => !(window.IMPERIUM.players || []).some((p) => p.koal)), 'kompisen lämnade: koalitionen är upplöst');
+await A.page.waitForFunction(() => /SLUT|LÄMNADE/.test(document.querySelector('#vbslips')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+ok(await A.page.evaluate(() => /SLUT|LÄMNADE/.test(document.querySelector('#vbslips')?.textContent || '')), `värden ser lappen: «${(await A.page.textContent('#vbslips').catch(() => '')).trim()}»`);
+await shot(A.page, 'k8-lamnade');
+await B.page.click('#vbkoalp [data-x]').catch(() => {});
 // u6: vänfliken hos värden visar kompisen i världen som Sverige
 await B.page.evaluate(() => window.__lobby.pinga());
 // (värden går tillfälligt till lobbyn i en ny flik-lik vy: lobbyn byggs men spelet ligger kvar under)
@@ -186,7 +277,7 @@ ok(!bakom.length, `lobbyns knappar syns och går att trycka (${bakom.join(', ') 
 for (const t of [A, B, C, D]) ok(!t.sidfel.length, `inga sidfel ${t.sidfel.join(' | ')}`);
 
 // städa: världen stängs och låtsasspelarna raderas
-await A.page.evaluate(async (k) => { const v = JSON.parse(localStorage.getItem('imperium.app.van')); await fetch('https://imperium.8bitcat.io/varld/stang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vid: v.vid, hemlig: v.hemlig, kod: k }) }); }, kod);
+await A.page.evaluate(async ([k, bas]) => { const v = JSON.parse(localStorage.getItem('imperium.app.van')); await fetch(bas + '/varld/stang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vid: v.vid, hemlig: v.hemlig, kod: k }) }); }, [kod, SERVER]);
 try {
   const adm = fs.readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
   for (const v of vids) await fetch(SERVER + '/admin/radera', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm }, body: JSON.stringify({ vid: v }) });
