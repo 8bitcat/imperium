@@ -36,6 +36,7 @@ const LOC = { sv: 'sv', en: 'en-US', es: 'es-ES', mx: 'es-MX', de: 'de-DE', fr: 
 // text per språk: [namn ≤30, kort ≤50, lång ≤120] – Apple tillåter inga emojier
 const ES = ['El presupuesto del Estado', 'Fija el presupuesto y las penas de tu país', 'Decide cuánto reciben escuelas, policía, defensa e investigación, lanza obras y elige la pena de 19 delitos.'];
 const JUL_ES = ['La tregua de Navidad', 'Doce regalos y una misión navideña cada día', 'Abre un regalo cada día del 20 al 31 de diciembre, cumple la misión del día y gana los cofres en Navidad y Año Nuevo.'];
+const KRIS_ES = ['La crisis del día', 'Una crisis nueva cada día, la misma para todos', 'Cada día un país y una amenaza nuevos. Gobierna 240 días, suma puntos y compite en la clasificación del día.'];
 const VENUS_ES = ['Venus se abre', 'Un mundo nuevo y la especie más fuerte', 'Aterriza en Venus, toma 322 territorios reales del mapa de la NASA, derroca a la Corte de Vesper y halla doce reliquias.'];
 export const EVENTS = {
   // 1.2 = webbspelet 5.24–5.26: budgeten bärs av ekonomin (40 reglage), statliga byggprojekt och straffen för 19 brott.
@@ -108,6 +109,30 @@ export const EVENTS = {
       id: ['Venus Dibuka', 'Dunia baru dan spesies terkuat sejauh ini', 'Mendarat di Venus, rebut 322 wilayah nyata dari peta NASA, jatuhkan Istana Vesper, dan temukan dua belas relik.'],
       vi: ['Sao Kim mở cửa', 'Thế giới mới và loài mạnh nhất từ trước đến nay', 'Đáp xuống Sao Kim, chiếm 322 lãnh thổ thật từ bản đồ NASA, lật đổ Triều Vesper và tìm mười hai thánh tích.'],
       ar: ['الزهرة تُفتح', 'عالم جديد وأقوى نوع حتى الآن', 'اهبط على الزهرة، واستولِ على 322 إقليمًا حقيقيًا من خريطة ناسا، وأسقط بلاط فيسبر، واعثر على اثنتي عشرة قطعة أثرية.'],
+    },
+  },
+  // 1.6.4 = DAGENS KRIS (imperium-guide s2, www-app/scenario.js): samma kris för alla varje dag, poäng och topplistan
+  // «Dagens kris» i Game Center. Länken visar dagens kris. Efter Venus: syns 25 jan, pågår 1 feb – 3 mars (30 dagar).
+  kris: {
+    ref: 'Dagens kris februari 2027', lank: 'imperium://kris', badge: 'CHALLENGE', purpose: 'APPROPRIATE_FOR_ALL_USERS', priority: 'HIGH',
+    publish: '2027-01-25T08:00:00Z', start: '2027-02-01T08:00:00Z', slut: '2027-03-03T08:00:00Z',
+    text: {
+      sv: ['Dagens kris', 'En ny kris varje dag, samma för alla', 'Varje dag ett nytt land och ett nytt hot. Styr i 240 dagar, samla poäng och tävla på dagens topplista.'],
+      en: ['Daily Crisis', 'A new crisis every day, the same for everyone', "Every day a new country and a new threat. Rule for 240 days, score points and climb the day's leaderboard."],
+      es: KRIS_ES,
+      mx: KRIS_ES,
+      de: ['Krise des Tages', 'Jeden Tag eine neue Krise, gleich für alle', 'Jeden Tag ein neues Land und eine neue Gefahr. Regiere 240 Tage, sammle Punkte und steig in der Tagesrangliste.'],
+      fr: ['La crise du jour', 'Une nouvelle crise chaque jour, la même pour tous', 'Chaque jour un nouveau pays et une nouvelle menace. Gouverne 240 jours, marque des points, grimpe au classement.'],
+      it: ['La crisi del giorno', 'Una nuova crisi ogni giorno, uguale per tutti', 'Ogni giorno un nuovo paese e una nuova minaccia. Governa 240 giorni, fai punti e scala la classifica del giorno.'],
+      pt: ['A crise do dia', 'Uma nova crise todo dia, a mesma para todos', 'Todo dia um novo país e uma nova ameaça. Governe por 240 dias, marque pontos e suba no ranking do dia.'],
+      pl: ['Kryzys dnia', 'Codziennie nowy kryzys, ten sam dla wszystkich', 'Codziennie nowy kraj i nowe zagrożenie. Rządź przez 240 dni, zdobywaj punkty i wspinaj się w rankingu dnia.'],
+      nl: ['Crisis van de dag', 'Elke dag een nieuwe crisis, voor iedereen gelijk', 'Elke dag een nieuw land en een nieuwe dreiging. Regeer 240 dagen, scoor punten en klim in de dagranglijst.'],
+      nb: ['Dagens krise', 'En ny krise hver dag, lik for alle', 'Hver dag et nytt land og en ny trussel. Styr i 240 dager, samle poeng og klatre på dagens toppliste.'],
+      da: ['Dagens krise', 'En ny krise hver dag, den samme for alle', 'Hver dag et nyt land og en ny trussel. Styr i 240 dage, saml point og klatr op ad dagens rangliste.'],
+      tr: ['Günün krizi', 'Her gün yeni bir kriz, herkes için aynı', 'Her gün yeni bir ülke ve yeni bir tehdit. 240 gün yönet, puan topla ve günün sıralamasında yüksel.'],
+      id: ['Krisis Hari Ini', 'Krisis baru setiap hari, sama untuk semua', 'Setiap hari negara dan ancaman baru. Pimpin selama 240 hari, kumpulkan poin, dan naik di papan peringkat harian.'],
+      vi: ['Khủng hoảng hôm nay', 'Mỗi ngày một khủng hoảng mới cho mọi người', 'Mỗi ngày một quốc gia và một mối đe dọa mới. Cai trị 240 ngày, ghi điểm và leo bảng xếp hạng trong ngày.'],
+      ar: ['أزمة اليوم', 'أزمة جديدة كل يوم، نفسها للجميع', 'كل يوم دولة جديدة وتهديد جديد. احكم 240 يومًا، واجمع النقاط، وتقدّم في ترتيب اليوم.'],
     },
   },
 };

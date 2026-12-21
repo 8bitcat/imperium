@@ -16,8 +16,8 @@ const WWW = path.join(APP, 'www');
 const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
 const { chromium } = createRequire(import.meta.url)(PW);
 const ID = process.argv[2];
-const LANKAR = { budget: 'imperium://budget', jul: 'imperium://jul', venus: 'imperium://venus' };
-if (!LANKAR[ID]) throw new Error('node event-snap.mjs budget|jul|venus [locale,…]');
+const LANKAR = { budget: 'imperium://budget', jul: 'imperium://jul', venus: 'imperium://venus', kris: 'imperium://kris' };
+if (!LANKAR[ID]) throw new Error('node event-snap.mjs budget|jul|venus|kris [locale,…]');
 const SPRAK = { sv: 'sv', 'en-US': 'en', 'es-ES': 'es', 'es-MX': 'es', 'de-DE': 'de', 'fr-FR': 'fr', pl: 'pl', it: 'it', 'pt-BR': 'pt', 'nl-NL': 'nl', no: 'nb', da: 'da', id: 'id', tr: 'tr', vi: 'vi', 'ar-SA': 'ar' };
 const valda = (process.argv[3] || Object.keys(SPRAK).join(',')).split(',');
 const UT = path.join(APP, 'store', 'event', ID);
@@ -40,6 +40,7 @@ for (const locale of valda) {
   await ctx.route('**/*', (r) => (r.request().url().startsWith(BAS) ? r.continue() : r.abort()));
   await ctx.addInitScript(() => { try { const d = new Date(), i = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!localStorage.getItem('imperium.app.svit')) localStorage.setItem('imperium.app.svit', JSON.stringify({ senast: i, hamtad: i, dagar: 1, basta: 1, vantar: [], timmar: [] })); } catch { /* */ } });   // ingen svitruta över bilden
   if (ID === 'jul') await ctx.addInitScript(() => { window.__julIdag = '2026-12-24'; try { localStorage.setItem('imperium.app.jul', JSON.stringify({ gavor: [1, 2, 3, 4], uppdrag: [1, 3], vantar: [], visad: '2026-12-24' })); } catch { /* */ } });
+  if (ID === 'kris') await ctx.addInitScript(() => { window.__julIdag = '2027-02-05'; });   // ingen julkalender över bilden
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);
   const fel = [];
@@ -71,6 +72,21 @@ for (const locale of valda) {
     await page.screenshot({ path: path.join(dir, 'kort.jpg'), type: 'jpeg', quality: 92 });
     await page.setViewportSize({ width: 540, height: 960 });
     await page.waitForTimeout(2000);
+    await page.screenshot({ path: path.join(dir, 'sida.jpg'), type: 'jpeg', quality: 92 });
+    console.log(`${locale}: ${path.relative(process.cwd(), dir)} (kort.jpg, sida.jpg)${fel.length ? ' – sidfel: ' + fel[0] : ''}`);
+    await ctx.close();
+    continue;
+  }
+  // kris (1.6.4): länken visar DAGENS KRIS-kortet (landet, hotet, poängen) över klotet
+  if (ID === 'kris') {
+    await page.evaluate((l) => window.__imperiumLank(l), LANKAR[ID]);
+    await page.waitForFunction(() => document.querySelector('#appscenkort.show'), null, { timeout: 20000 });
+    // dagens datum hör inte hemma i en bild som visas hela februari
+    await page.evaluate(() => { const b = document.querySelector('#appscenkort .ogband'); if (b) b.textContent = b.textContent.replace(/\s*·\s*\d{4}-\d{2}-\d{2}/, ''); });
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(dir, 'kort.jpg'), type: 'jpeg', quality: 92 });
+    await page.setViewportSize({ width: 540, height: 960 });
+    await page.waitForTimeout(1500);
     await page.screenshot({ path: path.join(dir, 'sida.jpg'), type: 'jpeg', quality: 92 });
     console.log(`${locale}: ${path.relative(process.cwd(), dir)} (kort.jpg, sida.jpg)${fel.length ? ' – sidfel: ' + fel[0] : ''}`);
     await ctx.close();
