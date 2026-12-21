@@ -68,6 +68,14 @@ ok((await post('/online', { vid: 'x' })).s === 400, 'räknaren: fel vän-id neka
 ok((await post('/varld/puls', { ...A, kod: K1, spelare: 2, lista: [['Carl', '752'], ['Anna<b>', '578'], ['x', 'abc']] })).ok, 'A pulsar spelarlistan');
 const w1b = (await post('/varldar', B)).varldar.find((w) => w.kod === K1);
 ok(w1b?.lista?.length === 3 && w1b.lista[0][1] === '752' && w1b.lista[1][0] === 'Annab' && w1b.lista[2][1] === '' && w1b.fart === 'normal' && w1b.ai === 'erovrar', `världens kort: spelarna, länderna städade, fart och AI (${JSON.stringify(w1b?.lista)})`);
+ok(w1b?.seger === '', 'världen är inte vunnen än');
+// imperium-guide s8: koalitionerna (nummer 1–9 sist, fanan '' om den saknas) och vem som vann världen
+ok((await post('/varld/puls', { ...A, kod: K1, spelare: 3, lista: [['Carl', '752', '', 1], ['Anna', '578', 'varg:c0392b', 1], ['Bo', '246'], ['x', '208', 'fel', 'k'], ['y', '233', '', 12]], seger: 'CARL + ANNA<b>' })).ok, 'A pulsar koalitionerna och segern');
+const w1k = (await post('/varldar', B)).varldar.find((w) => w.kod === K1);
+const lk = w1k?.lista || [];
+ok(lk[0]?.[3] === 1 && lk[0][2] === '' && lk[1]?.[2] === 'varg:c0392b' && lk[1][3] === 1 && lk[2]?.length === 2 && lk[3]?.length === 2 && lk[4]?.length === 2, `koalitionerna i världens kort, felaktiga städade (${JSON.stringify(lk)})`);
+ok(w1k?.seger === 'CARL + ANNAb', `segern syns i listan (${w1k?.seger})`);
+ok((await post('/varld/puls', { ...A, kod: K1, spelare: 3 })).ok && (await post('/varldar', B)).varldar.find((w) => w.kod === K1)?.seger === 'CARL + ANNAb', 'en puls utan seger tar inte bort segern');
 ok((await post('/online', { ...A, var: 'spel', kod: K1, land: '752' })).ok, 'A är i världen (med nyckel)');
 ok((await post('/online', { ...C, var: 'spel', kod: K2, land: '208' })).ok, 'C är i sin egen värld');
 const lgB = (await post('/varldar', B)).vanlage || [];
