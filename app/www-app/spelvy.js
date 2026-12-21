@@ -444,6 +444,28 @@
   };
   vaktaLagar();
 
+  // ---------- RYMDEN (u9): nedre raden ligger kvar, KARTAN/RIKET … tar en tillbaka till jorden ----------
+  const iRymden = () => !!$('#spaceview')?.classList.contains('show');
+  document.addEventListener('click', (e) => {
+    const v = e.target.closest?.('#mrail [data-v]')?.dataset.v;
+    if (!v || !iRymden()) return;
+    if (v === 'rymden') { e.stopPropagation(); e.preventDefault(); return; }   // redan där
+    if (v !== 'mer') $('#spacetabs [data-body="earth"]')?.click();          // stänger rymden, sedan gör knappen sitt
+  }, true);
+  function rymden() {
+    const pa = iRymden();
+    document.body.classList.toggle('svrymd', pa);
+    if (!pa || !STAND.matches) return;
+    // upphovsraden under flikarna (förr låg den ovanpå panelens knapp)
+    const tabs = $('#spacetabs')?.getBoundingClientRect(), cr = $('#spacecredit');
+    if (tabs && cr && tabs.height) { const top = Math.round(tabs.bottom + 4) + 'px'; if (cr.style.top !== top) cr.style.top = top; }
+    // lapparna under flikarna (de låg över JORDEN/MÅNEN/MARS), panelen slutar ovanför flikarna
+    if (tabs?.height) {
+      const v = Math.round(tabs.bottom + 30) + 'px';
+      if (document.body.style.getPropertyValue('--svrymdtopp') !== v) document.body.style.setProperty('--svrymdtopp', v);
+    }
+  }
+
   // ---------- allt tillsammans ----------
   function tick() {
     const pa = STAND.matches;
@@ -451,6 +473,7 @@
     faktionerna();
     skalen();
     lagInfo();
+    rymden();
     if (!pa) { striden(); return; }
     toppraden();
     fartKnapp();
