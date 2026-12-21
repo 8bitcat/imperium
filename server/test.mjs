@@ -140,8 +140,55 @@ if (ADM && BAS.startsWith('https')) {
   ok((await post('/server/ny', { ...B, namn: 'Y' })).s === 402, 'B har inte köpt – ingen egen värld');
   ok((await post('/server/ta-bort', { ...A, id })).ok && !(await post('/server/mina', A)).egna.length, 'A tar bort servervärlden');
 } else console.log('  (Egen server provas bara mot den riktiga servern med admin-nyckeln)');
+// 12-20 (s8): KOMPISKRIG I TURORDNING – A utmanar B, de turas om, ett krig avgörs, ett ges upp och ett går på tid
+{
+  const ARME = ['INF', 'INF', 'INF', 'MEK', 'TANK', 'HELI'];
+  // startläget som BattleA ställer upp det: sida 0 till vänster, sida 1 till höger (positionerna spelar ingen roll här)
+  const start = () => ({ u: [0, 1].flatMap((s) => ARME.map((t, i) => [t, s, s ? 12 - (i % 2) : i % 2, Math.floor(i / 2) + (s ? 4 : 0), 10, 10])) });
+  const kU = await post('/krig/utmana', { ...A, med: B.vid, namn: 'Carl', vanta: true });
+  ok(kU.ok && kU.krig?.sida === 0 && kU.krig.min && kU.krig.nr === 0 && kU.krig.lage === null && kU.krig.biom && kU.krig.fro > 0, `A utmanar B (${kU.krig?.biom}, frö ${kU.krig?.fro}, push ${JSON.stringify(kU.push)})`);
+  const kid = kU.krig?.id;
+  const dubbel = await post('/krig/utmana', { ...B, med: A.vid });
+  ok(dubbel.s === 409 && dubbel.id === kid, 'ett pågående krig mot samma vän räcker (409 med id:t)');
+  ok((await post('/krig/utmana', { ...B, med: D.vid })).s === 404, 'bara vänner kan utmanas');
+  const hB = await post('/krig/hamta', { ...B, id: kid });
+  ok(hB.ok && hB.krig.sida === 1 && !hB.krig.min && hB.krig.namn?.[0] === 'Carl' && hB.krig.arme?.length === 6, 'B hämtar kriget: sida 1, inte min tur');
+  ok((await post('/krig/hamta', { ...C, id: kid })).s === 404, 'C ser inte andras krig');
+  ok((await post('/krig/tur', { ...B, id: kid, nr: 0, lage: start() })).s === 409, 'B kan inte dra när det är A:s tur');
+  ok((await post('/krig/tur', { ...A, id: kid, nr: 1, lage: start() })).s === 409, 'fel turnummer nekas');
+  const fusk = start(); fusk.u.push(['JAKT', 0, 5, 5, 10, 10]);
+  ok((await post('/krig/tur', { ...A, id: kid, nr: 0, lage: fusk })).s === 400, 'ett förband som inte fanns nekas');
+  const l1 = start(); l1.u[0][2] = 3; l1.u[4][2] = 5;
+  const t1 = await post('/krig/tur', { ...A, id: kid, nr: 0, lage: l1, drag: [{ t: 'mv', u: 0, x: 3, y: 0 }, { t: 'mv', u: 4, x: 5, y: 2 }, { t: 'x' }] });
+  ok(t1.ok && t1.krig.nr === 1 && t1.krig.tur === 1 && !t1.krig.min, 'A gör sitt drag → B:s tur');
+  const mB = await post('/krig/mina', B);
+  ok(mB.krig?.[0]?.id === kid && mB.krig[0].min && mB.krig[0].mot === 'TEST-A', 'B:s MINA KOMPISKRIG: din tur mot TEST-A (namnet följer det senaste A skickade)');
+  const h2 = await post('/krig/hamta', { ...B, id: kid });
+  ok(h2.krig.lage?.u?.[0]?.[2] === 3 && h2.krig.fore === null && h2.krig.drag?.length === 2, 'B får läget och A:s två drag (uppspelningen)');
+  const l2 = JSON.parse(JSON.stringify(l1)); l2.u[0][4] = 4; l2.u[6][2] = 9;
+  ok((await post('/krig/tur', { ...B, id: kid, nr: 1, lage: l2, drag: [{ t: 'atk', u: 6, v: 0, x: 9, y: 0 }] })).ok, 'B anfaller: A:s infanteri 10 → 4');
+  const l3 = JSON.parse(JSON.stringify(l2)); l3.u[0][4] = 9;
+  ok((await post('/krig/tur', { ...A, id: kid, nr: 2, lage: l3 })).s === 400, 'hälsan kan inte komma tillbaka');
+  const l4 = { u: l2.u.filter((x) => x[1] === 0) };
+  const slut = await post('/krig/tur', { ...A, id: kid, nr: 2, lage: l4 });
+  ok(slut.ok && slut.krig.status === 'slut' && slut.krig.vinnare === 0 && slut.krig.hur === 'vann' && slut.krig.vann === true, 'A slår ut B:s sista förband → A vann');
+  ok((await post('/krig/tur', { ...B, id: kid, nr: 3, lage: l4 })).s === 409, 'ingen tur efter slutet');
+  ok((await post('/krig/mina', B)).krig.find((k) => k.id === kid)?.vann === false, 'B ser att kriget är förlorat');
+  // ge upp
+  const k2 = (await post('/krig/utmana', { ...B, med: A.vid })).krig;
+  ok(k2?.sida === 0, 'B utmanar A (ett nytt krig när det förra är slut)');
+  const gu = await post('/krig/ge-upp', { ...A, id: k2?.id });
+  ok(gu.ok && gu.krig.status === 'slut' && gu.krig.vinnare === 0 && gu.krig.hur === 'gav' && gu.krig.vann === false, 'A ger upp → B vann');
+  // 60 turer utan avgörande: den starkaste vinner (som BattleA:s 30 rundor)
+  const k3 = (await post('/krig/utmana', { ...A, med: B.vid })).krig;
+  let sist = null;
+  for (let n = 0; n < 60; n++) sist = await post('/krig/tur', { ...(n % 2 ? B : A), id: k3.id, nr: n, lage: n === 59 ? (() => { const l = start(); l.u[11][4] = 3; return l; })() : start() });
+  ok(sist?.ok && sist.krig.status === 'slut' && sist.krig.hur === 'tid' && sist.krig.vinnare === 0, `efter 60 turer avgör styrkan (${sist?.krig?.hur}, vinnare ${sist?.krig?.vinnare})`);
+  ok((await fetch(BAS + '/krig/tur', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...A, id: kid, nr: 0, lage: { u: [] }, x: 'x'.repeat(17000) }) })).status === 413, 'för stort anrop nekas');
+}
 // städa: låtsasspelarna raderas (admin-nyckeln i .secrets, finns den inte får de ligga kvar tills de glöms)
-try {
+// (bara mot den riktiga servern: wrangler dev har ingen ADMIN-nyckel)
+if (BAS.startsWith('https')) try {
   const adm = (await import('node:fs')).readFileSync('C:/Users/palss/.secrets/imperium-admin.txt', 'utf8').trim();
   for (const p of [A, B, C, D]) {
     const r = await (await fetch(BAS + '/admin/radera', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin': adm }, body: JSON.stringify({ vid: p.vid }) })).json();
