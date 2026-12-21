@@ -1306,6 +1306,45 @@
     ritaLjudrad();
   }
 
+  // ---------- a11 (apprapporten 21 dec): från menyn till klotet ----------
+  // Förut försvann startmenyn i samma bildruta som man tryckte, laddningsrutan stod ensam ungefär en sekund och klotet
+  // poppade upp. Nu ligger menyn kvar som en bild (klassen klotin på <html>, utan tryck) tills klotet har sina länder,
+  // och tonas sedan ut på 0,6 s medan klotet zoomar in från 55 % – länderna syns från första bildrutan. Gäller bara när
+  // menyn stängs för att världen laddas (#loading visas samtidigt); andra rutor som döljer menyn rörs inte.
+  // Den som valt mindre rörelse i iOS får den gamla direkta övergången.
+  function klotIn() {
+    const meny = $('#menu'), html = document.documentElement;
+    if (!meny) return;
+    let tonar = false;
+    const klar = () => {
+      const g = window.__imperium?.globe;
+      return !!(g && g.countries?.length && !$('#loading')?.classList.contains('show'));
+    };
+    const slapp = () => { html.classList.remove('klotin', 'klotut'); tonar = false; };
+    new MutationObserver(() => {
+      if (tonar || meny.classList.contains('show') || !$('#loading')?.classList.contains('show')) return;
+      try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch { /* gammal webbvy */ }
+      tonar = true;
+      html.classList.add('klotin');
+      const t0 = performance.now();
+      const vanta = () => {
+        if (meny.classList.contains('show')) return slapp();   // tillbaka till menyn innan klotet hann fram
+        if (!klar() && performance.now() - t0 < 8000) return void requestAnimationFrame(vanta);
+        const g = window.__imperium?.globe;
+        if (g && !g.anim && typeof g.animateTo === 'function') {
+          const z = g.zoom;
+          g.zoom = z * 0.55;   // under minZoom bara under inzoomningen (minZoom spärrar bara spelarens egen zoom)
+          g.animateTo([-g.rot[0], -g.rot[1]], z, 1200);
+        }
+        requestAnimationFrame(() => {
+          html.classList.add('klotut');
+          setTimeout(slapp, 700);
+        });
+      };
+      requestAnimationFrame(vanta);
+    }).observe(meny, { attributes: true, attributeFilter: ['class'] });
+  }
+
   // ---------- koppla in i webbspelet ----------
   function koppla() {
     if (!koppla.att) {   // spårningsfrågan först av allt (SPÅRNINGSFRÅGAN), och igen när appen blir aktiv om iOS ignorerade den
@@ -1336,6 +1375,7 @@
     const satt = () => { const e = $('#btnLang'); if (!e) return void setTimeout(satt, 250); e.after(fb); fb.after(bb); };
     satt();
     startmenyn();
+    klotIn();
     // knappen BUTIK i menyn (efter SPELA MED KOMPISAR) och i verktygsraden (bredvid 3D)
     const mb = document.createElement('button');
     mb.className = 'btn';

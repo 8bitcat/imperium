@@ -430,3 +430,9 @@ html #menu .card.appstart > #btnFler { order: 65; }
 #appmeny #appljudrad .btn.pa { color: #3ddc84; border-color: rgba(61, 220, 132, 0.6); }
 /* ☰ MER har fått fler rader: den skrollar i stället för att gå under hemlinjen */
 #appmeny { max-height: calc(100vh - var(--sat) - var(--sab) - 56px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---- a11: från menyn till klotet (app.js klotIn) – menyn står kvar utan tryck tills klotet har länder, tonas sedan ut ---- */
+html.klotin #menu { display: flex !important; pointer-events: none; }
+html.klotin #loading { visibility: hidden; }
+html.klotut #menu { opacity: 0; transition: opacity 0.6s ease-out; }
+html.klotut #menu .card { transform: scale(1.06); transition: transform 0.6s ease-in; }
