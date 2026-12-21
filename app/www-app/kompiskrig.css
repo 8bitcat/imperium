@@ -1,0 +1,26 @@
+/* KOMPISKRIG I TURORDNING (apprapporten s8): knappen vid varje vän, listan MINA KOMPISKRIG och slutrutan */
+#appvan .avvan { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#appvan .avvan .btn.avkrig { width: auto; flex: none; margin: 2px 0; padding: 7px 9px; font-size: 8px; line-height: 1.2; }
+#avkrigsek { margin: 4px 0 8px; }
+#avkrig { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; }
+#avkrig .kkrad {
+  display: flex; flex-direction: column; gap: 5px; align-items: flex-start; width: 100%; box-sizing: border-box;
+  font: inherit; font-size: 9px; line-height: 1.5; text-align: start; color: var(--text, #cfe8ff);
+  background: rgba(0, 12, 20, 0.7); border: 2px solid var(--holo-dim, #2b6f86); padding: 9px 10px; cursor: pointer;
+}
+#avkrig .kkrad span:last-child { font-size: 7px; opacity: .7; }
+#avkrig .kkrad.min { border-color: #ffb02e; color: #ffb02e; box-shadow: 0 0 10px rgba(255, 176, 46, .3); }
+#avkrig .kkrad.slut { opacity: .65; }
+/* märket på VÄNNER-knapparna när det är min tur i ett kompiskrig */
+[data-kk] { position: relative; }
+[data-kk]::after {
+  content: attr(data-kk); position: absolute; top: -7px; right: -6px; font-size: 7px; line-height: 1;
+  color: #1a1200; background: #ffb02e; padding: 3px 4px; pointer-events: none;
+}
+#kkStang { pointer-events: auto; }
+#bRetreat.kkfraga { color: #ff6b5e; border-color: #ff6b5e; }
+#kkslut { z-index: 95; }
+#kkslut .logo { font-size: 13px; line-height: 1.6; color: #ff6b5e; }
+#kkslut.vann .logo { color: #ffb02e; }
+#kkslut .tagline { line-height: 1.8; margin: 10px 0 14px; }
+#kkslut .btn { width: 100%; margin: 4px 0; }

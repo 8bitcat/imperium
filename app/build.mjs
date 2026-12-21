@@ -93,7 +93,7 @@ byt('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n', ''
 byt('<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">',
   '<link href="vendor/fonts/press-start-2p.css" rel="stylesheet">');
 // appens CSS sist i <head>, så att den vinner över webbspelets <style> vid lika specificitet
-byt('</head>', '<link href="app/app.css" rel="stylesheet">\n<link href="app/meny.css" rel="stylesheet">\n<link href="app/notiser.css" rel="stylesheet">\n<link href="app/jul.css" rel="stylesheet">\n<link href="app/spelvy.css" rel="stylesheet">\n<link href="app/ogonblick.css" rel="stylesheet">\n<link href="app/kamera.css" rel="stylesheet">\n<link href="app/mal.css" rel="stylesheet">\n<link href="app/vinter.css" rel="stylesheet">\n<link href="app/scenario.css" rel="stylesheet">\n</head>');
+byt('</head>', '<link href="app/app.css" rel="stylesheet">\n<link href="app/meny.css" rel="stylesheet">\n<link href="app/notiser.css" rel="stylesheet">\n<link href="app/jul.css" rel="stylesheet">\n<link href="app/spelvy.css" rel="stylesheet">\n<link href="app/ogonblick.css" rel="stylesheet">\n<link href="app/kamera.css" rel="stylesheet">\n<link href="app/mal.css" rel="stylesheet">\n<link href="app/vinter.css" rel="stylesheet">\n<link href="app/scenario.css" rel="stylesheet">\n<link href="app/kompiskrig.css" rel="stylesheet">\n</head>');
 // webbens App Store-reklam (Smart App Banner + knappen HÄMTA I APP STORE) hör inte hemma i appen
 byt('<meta name="apple-itunes-app" content="app-id=6840295031">\n', '');
 if ((html.match(/<a id="btnAppStore"/g) || []).length !== 1) fel('index.html: hittade inte knappen #btnAppStore (väntade 1)');
@@ -138,7 +138,8 @@ byt('<script type="module" src="js/main.js"></script>',
 <script src="app/kamera.js"></script>
 <script src="app/mal.js"></script>
 <script src="app/vinter.js"></script>
-<script src="app/scenario.js"></script>`);
+<script src="app/scenario.js"></script>
+<script src="app/kompiskrig.js"></script>`);
 fs.writeFileSync(idx, html);
 fs.cpSync(path.join(APP, 'www-app'), path.join(WWW, 'app'), { recursive: true });
 // three.js till striderna i 3D (www-app/strid3d.js), låst i package.json

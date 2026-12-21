@@ -45,6 +45,20 @@
 //   POST /fraga   {vid, hemlig, med}        notis «CARL VILL SPELA» till en vän (en per 10 min och vän)
 //   POST /bjud    {vid, hemlig, med, kod}   notis «CARL VÄNTAR PÅ DIG – RUM ABCD» till en vän
 //   POST /kvall/paminn {vid, hemlig, tz, pa}  PÅMINN MIG – push kl 19:55 lokal tid (DO-väckarklockan alarm() var 4:e min)
+//
+// KOMPISKRIG I TURORDNING (12-20, apprapporten s8): en taktikstrid (webbspelets BattleA) mot en vän, där var och en gör
+// sitt drag när den vill – över dagar. Servern kan inte reglerna: den håller LÄGET (förbanden efter varje tur), vems
+// tur det är och turnumret, och skickar «⚔️ CARL: DIN TUR». Båda börjar med samma armé (KRIG_ARME). Utmanaren är sida 0
+// och börjar; läget före första draget är null (BattleA ställer upp förbanden ur fröet och biomet, lika hos båda).
+//   POST /krig/utmana {vid, hemlig, med, namn?}   en vän utmanas → { ok, krig } (finns ett pågående mot samma vän:
+//                                                 409 { fel: 'pågår redan', id }). Notis till vännen.
+//   POST /krig/mina   {vid, hemlig}               → { ok, krig: [{ id, mot, motVid, sida, tur, nr, status, vinnare, hur, t, t0 }] }
+//   POST /krig/hamta  {vid, hemlig, id}           → { ok, krig: { …, lage, fore, drag, fro, biom, urban, namn: [a, b] } }
+//   POST /krig/tur    {vid, hemlig, id, nr, lage, drag}  mitt drag: bara när det är min tur och nr stämmer (annars 409).
+//                     lage = { u: [[typ, sida, x, y, hp, max], …] }, drag = de drag jag gjorde (för uppspelningen hos
+//                     den andra). Tar en sida slut på förband – eller har 60 turer gått (som BattleA:s 30 rundor) –
+//                     är kriget slut. Notis «DIN TUR» (eller slutet) till den andra.
+//   POST /krig/ge-upp {vid, hemlig, id}           den andra vinner, notis till den.
 // Sparar: vid, sha256(hemlig), namnet man skrev i rummet (högst 16 tecken), pushkoden, språket, vänskaperna.
 // Spelare som inte hörts av på 180 dagar raderas.
 // Hemlighet: APNS_KEY (Apples .p8, teamnyckeln LSUKCX663J). Variabler: TEAM_ID, APNS_KEY_ID, TOPIC, APNS_HOST (test).
@@ -68,6 +82,71 @@ const BUNDLE = 'io.eightbitcat.imperium';
 const RATT = { [BUNDLE + '.server']: ['server'], [BUNDLE + '.fana']: ['fana'], [BUNDLE + '.paket.krigsherre']: ['server', 'fana'] };
 const MAX_SVARLD = 3, MAX_MEDLEM = 24, DEL_MAX = 1900000, SPARA_MAX = 2200000;
 const FANOR = /^[a-z]{2,10}:[0-9a-f]{6}$/;   // lobbyfanan: emblem:färg
+// KOMPISKRIG (s8): läget är litet (högst 24 förband), så taket är lågt. KRIG_TAK = hela anropet /krig/tur.
+const KRIG_MAX = 4000, DRAG_MAX = 6000, KRIG_TAK = 16384, MAX_KRIG = 10, KRIG_TURER = 60;
+const KRIG_ARME = ['INF', 'INF', 'INF', 'MEK', 'TANK', 'HELI'];   // båda sidor, 10 hp var
+const KRIG_TYPER = new Set(['INF', 'MEK', 'TANK', 'HELI', 'JAKT']);
+const KRIG_W = { INF: 1, MEK: 1.4, TANK: 1.9, HELI: 2.1, JAKT: 2.6 };   // = UNIT_W i v4/js/unittypes.js (avgörandet efter 60 turer)
+const KRIG_BIOM = ['GRAS', 'SNO', 'OKEN', 'DJUNGEL', 'SAVANN', 'TAIGA', 'HOGLAND', 'STEPP'];
+const KRIG_ID = /^[0-9a-f]{12}$/;
+const KRIG_TEXT = {
+  sv: { utmana: (n) => [`⚔️ ${n} UTMANAR DIG`, `KOMPISKRIG I TURORDNING – ${n} BÖRJAR. DU FÅR EN NOTIS NÄR DET ÄR DIN TUR`],
+    tur: (n, t) => [`⚔️ ${n}: DIN TUR`, `KOMPISKRIGET – TUR ${t}. TRYCK FÖR ATT GÖRA DITT DRAG`],
+    vann: (n) => ['🏆 DU VANN KOMPISKRIGET', `MOT ${n} – TRYCK FÖR ATT SE SLAGFÄLTET`],
+    forlorade: (n) => [`💀 ${n} VANN KOMPISKRIGET`, 'TRYCK FÖR ATT SE SLAGFÄLTET'],
+    gav: (n) => [`🏳️ ${n} GAV UPP`, 'DU VANN KOMPISKRIGET'] },
+  en: { utmana: (n) => [`⚔️ ${n} CHALLENGES YOU`, `A FRIENDLY WAR IN TURNS – ${n} GOES FIRST. YOU WILL BE NOTIFIED WHEN IT IS YOUR TURN`],
+    tur: (n, t) => [`⚔️ ${n}: YOUR TURN`, `FRIENDLY WAR – TURN ${t}. TAP TO MAKE YOUR MOVE`],
+    vann: (n) => ['🏆 YOU WON THE FRIENDLY WAR', `AGAINST ${n} – TAP TO SEE THE BATTLEFIELD`],
+    forlorade: (n) => [`💀 ${n} WON THE FRIENDLY WAR`, 'TAP TO SEE THE BATTLEFIELD'],
+    gav: (n) => [`🏳️ ${n} SURRENDERED`, 'YOU WON THE FRIENDLY WAR'] },
+};
+// läget ur appen: förbanden som [typ, sida, x, y, hp, max] på rutnätet 13 × 8 (BattleA), annars null
+function krigLage(l) {
+  const u = l && typeof l === 'object' && Array.isArray(l.u) ? l.u : null;
+  if (!u || !u.length || u.length > 24) return null;
+  const ut = [];
+  for (const x of u) {
+    if (!Array.isArray(x) || x.length < 5) return null;
+    const [typ, sida, tx, ty, hp] = x, max = x[5] ?? 10;
+    if (!KRIG_TYPER.has(typ) || (sida !== 0 && sida !== 1)) return null;
+    if (![tx, ty, hp, max].every(Number.isInteger) || tx < 0 || tx > 12 || ty < 0 || ty > 7 || hp < 1 || hp > 10 || max < hp || max > 10) return null;
+    ut.push([typ, sida, tx, ty, hp, max]);
+  }
+  if (new Set(ut.map((x) => x[2] + ',' + x[3])).size !== ut.length) return null;   // två förband på samma ruta
+  return { u: ut };
+}
+// dragen till uppspelningen: [{ t: 'mv'|'atk', u, v?, x, y }]
+function krigDrag(d) {
+  if (!Array.isArray(d) || d.length > 80) return [];
+  const ok = [];
+  for (const a of d) {
+    if (!a || (a.t !== 'mv' && a.t !== 'atk')) continue;
+    const n = (v, hi) => Number.isInteger(v) && v >= 0 && v <= hi;
+    if (!n(a.u, 23) || !n(a.x, 12) || !n(a.y, 7) || (a.t === 'atk' && !n(a.v, 23))) return [];
+    ok.push(a.t === 'atk' ? { t: 'atk', u: a.u, v: a.v, x: a.x, y: a.y } : { t: 'mv', u: a.u, x: a.x, y: a.y });
+  }
+  return ok;
+}
+// förbanden kan bara försvinna och förlora hälsa, aldrig komma till eller byta slag: det nya läget måste vara en
+// delföljd av det gamla (BattleA tar bort döda förband ur listan men behåller ordningen)
+const krigStart = () => ({ u: [0, 1].flatMap((s) => KRIG_ARME.map((t) => [t, s, 0, 0, 10, 10])) });
+function krigFoljer(fore, nytt) {
+  let i = 0;
+  for (const x of nytt.u) {
+    while (i < fore.u.length && !(fore.u[i][0] === x[0] && fore.u[i][1] === x[1] && fore.u[i][4] >= x[4] && fore.u[i][5] === x[5])) i++;
+    if (i >= fore.u.length) return false;
+    i++;
+  }
+  return true;
+}
+const krigSidor = (lage) => {
+  const s = [{ n: 0, hp: 0, w: 0 }, { n: 0, hp: 0, w: 0 }];
+  for (const [typ, sida, , , hp] of (lage || krigStart()).u) {
+    s[sida].n++; s[sida].hp += hp; s[sida].w += (KRIG_W[typ] || 1) * hp / 10;
+  }
+  return s;
+};
 
 // notisens text på telefonens språk (engelska för övriga)
 const TEXT = {
@@ -147,7 +226,7 @@ async function skickaPush(env, token, title, body, data) {
     method: 'POST',
     headers: {
       authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
-      'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': data.kod ? `rum-${data.kod}` : `nyhet-${data.nyhet || 'x'}`, 'content-type': 'application/json',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': data.kod ? `rum-${data.kod}` : data.krig ? `krig-${data.krig}` : `nyhet-${data.nyhet || 'x'}`, 'content-type': 'application/json',
     },
     body: JSON.stringify({ aps: { alert: { title, body }, sound: 'default' }, ...data }),
   });
@@ -185,6 +264,13 @@ export class Vanner {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS sdata (id TEXT NOT NULL, del INTEGER NOT NULL, data TEXT, PRIMARY KEY (id, del))`);
     kol('spelare', 'fana', 'TEXT');
     kol('svarld', 'vard', 'TEXT'); kol('svarld', 'tagen', 'INTEGER');   // (s3: vem som är värd nu, och när någon tog över senast)
+    // 12-20 (s8): kompiskrigen. a = utmanaren (sida 0, börjar), b = den utmanade (sida 1). tur = sidan som ska dra,
+    // nr = antal gjorda turer, lage/fore = läget efter/före senaste turen (JSON), drag = senaste turens drag (JSON),
+    // status 'pagar' | 'slut', vinnare = sidan som vann, hur 'vann' | 'gav' | 'tid'
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS krig (id TEXT PRIMARY KEY, a TEXT NOT NULL, b TEXT NOT NULL, tur INTEGER, nr INTEGER,
+      lage TEXT, fore TEXT, drag TEXT, fro INTEGER, biom TEXT, urban INTEGER, status TEXT, vinnare INTEGER, hur TEXT, t0 INTEGER, t INTEGER)`);
+    this.sql.exec('CREATE INDEX IF NOT EXISTS krig_a ON krig (a)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS krig_b ON krig (b)');
   }
   rad(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   rader(q, ...a) { return this.sql.exec(q, ...a).toArray(); }
@@ -215,6 +301,7 @@ export class Vanner {
       this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM vantat WHERE vid = ?', v); this.sql.exec('DELETE FROM forsok WHERE vid = ?', v); this.sql.exec('DELETE FROM varld WHERE vid = ?', v); this.sql.exec('DELETE FROM kvall WHERE vid = ?', v); this.sql.exec('DELETE FROM fragat WHERE a = ? OR b = ?', v, v);
       for (const x of this.rader('SELECT id FROM svarld WHERE agare = ?', v)) { this.sql.exec('DELETE FROM sdata WHERE id = ? OR id = ?', x.id, x.id + ':ny'); this.sql.exec('DELETE FROM smedlem WHERE id = ?', x.id); }
       this.sql.exec('DELETE FROM svarld WHERE agare = ?', v); this.sql.exec('DELETE FROM smedlem WHERE vid = ?', v); this.sql.exec('DELETE FROM kop WHERE vid = ?', v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v);
+      this.sql.exec('DELETE FROM krig WHERE a = ? OR b = ?', v, v);
       return svar({ ok: true, fanns });
     }
     if (url.pathname === '/admin/ratt') {
@@ -403,6 +490,8 @@ export class Vanner {
     }
     // ---------- Egen server (p3, u8, m7, s3): världarna i molnet ----------
     if (url.pathname.startsWith('/server/')) return this.server(url.pathname, d, jag, nu);
+    // ---------- kompiskrig i turordning (s8) ----------
+    if (url.pathname.startsWith('/krig/')) return this.krig(url.pathname, d, jag, nu);
     // Kvällens krig (s1): PÅMINN MIG (av och på) för kvällen som kommer
     if (url.pathname === '/kvall/paminn') {
       const tz = tzOk(d.tz), { dag } = kvallTid(nu, tz);
@@ -573,6 +662,85 @@ export class Vanner {
     return svar({ ok: false, fel: 'okänd adress' }, 404);
   }
 
+  // KOMPISKRIG (s8): se rubriken överst. Allt efter jag() är synkront, så två anrop kan inte skriva samma tur.
+  async krig(vag, d, jag, nu) {
+    const vid = jag.vid;
+    const namnPa = (v) => this.rad('SELECT namn FROM spelare WHERE vid = ?', v)?.namn || '';
+    const json = (s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
+    // notisen till den andra – på dess språk (svenska eller engelska; övriga språk får engelska)
+    const pusha = (till, krigId, vad, ...a) => {
+      const v = this.rad('SELECT token, lang FROM spelare WHERE vid = ?', till);
+      if (!v?.token) return { status: 0 };
+      const T = String(v.lang || '').slice(0, 2).toLowerCase() === 'sv' ? KRIG_TEXT.sv : KRIG_TEXT.en;
+      const [ti, bo] = T[vad](...a);
+      const r = skickaPush(this.env, v.token, ti, bo, { krig: krigId, fran: (jag.namn || '').slice(0, 16) }).then((x) => {
+        if (x.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(x.reason || '')) this.sql.exec('UPDATE spelare SET token = NULL WHERE vid = ?', till);
+        return x;
+      }).catch(() => ({ status: -1 }));
+      if (d.vanta) return r;   // (testet väntar in svaret)
+      this.ctx.waitUntil(r);
+      return { status: 'skickad' };
+    };
+    const ut = (k, full) => {
+      const sida = k.a === vid ? 0 : 1, mot = sida === 0 ? k.b : k.a;
+      const o = { id: k.id, mot: namnPa(mot), motVid: mot, sida, tur: k.tur, min: k.status === 'pagar' && k.tur === sida, nr: k.nr,
+        status: k.status, vinnare: k.vinnare ?? null, vann: k.status === 'slut' ? k.vinnare === sida : null, hur: k.hur || '', t: k.t, t0: k.t0 };
+      if (full) Object.assign(o, { lage: json(k.lage), fore: json(k.fore), drag: json(k.drag) || [], fro: k.fro, biom: k.biom, urban: !!k.urban, namn: [namnPa(k.a), namnPa(k.b)], arme: KRIG_ARME });
+      return o;
+    };
+    if (ren(d.namn) && ren(d.namn) !== jag.namn) { this.sql.exec('UPDATE spelare SET namn = ? WHERE vid = ?', ren(d.namn), vid); jag.namn = ren(d.namn); }
+    if (vag === '/krig/utmana') {
+      const med = String(d.med || '');
+      if (!this.rad('SELECT 1 AS j FROM van WHERE a = ? AND b = ?', vid, med)) return svar({ ok: false, fel: 'inte vänner' }, 404);
+      const finns = this.rad("SELECT id FROM krig WHERE status = 'pagar' AND ((a = ? AND b = ?) OR (a = ? AND b = ?))", vid, med, med, vid);
+      if (finns) return svar({ ok: false, fel: 'pågår redan', id: finns.id }, 409);
+      const antal = (x) => this.rad("SELECT COUNT(*) AS n FROM krig WHERE status = 'pagar' AND (a = ? OR b = ?)", x, x).n;
+      if (antal(vid) >= MAX_KRIG) return svar({ ok: false, fel: 'för många krig' }, 429);
+      if (antal(med) >= MAX_KRIG) return svar({ ok: false, fel: 'vännen har för många krig' }, 429);
+      const id = hex(crypto.getRandomValues(new Uint8Array(6))), slump = crypto.getRandomValues(new Uint32Array(3));
+      // slagfältet: frö, biom och ibland en storstad (som battleUrban i main.js, ungefär var fjärde strid)
+      this.sql.exec("INSERT INTO krig (id, a, b, tur, nr, lage, fore, drag, fro, biom, urban, status, vinnare, hur, t0, t) VALUES (?, ?, ?, 0, 0, NULL, NULL, NULL, ?, ?, ?, 'pagar', NULL, NULL, ?, ?)",
+        id, vid, med, 1 + (slump[0] % 2147483646), KRIG_BIOM[slump[1] % KRIG_BIOM.length], slump[2] % 4 === 0 ? 1 : 0, nu, nu);
+      const p = await pusha(med, id, 'utmana', (jag.namn || '?').toUpperCase());
+      return svar({ ok: true, krig: ut(this.rad('SELECT * FROM krig WHERE id = ?', id), true), push: p });
+    }
+    if (vag === '/krig/mina') {
+      const l = this.rader("SELECT * FROM krig WHERE a = ? OR b = ? ORDER BY (status = 'pagar') DESC, t DESC LIMIT 30", vid, vid).map((k) => ut(k, false));
+      l.sort((x, y) => (y.status === 'pagar') - (x.status === 'pagar') || y.min - x.min || y.t - x.t);
+      return svar({ ok: true, krig: l, max: MAX_KRIG });
+    }
+    const id = String(d.id || '');
+    const k = KRIG_ID.test(id) ? this.rad('SELECT * FROM krig WHERE id = ?', id) : null;
+    if (!k || (k.a !== vid && k.b !== vid)) return svar({ ok: false, fel: 'okänt krig' }, 404);
+    const sida = k.a === vid ? 0 : 1, mot = sida === 0 ? k.b : k.a, jagN = (jag.namn || '?').toUpperCase();
+    if (vag === '/krig/hamta') return svar({ ok: true, krig: ut(k, true) });
+    if (k.status !== 'pagar') return svar({ ok: false, fel: 'kriget är slut', krig: ut(k, false) }, 409);
+    if (vag === '/krig/ge-upp') {
+      this.sql.exec("UPDATE krig SET status = 'slut', vinnare = ?, hur = 'gav', t = ? WHERE id = ?", 1 - sida, nu, id);
+      const p = await pusha(mot, id, 'gav', jagN);
+      return svar({ ok: true, krig: ut(this.rad('SELECT * FROM krig WHERE id = ?', id), false), push: p });
+    }
+    if (vag === '/krig/tur') {
+      if (k.tur !== sida) return svar({ ok: false, fel: 'inte din tur', krig: ut(k, false) }, 409);
+      if (+d.nr !== k.nr) return svar({ ok: false, fel: 'fel tur', krig: ut(k, false) }, 409);
+      const lage = krigLage(d.lage), fore = json(k.lage) || krigStart();
+      if (!lage) return svar({ ok: false, fel: 'fel läge' }, 400);
+      if (!krigFoljer(fore, lage)) return svar({ ok: false, fel: 'läget följer inte' }, 400);
+      const lageS = JSON.stringify(lage), dragS = JSON.stringify(krigDrag(d.drag));
+      if (lageS.length > KRIG_MAX || dragS.length > DRAG_MAX) return svar({ ok: false, fel: 'för stort' }, 413);
+      const nr = k.nr + 1, s = krigSidor(lage);
+      // slut: en sida har inga förband kvar, eller 60 turer (BattleA: 30 rundor) – då vinner den starkaste (anfallaren vid lika)
+      let vinnare = null, hur = null;
+      if (!s[0].n || !s[1].n) { vinnare = s[0].n ? 0 : 1; hur = 'vann'; }
+      else if (nr >= KRIG_TURER) { vinnare = s[0].w >= s[1].w ? 0 : 1; hur = 'tid'; }
+      this.sql.exec('UPDATE krig SET tur = ?, nr = ?, fore = lage, lage = ?, drag = ?, status = ?, vinnare = ?, hur = ?, t = ? WHERE id = ?',
+        1 - sida, nr, lageS, dragS, hur ? 'slut' : 'pagar', vinnare, hur, nu, id);
+      const p = hur ? await pusha(mot, id, vinnare === sida ? 'forlorade' : 'vann', jagN) : await pusha(mot, id, 'tur', jagN, nr + 1);
+      return svar({ ok: true, krig: ut(this.rad('SELECT * FROM krig WHERE id = ?', id), false), push: p });
+    }
+    return svar({ ok: false, fel: 'okänd adress' }, 404);
+  }
+
   // Kvällens krig för en tidszon: när den börjar, hur många som sagt att de kommer, om jag har sagt det, och världen om den är öppen
   async kvallLage(nu, tz, ja) {
     const k = kvallTid(nu, tz);
@@ -609,7 +777,9 @@ export class Vanner {
     this.sql.exec('DELETE FROM varld WHERE t < ?', nu - 3600e3);
     this.sql.exec('DELETE FROM online WHERE t < ?', nu - 864e5);
     const gamla = this.rader('SELECT vid FROM spelare WHERE t < ?', nu - GLOM_MS).map((x) => x.vid);
-    for (const v of gamla) { this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v); }
+    for (const v of gamla) { this.sql.exec('DELETE FROM van WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM krig WHERE a = ? OR b = ?', v, v); this.sql.exec('DELETE FROM spelare WHERE vid = ?', v); }
+    // kompiskrigen: avgjorda krig syns i 30 dagar, krig där ingen dragit på 90 dagar glöms
+    this.sql.exec("DELETE FROM krig WHERE (status = 'slut' AND t < ?) OR t < ?", nu - 30 * 864e5, nu - 90 * 864e5);
     this.sql.exec('DELETE FROM vantat WHERE t < ?', nu - 864e5);
     this.sql.exec('DELETE FROM forsok WHERE t < ?', nu - 3600e3);
   }
@@ -623,7 +793,7 @@ export default {
     if (req.method === 'GET' && url.pathname !== '/') return svar({ ok: false, fel: 'okänd adress' }, 404);
     const admin = url.pathname.startsWith('/admin/');
     // (sparfilen till Egen server kommer i delar om högst 1,9 MB; Apples kvitto är ~5 kB)
-    const tak = admin ? 32768 : url.pathname === '/server/spara' ? SPARA_MAX : url.pathname === '/kop/aktivera' ? 32768 : 4096;
+    const tak = admin ? 32768 : url.pathname === '/server/spara' ? SPARA_MAX : url.pathname === '/kop/aktivera' ? 32768 : url.pathname === '/krig/tur' ? KRIG_TAK : 4096;
     if (req.method === 'POST' && Number(req.headers.get('content-length') || 0) > tak) return svar({ ok: false, fel: 'för stort' }, 413);
     if (admin && (!env.ADMIN || req.headers.get('x-admin') !== env.ADMIN)) return svar({ ok: false }, 403);
     if (url.pathname.startsWith('/intern/')) return svar({ ok: false, fel: 'okänd adress' }, 404);

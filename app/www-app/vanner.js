@@ -70,10 +70,13 @@
           window.__imperiumStat?.('notis_oppnad');   // 📊 statistiken
           const kod = String(a?.notification?.data?.kod || '').toUpperCase();
           if (/^[A-Z0-9]{4}$/.test(kod)) setTimeout(() => window.__notiser?.rumLank?.('rum/' + kod), 400);
+          // kompiskriget (s8): «DIN TUR» öppnar kriget (kompiskrig.js)
+          else if (a?.notification?.data?.krig) setTimeout(() => window.__kompiskrig?.notis?.(a.notification, true), 400);
         });
         // notisen kom medan spelet är öppet
         await P.addListener('pushNotificationReceived', (n) => {
           const kod = String(n?.data?.kod || '').toUpperCase(), fran = String(n?.data?.fran || '').slice(0, 16).toUpperCase();
+          if (n?.data?.krig) return void window.__kompiskrig?.notis?.(n, false);   // (s8)
           if (/^[A-Z0-9]{4}$/.test(kod)) meddela(`\u{2694}\u{FE0F} ${fran} ${T('VÄNTAR PÅ DIG')} – ${T('SPELA MED KOMPISAR')}: ${kod}`, 7000);
         });
       }
@@ -191,8 +194,17 @@
       d.className = 'avvan';
       d.dir = 'auto';
       d.textContent = `${x.push ? '\u{1F514}' : '\u{1F515}'} ${String(x.namn || '?').toUpperCase()}`;
+      // KOMPISKRIG I TURORDNING (s8): utmana vännen till en taktikstrid (kompiskrig.js)
+      if (window.__kompiskrig) {
+        const k = document.createElement('button');
+        k.className = 'btn avkrig';
+        k.textContent = '\u{2694}\u{FE0F} KOMPISKRIG';
+        k.addEventListener('click', () => window.__kompiskrig.utmana(x.vid, x.namn));
+        d.appendChild(k);
+      }
       l.appendChild(d);
     }
+    window.__kompiskrig?.rita?.();   // MINA KOMPISKRIG överst i rutan
   }
   // knapparna: startmenyn (efter SPELA MED KOMPISAR), ☰-menyn i spelet och rummets ruta
   function vanKnappar() {
@@ -276,6 +288,7 @@
     vanner: () => post('/vanner', {}),
     las: () => ({ ...st, hemlig: undefined }),
     registrera, lank, rumOppet, sakra,   // (sakra: lobby-server.js och köpen – servern måste känna spelaren)
+    post, namn,   // (kompiskrig.js: samma vän-id och nyckel)
     minKod, laggTillKod, oppna: oppnaVanner, delaKod,
   };
 })();
