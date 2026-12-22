@@ -86,9 +86,9 @@ body.svp #mrail {
   padding: 3px calc(var(--sar) + 2px) max(var(--sab), 6px) calc(var(--sal) + 2px); border-width: 2px 0 0;
   height: auto; justify-content: space-around;
 }
-body.svp #mrail button { flex: 1 1 0; min-width: 0; padding: 6px 0 4px; font-size: 5.5px; letter-spacing: -0.3px; min-height: 40px; }
+body.svp #mrail button { flex: 1 1 0; min-width: 0; padding: 3px 0 3px; font-size: 5.5px; letter-spacing: -0.3px; min-height: 40px; }
 body.svp #mrail button[aria-current="true"] { box-shadow: inset 0 3px 0 var(--amber); }
-body.svp #mrail .mi { font-size: 18px; }
+body.svp #mrail .mi { font-size: 16px; line-height: 24px; height: 25px; display: block; }   /* ikonen är 24 punkter: varje bildpunkt blir exakt 2 */
 body.svp #mrail .mb { right: calc(50% - 20px); }
 body.svp.mrail #nation, body.svp #mgora { padding-left: calc(var(--sal) + 6px); padding-bottom: calc(var(--svtab) + 4px); }
 body.svp.mrail #citypanel { left: calc(var(--sal) + 6px) !important; bottom: calc(var(--svtab) + 4px); }

@@ -112,9 +112,6 @@ for (let i = 0; i < lista.length; i += 12) {
 }
 console.log('flaggor', n, borta.length ? `(saknas hos flagcdn: ${borta.join(' ')})` : '');
 
-// spriterna (app/tools/sprites.py) låses också
-const sp = path.join(V, 'sprites');
-if (fs.existsSync(sp)) for (const f of fs.readdirSync(sp)) las['sprites/' + f] = crypto.createHash('sha256').update(fs.readFileSync(path.join(sp, f))).digest('hex');
 
 const sorterat = Object.fromEntries(Object.entries(las).sort(([a], [b]) => a.localeCompare(b)));
 fs.writeFileSync(path.join(V, 'lås.json'), JSON.stringify(sorterat, null, 1) + '\n');

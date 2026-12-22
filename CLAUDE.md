@@ -268,7 +268,7 @@ sedan går med som vanlig `player` (`state.hosting`). Kompisar går med på kode
   - **Skadetabellen** (`DMG` i units.js) är sten–sax–påse: MEK slår infanteri och biter på helikoptrar, helikoptrar slår allt på marken, jaktplan har luftherravälde.
   - **Bygget** (`UNIT_BUILD`): MEK på kasernen utan forskning (järn), HELI och JAKT på flygbasen efter Air T1 (JAKT kräver också guld).
   - **Gamla sparfiler:** `migrateUnits` i `resumeGame` och `restoreSession` gör FLYG till JAKT. `UNIT_TYPES.FLYG` och `DMG.FLYG` finns kvar som alias.
-  - **Striderna:** `isAir` i battleA/battleB. MEK tar sig över berg (kostnad 3), och Kenney-kolumnerna är MEK 7 och HELI 11. Pixelsprites för MEK och HELI finns i `drawUnit`.
+  - **Striderna:** `isAir` i battleA/battleB. MEK tar sig över berg (kostnad 3). Bilderna ritas av forband.js.
 - **🔊 LJUDET (V5.34, `ljud.js`, `assets/ljud/`)** — Carl 12-10: AI-stridsljuden «är bra du kan hoppa mellan dem», «5 olika sånger för jordgloben … episka och vi ska ta över världen», «få upp alla ljuden utan att släppa ny app».
   - **Paketet:** `assets/ljud/ljud.json` (`v`, `musik.{krigsrum,strid,klinch}` slingor med verklig längd `sek`, `musik.glob` tio låtar, `fx.{seger,nederlag}`, `sfx.<namn>` sex varianter var) byggs av `python tools/ljudpaket.py` (venv i D:/GamesProjects/ai-ljud) ur AI-ljuden (`ai-ljud/ut`, Stable Audio Open, `gen_sfx.py`), AI-låtarna (`ai-ljud/ut-musik`, ACE-Step, `gen_musik.py`) och syntmusiken i ImperiumUE (`tools/make_audio.py` → `Art/audio`). **Höj `V` i skriptet när en fil byts under samma namn** (cache).
   - **Vyerna:** menyn (`#menu`) = krigsrummet, jordgloben/rymden = globlåtarna i blandad ordning (ett enda `<audio>` genom Web Audio, strömmas), striden = strid + klinch-lagret (upp när `battle.klinch` eller spårljus finns, hålls 2 s). Slingorna avkodas och släpps när vyn byts (30–40 MB var).
@@ -485,8 +485,7 @@ Live: https://8bitcat.github.io/imperium/v4/ (V5) · https://8bitcat.github.io/i
 
 ## Licenser
 
-Sprites i striderna: **BerkleyToreno** och **umrex** (CC BY-NC-SA 3.0 — kreditering
-krävs, aldrig kommersiellt; bakgrunderna i BerkleyTorenos ark är Nintendo-material och
-får inte användas). Taktikkartans tiles: **Kenney Tiny Battle** (CC0). Småstäderna
+Grafiken i v4 är egen sedan 5.43, inga lånade ark. v3/v6 använder fortfarande **BerkleyToreno** och **umrex**
+(CC BY-NC-SA 3.0, aldrig kommersiellt) och **Kenney Tiny Battle** (CC0). Småstäderna
 (`v4/data/towns.json`): **GeoNames** (CC BY 4.0 — kreditering krävs). Credits står i
 menyn och README.

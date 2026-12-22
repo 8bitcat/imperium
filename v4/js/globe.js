@@ -6,6 +6,7 @@ const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], 
 // IMPERIUM v3 — pixelerad jordglob med städer, skarpa etiketter, levande handel
 // och arméer som markörer med truppsammansättning + antal.
 import { drawUnit, UNIT_ORDER, normType } from './units.js';
+import { moln, molnSkugga, mane, satellit, iss, stad, berg, fordon, klotljus, ram, mitt } from './globfx.js';
 
 const LAND_SHADES = ['#123f4c', '#15464f', '#0f3a49', '#174b52', '#113844', '#1a4f57'];
 const OCEAN = '#07243a';
@@ -611,6 +612,9 @@ export class Globe {
       this._computeLabels();
     } else {
       b.drawImage(this.scene, 0, 0);
+      const [kx, ky] = this.proj.translate();
+      this._ljus = klotljus(this.buf.width, this.buf.height, kx, ky, this._sphereR(), this._ljus);
+      b.drawImage(this._ljus.c, 0, 0);
       // hela världslagret ritas som pixlar bara i pixelläget — i 3D ligger
       // samma effekter i rummet i stället (se _fx3D)
       if (this.bodyMode) { this._drawBodyFx?.(b, t); } else {
@@ -670,48 +674,47 @@ export class Globe {
       if (!this._front(g.ll, 1.5)) continue;
       const p = this._project(g.ll);
       if (!p) continue;
-      const sx = p[0] * ps, sy = p[1] * ps + 18;
-      const n = Object.values(g.comp).reduce((a, b) => a + b, 0);
-      const w = 52, h = 18;
-      x.fillStyle = 'rgba(10,16,24,0.92)';
-      x.fillRect(sx - w / 2, sy - h / 2, w, h);
-      x.strokeStyle = g.color;
-      x.lineWidth = 1;
-      x.strokeRect(sx - w / 2, sy - h / 2, w, h);
-      const flag = this._flagImg(g.a2);
-      if (flag) {
-        x.imageSmoothingEnabled = false;
-        x.drawImage(flag, sx - w / 2 + 3, sy - 4, 12, 8);
-      }
-      drawUnit(x, 'INF', g.color, sx - w / 2 + 18, sy - 7, 1, 1);
-      x.font = '8px "Press Start 2P", monospace';
-      x.textAlign = 'left';
-      x.textBaseline = 'middle';
-      x.fillStyle = '#fff';
-      x.fillText(`\u{1F3E0}${n}`, sx + 4, sy + 1);
+      const n = String(Object.values(g.comp).reduce((a, b) => a + b, 0));
+      const w = 57 + n.length * 8, bx = Math.round(p[0] * ps - w / 2), by = Math.round(p[1] * ps + 8);
+      ram(x, bx, by, w, 22, g.color);
+      this._flagga(x, g.a2, bx + 4, by + 7);
+      drawUnit(x, 'INF', g.color, bx + 20, by + 4, 1, 1);
+      this._siffra(x, '\u{1F3E0}', bx + 38, by + 13); this._siffra(x, n, bx + 53, by + 12);
     }
+  }
+
+  _flagga(x, a2, fx, fy) {
+    x.fillStyle = '#04080f'; x.fillRect(fx - 1, fy - 1, 14, 10);
+    const flag = this._flagImg(a2);
+    if (flag) { x.imageSmoothingEnabled = false; x.drawImage(flag, fx, fy, 12, 8); return true; }
+    this._siffra(x, '?', fx + 2, fy + 5, '#8a97a5');
+    return false;
+  }
+
+  _siffra(x, text, tx, ty, farg = '#fff') {
+    x.font = '8px "Press Start 2P", monospace';
+    x.textAlign = 'left';
+    x.textBaseline = 'middle';
+    x.fillStyle = '#04080f'; x.fillText(text, Math.round(tx) + 1, Math.round(ty) + 1);
+    x.fillStyle = farg; x.fillText(text, Math.round(tx), Math.round(ty));
   }
 
   // Ritar en armés sammansättning: en liten figur + antal per truppslag,
   // så man ser om det är infanteri, pansar eller flyg — inte bara en siffra.
   _drawComp(x, comp, color, sx, sy) {
-    const parts = UNIT_ORDER.filter((t) => (comp?.[t] || 0) > 0);
-    let ox = sx;
-    x.font = '7px "Press Start 2P", monospace';
-    x.textAlign = 'left';
-    x.textBaseline = 'middle';
-    for (const t of parts) {
-      drawUnit(x, t, color, ox, sy - 6, 0.85, 1);
-      x.fillStyle = '#fff';
-      x.fillText(String(comp[t]), ox + 13, sy + 1);
-      ox += 13 + String(comp[t]).length * 7 + 4;
+    let ox = Math.round(sx);
+    for (const t of UNIT_ORDER) {
+      const n = comp?.[t] || 0;
+      if (n <= 0) continue;
+      drawUnit(x, t, color, ox + 1, sy - 7, 1, 1);
+      this._siffra(x, String(n), ox + 20, sy + 1);
+      ox += 24 + String(n).length * 8;
     }
     return ox - sx;
   }
 
   _compWidth(comp) {
-    const parts = UNIT_ORDER.filter((t) => (comp?.[t] || 0) > 0);
-    return parts.reduce((w, t) => w + 13 + String(comp[t]).length * 7 + 4, 0);
+    return UNIT_ORDER.reduce((w, t) => w + ((comp?.[t] || 0) > 0 ? 24 + String(comp[t]).length * 8 : 0), 0);
   }
 
   // stående arméer i kända länder: flagga + vilka truppslag som står där
@@ -723,32 +726,13 @@ export class Globe {
       const p = this._project(a.ll);
       if (!p) continue;
       // utan spionage T4 syns ingen sammansättning — bara en figur och antal (eller ?)
-      const comp = a.comp;
-      const w = comp ? Math.max(34, 20 + this._compWidth(comp)) : 40;
-      const sx = p[0] * ps, sy = p[1] * ps - 14;
-      x.fillStyle = 'rgba(10,16,24,0.92)';
-      x.fillRect(sx - w / 2, sy - 9, w, 18);
-      x.strokeStyle = a.color;
-      x.lineWidth = 1;
-      x.strokeRect(sx - w / 2, sy - 9, w, 18);
-      const flag = this._flagImg(a.a2);
-      x.font = '8px "Press Start 2P", monospace';
-      x.textAlign = 'left';
-      x.textBaseline = 'middle';
-      if (flag) {
-        x.imageSmoothingEnabled = false;
-        x.drawImage(flag, sx - w / 2 + 3, sy - 4, 12, 8);
-      } else {
-        x.fillStyle = '#8a97a5';
-        x.fillText('?', sx - w / 2 + 6, sy + 1);
-      }
-      if (comp) {
-        this._drawComp(x, comp, a.color, sx - w / 2 + 18, sy);
-      } else {
-        drawUnit(x, 'INF', a.color, sx - w / 2 + 18, sy - 6, 0.85, 1);
-        x.fillStyle = '#fff';
-        x.fillText(a.n == null ? '?' : String(a.n), sx - w / 2 + 31, sy + 1);
-      }
+      const comp = a.comp || { INF: a.n == null ? '?' : a.n };
+      const w = 21 + (a.comp ? this._compWidth(comp) : 24 + String(comp.INF).length * 8);
+      const bx = Math.round(p[0] * ps - w / 2), by = Math.round(p[1] * ps) - 25;
+      ram(x, bx, by, w, 22, a.color);
+      this._flagga(x, a.a2, bx + 4, by + 7);
+      if (a.comp) this._drawComp(x, comp, a.color, bx + 19, by + 11);
+      else { drawUnit(x, 'INF', a.color, bx + 20, by + 4, 1, 1); this._siffra(x, String(comp.INF), bx + 39, by + 12); }
     }
   }
 
@@ -764,37 +748,15 @@ export class Globe {
       if (!p) continue;
       const sx = p[0] * ps, sy = p[1] * ps;
       const mcomp = m.comp || (m.units || []).reduce((a, u) => (a[normType(u.type)] = (a[normType(u.type)] || 0) + 1, a), {});
-      const w = Math.max(52, 24 + this._compWidth(mcomp)), h = 20;
-      x.fillStyle = '#10151c';
-      x.fillRect(sx - w / 2 - 1, sy - h / 2 - 1, w + 2, h + 2);
-      x.fillStyle = 'rgba(10,16,24,0.95)';
-      x.fillRect(sx - w / 2, sy - h / 2, w, h);
-      x.strokeStyle = m.color;
-      x.lineWidth = 2;
-      x.strokeRect(sx - w / 2, sy - h / 2, w, h);
-      const flag = this._flagImg(m.a2);
-      if (flag) {
-        x.imageSmoothingEnabled = false;
-        x.drawImage(flag, sx - w / 2 + 3, sy - 5, 15, 10);
-      } else if (m.intel && !m.intel.nat) {
-        // okänd nationalitet utan spionage T2
-        x.font = '9px "Press Start 2P", monospace';
-        x.textAlign = 'center';
-        x.textBaseline = 'middle';
-        x.fillStyle = '#8a97a5';
-        x.fillText('?', sx - w / 2 + 10, sy + 1);
-      }
       // med spionage T4 syns exakt sammansättning, annars bara antal (eller ?)
-      if (!m.intel || m.intel.comp) {
-        this._drawComp(x, mcomp, m.color, sx - w / 2 + 21, sy);
-      } else {
-        drawUnit(x, 'INF', m.color, sx - w / 2 + 21, sy - 7, 1, 1);
-        x.font = '9px "Press Start 2P", monospace';
-        x.textAlign = 'left';
-        x.textBaseline = 'middle';
-        x.fillStyle = '#fff';
-        x.fillText(m.intel.num ? String(m.units?.length ?? '') : '?', sx - w / 2 + 36, sy + 1);
-      }
+      const syns = !m.intel || m.intel.comp;
+      const antal = syns ? '' : (m.intel.num ? String(m.units?.length ?? '') : '?');
+      const w = 23 + (syns ? Math.max(28, this._compWidth(mcomp)) : 24 + antal.length * 8);
+      const bx = Math.round(sx - w / 2), by = Math.round(sy - 12);
+      ram(x, bx, by, w, 24, m.color, 2);
+      this._flagga(x, m.a2, bx + 5, by + 8);
+      if (syns) this._drawComp(x, mcomp, m.color, bx + 20, by + 12);
+      else { drawUnit(x, 'INF', m.color, bx + 21, by + 5, 1, 1); this._siffra(x, antal, bx + 40, by + 13); }
       this._movingHits.push({ x: sx, y: sy, m });
     }
   }
@@ -809,34 +771,27 @@ export class Globe {
     const sx = p[0] * ps, sy = p[1] * ps;
 
     this._armyHit = { x: sx, y: sy };
-    const pulse = 5 + 2.5 * Math.sin(t / 260);
-    x.beginPath();
-    x.arc(sx, sy, pulse + 4, 0, Math.PI * 2);
-    x.strokeStyle = `rgba(255,79,79,${0.55 + 0.3 * Math.sin(t / 260)})`;
-    x.lineWidth = 2;
-    x.stroke();
-    x.fillStyle = a.color;
-    x.fillRect(sx - 3, sy - 3, 6, 6);
+    // markören: fyra hörn som andas runt en ruter
+    const ax = Math.round(sx), ay = Math.round(sy), r = 9 + Math.round(1.5 + 1.5 * Math.sin(t / 260));
+    for (const [fx, fy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const hx = ax + fx * r, hy = ay + fy * r;
+      x.fillStyle = '#04080f'; x.fillRect(hx - (fx > 0 ? 6 : 1), hy - 1, 7, 4); x.fillRect(hx - 1, hy - (fy > 0 ? 6 : 1), 4, 7);
+      x.fillStyle = '#ff4f4f'; x.fillRect(hx - (fx > 0 ? 4 : 0), hy, 6, 2); x.fillRect(hx, hy - (fy > 0 ? 4 : 0), 2, 6);
+    }
+    for (const [c, k] of [['#04080f', 6], [a.color, 4], ['#ffffff', 1]]) { x.fillStyle = c; for (let q = -k; q <= k; q++) x.fillRect(ax - (k - Math.abs(q)), ay + q, 2 * (k - Math.abs(q)) + 1, 1); }
 
     // banér ovanför
     const parts = Object.entries(a.comp).filter(([, n]) => n > 0);
-    const w = parts.length * 48 + 10;
-    const bx = sx - w / 2, by = sy - 54;
-    x.fillStyle = 'rgba(6,12,20,0.92)';
-    x.fillRect(bx, by, w, 32);
-    x.strokeStyle = a.color;
-    x.lineWidth = 2;
-    x.strokeRect(bx, by, w, 32);
-    x.beginPath(); x.moveTo(sx, by + 32); x.lineTo(sx, sy - 8); x.strokeStyle = a.color; x.stroke();
-    let ox = bx + 5;
+    const w = parts.reduce((q, [, n]) => q + 42 + String(n).length * 8, 8);
+    const bx = Math.round(sx - w / 2), by = Math.round(sy) - 62;
+    x.fillStyle = '#04080f'; x.fillRect(ax - 2, by + 42, 5, 10);
+    x.fillStyle = a.color; x.fillRect(ax - 1, by + 42, 3, 9);
+    ram(x, bx, by, w, 42, a.color, 2);
+    let ox = bx + 6;
     for (const [type, n] of parts) {
-      drawUnit(x, type, a.color, ox, by + 6, 1.5, 1);
-      x.font = '9px "Press Start 2P", monospace';
-      x.textAlign = 'left';
-      x.textBaseline = 'middle';
-      x.fillStyle = '#fff';
-      x.fillText(String(n), ox + 28, by + 17);
-      ox += 48;
+      drawUnit(x, type, a.color, ox + 2, by + 7, 2, 1);
+      this._siffra(x, String(n), ox + 37, by + 22);
+      ox += 42 + String(n).length * 8;
     }
     if (a.warn) {
       const blink = Math.floor(t / 350) % 2 === 0;
@@ -866,8 +821,12 @@ export class Globe {
         if (!p) continue;
         b.globalAlpha = alpha;
         b.fillStyle = r.kind === 'air' ? '#f2fbff' : r.color;
-        b.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1);
         const dir = r.intl && alpha < 1 ? -1 : 1;
+        if (this.zoom >= (r.intl ? 2.6 : 5)) {   // nära: riktiga små fartyg, plan, tåg och lastbilar
+          const ll1 = r.interp(Math.max(0, Math.min(1, f + 0.01 * dir))), p1 = this._project(ll1);
+          b.globalAlpha = 1;
+          mitt(b, fordon(r.kind, r.kind === 'air' ? '#e8f4ff' : r.color, !p1 || p1[0] >= p[0]), p[0], p[1]);
+        } else b.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1);
         if (r.kind === 'air') {
           // contrail: avtagande kondensstrimma bakom planet
           for (let j = 1; j <= 4; j++) {
@@ -907,8 +866,10 @@ export class Globe {
     const g = b.createLinearGradient(
       cp[0] + dx * (off - R * 0.45), cp[1] + dy * (off - R * 0.45),
       cp[0] + dx * (off + R * 0.45), cp[1] + dy * (off + R * 0.45));
-    g.addColorStop(0, 'rgba(1,4,12,0)');
-    g.addColorStop(1, 'rgba(1,4,12,0.66)');
+    for (let i = 0; i < 10; i++) {   // skymningen i tio tydliga band, inte en mjuk toning
+      const f = `rgba(${3 - i * 0.4 | 0},${6 - i * 0.4 | 0},${26 - i * 2},${(0.66 * i / 9).toFixed(3)})`;
+      g.addColorStop(i / 10, f); g.addColorStop((i + 1) / 10, f);
+    }
     b.save();
     b.beginPath();
     b.arc(cp[0], cp[1], R + 2, 0, Math.PI * 2);
@@ -920,8 +881,7 @@ export class Globe {
       const sp = this._project(this._sun);
       if (sp) {
         const g2 = b.createRadialGradient(sp[0], sp[1], 0, sp[0], sp[1], R * 0.5);
-        g2.addColorStop(0, 'rgba(255,238,190,0.20)');
-        g2.addColorStop(1, 'rgba(255,238,190,0)');
+        for (const [i, al] of [0.11, 0.08, 0.05, 0.025].entries()) { g2.addColorStop(i / 4, `rgba(255,238,190,${al})`); g2.addColorStop((i + 1) / 4, `rgba(255,238,190,${al})`); }
         b.fillStyle = g2;
         b.fillRect(0, 0, this.buf.width, this.buf.height);
       }
@@ -936,33 +896,23 @@ export class Globe {
   // Drivande pixelmoln som sakta vandrar västerut över klotet
   _drawClouds(b, t) {
     if (!this._clouds) {
-      this._clouds = [];
-      for (let i = 0; i < 26; i++) {
+      this._clouds = Array.from({ length: 26 }, (_, i) => {
         const h = hashId('cl' + i);
-        const blobs = [];
-        const nb = 4 + (h % 4);
-        for (let j = 0; j < nb; j++) {
-          const hj = hashId('cb' + i + '_' + j);
-          blobs.push([(hj % 7) - 3, ((hj >> 3) % 3) - 1, 1 + ((hj >> 5) % 2)]);
-        }
-        this._clouds.push({
-          lat: ((h % 120) - 60) * 0.9,
-          lon0: (h >> 2) % 360,
-          spd: 0.00025 + ((h >> 4) % 10) * 0.00004,
-          blobs,
-        });
-      }
+        return { lat: ((h % 120) - 60) * 0.9, lon0: (h >> 2) % 360, spd: 0.00025 + ((h >> 4) % 10) * 0.00004, form: h % 8, stor: (h >> 3) % 3 !== 0 };
+      });
     }
+    const stort = this._sphereR() > 90;
     for (const c of this._clouds) {
       const lon = ((c.lon0 - t * c.spd) % 360 + 540) % 360 - 180;
       const ll = [lon, c.lat];
-      if (!this._front(ll)) continue;
+      if (!this._front(ll, 1.35)) continue;
       const p = this._project(ll);
       if (!p) continue;
-      const night = this._isNight(ll);
-      b.globalAlpha = night ? 0.18 : 0.45;
-      b.fillStyle = '#f2f8ff';
-      for (const [dx, dy, w] of c.blobs) b.fillRect(Math.round(p[0]) + dx, Math.round(p[1]) + dy, w + 1, 1);
+      const night = this._isNight(ll), stor = stort && c.stor;
+      b.globalAlpha = night ? 0.12 : 0.28;
+      mitt(b, molnSkugga(c.form, stor), p[0] + 2, p[1] + 4);
+      b.globalAlpha = night ? 0.22 : 0.72;
+      mitt(b, moln(c.form, stor), p[0], p[1]);
     }
     b.globalAlpha = 1;
   }
@@ -1015,15 +965,9 @@ export class Globe {
     const [cx, cy] = this.proj.translate();
     const R = this._sphereR();
     const ang = t / 42000;
-    const mx = cx + Math.cos(ang) * (R + 13), my = cy + Math.sin(ang) * (R + 13) * 0.92;
-    if (mx < 2 || my < 2 || mx > this.buf.width - 2 || my > this.buf.height - 2) return;
-    b.fillStyle = '#d8d8cf';
-    b.fillRect(Math.round(mx) - 1, Math.round(my) - 2, 3, 1);
-    b.fillRect(Math.round(mx) - 2, Math.round(my) - 1, 5, 3);
-    b.fillRect(Math.round(mx) - 1, Math.round(my) + 2, 3, 1);
-    b.fillStyle = '#a9aa9f';
-    b.fillRect(Math.round(mx), Math.round(my), 1, 1);
-    b.fillRect(Math.round(mx) - 1, Math.round(my) + 1, 1, 1);
+    const mx = cx + Math.cos(ang) * (R + 17), my = cy + Math.sin(ang) * (R + 17) * 0.98;
+    if (mx < -6 || my < -6 || mx > this.buf.width + 6 || my > this.buf.height + 6) return;
+    mitt(b, mane(), mx, my);
   }
 
   // Raketuppskjutningar: rymdnationernas ramper + spelarens (vid rymdforskning)
@@ -1057,19 +1001,21 @@ export class Globe {
     const ease = k * k * (3 - 2 * k);
     const h = ease * 17;
     const rx = p[0] + dx * h, ry = p[1] + dy * h;
-    // rökpelare kvar på rampen + bakom raketen
-    for (let i = 1; i <= 3; i++) {
-      const hh = Math.max(0, h - i * 2.4);
-      b.globalAlpha = 0.4 * (1 - k) * (1 - i / 4);
-      b.fillStyle = '#c9cdd4';
-      b.fillRect(Math.round(p[0] + dx * hh), Math.round(p[1] + dy * hh), 1, 1);
+    // punkt på raketens axel: a = längs färden, o = åt sidan
+    const pkt = (a, o, c) => { b.fillStyle = c; b.fillRect(Math.round(rx + dx * a - dy * o), Math.round(ry + dy * a + dx * o), 1, 1); };
+    // rökpelaren växer och ljusnar mot raketen
+    for (let i = 0; i < 9; i++) {
+      const hh = h * i / 9, br = (i % 3 === 0 ? 2 : 1) + (k > 0.5 && i < 4 ? 1 : 0);
+      b.globalAlpha = 0.7 * (1 - k) * (0.4 + i / 14);
+      b.fillStyle = i % 2 ? '#aab4c4' : '#dfe6ee';
+      b.fillRect(Math.round(p[0] + dx * hh - br / 2), Math.round(p[1] + dy * hh - br / 2), br, br);
     }
-    // raket + flamma
+    // raketen: röd nos, vit kropp, fenor och en flamma som fladdrar
     b.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1;
-    b.fillStyle = '#ffffff';
-    b.fillRect(Math.round(rx), Math.round(ry), 1, 2);
-    b.fillStyle = Math.floor(t / 90) % 2 ? '#ff9b3d' : '#ffd23d';
-    b.fillRect(Math.round(rx - dx * 2), Math.round(ry - dy * 2), 1, 1);
+    const fl = Math.floor(t / 90) % 2;
+    pkt(4, 0, '#ff5a4a'); pkt(3, 0, '#ffffff'); pkt(2, 0, '#8fd6ff'); pkt(1, 0, '#ffffff'); pkt(0, 0, '#c4d0dc');
+    pkt(0, -1, '#e04a3a'); pkt(0, 1, '#b03030'); pkt(1, 1, '#aebccc');
+    pkt(-1, 0, '#fff3c4'); pkt(-2, 0, '#ffb83d'); if (fl) pkt(-3, 0, '#ff7a2d'); else { pkt(-1, 1, '#ff9b3d'); pkt(-1, -1, '#ff9b3d'); }
     b.globalAlpha = 1;
   }
 
@@ -1089,14 +1035,18 @@ export class Globe {
         const k = local / cyc;
         const bh = hashId('fw' + burst + '_' + s);
         const ox = (bh % 11) - 5, oy = ((bh >> 3) % 7) - 6;
-        const r = 1 + k * 7;
+        const r = 1 + k * 10;
         const colors = ['#ffd23d', '#ff5a7a', '#59ffa8', '#6db4ff', '#ffffff'];
         b.globalAlpha = (1 - k) * 0.95;
         b.fillStyle = colors[bh % colors.length];
         const n = 12;
         for (let i = 0; i < n; i++) {
           const a = (i / n) * Math.PI * 2 + (bh % 10) / 10;
-          b.fillRect(Math.round(p[0] + ox + Math.cos(a) * r), Math.round(p[1] + oy - 5 + Math.sin(a) * r), 1, 1);
+          const fall = k * k * 3;   // gnistorna faller när de slocknar, med en svans inåt
+          b.globalAlpha = (1 - k) * 0.95;
+          b.fillRect(Math.round(p[0] + ox + Math.cos(a) * r), Math.round(p[1] + oy - 5 + Math.sin(a) * r + fall), 1, 1);
+          b.globalAlpha = (1 - k) * 0.4;
+          b.fillRect(Math.round(p[0] + ox + Math.cos(a) * r * 0.7), Math.round(p[1] + oy - 5 + Math.sin(a) * r * 0.7 + fall * 0.6), 1, 1);
         }
         if (k < 0.25) { // ljus kärna i explosionsögonblicket
           b.globalAlpha = 1 - k * 4;
@@ -1122,13 +1072,12 @@ export class Globe {
     const p = this._project(ll);
     if (!p) return;
     const bx = Math.round(p[0]), by = Math.round(p[1]);
-    b.globalAlpha = 0.35;
-    b.fillStyle = '#9db8ff';
-    b.fillRect(bx - 2, by - 2, 5, 5);
-    b.globalAlpha = 0.95;
-    b.fillStyle = '#ffffff';
-    b.fillRect(bx, by - 1, 1, 3);
-    b.fillRect(bx - 1, by, 3, 1);
+    // molnet lyser upp och blixten slår ned i sicksack
+    b.globalAlpha = 0.85;
+    mitt(b, moln(h % 8, true), bx, by - 6);
+    b.globalAlpha = 0.35; b.fillStyle = '#9db8ff'; b.fillRect(bx - 3, by - 2, 7, 9);
+    b.globalAlpha = 1;
+    [[1, -2], [0, -1], [0, 0], [-1, 1], [1, 1], [0, 1], [1, 2], [0, 3], [0, 4], [-1, 5]].forEach(([i, j], n) => { b.fillStyle = n % 3 ? '#ffffff' : '#fff3a8'; b.fillRect(bx + i, by + j, 1, 1); });
     b.globalAlpha = 1;
   }
 
@@ -1184,11 +1133,7 @@ export class Globe {
         if (!pt || !this._front(pt, 1.2)) continue;
         const p = this._project(pt);
         if (!p) continue;
-        b.fillStyle = Math.floor(t / 300 + i) % 4 ? '#cfe8ff' : '#39d7ff';
-        b.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1);
-        b.globalAlpha = 0.4;
-        b.fillRect(Math.round(p[0]) - 1, Math.round(p[1]), 1, 1);
-        b.globalAlpha = 1;
+        mitt(b, satellit('#37c8e8', Math.floor(t / 300 + i) % 4 === 0), p[0], p[1]);
       }
     }
   }
@@ -1200,20 +1145,19 @@ export class Globe {
       const p = this._project(z.ll);
       if (!p) continue;
       const bx = Math.round(p[0]), by = Math.round(p[1]);
-      for (let i = 0; i < 4; i++) {
-        const ph = ((t / 1400) + i / 4) % 1;
-        b.globalAlpha = 0.65 * (1 - ph);
-        b.fillStyle = '#aab0b8';
-        b.fillRect(bx + (i - 1) - (ph > 0.5 ? 1 : 0), by - 1 - Math.round(ph * 8), ph > 0.35 ? 3 : 2, 1);
+      for (let i = 0; i < 5; i++) {   // röken: runda puffar som växer, ljusnar och driver bort
+        const ph = ((t / 1900) + i / 5) % 1, rr = 1 + Math.round(ph * 2.4);
+        const qx = bx + Math.round(ph * ph * 6) + (i % 2), qy = by - 2 - Math.round(ph * 13);
+        b.globalAlpha = 0.8 * (1 - ph);
+        b.fillStyle = ph < 0.3 ? '#4a4858' : '#7c8290';
+        b.fillRect(qx - rr, qy - rr + 1, rr * 2 + 1, rr * 2 - 1); b.fillRect(qx - rr + 1, qy - rr, rr * 2 - 1, rr * 2 + 1);
+        b.fillStyle = '#b4bcc8'; b.fillRect(qx - rr + 1, qy - rr, rr, 1);
       }
-      if (Math.floor(t / 180) % 3 !== 0) {
-        b.globalAlpha = 0.95;
-        b.fillStyle = Math.floor(t / 180) % 2 ? '#ff9b3d' : '#ffd23d';
-        b.fillRect(bx - 1, by, 2, 1);
-        b.globalAlpha = 0.4;
-        b.fillStyle = '#ff5a2d';
-        b.fillRect(bx - 2, by - 1, 4, 2);
-      }
+      // elden: tre bildrutor
+      const el = [['..g..', '.gog.', 'rgyor'], ['.g...', '.oyg.', 'rgygr'], ['...g.', '.gyo.', 'royor']][Math.floor(t / 130) % 3];
+      const ef = { g: '#ff9b3d', o: '#ff6a2d', y: '#fff0a0', r: '#c23a28' };
+      b.globalAlpha = 1;
+      el.forEach((rad, y) => [...rad].forEach((c, x) => { if (ef[c]) { b.fillStyle = ef[c]; b.fillRect(bx - 2 + x, by - 2 + y, 1, 1); } }));
     }
     b.globalAlpha = 1;
   }
@@ -1224,13 +1168,10 @@ export class Globe {
     for (let i = 0; i < this._visCities.length; i++) {
       const v = this._visCities[i];
       if (this._isNight(v.city.ll)) {
-        b.fillStyle = v.city.c ? '#ffe9a8' : '#ffd98a';
-        b.fillRect(v.x, v.y, 1, 1);
-        if (v.city.tier === 0) {
-          b.fillStyle = 'rgba(255,217,138,0.4)';
-          b.fillRect(v.x - 1, v.y, 3, 1);
-          b.fillRect(v.x, v.y - 1, 1, 3);
-        }
+        // nattens stadsljus: ett svagt sken och fönster som lyser
+        const d = stad(v.city.tier, !!v.city.c, this.zoom >= 2.6, true);
+        if (v.city.tier === 0 || v.city.c) { b.fillStyle = 'rgba(255,190,90,0.16)'; b.fillRect(v.x - 2, v.y - 1, 5, 3); b.fillRect(v.x - 1, v.y - 2, 3, 5); }
+        this._stadPa(b, d, v);
         continue;
       }
       if ((hashId(i + '' + slot) % 19) === 0) {
@@ -1245,14 +1186,19 @@ export class Globe {
       const v = this._visCities[idx];
       const k = (t % cyc) / cyc;
       if (k < 0.4 && v.city.tier === 0) {
-        b.beginPath();
-        b.arc(v.x + 0.5, v.y + 0.5, 1 + k * 16, 0, Math.PI * 2);
-        b.strokeStyle = `rgba(55,224,255,${0.5 * (1 - k / 0.4)})`;
-        b.lineWidth = 1;
-        b.stroke();
+        const rr = 2 + Math.round(k * 16), n = rr * 6;
+        b.fillStyle = `rgba(55,224,255,${0.6 * (1 - k / 0.4)})`;
+        let sist = '';
+        for (let q = 0; q < n; q++) {
+          const qx = v.x + Math.round(Math.cos(q / n * 6.2832) * rr), qy = v.y + Math.round(Math.sin(q / n * 6.2832) * rr);
+          if (qx + ',' + qy !== sist) { sist = qx + ',' + qy; b.fillRect(qx, qy, 1, 1); }
+        }
       }
     }
   }
+
+  // stadens duk står med foten på platsen
+  _stadPa(b, d, v) { b.drawImage(d, v.x - (d.width >> 1), v.y - (d.height > 3 ? d.height - 2 : d.height >> 1)); }
 
   _drawSatellites(b, t) {
     for (const s of SATELLITES) {
@@ -1262,9 +1208,7 @@ export class Globe {
       if (!this._front(ll, 1.35)) continue;
       const p = this._project(ll);
       if (!p) continue;
-      const blink = Math.floor(t / 500) % 3 !== 0;
-      b.fillStyle = blink ? '#ffffff' : '#39d7ff';
-      b.fillRect(Math.round(p[0]), Math.round(p[1]) - 2, 1, 1); // strax "ovanför" ytan
+      mitt(b, satellit('#3d7fe0', Math.floor(t / 500) % 3 === 0), p[0], p[1] - 3); // strax "ovanför" ytan
     }
     // extra spaningssatelliter per forskningsnivå
     const tier = this.satCov?.tier || 0;
@@ -1277,8 +1221,7 @@ export class Globe {
       if (!this._front(ll, 1.35)) continue;
       const p = this._project(ll);
       if (!p) continue;
-      b.fillStyle = Math.floor(t / 400 + i) % 3 ? '#cfe8ff' : '#39d7ff';
-      b.fillRect(Math.round(p[0]), Math.round(p[1]) - 2, 1, 1);
+      mitt(b, satellit('#37c8e8', Math.floor(t / 400 + i) % 3 === 0), p[0], p[1] - 3);
     }
     // T5: globalt satellitnätverk — en kedja i bana runt hela jorden
     if (tier >= 5) {
@@ -1299,8 +1242,7 @@ export class Globe {
           b.beginPath(); b.moveTo(a[0], a[1] - 2); b.lineTo(c[0], c[1] - 2); b.stroke();
         }
         if (a) {
-          b.fillStyle = Math.floor(t / 300 + k) % 4 ? '#e8f7ff' : '#39d7ff';
-          b.fillRect(Math.round(a[0]), Math.round(a[1]) - 2, 1, 1);
+          mitt(b, satellit('#37c8e8', Math.floor(t / 300 + k) % 4 === 0), a[0], a[1] - 2);
         }
       }
     }
@@ -1314,11 +1256,7 @@ export class Globe {
       if (!this._front(ll, 1.35)) continue;
       const p = this._project(ll);
       if (!p) continue;
-      b.fillStyle = Math.floor(t / 350 + i) % 4 ? sn.color : '#ffffff';
-      b.fillRect(Math.round(p[0]), Math.round(p[1]) - 3, 1, 1);
-      b.globalAlpha = 0.35;
-      b.fillRect(Math.round(p[0]) - 1, Math.round(p[1]) - 3, 1, 1);
-      b.globalAlpha = 1;
+      mitt(b, satellit(/^#[0-9a-f]{6}$/i.test(sn.color) ? sn.color : '#c8d4e0', Math.floor(t / 350 + i) % 4 === 0), p[0], p[1] - 4);
     }
     // ISS: snabb flyover med cyan släpljus
     const issAt = (tt) => [((tt * 0.011) % 360 + 540) % 360 - 180, 51.6 * Math.sin(tt * 0.00045)];
@@ -1329,8 +1267,7 @@ export class Globe {
       if (!p) continue;
       if (i === 0) {
         b.globalAlpha = 1;
-        b.fillStyle = '#ffffff';
-        b.fillRect(Math.round(p[0]), Math.round(p[1]) - 2, 2, 1);
+        mitt(b, iss(), p[0], p[1] - 2);
       } else {
         b.globalAlpha = 0.55 * (1 - i / 6);
         b.fillStyle = '#7fe8ff';
@@ -1369,15 +1306,14 @@ export class Globe {
 
   // liten repeterbar brusplatta för landstruktur i terrängläget
   _makeTerrainPattern(ctx) {
+    // små tuvor och fåror i ett glest, oregelbundet mönster (32×32) i stället för brus
     const c = document.createElement('canvas');
-    c.width = 48; c.height = 48;
+    c.width = 32; c.height = 32;
     const g = c.getContext('2d');
-    for (let y = 0; y < 48; y++) {
-      for (let x = 0; x < 48; x++) {
-        const h = hashId('tp' + (((x * 73856093) ^ (y * 19349663)) >>> 0).toString(36));
-        if (h % 100 < 10) { g.fillStyle = 'rgba(18,24,16,0.18)'; g.fillRect(x, y, 1, 1); }
-        else if (h % 100 < 18) { g.fillStyle = 'rgba(255,252,238,0.09)'; g.fillRect(x, y, 1, 1); }
-      }
+    for (let i = 0; i < 26; i++) {
+      const h = hashId('tuva' + i), x = (i % 5) * 6 + (h % 5), y = Math.floor(i / 5) * 6 + ((h >> 4) % 4);
+      if (h % 3) { g.fillStyle = 'rgba(255,250,226,0.13)'; g.fillRect(x, y, 2, 1); g.fillStyle = 'rgba(16,14,34,0.20)'; g.fillRect(x, y + 1, 3, 1); }
+      else { g.fillStyle = 'rgba(16,14,34,0.16)'; g.fillRect(x, y, 1, 2); g.fillRect(x + 1, y + 1, 1, 1); }
     }
     return ctx.createPattern(c, 'repeat');
   }
@@ -1406,25 +1342,13 @@ export class Globe {
         }
       }
     }
-    for (const pt of this._reliefPts) {
+    for (const [i, pt] of this._reliefPts.entries()) {
+      if (this.zoom < 1.6 && i % 2) continue;   // utzoomat: glesare, annars blir kedjan en klump
+      if (!this._front(pt.ll)) continue;
       const p = this._project(pt.ll);
       if (!p) continue;
       const px = Math.round(p[0]), py = Math.round(p[1]);
-      const w = pt.big ? 2 : 1;
-      s.globalAlpha = 0.45;
-      s.fillStyle = '#2e2a1e';
-      s.fillRect(px + 1, py + 1, w, 1);          // skugga (SO)
-      s.globalAlpha = 0.85;
-      s.fillStyle = pt.snow ? '#ded9c8' : '#8f8266';
-      s.fillRect(px, py, w, 1);                  // massivet
-      s.globalAlpha = 0.4;
-      s.fillStyle = '#fdf6e3';
-      s.fillRect(px - 1, py - 1, 1, 1);          // ljuskant (NV)
-      if (pt.snow) {
-        s.globalAlpha = 0.9;
-        s.fillStyle = '#ffffff';
-        s.fillRect(px, py - 1, 1, 1);            // snötopp
-      }
+      mitt(s, berg(pt.big && this.zoom >= 1.6, pt.snow), px, py);
     }
     s.globalAlpha = 1;
   }
@@ -2038,25 +1962,7 @@ export class Globe {
         const px = Math.round(p[0]), py = Math.round(p[1]);
         this._visCities.push({ x: px, y: py, city });
         if (!s) continue;   // 3D: stadsljusen ritas som riktiga punkter i WebGL
-        if (city.c) {
-          s.fillStyle = '#2a1a05';
-          s.fillRect(px - 1, py - 1, 3, 3);
-          s.fillStyle = '#ffd24f';
-          s.fillRect(px, py, 1, 1);
-        } else if (city.tier === 0) {
-          s.fillStyle = '#0a2531';
-          s.fillRect(px - 1, py - 1, 3, 3);
-          s.fillStyle = '#ffe9a8';
-          s.fillRect(px, py, 1, 1);
-        } else if (city.tier === 3) {
-          s.globalAlpha = 0.7;
-          s.fillStyle = '#b3a878';
-          s.fillRect(px, py, 1, 1);
-          s.globalAlpha = 1;
-        } else {
-          s.fillStyle = '#d8c98a';
-          s.fillRect(px, py, 1, 1);
-        }
+        this._stadPa(s, stad(city.tier, !!city.c, this.zoom >= 2.6, false), { x: px, y: py });
       }
     }
 

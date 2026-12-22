@@ -57,10 +57,9 @@ Datafilerna byggs om med skripten i `tools/` (se nedan) — körs bara när käl
 
 ## Credits
 
-Fordonssprites i stridsvyerna (v3): **BerkleyToreno** (berkleytoreno.newgrounds.com),
-licens CC BY-NC-SA 3.0. Faktionssprites (v4): **umrex** (umrex.newgrounds.com),
-CC BY-NC-SA 3.0 — inofficiellt W40k-fanverk, se `D:\Sprites\umrex-w40k\README.md`.
-Taktikkartans tiles (v4): **Kenney "Tiny Battle"** (kenney.nl), CC0.
+Grafiken i v4 är egen sedan 5.43 (ritad i kod: `v4/js/pixel.js`, `forband.js`, `terrang.js`, `aliens-art.js`,
+`globfx.js` och ikontypsnittet i `tools/ikoner/`). De äldre versionerna använder lånade ark: fordonen i v3 av
+**BerkleyToreno** (CC BY-NC-SA 3.0), i v6 även **umrex** (CC BY-NC-SA 3.0) och **Kenney "Tiny Battle"** (CC0).
 Månen och Mars (v4): texturer och höjder från **NASA** (LRO LROC/LOLA via SVS CGI Moon Kit,
 Viking, MGS MOLA via Mars Trek), namnen från **IAU/USGS Gazetteer of Planetary Nomenclature**
 — public domain.

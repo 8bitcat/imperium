@@ -9,13 +9,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-  /* Å med ring (apprapporten u2): Press Start 2P ritar ringen ihop med A:ets spets, så SPRÅK såg ut som SPRAK.
+  /* Å med ring (apprapporten u2) och Ä Ö Ü som hela versaler (5.43): Press Start 2P ritar ringen ihop med A:ets spets, så SPRÅK såg ut som SPRAK.
      Samma family med bara U+00C5/U+00E5, deklarerad efter typsnittets egen CSS ovan, vinner för de två tecknen
      i all text och på canvas (tools/typsnitt-aring.py ritar filen). */
   @font-face {
     font-family: 'Press Start 2P'; font-style: normal; font-weight: 400; font-display: swap;
-    src: url(assets/fonts/press-start-2p-aring.woff2) format('woff2');
-    unicode-range: U+00C5, U+00E5;
+    src: url(assets/fonts/press-start-2p-aring.woff2?v=3) format('woff2');
+    unicode-range: U+00C1, U+00C4-00C5, U+00C9, U+00CD, U+00D3, U+00D6, U+00DA, U+00DC, U+00E5;
   }
   /* IKONERNA: byggs av tools/ikoner/bygg.py */
   @font-face {
@@ -159,7 +159,7 @@
     font-family: inherit; font-size: 8px; color: var(--holo-dim);
     background: rgba(5, 18, 30, 0.88);
     border: 2px solid rgba(55,224,255,0.25);
-    padding: 8px 10px; cursor: pointer; letter-spacing: 1px;
+    padding: 8px 10px; cursor: pointer; letter-spacing: 1px; line-height: 1.75;
     clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   }
   .tbtn.on { color: var(--holo); border-color: var(--panel-border); text-shadow: 0 0 8px rgba(55,224,255,0.5); }
@@ -194,6 +194,7 @@
   @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
   .toast.out { transition: opacity 0.4s; opacity: 0; }
 
+  .bgtabs button { line-height: 1.7; }
   .btn {
     display: block; width: 100%;
     font-family: inherit; font-size: 10px; color: var(--text);
@@ -665,7 +666,7 @@
   .sprelicbar { height: 8px; background: rgba(255,255,255,0.08); border: 1px solid var(--holo-dim); margin: 4px 0 8px; }
   .sprelicbar > div { height: 100%; background: #ffd23a; }
   #spacepanel { top: 84px; right: 10px; width: min(380px, 44vw); max-height: calc(100vh - 110px); overflow-y: auto; z-index: 3; font-size: 8px; line-height: 1.9; }
-  #spacecredit { position: absolute; left: 10px; bottom: 22px; z-index: 3; font-size: 6px; color: var(--holo-dim); }
+  #spacecredit { position: absolute; left: 10px; right: 10px; bottom: 20px; z-index: 3; font-size: 6px; line-height: 1.6; color: var(--holo-dim); }
   .sptabs2 { display: flex; gap: 4px; margin-bottom: 8px; }
   .sptabs2 button { flex: 1; font-family: inherit; font-size: 7px; color: var(--holo); background: rgba(20,60,80,0.5); border: 1px solid var(--holo-dim); padding: 6px 4px; cursor: pointer; }
   .sptabs2 button.on { color: var(--amber); border-color: var(--amber); }
@@ -742,6 +743,7 @@
   /* nio nivåer per gren (satelliter tio) — boxarna får bli smalare och radbryta */
   .resrow { display: flex; align-items: stretch; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
   .resrow .rname { flex: 0 0 150px; font-size: 7px; color: var(--text); align-self: center; }
+  .tierbox { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
   .tierbox {
     font-family: inherit; font-size: 6px; padding: 4px 5px; cursor: pointer;
     border: 1px solid rgba(55,224,255,0.25); background: rgba(0, 12, 20, 0.6);
@@ -794,7 +796,7 @@
     border-bottom: 1px solid var(--holo-faint);
   }
   #nathead img { width: 30px; border: 2px solid rgba(255,255,255,0.7); }
-  #natname { font-size: 12px; color: var(--amber); text-shadow: 0 0 8px rgba(255,176,46,0.4); flex: 1; }
+  #natname { font-size: 12px; line-height: 1.5; color: var(--amber); text-shadow: 0 0 8px rgba(255,176,46,0.4); flex: 1; }
   #natclose {
     font-family: inherit; font-size: 10px; color: var(--red);
     background: none; border: 2px solid rgba(255,79,79,0.4);
@@ -1308,7 +1310,7 @@
     #citypanel { left: 6px; right: 6px; top: 44px; bottom: 54px; width: auto; }
     /* #nation ÄR bakgrundsdimman (inset:0) — krymp rutan #natwrap, inte dimman */
     #natwrap { width: 96vw; max-height: 88vh; }
-    #topbar { font-size: 8px; padding: 8px 10px; }
+    #topbar { font-size: 8px; padding: 8px 10px; line-height: 1.7; }
     #qrpanel { bottom: 64px; }
     #toggles { gap: 4px; }
     .tbtn { font-size: 7px; padding: 6px 7px; }
@@ -1687,7 +1689,7 @@
     <a id="btnAppStore" class="btn" href="https://apps.apple.com/app/id6840295031?pt=129555837&amp;ct=imperium-webb&amp;mt=8" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">&#128241; HÄMTA I APP STORE</a>
     <div class="err" id="menuerr"></div>
     <a class="v1link" href="../v3/">&#8592; V3 — ARMÉER &amp; STRID</a>
-    <div style="font-size:6px; color:var(--holo-dim); margin-top:10px; line-height:1.8">SPRITES: BERKLEYTORENO &amp; UMREX (NEWGROUNDS) — CC BY-NC-SA 3.0<br>TILES: KENNEY.NL — CC0 &nbsp;&#8226;&nbsp; INOFFICIELLT FANVERK<br>AUDIO: STABLE AUDIO OPEN — POWERED BY STABILITY AI &nbsp;&#8226;&nbsp; ACE-STEP<br>SMÅSTÄDER: GEONAMES.ORG — CC BY 4.0</div>
+    <div style="font-size:6px; color:var(--holo-dim); margin-top:10px; line-height:1.8">GRAFIK: 8BITCAT<br>AUDIO: STABLE AUDIO OPEN — POWERED BY STABILITY AI &nbsp;&#8226;&nbsp; ACE-STEP<br>SMÅSTÄDER: GEONAMES.ORG — CC BY 4.0</div>
   </div>
 </div>
 

@@ -146,8 +146,10 @@ varying vec2 vUV; varying vec3 vN; varying vec3 vP;
 void main() {
   vec3 N = normalize(vN);
   vec3 V = normalize(uEye - vP);
-  // starkast där skalet ses kant-i-kant, dvs precis utanför planetranden
-  float rim = pow(1.0 - abs(dot(N, V)), 3.2);
+  // starkast precis utanför planetranden och slocknar mjukt utåt (5.43: förut var det tvärtom, en hård ring med ett
+  // mörkt glapp mot klotet). kant = |N·V| vid planetranden för skalets storlek.
+  float kant = sqrt(max(0.02, 1.0 - 1.0 / dot(vP, vP)));
+  float rim = pow(clamp(abs(dot(N, V)) / kant, 0.0, 1.0), 2.4);
   float sun = clamp(dot(N, uSun) + 0.42, 0.0, 1.0);
   vec3 col = mix(uAtmoLo, uAtmoHi, sun);
   gl_FragColor = vec4(col * rim * (0.30 + 0.85 * sun), 1.0);

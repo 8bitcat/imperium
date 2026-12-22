@@ -30,7 +30,7 @@ const vila = (ms) => page.waitForTimeout(ms);
 const med = (n) => !BARA || BARA.some((b) => n.startsWith(b));
 const foto = async (n, el) => {
   if (!med(n)) return;
-  await page.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove()));
+  await page.evaluate(() => document.querySelectorAll('.toast, #appjul').forEach((t) => t.remove()));
   const f = path.join(UT, `${n}-${fas}.png`);
   el ? await page.locator(el).screenshot({ path: f }) : await page.screenshot({ path: f });
 };
@@ -69,6 +69,7 @@ if (del === 'strid') {
   for (const [biom, art] of [['MANE', 'xhol'], ['MARS', 'karmin'], ['VENUS', 'vesper']]) if (med('art')) { await visa({ biom, art, kl: ['INF', 'MEK', 'TANK', 'HELI', 'JAKT'] }); await foto('art-' + art, '#duk'); }
   for (const fak of ['jarngardet', 'vintergardet', 'askgardet', 'stjarnsamvaldet', 'skuggkaren', 'sollegionen', 'vargharen']) if (med('fraktion')) { await visa({ biom: 'GRAS', fak, kl: ['INF', 'MEK', 'TANK', 'HELI', 'JAKT'], nar: 950 }); await foto('fraktion-' + fak, '#duk'); }
 } else {
+  await page.evaluate(() => document.querySelector('#appjul')?.remove());
   await foto(del + '-meny');
   await page.evaluate(() => document.querySelector('#btnSolo').click());
   await page.waitForFunction(() => Object.keys(window.IMPERIUM?.cities || {}).length > 0, null, { timeout: 60000 });
@@ -85,6 +86,12 @@ if (del === 'strid') {
   } else {
     await page.evaluate(() => { document.querySelector('#infoclose')?.click(); const g = window.IMPERIUM.globe; g.animateTo([18, 52], 1.0, 10); g.setDayFloat?.(4.2); }); await vila(1500); await foto(del + '-glob');
     await page.evaluate(() => window.IMPERIUM.globe.animateTo([14, 50], 3.2, 10)); await vila(1500); await foto(del + '-glob-nara');
+    if (med(del + '-arme')) { await page.evaluate(() => { const g = window.IMPERIUM.globe, C = { INF: 3, TANK: 2, HELI: 1 }; window.__spar = [g.army, g.garrisons, g.countryArmies, g.movingArmies, g.warZones, g._fireworks];
+      g.army = { ll: [15, 47], color: '#ff4f4f', comp: { INF: 4, MEK: 2, TANK: 3 }, warn: true };
+      g.garrisons = [{ ll: [18, 59.3], a2: 'SE', color: '#ff4f4f', comp: { INF: 5 } }]; g.countryArmies = [{ ll: [30, 50.4], a2: 'UA', color: '#6db4ff', comp: C }, { ll: [2.3, 48.8], a2: 'FR', color: '#59ffa8', n: 12 }];
+      g.movingArmies = [{ start: performance.now() - 50000, dur: 100000, interp: d3.geoInterpolate([-3.7, 40.4], [12.5, 41.9]), a2: 'ES', color: '#ffb02e', comp: { INF: 2, JAKT: 1 }, units: [] }];
+      g.warZones = [{ ll: [10, 53] }, { ll: [21, 37] }]; g._fireworks = [{ ll: [18, 59.3], born: performance.now(), until: 1e12 }]; }); await vila(1500); await foto(del + '-arme');
+      await page.evaluate(() => { const g = window.IMPERIUM.globe; [g.army, g.garrisons, g.countryArmies, g.movingArmies, g.warZones, g._fireworks] = window.__spar; }); }
     await page.evaluate(() => document.querySelector('#tgTerrain')?.click()); await vila(900); await foto(del + '-terrang'); await page.evaluate(() => document.querySelector('#tgTerrain')?.click());
     if (del === 'web') { await page.evaluate(() => { document.querySelector('#tg3d')?.click(); window.IMPERIUM.globe.animateTo([18, 52], 1.0, 10); }); await vila(2200); await foto('web-3d'); await page.evaluate(() => document.querySelector('#tg3d')?.click()); }
     await page.evaluate(() => window.__imperium.openCityPanel('752')); await vila(600); await foto(del + '-stader');

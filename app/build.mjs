@@ -67,18 +67,9 @@ for (const [rel, sha] of Object.entries(las)) {
   const buf = fs.readFileSync(path.join(VENDOR, rel));
   const h = crypto.createHash('sha256').update(buf).digest('hex');
   if (h !== sha) fel(`app/vendor/${rel} har fel hash – kör tools/hamta-vendor.mjs igen och granska ändringen`);
-  if (rel.startsWith('sprites/')) continue;
   const dst = path.join(WWW, 'vendor', rel);
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.writeFileSync(dst, buf);
-}
-
-// ---- egna krigsbilder: varje webbsprite måste ha en ersättare ----
-const SPR = path.join(WWW, 'assets', 'sprites');
-for (const f of fs.readdirSync(SPR)) {
-  const egen = path.join(VENDOR, 'sprites', f);
-  if (!las['sprites/' + f]) fel(`assets/sprites/${f} saknar egen bild i app/vendor/sprites (kör tools/sprites.py + hamta-vendor.mjs)`);
-  fs.copyFileSync(egen, path.join(SPR, f));
 }
 
 // ---- index.html ----
@@ -105,9 +96,6 @@ byt('</head>', '<link href="app/app.css" rel="stylesheet">\n<link href="app/meny
 byt('<meta name="apple-itunes-app" content="app-id=6840295031">\n', '');
 if ((html.match(/<a id="btnAppStore"/g) || []).length !== 1) fel('index.html: hittade inte knappen #btnAppStore (väntade 1)');
 html = html.replace(/<a id="btnAppStore"[^>]*>[\s\S]*?<\/a>\n?/, '');
-// krediteringen: webbens sprites finns inte i appen
-byt('SPRITES: BERKLEYTORENO &amp; UMREX (NEWGROUNDS) — CC BY-NC-SA 3.0<br>', '');
-byt('TILES: KENNEY.NL — CC0 &nbsp;&#8226;&nbsp; INOFFICIELLT FANVERK', 'TILES: KENNEY.NL — CC0');
 // App Review: inga «prototyp»-etiketter (riktlinje 2.2) och inga andra spels namn i texterna (4.1)
 byt('&#9876; ERÖVRA VÄRLDEN (PROTOTYP)</button>', '&#9876; ERÖVRA VÄRLDEN</button>');
 byt('&#9876; PROTOTYP A — TAKTIK</button>', '&#9876; TAKTIK — TURORDNING</button>');
@@ -299,5 +287,5 @@ fs.writeFileSync(idx, html);
 
 const antal = (function rakna(dir) { let k = 0; for (const e of fs.readdirSync(dir, { withFileTypes: true })) k += e.isDirectory() ? rakna(path.join(dir, e.name)) : 1; return k; })(WWW);
 const ver = fs.readFileSync(path.join(V4, 'js', 'main.js'), 'utf8').match(/VERSION\s*=\s*'([^']+)'/)?.[1] || '?';
-console.log(`app/www: webbspelet v${ver} – ${antal} filer, ${flaggor} flagglänkar lokala, egna krigsbilder, 3D från start, reklam ${CFG.admob?.test === false ? 'SKARP' : 'TEST'}`);
+console.log(`app/www: webbspelet v${ver} – ${antal} filer, ${flaggor} flagglänkar lokala, 3D från start, reklam ${CFG.admob?.test === false ? 'SKARP' : 'TEST'}`);
 console.log(`språk: ${Object.keys(nycklar).length} texter, ${bytta} utbytta i koden; ${sprakRapport.join(', ') || 'bara svenska'}`);

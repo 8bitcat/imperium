@@ -1255,17 +1255,5 @@
  "modeller/vagsparr_stad_1/vagsparr_stad_1.glb": "808f139281f0fd41c29f9cf61bec63c6c031724a864981a1e87d5613d48bc3f5",
  "peerjs.min.js": "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
  "qrcode.min.js": "bb2365e4902f4f84852cf4025e6f6a60325a682aeafa43fb63b7fc8f098d1ef2",
- "sprites/apc-wheeled.png": "942ff9971c595303f9685df8e707af602c069bd28e25de0eca45243d1a3e8cb7",
- "sprites/askgardet-inf.png": "c317202b1d8cff5da4b7417768225cd4d25b6a301ccc10ba9293c20645226543",
- "sprites/askgardet-tank.png": "9fc28c7ed6715001a2fc23d8d6c1af8bca8888eb5198f7e3ded4fe0c50735183",
- "sprites/heli-gray.png": "8b7447f470d416b3ada1a9b2db3890b02a80adcff329254e26e1dc072d99fb3f",
- "sprites/jarngardet-tank.png": "a7a8a47f9f6faa9be002faecf956d44c1759b53e016654c11897c7dc3a42a74f",
- "sprites/stjarnsamvaldet-flyg.png": "65985f21138713301f646ea0f33204e18f5305d5e059239d25f2587574bd2086",
- "sprites/stjarnsamvaldet-inf.png": "bd2c8a915ed10eca097e9b5386604f9828d9eaeeebf0d342acafa26af4f39e9b",
- "sprites/stjarnsamvaldet-tank.png": "ff633ffb234c62ee795ac8005094f7d99dca5b8cf81bb6dfb2dd31e807715d5f",
- "sprites/tank-blue.png": "c334d665dfefb8d403d3759c5593f290e1c59c887131cd683f10807ff5f381da",
- "sprites/tank-tan.png": "693e25cde633a38984f39e384650431e98c7f78da3d94bc004c81145faa8cb97",
- "sprites/vintergardet-inf.png": "265dccb4bf9887ea3e77c66ec255d430f89780fb690c972a60ecd7f719e019d3",
- "sprites/vintergardet-tank.png": "b9b2b2c81527945ddd1d00a9d5bafa218a633d7b9b54e37a91863a257301086a",
  "topojson-client.min.js": "25cd02ae486cc5063e0215a4e4cfb15de83700c87ac48bac4d57dc6aaf3ebb89"
 }
