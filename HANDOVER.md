@@ -1,6 +1,6 @@
 # Överlämning (Imperium) – 2026-12-22, fönstret stängs
 
-**Läget nu:** appen 1.6.4 är godkänd och ute i App Store (22 dec), och webben 5.41.0 är live. Inget arbete pågår. Ingen vakt, loop, byggkö eller
+**Läget nu:** appen 1.6.4 är godkänd och ute i App Store (22 dec), och webben 5.42.0 «YTTERLIGHETSLAGARNA» är live (7410ec5). Inget arbete pågår. Ingen vakt, loop, byggkö eller
 grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
 **Väck mig när:** App Review har beslutat om händelsen «Dagens kris» (2c2d5a3e). Blir den avvisad: rätta texten eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
@@ -23,6 +23,10 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
   - Game Center: topplistorna Dagens kris och Veckans imperium (`DAILY;INTERVAL=7`, PT168H) är kopplade till 1.6.4.
 - **Servern** är driftsatt (dbcb3012), och `server/test.mjs` live ger ALLT GRÖNT.
 - **Webben 5.41.0 «HISTORISKA STARTÅR»** (1ca9a07): `smoke --live` ger ALLT GRÖNT.
+- **Webben 5.42.0 «YTTERLIGHETSLAGARNA»** (7410ec5, 22 dec): 18 lagar med tio val (💀4…✨4) i en egen flik i LAGAR, lättnad för
+  stora och stabila riken, rikets namn och fana gratis efter ett utropat historiskt rike, 136 politiska symboler (754 totalt) och
+  händelserna 30 % mer sällan (`EVENT_RATE` 0,35). check-laws, check-events, eget prov (scratchpad `test542.mjs`) och
+  `smoke --live` ger ALLT GRÖNT. Beskrivet i CLAUDE.md (5.42) och BESLUT.md. Appen får det i nästa version (tidigast mitten av januari).
 - **s2:** händelsen «Dagens kris» är skapad på 16 språk med bilder och inskickad (2c2d5a3e).
 - Allt är pushat till main.
 
@@ -48,6 +52,7 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
 
 ## Öppna frågor till Carl
 
-- Är en vardagshändelse per spelminut rätt takt (`FLAVOR_MAX` 3 och `FLAVOR_EXTRA` 0,1 i main.js)?
+- Är takten rätt nu när händelserna är 30 % färre (`EVENT_CUT` 0,7, `FLAVOR_EXTRA` 0,07 i main.js)?
+- Ytterlighetslagarnas lättnad: full vid 200 miljoner invånare och stabilitet +60, högst 70 % (`xlawEase` i main.js). Lagom?
 - Familjen blir bortskämd och övermodig på ungefär 400 dagar om man alltid ger efter. Är det för fort (`familyDay`)?
 - Handeln kan som mest ge +150 % av dagsinkomsten (`GAIN_MAX` i trade.js). Är det rätt nivå?
