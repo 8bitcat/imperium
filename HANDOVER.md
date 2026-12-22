@@ -32,6 +32,7 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
   men sessionen som väcktes kör Opus 5.5 (`claude-opus-5-5`). Enligt uppdraget ritades därför ingenting, och App
   Store-läget har fått veta det. Nästa steg: väck en session på Opus 5.6 med samma uppdrag
   (`kontrolltorn\app\data\start-1797944548791.txt`, tornsidan `kontrolltorn\app\rapporter\imperium-omritning\`).
+  «Mapp för implementerade rapporter» bekräftade 22 dec att kön startar omritningen via CLI:t med Opus 5.6, med Imperium först.
 - **På Apple:** granskningen av händelsen «Dagens kris» (inskickad 22 dec, id 2c2d5a3e). Den syns från 25 jan och pågår 1 feb–3 mars.
 - **p6 (imperium-guide) och p5 (rapporten imperium):** väntar på att AdMob godkänner appen.
 - **PPO-testet 8a501d5c** («Krig först» / «Styr landet», 66 %) går fortfarande. Läs resultatet i App Store Connect tidigast i mitten av januari (se kommentaren överst i `app/tools/asc-ppo.mjs`). Släpp ingen ny version innan dess.
