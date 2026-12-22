@@ -17,6 +17,8 @@ DEL = [
      [('art-xhol', 'Xholsvärmen på månen'), ('art-karmin', 'Karminväldet på Mars'), ('art-vesper', 'Vesperhovet på Venus')]),
     ('glob', 'Jordgloben i pixelläget (webben)', 'Moln, måne, städer, satelliter, raketer, krigsrök, berg och skyltarna med arméernas flaggor.',
      [('web-glob', 'Hela klotet'), ('web-arme', 'Arméernas skyltar, krigsrök och fyrverkeri'), ('web-glob-nara', 'Europa nära'), ('web-terrang', 'Terrängen'), ('web-3d', '3D-klotet'), ('web-meny', 'Menyn på webben')]),
+    ('butiken', 'Appikonen och Game Center', 'Den nya ikonen följer med i nästa App Store-version. Game Center-bilderna laddas upp samtidigt.',
+     [('ikon', 'Appikonen'), ('gamecenter', 'Prestationerna i Game Center')]),
     ('rymden', 'Rymden', 'Klotens kartor är NASA:s riktiga bilder och är kvar. Ikoner, skyltar och text är nya.',
      [('rymd-moon', 'Månen'), ('rymd-mars', 'Mars'), ('rymd-venus', 'Venus')]),
     ('riket', 'Riket – alla flikar i appen', 'Nya ikoner och versaler, och långa forskningsnamn bryts i stället för att sticka ut.', [('app-nation-' + k, n) for k, n in NAT]),

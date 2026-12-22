@@ -1,6 +1,6 @@
 # Överlämning (Imperium) – 2026-12-22, fönstret stängs
 
-**Läget nu:** appen 1.6.4 är godkänd och ute i App Store (22 dec), och webben 5.42.0 «YTTERLIGHETSLAGARNA» är live (7410ec5). Inget arbete pågår. Ingen vakt, loop, byggkö eller
+**Läget nu:** appen 1.6.4 är godkänd och ute i App Store (22 dec), och webben 5.43.0 «NY GRAFIK» är live (60662ba, `smoke --live` ALLT GRÖNT). Inget arbete pågår. Ingen vakt, loop, byggkö eller
 grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
 **Väck mig när:** App Review har beslutat om händelsen «Dagens kris» (2c2d5a3e). Blir den avvisad: rätta texten eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
@@ -28,15 +28,23 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
   händelserna 30 % mer sällan (`EVENT_RATE` 0,35). check-laws, check-events, eget prov (scratchpad `test542.mjs`) och
   `smoke --live` ger ALLT GRÖNT. Beskrivet i CLAUDE.md (5.42) och BESLUT.md. Appen får det i nästa version (tidigast mitten av januari).
 - **s2:** händelsen «Dagens kris» är skapad på 16 språk med bilder och inskickad (2c2d5a3e).
+- **Omritningen** (22 dec, Opus 5.6): all grafik är egen och ritad i kod. 942 pixelikoner i ett eget typsnitt (`tools/ikoner/`),
+  sju arméer (`forband.js`), 13 terränger (`terrang.js`), tre främmande arter (`aliens-art.js`), jordgloben (`globfx.js`),
+  3D-klotets sken, Ä Ö Ü É som hela versaler, appikonen och Game Center-bilderna. De lånade arken (Kenney, BerkleyToreno, umrex)
+  är borta ur v4 och appen. Före och efter: https://kingensdator.taildec823.ts.net/rapport/imperium-omritning/
+  (byggs av `tools/omritning-foto.mjs` + `omritning-sida.py`).
 - Allt är pushat till main.
 
 ## Väntar
 
-- **Omritningen (OMRITNING.md, tornet 22 dec 14:02) är inte påbörjad.** Uppdraget kräver Opus 5.6 (`claude-opus-5-6`),
-  men sessionen som väcktes kör Opus 5.5 (`claude-opus-5-5`). Enligt uppdraget ritades därför ingenting, och App
-  Store-läget har fått veta det. Nästa steg: väck en session på Opus 5.6 med samma uppdrag
-  (`kontrolltorn\app\data\start-1797944548791.txt`, tornsidan `kontrolltorn\app\rapporter\imperium-omritning\`).
-  «Mapp för implementerade rapporter» bekräftade 22 dec att kön startar omritningen via CLI:t med Opus 5.6, med Imperium först.
+- **App Store-inskicket av den nya grafiken (OMRITNING.md).** Appikonen, App Store-bilderna och Game Center-bilderna i
+  butiken visar den gamla grafiken. PPO-testet 8a501d5c pågår (slut 14 mars 2027, läses tidigast i mitten av januari), och en
+  ny version skulle avbryta det. När testet är läst, skicka in nästa version med:
+  1. App Store-bilderna (`app/tools/skarmbilder.mjs` på alla språk, sedan `asc-app.mjs bilder`). Ta med den vinnande varianten.
+  2. Appikonen och startbilden (redan i bygget, ritas av `app/tools/ikon-glob.mjs` + `ikon.py`).
+  3. De 19 prestationsbilderna i `app/store/gamecenter/` (`gamecenter-bilder.py`, laddas upp med `asc-gamecenter.mjs`).
+  4. Översättningar av 5.42-texterna (de 18 ytterlighetslagarna, symbolerna) till 14 språk. De är inte gjorda, och bygget
+     visar dem på svenska så länge.
 - **På Apple:** granskningen av händelsen «Dagens kris» (inskickad 22 dec, id 2c2d5a3e). Den syns från 25 jan och pågår 1 feb–3 mars.
 - **p6 (imperium-guide) och p5 (rapporten imperium):** väntar på att AdMob godkänner appen.
 - **PPO-testet 8a501d5c** («Krig först» / «Styr landet», 66 %) går fortfarande. Läs resultatet i App Store Connect tidigast i mitten av januari (se kommentaren överst i `app/tools/asc-ppo.mjs`). Släpp ingen ny version innan dess.
