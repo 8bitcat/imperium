@@ -11,7 +11,7 @@ const { STATS } = await import(R('stats.js'));
 const { IND, LAW_EFFECTS } = await import(R('statistics.js'));
 const { LAW_KIND, LAW_SV, GRIEV_IDS } = await import(R('realism.js'));
 
-const PARTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27];
+const PARTS = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33];
 const errs = [], warns = [];
 const E = (m) => errs.push(m), W = (m) => warns.push(m);
 const IDEOS = new Set(Object.keys(IDEOLOGIES));
@@ -88,6 +88,35 @@ function checkFlags(where, o0) {
 
 const fxOf = (cat, id) => LAW_EFFECTS[cat]?.[id];
 
+// 5.42 YTTERLIGHETSLAGARNA: tio val i ordningen 💀4 💀3 💀2 💀1 · mitten (vanligt) · mitten (default) · ✨1 ✨2 ✨3 ✨4.
+// Varje steg mot ytterkanten ska vara starkare (det som skrevs) och skämmas mer.
+let nExtreme = 0;
+function checkExtreme(where, L) {
+  nExtreme++;
+  const o = L.options;
+  if (o.length !== 10) { E(`${where}: ytterlighetslag med ${o.length} val (ska vara 10)`); return; }
+  const want = [['b', 4], ['b', 3], ['b', 2], ['b', 1], ['m'], ['d'], ['u', 1], ['u', 2], ['u', 3], ['u', 4]];
+  want.forEach(([t, lv], i) => {
+    const x = o[i], w = `${where}.${x.id} (plats ${i + 1})`;
+    if (t === 'b' && !(x.brutal && x.level === lv)) E(`${w}: ska vara 💀 nivå ${lv}`);
+    if (t === 'u' && !(x.utopia && x.level === lv)) E(`${w}: ska vara ✨ nivå ${lv}`);
+    if (t === 'm' && (x.utopia || x.brutal || x.default || x.level)) E(`${w}: ska vara ett vanligt val i mitten`);
+    if (t === 'd' && !x.default) E(`${w}: ska vara startläget (default)`);
+  });
+  const sumGood = (x) => Object.entries(x.mods0 || x.mods).reduce((a, [k, v]) => a + Math.max(0, good(k, v)), 0);
+  for (const side of [[3, 2, 1, 0], [6, 7, 8, 9]]) {
+    for (let j = 1; j < 4; j++) {
+      const a = o[side[j - 1]], b = o[side[j]];
+      if (!(sumGood(b) > sumGood(a))) E(`${where}: ${b.id} (nivå ${b.level}) ska locka mer än ${a.id} (nivå ${a.level}) — ${sumGood(b)} mot ${sumGood(a)}`);
+      if (b.brutal && !(b.shame > a.shame)) E(`${where}: ${b.id} ska skämmas mer än ${a.id} (shame ${b.shame} mot ${a.shame})`);
+    }
+  }
+  for (const [ideo, list] of Object.entries(L.locks || {})) {
+    if (list.includes(o[4].id) || list.includes(o[5].id)) E(`${where}: ${ideo} spärrar ett av mittenvalen`);
+    if (list.length > 7) E(`${where}: ${ideo} spärrar ${list.length} val (högst 7)`);
+  }
+}
+
 // ---------- de nya delarna ----------
 const newIds = new Set();
 for (const p of PARTS) {
@@ -149,6 +178,7 @@ for (const p of PARTS) {
       if (o.utopia) u++; if (o.brutal) b++;
     }
     if (u < 1 || b < 1) E(`${where}: ${u} utopier och ${b} brutala val (minst 1 av varje)`);
+    if (L.extreme) checkExtreme(where, L);
     for (const [ideo, list] of Object.entries(L.locks || {})) {
       if (!IDEOS.has(ideo)) E(`${where}: okänd ideologi i locks "${ideo}"`);
       for (const o of list) if (!ids.has(o)) E(`${where}: locks ${ideo} pekar på okänt val "${o}"`);
@@ -180,7 +210,7 @@ for (const [k, I] of Object.entries(IDEOLOGIES)) {
 }
 
 // ---------- V5.19: buffarna och debuffarna ----------
-const { TIERS, LAW_TUNE, IDEO_TUNE, POWER } = await import(R('tuning.js'));
+const { TIERS, LAW_TUNE, IDEO_TUNE, POWER, XL } = await import(R('tuning.js'));
 for (const [key, tid] of Object.entries(LAW_TUNE)) {
   const [cat, id] = key.split('.');
   const o = LAWS[cat]?.options.find((x) => x.id === id);
@@ -204,7 +234,7 @@ for (const [cat, L] of Object.entries(LAWS)) {
     for (const [k, v] of Object.entries(o.mods)) if (!Number.isFinite(v) || Math.abs(v) > lim) E(`tuning: ${cat}.${o.id} ${k} = ${v}`);
     for (const [k, v] of Object.entries(o.sting || {})) if (!Number.isFinite(v) || Math.abs(v) > lim) E(`tuning: ${cat}.${o.id} sting ${k} = ${v}`);
     // V5.20: skalan F inom POWER, och minst fem gånger ett typiskt vanligt val i lagen (Henry: 5–20)
-    if ((o.utopia || o.brutal) && !(o.tune.F >= POWER.min && o.tune.F <= POWER.max && o.tune.power >= 5)) E(`tuning: ${cat}.${o.id} skala ${o.tune.F}, ${o.tune.power} gånger ett vanligt val`);
+    if ((o.utopia || o.brutal) && !(o.tune.F >= POWER.min && o.tune.F <= (L.extreme ? XL.maxF : POWER.max) && o.tune.power >= 5)) E(`tuning: ${cat}.${o.id} skala ${o.tune.F}, ${o.tune.power} gånger ett vanligt val`);
     for (const [id, arr] of Object.entries(LAW_EFFECTS[cat]?.[o.id] || {})) {
       if (arr[0] === '*' && !(arr[1] > 0 && arr[1] <= 20)) E(`tuning: ${cat}.${o.id} FX ${id} × ${arr[1]}`);
       if (!Number.isFinite(arr[1])) E(`tuning: ${cat}.${o.id} FX ${id} = ${arr[1]}`);
@@ -215,7 +245,9 @@ console.log(`buff-lagret: ${nTuned} val och ${Object.keys(IDEO_TUNE).length} ide
 
 const nU = Object.values(LAWS).flatMap((L) => L.options).filter((o) => o.utopia).length;
 const nB = Object.values(LAWS).flatMap((L) => L.options).filter((o) => o.brutal).length;
-console.log(`${Object.keys(LAWS).length} lagar, ${total} val (${newIds.size} nya i del 12–23: ${nU} utopier, ${nB} brutala)`);
+console.log(`${Object.keys(LAWS).length} lagar, ${total} val (${newIds.size} nya i del 12–33: ${nU} utopier, ${nB} brutala)`);
+console.log(`ytterlighetslagar (5.42): ${nExtreme}`);
+if (nExtreme && (nExtreme < 15 || nExtreme > 20)) E(`${nExtreme} ytterlighetslagar (ska vara 15–20)`);
 if (warns.length) console.log(`\n${warns.length} varningar:\n` + warns.slice(0, 40).map((w) => '  ! ' + w).join('\n'));
 if (errs.length) { console.log(`\n✗ ${errs.length} fel:\n` + errs.slice(0, 80).map((e) => '  ✗ ' + e).join('\n')); process.exit(1); }
 console.log('✓ lagarna är hela');

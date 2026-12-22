@@ -135,9 +135,9 @@ function puppetColor() { const c = soloColor(); return lumOf(c) > 200 ? mixHex(c
 
 const net = new Net();
 // Version: höj vid varje release så alla ser vilken version de spelar
-export const VERSION = '5.41.0';
-export const VERSION_DATE = '2026-12-21';
-export const VERSION_NAME = 'HISTORISKA STARTÅR';
+export const VERSION = '5.42.0';
+export const VERSION_DATE = '2026-12-22';
+export const VERSION_NAME = 'YTTERLIGHETSLAGARNA';
 
 const globe = new Globe($('#globe'));
 
@@ -198,6 +198,8 @@ state.debug = {
     return !!state.pendingEvent;
   },
   evRepeat: { cause: (id) => causeBased(EVENT_BY_ID[id]), blocked: (id) => repeatBlocked(EVENT_BY_ID[id]), mark: (id) => markShown(EVENT_BY_ID[id]), free: () => state.solo.evFree, get rate() { return EVENT_RATE; } },   // 5.40
+  xlaw: { ease: () => { xlEaseCache.day = -1; return xlawEase(); }, mods: (cat, id) => xlMods(cat, lawOption(cat, id)), cost: (cat) => xlCostMul(cat) },   // 5.42 YTTERLIGHETSLAGARNA
+  empireName: (id) => adoptEmpireName(HISTORICAL_EMPIRES.find((e) => e.id === id)), restoreName: () => restoreOwnName(),   // 5.42
   family: () => familyState(), familyEvent: (kid, id) => { state.flavorAt = []; state.solo.evFree = {}; return maybeFamilyEvent(kid, id); }, famToggle: (id) => famToggle(id),   // FAMILJEN V2: id = en bestämd händelse
   trade: { now: () => tradeNow(true), fta: (cid) => { const h = tradeState(state.solo); h.fta[cid] = state.solo.clock.day; tradeDirty = true; return tradeNow(true); }, emb: (cid) => toggleEmbargo(cid), income: () => tradeIncomeNow(), bond: (cid) => autoBond(cid) },   // 5.39 HANDELN
   saveSession: () => saveSession(), aiBlocs: () => tickAiBlocs(),
@@ -449,7 +451,7 @@ function renderTopbar() {
   } else if (state.mode === 'solo') {
     const n = Object.keys(state.solo?.claims || {}).length;
     const form = state.solo?.nation?.formation;
-    const named = state.solo?.ident?.renamed;   // V5.12: ett nytt namn står överst
+    const named = ownName(state.solo);   // V5.12: ett nytt namn står överst (5.42: också rikets namn)
     el.textContent = named || form ? `${realmName().toUpperCase()} • ${n} LÄNDER` : (n ? `ERÖVRADE LÄNDER: ${n}` : 'ERÖVRINGSLÄGE');
   }
   el.classList.toggle('roomlink', state.mode === 'player');
@@ -1971,7 +1973,7 @@ function recomputeNation() {
   const devSrc = devModsRealm(worldCtx().world, devWeights());   // V5.23: varje land lägger till
   // V5.16: lagarna och ideologin slår igenom gradvis — s.lawFx/s.ideoFx glider mot
   // målet i tickPolicyPhase. Ett nytt parti börjar med lagarna redan i kraft.
-  s.lawFx ||= { ...lawMods(s.nation.laws) };
+  s.lawFx ||= { ...myLawMods(s.nation.laws) };
   s.ideoFx ||= { ...ideologyMods(s.nation) };
   s.nationSources = {
     laws: roundMods(s.lawFx),
@@ -2347,7 +2349,7 @@ function applySabotage(x) {
 
 // ---------- V5.38 FÖLJDERNA: ministrarnas tabbar och djupa känslor som händelser (minister-fallout.js) ----------
 // Högst en sådan ruta var FALLOUT_GAP:e dag och aldrig ovanpå en annan; resten väntar i en kort kö (state, sparas inte).
-const FALLOUT_GAP = 8, FALLOUT_Q = 4;   // 5.40: var 8:e dag (förut 4), hälften så många
+const FALLOUT_GAP = 11, FALLOUT_Q = 4;   // 5.40: var 8:e dag (förut 4), hälften så många · 5.42: var 11:e (30 % färre)
 function minVarsOf(post, m) {
   return { minId: m.id, minPost: post, minister: m.n, fornamn: m.first || m.n.split(' ')[0], post: POSTS[post]?.sv || 'minister',
     kopare: m.bought?.by?.toLowerCase?.() || 'en okänd köpare', ...pronVars(konOf(m)) };
@@ -2755,7 +2757,7 @@ function computeRanking() {
     const sc = scoreCountry({ pop: popSum, cid: c.id, areaRank, army, stats: mine ? s.stats : null });
     rows.push({
       cid: c.id,
-      name: mine && s.home === c.id && (s.ident?.renamed || s.nation?.formation) ? realmName()
+      name: mine && s.home === c.id && (ownName(s) || s.nation?.formation) ? realmName()
         : (world?.aiEmpires?.[c.id]?.name || c.name),
       mine: !!mine, score: sc.total, parts: sc.parts,
     });
@@ -3015,6 +3017,55 @@ function sumFx(by) {
   for (const m of Object.values(by)) for (const [k, v] of Object.entries(m)) out[k] = (out[k] || 0) + v;
   return out;
 }
+
+// ----- 5.42 YTTERLIGHETSLAGARNA (laws511/part28–33, `extreme: true`) -----
+// Carl 12-22: «dessa lagar är extremt kraftfulla … men om ditt land är stort och stabilt kan de vara rätt simpelt».
+// xlawEase() = 0 … XL_EASE_MAX: hur mycket lättare riket bär dem. Storleken (rikets folk: 5 miljoner → 0, 200 miljoner → 1)
+// och stabiliteten (0 → 0, +60 → 1) vägs ihop (geometriskt medel), och oron drar ner. Lättnaden tar bort en del av det
+// dåliga i 💀-valen och i ✨-valens spricka (xlMods, xlUtopia), av fördömandet (xlShame), missnöjet vid bytet och priset.
+const XL_EASE_MAX = 0.7, XL_COST = 2;
+let xlEaseCache = { day: -1, v: 0 };
+function xlawEase() {
+  const s = state.solo;
+  if (!s?.nation) return 0;
+  const day = s.clock?.day ?? 0;
+  if (xlEaseCache.day === day) return xlEaseCache.v;
+  let p = 0;
+  try { for (const { cid, share } of myRealmParts()) p += (state.facts[cid]?.p || 0) * share; } catch { p = state.facts[s.home]?.p || 0; }
+  const size = Math.max(0, Math.min(1, (Math.log10(Math.max(1, p)) - 6.7) / 1.6));
+  const stab = Math.max(0, Math.min(1, (s.stats?.stability?.total ?? 0) / 60));
+  const calm = Math.max(0, Math.min(1, 1 - Math.max(0, s.stats?.unrest?.total ?? 0) / 80));
+  const v = Math.round(XL_EASE_MAX * Math.sqrt(size * stab) * calm * 100) / 100;
+  xlEaseCache = { day, v };
+  return v;
+}
+const isXL = (cat) => !!LAWS[cat]?.extreme;
+// valets nationsvärden med lättnaden: det dåliga krymper
+function xlMods(cat, o) {
+  const m = o?.mods || {};
+  if (!isXL(cat)) return m;
+  const e = xlawEase();
+  if (!e) return m;
+  const out = {};
+  for (const [k, v] of Object.entries(m)) out[k] = (INVERTED_STATS.has(k) ? v > 0 : v < 0) ? Math.round(v * (1 - e)) : v;
+  return out;
+}
+function myLawMods(laws) {
+  const sum = {};
+  for (const [cat, id] of Object.entries(laws || {})) {
+    const o = lawOption(cat, id);
+    if (!o) continue;
+    for (const [k, v] of Object.entries(xlMods(cat, o))) sum[k] = (sum[k] || 0) + v;
+  }
+  return sum;
+}
+const xlUtopia = (cat, o) => {
+  const e = isXL(cat) ? xlawEase() : 0;
+  if (!e || !o.sting) return o;
+  return { ...o, sting: Object.fromEntries(Object.entries(o.sting).map(([k, v]) => [k, v * (1 - e)])) };
+};
+const xlShame = (cat, sh) => (isXL(cat) ? sh * (1 - 0.6 * xlawEase()) : sh);
+const xlCostMul = (cat) => (isXL(cat) ? XL_COST * (1 - 0.6 * xlawEase()) : 1);
 function tickPolicyPhase() {
   const s = state.solo;
   if (!s?.nation) return false;
@@ -3032,7 +3083,7 @@ function tickPolicyPhase() {
   for (const cat of new Set([...Object.keys(by), ...Object.keys(s.nation.laws)])) {
     if (cat === '_rest') continue;
     const o = lawOption(cat, s.nation.laws[cat]);
-    const goal = o?.mods || {};
+    const goal = xlMods(cat, o);   // 5.42: ytterlighetslagarna bärs lättare av stora, stabila riken
     if (!by[cat] && !Object.keys(goal).length) continue;
     glide((by[cat] ||= {}), goal, o?.tune?.speed || 1);
     if (!Object.keys(by[cat]).length) delete by[cat];
@@ -3048,7 +3099,7 @@ const phaseDays = (t) => Math.round(LAW_PHASE_DAYS / (t?.speed || 1));
 // vart nationsvärdena är på väg när lagarna slagit igenom helt
 function policyGoalStats() {
   const s = state.solo;
-  return computeStats(s.nation, { ...s.nationSources, laws: lawMods(s.nation.laws), ideology: ideologyMods(s.nation) });
+  return computeStats(s.nation, { ...s.nationSources, laws: myLawMods(s.nation.laws), ideology: ideologyMods(s.nation) });
 }
 
 // ----- missnöjet -----
@@ -3072,7 +3123,7 @@ function noteLawChange(cat, from, to) {
   if (s.crackAt) delete s.crackAt[cat];   // V5.20: en ny utopi har inte spruckit
   const neu = lawOption(cat, to);
   if (neu?.brutal) {
-    const sh = neu.shame || 6;
+    const sh = xlShame(cat, neu.shame || 6);   // 5.42
     for (const cid of Object.keys(s.rel || {})) {
       if (s.claims?.[cid]) continue;
       relChange(cid, -Math.round(sh * shameWeight(axesOf(ideoOf(cid)).auth)));
@@ -3088,6 +3139,7 @@ function noteLawChange(cat, from, to) {
   queueMicrotask(sentLawCheck);   // STRAFFEN: ett straff som blivit olagligt kläms in i den nya ramen (lagen är satt när detta körs)
   // V5.20: kanalerna rapporterar
   newsFor(neu?.brutal ? 'law_brutal' : neu?.utopia ? 'law_utopia' : r.delta < -1 ? 'law_bad' : 'law_good', { lag: LAW_SV[cat], val: neu?.name || to });
+  if (r.amt > 0 && isXL(cat)) r.amt = Math.round(r.amt * (1 - xlawEase()));   // 5.42: ett stort, stabilt rike skakar mindre
   if (r.amt) addGriev(r.kind, r.amt);
   const k = GRIEV_KINDS[r.kind];
   if (r.amt >= 8) {
@@ -3153,13 +3205,13 @@ const INVERTED_STATS = new Set(Object.keys(STATS).filter((k) => STATS[k].inverte
 function utopiaMods() {
   const out = {};
   for (const u of extremeLaws().utopia) {
-    for (const [k, v] of Object.entries(utopiaFx(u.o, u.f, INVERTED_STATS))) out[k] = (out[k] || 0) + v;
+    for (const [k, v] of Object.entries(utopiaFx(xlUtopia(u.cat, u.o), u.f, INVERTED_STATS))) out[k] = (out[k] || 0) + v;
   }
   return roundMods(out);
 }
 // hur hårt omvärlden fördömer dina brutala lagar (summa shame)
 function brutalShame() {
-  return extremeLaws().brutal.reduce((a, b) => a + (b.o.shame || 6), 0);
+  return extremeLaws().brutal.reduce((a, b) => a + xlShame(b.cat, b.o.shame || 6), 0);   // 5.42: lättnaden
 }
 // relationen ett land vill ha till dig: ideologin + fördömandet av brutala lagar
 // 5.39 DIKTATURBANDET — Carl 12-20: «Länder som är totalitära eller diktaturer ska kunna samarbeta mycket
@@ -5704,7 +5756,7 @@ function effectHtml(ch) {
 // De vardagliga händelserna (allt som inte är en reaktion på din politik, en följd av ett val du gjort eller en kedja)
 // räknas i speltid i verkliga millisekunder (state.playMs, paus räknas inte). Högst FLAVOR_MAX på en minut, och efter
 // den första bara med chansen FLAVOR_EXTRA, så det blir oftast en i minuten.
-const FLAVOR_WINDOW = 60000, FLAVOR_MAX = 3, FLAVOR_EXTRA = 0.1;
+const FLAVOR_WINDOW = 60000, FLAVOR_MAX = 3, FLAVOR_EXTRA = 0.07;   // 5.42: 0,1 → 0,07 (30 % färre)
 const isFlavor = (ev) => !(ev?.react || ev?.chain || ev?.queued);
 // ---------- 5.40 HÄLFTEN SÅ MÅNGA OCH 30–40 MINUTER MELLAN SAMMA HÄNDELSE (Carl 12-21: «sänk chansen att få en händelse
 // (oavsett vilket eller kategori) med 50 %. Och om man har fått en händelse så ska man inte kunna få den händelsen igen
@@ -5713,7 +5765,9 @@ const isFlavor = (ev) => !(ev?.react || ev?.chain || ev?.queued);
 // EVENT_RATE skalar alla vägar in: avståndet till nästa lottade händelse (s.nextEvent), ministrarnas och de ungas
 // chans per dag, familjens krav och följdernas mellanrum (FALLOUT_GAP). Spärren räknas i sparad speltid
 // (s.playMs, verkliga millisekunder utan paus): s.evFree[id] = när händelsen får komma igen.
-const EVENT_RATE = 0.5, EV_REPEAT_MIN = 30 * 60000, EV_REPEAT_MAX = 40 * 60000;
+// 5.42 (Carl 12-22: «gör event oavsett vilken kategori, att det är 30% lägre chans att få dem»): EVENT_CUT 0,7 på allt.
+const EVENT_CUT = 0.7;
+const EVENT_RATE = 0.5 * EVENT_CUT, EV_REPEAT_MIN = 30 * 60000, EV_REPEAT_MAX = 40 * 60000;
 // Orsakade händelser (reaktioner, kedjor, köade följder och händelser vars villkor läser din politik, ideologi,
 // budget, lagar, straff, ytterligheter eller missnöje) spärras inte.
 const CAUSE_PREFIX = /^(bu_|yt_|st_|st3_|rd_)/;
@@ -6382,7 +6436,8 @@ function aiWorldTick() {
       const want = preferredIndex(wn, cat);
       const dir = want != null && want !== cur && Math.random() < 0.7 ? Math.sign(want - cur) : (Math.random() < 0.5 ? -1 : 1);
       const next = Math.max(0, Math.min(opts.length - 1, cur + dir));
-      if (next !== cur) {
+      // 5.42: AI-länderna glider aldrig in i ytterlighetslagarnas 💀/✨ av sig själva
+      if (next !== cur && !(LAWS[cat].extreme && (opts[next].utopia || opts[next].brutal))) {
         wn.laws[cat] = opts[next].id;
         toast(`${c.name.toUpperCase()}: ${LAWS[cat].name.toUpperCase()} \u{2192} ${opts[next].name.toUpperCase()}`, '', 4000);
       }
@@ -7622,6 +7677,30 @@ function renderNationTab() {
       curLine.style.cssText = 'font-size:8px;color:var(--amber);margin-bottom:6px';
       curLine.textContent = `NUVARANDE: ${s.nation.formation.icon} ${s.nation.formation.name.toUpperCase()}`;
       fDiv.appendChild(curLine);
+      // 5.42: ett utropat historiskt rike kan ta rikets namn och fana — gratis, och det går att ångra
+      const fe = s.nation.formation.type === 'empire' && HISTORICAL_EMPIRES.find((x) => x.id === s.nation.formation.id);
+      if (fe) {
+        const er = document.createElement('div');
+        er.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px';
+        const mk = (txt, on, title) => {
+          const b = document.createElement('button');
+          b.className = 'lawopt';
+          b.textContent = txt;
+          if (title) b.title = title;
+          b.addEventListener('click', on);
+          er.appendChild(b);
+          return b;
+        };
+        if (s.ident?.empire !== fe.id) {
+          mk(`\u{270F}\u{FE0F} TA NAMNET ${fe.name.toUpperCase()} (GRATIS)`, () => adoptEmpireName(fe),
+            'Kartan, passet och listorna får rikets namn. Ditt enda namnbyte finns kvar.');
+        } else {
+          mk(`\u{21A9}\u{FE0F} TILLBAKA TILL ${(s.ident.prev?.short || globe.getCountry(s.home)?.name0 || '').toUpperCase() || 'DET GAMLA NAMNET'} (GRATIS)`, restoreOwnName);
+        }
+        const ef = EMPIRE_FLAGS[fe.id];
+        if (ef && !(s.flag?.type === 'empire' && s.flag.id === fe.id)) mk(`\u{1F6A9} HISSA ${ef.name} (GRATIS)`, () => { hoistEmpireFlag(fe); renderNationTab(); });
+        fDiv.appendChild(er);
+      }
     }
     const formRow = (label, sub, cost, canForm, onForm, hoverMods) => {
       const row = document.createElement('div');
@@ -7658,6 +7737,7 @@ function renderNationTab() {
         toast(`${e.icon} ${e.name.toUpperCase()} HAR UTROPATS!`, 'amber', 8000);
         globe.addFireworks(capitalLL(s.home), 9000);
         hoistEmpireFlag(e);
+        adoptEmpireName(e);   // 5.42: rikets namn direkt (gratis, kan bytas tillbaka i ÖVERSIKT)
       }, e.mods);
     }
     for (const f of FEDERATION_FORMS) {
@@ -7747,18 +7827,22 @@ function setCountryName(cid, name) {
 function applyIdent() {
   const s = state.solo;
   applyEraNames();   // HISTORISKA STARTÅR: tidens namn (SOVJETUNIONEN …) — ett eget namn på hemlandet går före
-  if (s?.home && s.ident?.renamed) setCountryName(s.home, s.ident.short);
+  if (s?.home && ownName(s)) setCountryName(s.home, s.ident.short);
   if (s?.symbols?.capital != null) applyCapitalName();   // V5.20
   if (s?.home) syncFlagVisuals();
   // spelare i samma rum som bytt namn
   for (const p of state.players || []) {
     if (p.home && p.realm && p.home !== s?.home) setCountryName(p.home, p.realm);
+    else if (p.home && !p.realm && p.home !== s?.home && globe.getCountry(p.home)?.name0) setCountryName(p.home, '');   // 5.42: tillbaka till det gamla namnet
   }
 }
 
+// 5.42: ett eget namn — antingen det enda namnbytet (renamed) eller rikets namn efter ett utropat historiskt rike (empire)
+function ownName(s) { return !!(s?.ident?.renamed || s?.ident?.empire); }
+
 function realmName() {
   const s = state.solo;
-  if (s?.ident?.renamed) return s.ident.short;
+  if (ownName(s)) return s.ident.short;
   return s?.nation?.formation?.name || globe.getCountry(s?.home)?.name || '';
 }
 
@@ -7835,10 +7919,52 @@ function openRename() {
   overlay('#renamebox', true);
 }
 
+// 5.42 (Carl 12-22: «om ett land nu tar tillbaka sitt förra imperium eller union etc, ska det kunna byta till den
+// flaggan och namnet själv. (Utan att det kostar namnbytet)»): rikets namn är gratis och kan bytas tillbaka. Det enda
+// namnbytet (renamed) rörs inte — det går fortfarande att använda efteråt. s.ident.prev = namnet före riket.
+function empireCode(name) {
+  return String(name || '').toUpperCase().replace(/[^A-ZÅÄÖ]/g, '').replace(/[ÅÄ]/g, 'A').replace(/Ö/g, 'O').slice(0, 3) || 'IMP';
+}
+function adoptEmpireName(e) {
+  const s = state.solo;
+  if (!s?.home || !e) return;
+  const cur = myIdent();
+  const old = realmName();
+  const prev = s.ident?.empire ? s.ident.prev : { ...cur };
+  s.ident = { ...cur, off: e.name, short: e.name, code: empireCode(e.name), empire: e.id, prev: prev || null,
+    renamed: !!s.ident?.renamed, ...(s.ident?.day ? { day: s.ident.day } : {}) };
+  setCountryName(s.home, s.ident.short);
+  setNatTitle();
+  toast(`${e.icon} ${old.toUpperCase()} HETER NU ${e.name.toUpperCase()} — RIKETS NAMN ÄR TILLBAKA (GRATIS)`, 'amber', 8000);
+  logEvent(`${e.icon} ${old.toUpperCase()} TOG NAMNET ${e.name.toUpperCase()}`, { mine: true });
+  newsFor('rename', { val: e.name, rike: e.name }, 2);
+  if (state.mode === 'player') net.send('rename', { realm: e.name });
+  saveGame();
+  applyState();
+  renderNationTab();
+}
+function restoreOwnName() {
+  const s = state.solo;
+  if (!s?.ident?.empire) return;
+  const old = realmName();
+  const prev = s.ident.prev;
+  if (prev?.renamed) s.ident = { ...prev };   // det egna namnet från före riket
+  else delete s.ident;                        // landets riktiga namn
+  setCountryName(s.home, '');   // tillbaka till kartans namn (eller tidens namn nedan)
+  applyIdent();
+  setNatTitle();
+  toast(`\u{21A9}\u{FE0F} ${old.toUpperCase()} HETER ${realmName().toUpperCase()} IGEN`, 'amber', 6000);
+  if (state.mode === 'player') net.send('rename', { realm: ownName(s) ? s.ident.short : '' });
+  saveGame();
+  applyState();
+  renderNationTab();
+}
+
 function applyRename(draft) {
   const s = state.solo;
   const old = realmName();
-  s.ident = { ...draft, renamed: true, day: s.clock?.day || 1, holder: s.leader?.n || state.me?.name || '' };
+  const { empire: _e, prev: _p, ...own } = draft;   // 5.42: ett eget namn ersätter rikets namn
+  s.ident = { ...own, renamed: true, day: s.clock?.day || 1, holder: s.leader?.n || state.me?.name || '' };
   setCountryName(s.home, s.ident.short);
   setNatTitle();
   toast(`\u{1F389} ${old.toUpperCase()} HETER NU ${s.ident.off.toUpperCase()} — NYA PASS DELAS UT!`, 'amber', 9000);
@@ -11643,6 +11769,18 @@ function extremeNote(cat, o) {
   return '';
 }
 
+// 5.42: LAGAR har två flikar — de vanliga lagarna och YTTERLIGHETSLAGARNA (💀4 … ✨4), som i BUDGET
+let lawViewMem = null;
+function lawView() {
+  if (!lawViewMem) { lawViewMem = 'vanliga'; try { lawViewMem = localStorage.getItem('imperium.lawView') === 'ytter' ? 'ytter' : 'vanliga'; } catch { /* ingen lagring */ } }
+  return lawViewMem;
+}
+function setLawView(v) {
+  lawViewMem = v === 'ytter' ? 'ytter' : 'vanliga';
+  try { localStorage.setItem('imperium.lawView', lawViewMem); } catch { /* ingen lagring */ }
+}
+const xlTag = (o) => (o.brutal && o.level ? `\u{1F480}${o.level} ` : o.utopia && o.level ? `\u{2728}${o.level} ` : o.utopia ? '\u{2728} ' : o.brutal ? '\u{1F480} ' : '');
+
 function renderLawsTab(body) {
   const s = state.solo;
   const ideoName = (IDEOLOGIES[s.nation.ideology]?.name || '').toUpperCase();
@@ -11661,6 +11799,31 @@ function renderLawsTab(body) {
     </div>
     <div style="font-size:6px;color:var(--holo-dim);line-height:1.9;margin-bottom:10px">\u{2728} = UTOPI: LÅTER UNDERBART, MEN VERKLIGHETEN KOMMER IKAPP. \u{1F480} = BRUTALT: FUNGERAR DIREKT, MEN VÄRLDEN FÖRDÖMER DIG OCH FOLKET MINNS. FÖR DEN SOM VILL SPELA PÅ EN HÅRDARE NIVÅ.<br>
       <span class="tbuff">\u{2191} BUFFAD</span>: STARKARE, SLÅR IGENOM FORTARE OCH KOSTAR MINDRE (\u{2191}\u{2191} = MYCKET). <span class="tdebuff">\u{2193} DEBUFFAD</span>: SVAGARE, LÅNGSAMMARE OCH DYRARE.</div>`;
+  // 5.42: flikarna VANLIGA LAGAR och YTTERLIGHETSLAGAR
+  const view = lawView();
+  const nXL = Object.values(LAWS).filter((L) => L.extreme).length;
+  const ltabs = document.createElement('div');
+  ltabs.className = 'bgtabs lawtabs';
+  ltabs.style.cssText = 'display:flex;gap:6px;margin:0 0 8px';
+  for (const [id, label] of [['vanliga', `\u{2696}\u{FE0F} LAGARNA \u{2014} ${Object.keys(LAWS).length - nXL} LAGAR`], ['ytter', `\u{1F480}\u{2728} YTTERLIGHETSLAGARNA \u{2014} ${nXL} LAGAR`]]) {
+    const t = document.createElement('button');
+    t.className = 'lawopt' + (view === id ? ' cur' : '');
+    t.dataset.lawview = id;
+    t.style.cssText = `flex:1;padding:8px 6px;${view === id ? 'outline:2px solid currentColor;font-weight:bold' : 'opacity:.75'}`;
+    t.textContent = label;
+    t.addEventListener('click', () => { setLawView(id); renderNationTab(); });
+    ltabs.appendChild(t);
+  }
+  body.prepend(ltabs);
+  if (view === 'ytter') {
+    const e = xlawEase();
+    const info = document.createElement('div');
+    info.className = 'xlinfo';
+    info.style.cssText = 'font-size:7px;color:var(--holo-dim);line-height:1.9;margin-bottom:10px;border-left:2px solid var(--red);padding-left:6px';
+    info.innerHTML = `\u{1F480}\u{2728} YTTERLIGHETSLAGARNA: TIO VAL I VARJE LAG — <span style="color:var(--red)">\u{1F480}4 \u{1F480}3 \u{1F480}2 \u{1F480}1</span> · TVÅ I MITTEN · <span style="color:var(--amber)">\u{2728}1 \u{2728}2 \u{2728}3 \u{2728}4</span>. 4 ÄR DET VÄRSTA OCH DET BÄSTA. DE ÄR MYCKET STARKARE ÄN VANLIGA LAGAR (NIVÅ 1 SEX GÅNGER, NIVÅ 4 FJORTON GÅNGER DET SOM STÅR) OCH KOSTAR DUBBELT SÅ MYCKET \u{2696}\u{FE0F}.<br>`
+      + `<span style="font-size:6px">ETT STORT OCH STABILT RIKE BÄR DEM LÄTTARE. DITT RIKE: <b style="color:${e >= 0.35 ? '#4ae37a' : e > 0.1 ? 'var(--amber)' : 'var(--red)'}">${Math.round(e * 100)} % LÄTTARE</b> — MINDRE AV DET DÅLIGA I \u{1F480}, MINDRE SPRICKA I \u{2728}, MINDRE FÖRDÖMANDE OCH MISSNÖJE, ${Math.round(60 * e)} % BILLIGARE. (FOLKMÄNGD OCH STABILITET HÖJER, ORO SÄNKER, HÖGST ${Math.round(XL_EASE_MAX * 100)} %.)</span>`;
+    ltabs.after(info);
+  }
   // vald lag väntar på godkännande: grön bock / rött kryss högst upp
   const pend = state.pendingLaw;
   if (pend) {
@@ -11677,7 +11840,7 @@ function renderLawsTab(body) {
       // V5.16: lever staten på kredit får Income inte pressas under -70
       if (s.res.money < 0) {
         const test = { ...s.nation, laws: { ...s.nation.laws, [pend.cat]: pend.oid } };
-        const inc = computeStats(test, { ...s.nationSources, laws: lawMods(test.laws), ideology: ideologyMods(test) }).income.total;
+        const inc = computeStats(test, { ...s.nationSources, laws: myLawMods(test.laws), ideology: ideologyMods(test) }).income.total;
         if (inc < DEFICIT_FLOOR && inc < (policyGoalStats().income?.total ?? 0)) {
           warn(`UNDERSKOTT I STATSKASSAN: INCOME FÅR INTE GÅ UNDER ${DEFICIT_FLOOR} (BLIR ${inc}) — FÅ UPP KASSAN ÖVER NOLL FÖRST`);
           return;
@@ -11715,7 +11878,7 @@ function renderLawsTab(body) {
   const typing = document.activeElement?.id === 'lawq';
   const lbar = document.createElement('div');
   lbar.className = 'statbar';
-  lbar.innerHTML = `<input id="lawq" type="search" autocomplete="off" placeholder="SÖK BLAND ${Object.keys(LAWS).length} LAGAR — T.EX. POLIS, SKATT, SPEL">`;
+  lbar.innerHTML = `<input id="lawq" type="search" autocomplete="off" placeholder="SÖK BLAND ${view === 'ytter' ? nXL : Object.keys(LAWS).length - nXL} LAGAR — ${view === 'ytter' ? 'T.EX. TRO, FÅNGAR, BARN' : 'T.EX. POLIS, SKATT, SPEL'}">`;
   body.appendChild(lbar);
   const lq = lbar.querySelector('#lawq');
   lq.value = lawQuery;
@@ -11729,8 +11892,9 @@ function renderLawsTab(body) {
     if (typing) { lq.focus(); lq.setSelectionRange(lq.value.length, lq.value.length); }
   });
   for (const [cat, def] of Object.entries(LAWS)) {
+    if (!!def.extreme !== (view === 'ytter')) continue;   // 5.42
     const div = document.createElement('div');
-    div.className = 'lawcat';
+    div.className = 'lawcat' + (def.extreme ? ' xlaw' : '');
     div.dataset.k = `${def.name} ${LAW_SV[cat] || ''} ${def.options.map((o) => o.name).join(' ')}`.toUpperCase();
     const cur = lawOption(cat, s.nation.laws[cat]);
     const wantIdx = preferredIndex(s.nation, cat);
@@ -11754,7 +11918,7 @@ function renderLawsTab(body) {
       // V5: ideologin har en åsikt om VARJE lag. Att gå mot den kostar dubbelt,
       // att gå mot den halva priset — och partiets favorit är utmärkt med ★.
       // V5.19: ett buffat val är billigare att anta, ett debuffat dyrare (tuning.js)
-      const cost = Math.round(lawChangeCost(cat, s.nation.laws[cat], o.id) * lawCostFactor(s.nation, cat, o.id) * (o.tune?.cost || 1));
+      const cost = Math.round(lawChangeCost(cat, s.nation.laws[cat], o.id) * lawCostFactor(s.nation, cat, o.id) * (o.tune?.cost || 1) * xlCostMul(cat));   // 5.42
       const isFav = wantIdx != null && def.options[wantIdx]?.id === o.id;
       if (isFav) btn.classList.add('fav');
       // V5.17: ✨ utopier och 💀 brutala val syns redan på knappen
@@ -11764,13 +11928,13 @@ function renderLawsTab(body) {
       const tTag = o.tune && !o.utopia && !o.brutal ? ' ' + o.tune.tag : '';
       if (tTag) btn.classList.add(o.tune.good >= 1 ? 'tbuff' : 'tdebuff');
       btn.textContent = (locked ? '\u{1F512} ' : isFav ? '\u{2605} ' : '')
-        + (o.utopia ? '\u{2728} ' : o.brutal ? '\u{1F480} ' : '') + o.name.toUpperCase() + tTag;
+        + xlTag(o) + o.name.toUpperCase() + tTag;   // 5.42: 💀4 … ✨4
       // beskrivningen förklarar vad lagen FAKTISKT innebär om den aktiveras
       const lawDesc = extremeNote(cat, o) + tuneNote(o.tune, o) + (o.desc ? `<span class="lawdesc">${o.desc}</span>` : '');
       btn.addEventListener('mouseenter', () => {
         if (locked) { setPreview(`<span class="dn">\u{1F512} ${locked.toUpperCase()}</span>` + lawDesc); return; }
         if (isCur) { setPreview(`<span class="dc">${o.name.toUpperCase()} — NUVARANDE LAG</span>` + lawDesc); return; }
-        const dm = diffMods(o.mods, cur?.mods);
+        const dm = diffMods(xlMods(cat, o), xlMods(cat, cur));   // 5.42: med lättnaden för stora, stabila riken
         setPreview(`<span class="dc">${def.name.toUpperCase()} \u{2192} ${o.name.toUpperCase()} — KOSTAR ${cost} \u{2696}\u{FE0F}</span> &nbsp; `
           + deltaHtml(dm) + indicatorPreview(dm, { ...s.nation.laws, [cat]: o.id }, cat, o) + lawDesc);
       });
@@ -14299,7 +14463,7 @@ function startTV(wantCode) {
         // V5.12: spelaren bytte namn på sitt land — alla ska se det direkt
         const player = state.players.find((p) => p.id === peerId);
         if (!player) return;
-        player.realm = String(d?.realm || '').replace(/[<>"&]/g, '').slice(0, 22);
+        player.realm = String(d?.realm || '').replace(/[<>"&]/g, '').slice(0, 32);
         broadcastState();
         applyState();
         if (player.realm) toast(`✏️ ${player.name.toUpperCase()}S LAND HETER NU ${player.realm.toUpperCase()}`, 'amber', 6000);
@@ -14334,7 +14498,7 @@ function startTV(wantCode) {
           ? { name: String(d.formation.name).slice(0, 40), icon: String(d.formation.icon || '').slice(0, 4) }
           : null;
         player.factionIcon = d?.faction || '';
-        player.realm = String(d?.realm || '').replace(/[<>"&]/g, '').slice(0, 22);   // V5.12: nytt landsnamn
+        player.realm = String(d?.realm || '').replace(/[<>"&]/g, '').slice(0, 32);   // V5.12: nytt landsnamn
         player.flagSpec = d?.flagSpec ? cleanSpec(d.flagSpec) : null;   // V5.20
         player.boost = d?.boost && typeof d.boost === 'object' ? d.boost : {};
         player.kenneyRow = Number(d?.kenneyRow) || 8;
@@ -15059,7 +15223,7 @@ async function migrateLegacySave() {
   const ideo = IDEOLOGIES[g.solo?.nation?.ideology];
   const meta = g.mode === 'tv'
     ? { id: newSaveId(), mode: 'tv', name: `TV-RUM ${g.code || '?'}`, code: g.code || '', players: (g.players || []).length, day: 0, version: g.version, at: g.at || Date.now() }
-    : { id: newSaveId(), mode: 'solo', name: (g.solo.ident?.renamed && g.solo.ident.short) || svName(home, '') || 'MITT RIKE',
+    : { id: newSaveId(), mode: 'solo', name: (ownName(g.solo) && g.solo.ident.short) || svName(home, '') || 'MITT RIKE',
       home, a2: alpha2(home) || '', country: svName(home, ''), color: g.solo.color || '', day: g.day || 1,
       countries: Object.keys(g.solo.claims || {}).length, ideo: ideo ? `${ideo.icon || ''} ${ideo.name}` : '',
       leader: g.solo.leader?.n || '', money: Math.round(g.solo.res?.money || 0), version: g.version, at: g.at || Date.now(),
@@ -15213,7 +15377,7 @@ function startNationSync() {
       leader: s.leader?.n || '',
       leaderDesc: s.leader ? leaderDesc(s.leader) : '',
       formation: s.nation.formation ? { name: s.nation.formation.name, icon: s.nation.formation.icon } : null,
-      realm: s.ident?.renamed ? s.ident.short : '',   // V5.12
+      realm: ownName(s) ? s.ident.short : '',   // V5.12 · 5.42: också rikets namn
       flagSpec: s.flag?.type === 'custom' ? s.flag.spec : null,   // V5.20: egen flagga syns för de andra
       faction: FACTIONS[s.faction]?.icon || '',
       boost: battleBoost(),                       // stridsbonus, så PvP blir rättvist
@@ -15401,7 +15565,7 @@ function applyEraNames() {
   const s = state.solo;
   if (state.mode !== 'solo' || !s?.era) return;
   for (const [cid, n] of Object.entries(eraOf(s.era)?.names || {})) {
-    if (cid === s.home && s.ident?.renamed) continue;
+    if (cid === s.home && ownName(s)) continue;
     setCountryName(cid, n);
   }
 }

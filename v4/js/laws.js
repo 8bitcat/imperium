@@ -734,7 +734,7 @@ export const LAWS = {
 // spärrar och sina statistikeffekter, som ideologies.js och statistics.js läser
 for (const [cat, L] of Object.entries(NEW_LAWS)) {
   if (LAWS[cat]) continue;
-  LAWS[cat] = { name: L.name, icon: L.icon, options: L.options };
+  LAWS[cat] = { name: L.name, icon: L.icon, options: L.options, ...(L.extreme ? { extreme: true } : {}) };   // 5.42: ytterlighetslagarna
   L.__merged = true;
 }
 

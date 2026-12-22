@@ -25,6 +25,10 @@ import './flagsymbols-djur.js';
 import './flagsymbols-natur.js';
 import './flagsymbols-stad.js';
 import './flagsymbols-tecken.js';
+// 5.42: de politiska symbolerna (sex nya kategorier)
+import './flagsymbols-politik.js';
+import './flagsymbols-rorelse.js';
+import './flagsymbols-statsmakt.js';
 export { SYMBOLS, SYMBOL_CATS };
 
 export const PALETTE = [

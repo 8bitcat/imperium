@@ -15,6 +15,9 @@ export const SYMBOL_CATS = [
   ['heraldik', 'KRONOR & HERALDIK'], ['skoldar', 'SKÖLDAR & MÄRKEN'], ['kunskap', 'KUNSKAP & STAT'], ['vetenskap', 'VETENSKAP & TEKNIK'],
   ['byggnader', 'BYGGNADER'], ['fordon', 'FORDON & RESOR'], ['hantverk', 'HANTVERK & ARBETE'], ['sport', 'SPORT & LEK'],
   ['tecken', 'TECKEN & SYMBOLER'], ['ornament', 'ORNAMENT'], ['abstrakt', 'ABSTRAKT'],
+  // 5.42 (Carl 12-22: «utöka också flaggskaparen enormt mycket med politiska symboler»): flagsymbols-politik/-rorelse/-statsmakt.js
+  ['ideologi', 'IDEOLOGI & PARTIER'], ['revolution', 'REVOLUTION & ARBETE'], ['rorelse', 'RÖRELSER & PROTEST'], ['fred', 'FRED & ENIGHET'],
+  ['statsmakt', 'STAT & DEMOKRATI'], ['emblem', 'STATSEMBLEM'],
 ];
 
 // ---------- små ritverktyg ----------

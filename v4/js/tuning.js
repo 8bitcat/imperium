@@ -41,6 +41,16 @@ export const POWER = {
 // Statistiken: '+' gånger fx, '*' upphöjt till exp, '~' drar starkare
 export const FX_POWER = { fx: 5, exp: 4, pull: 2.5, lo: 0.01, hi: 12 };
 
+// 5.42 YTTERLIGHETSLAGARNA (Carl 12-22: «dessa lagar är extremt kraftfulla. Mycket mer än vanliga lagar»): lagar med
+// `extreme: true` har tio val, 💀4 … 💀1, två i mitten, ✨1 … ✨4. Kraften följer nivån (`level`) i stället för powerOf:
+// F gånger det som skrevs (nivå 1 ungefär som ett starkt vanligt ✨, nivå 4 fem gånger det). Statistiken skalas med `fx`.
+export const XL = {
+  F: { 1: 6, 2: 8.5, 3: 11, 4: 14 },
+  fx: { 1: 0.8, 2: 1, 3: 1.3, 4: 1.6 },
+  brutalBad: 0.35,
+  maxF: 14,
+};
+
 // 💀 Spridning: det här drabbas också av ett brutalt val (bara det valet inte redan rör).
 // Värdena är i en vanlig lags storlek — kraften skalar dem sedan.
 const RIPPLE_ALL = { statepower: 4, freedom: -4, approval: -3, research: -2, unrest: 2 };
@@ -207,15 +217,17 @@ export function applyLawTuning(LAWS) {
           continue;
         }
         const base = tid === 'brutal' ? withRipple(cat, o.mods) : o.mods;
-        const { F, med } = powerOf(L, o, goodSum(base));
+        let { F, med } = powerOf(L, o, goodSum(base));
+        const xl = L.extreme && XL.F[o.level];   // 5.42: ytterlighetslagarna — kraften efter nivån
+        if (xl) F = xl;
         // ✨: lockelsen × kraften, stinget lika mycket (så sprickan svider i samma storlek);
         // 💀: vinsterna × kraften och kostnaderna växer också, men långsammare
-        const bad = tid === 'brutal' ? Math.max(1, F * POWER.brutalBad) : 1;
+        const bad = tid === 'brutal' ? Math.max(1, F * (xl ? XL.brutalBad : POWER.brutalBad)) : 1;
         o.mods = tuneMods(base, { good: F, bad }, POWER.cap);
         if (tid === 'brutal') o.ripple = Object.keys(base).filter((k) => !(k in o.mods0));
         if (o.sting) { o.sting0 = o.sting; o.sting = tuneMods(o.sting, { good: F, bad: F }, POWER.cap); }
         // F = skalan på det som skrevs · power = gånger ett typiskt vanligt val i lagen (det spelaren ser)
-        o.tune = { tier: tid, ...t, good: F, bad, F: Math.round(F * 10) / 10, power: Math.round(goodSum(o.mods) / med * 10) / 10 };
+        o.tune = { tier: tid, ...t, good: F, bad, F: Math.round(F * 10) / 10, power: Math.round(goodSum(o.mods) / med * 10) / 10, ...(xl ? { level: o.level, xl: true } : {}) };
         if (t.stingStart) { o.stingStart = t.stingStart; o.stingDays = t.stingDays; o.honeyFade = t.honeyFade; }
       }
     }
@@ -260,6 +272,7 @@ export function applyFxTuning(LAW_EFFECTS, LAWS, IND) {
       }
       if (!fx) continue;
       const out = {};
+      const xf = (t.xl && XL.fx[t.level]) || 1;   // 5.42: ytterlighetslagarnas nivå
       for (const [id, arr] of Object.entries(fx)) {
         const better = IND[id]?.better;
         const [op, n, k] = arr;
@@ -272,8 +285,8 @@ export function applyFxTuning(LAW_EFFECTS, LAWS, IND) {
           const good = !better ? t.tier === 'brutal' : (better === 'high' ? up : !up);
           if (!good && t.tier === 'utopia') { out[id] = arr; continue; }
           out[id] = op === '+'
-            ? ['+', r3(n * FX_POWER.fx)]
-            : ['*', Math.max(FX_POWER.lo, Math.min(FX_POWER.hi, r3(Math.exp(Math.log(n) * FX_POWER.exp))))];
+            ? ['+', r3(n * FX_POWER.fx * xf)]
+            : ['*', Math.max(FX_POWER.lo, Math.min(FX_POWER.hi, r3(Math.exp(Math.log(n) * FX_POWER.exp * xf))))];
           continue;
         }
         if (!better || (op !== '+' && op !== '*')) { out[id] = arr; continue; }
@@ -302,6 +315,7 @@ export function tuneNote(t, o = null) {
   // V5.20: ✨ och 💀 mäts mot lagens vanliga val
   if (t.tier === 'utopia' || t.tier === 'brutal') {
     const parts = [
+      t.xl ? `NIVÅ ${t.level} AV 4` : '',
       `${fx(t.power)} GÅNGER STARKARE ÄN LAGENS VANLIGA VAL`,
       t.tier === 'brutal' ? `SLÅR IGENOM PÅ NÅGRA DAGAR, STATISTIKEN ${t.indSpeed} GÅNGER FORTARE` : `SLÅR IGENOM ${fx(t.speed)} GÅNGER FORTARE`,
       t.cost < 1 ? `${Math.round((1 - t.cost) * 100)} % BILLIGARE` : '',

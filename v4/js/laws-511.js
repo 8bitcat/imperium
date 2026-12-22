@@ -39,11 +39,19 @@ import * as p25 from './laws511/part25.js';
 import * as p26 from './laws511/part26.js';
 // 12-21: två minoritetslagar till — hatbrotten och nomaderna/de resande (del 27)
 import * as p27 from './laws511/part27.js';
+// 5.42 YTTERLIGHETSLAGARNA (Carl 12-22): 18 lagar med tio val vardera (💀4 … 💀1, två i mitten, ✨1 … ✨4),
+// `extreme: true` — de visas i en egen flik i LAGAR (del 28–33)
+import * as p28 from './laws511/part28.js';
+import * as p29 from './laws511/part29.js';
+import * as p30 from './laws511/part30.js';
+import * as p31 from './laws511/part31.js';
+import * as p32 from './laws511/part32.js';
+import * as p33 from './laws511/part33.js';
 
 export const EXTRAS_511 = {};
 export const FX_511 = {};
 export const NEW_511 = {};
-for (const p of [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, p27]) {
+for (const p of [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13, p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25, p26, p27, p28, p29, p30, p31, p32, p33]) {
   // samma lag kan få val från flera delar — listorna läggs efter varandra
   for (const [cat, list] of Object.entries(p.EXTRAS || {})) (EXTRAS_511[cat] ||= []).push(...list);
   Object.assign(NEW_511, p.NEW || {});
