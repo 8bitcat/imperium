@@ -104,13 +104,15 @@ byt('Turbaserat rutnät à la Advance Wars.', 'Turbaserat rutnät.');
 byt('Realtidsstrid à la Red Alert i landets biom', 'Realtidsstrid i landets biom');
 // 3D från första starten + appens inställningar, före main.js. Menyerna (meny.js) körs också före main.js:
 // de fångar webbens hovringar när main.js lägger dem.
-const appCfg = { bundle: CFG.bundle, admob: CFG.admob || {} };
+const SPELV = fs.readFileSync(path.join(V4, 'js', 'main.js'), 'utf8').match(/export const VERSION = '([^']+)'/)[1];   // självuppdateringen (appupdate.js)
+const appCfg = { bundle: CFG.bundle, version: SPELV, admob: CFG.admob || {} };
 byt('<script type="module" src="js/main.js"></script>',
   `<script>
   window.IM_APP = ${JSON.stringify(appCfg)};
   window.IM_LJUD = { bas: 'https://8bitcat.github.io/imperium/v4/assets/ljud/' };   // nya ljud via push, appens kopia som reserv
   try { if (localStorage.getItem('imperium.mode3d') === null) localStorage.setItem('imperium.mode3d', '1'); } catch (e) { /* privat läge */ }
 </script>
+<script src="app/appupdate.js"></script>
 <script src="app/meny.js"></script>
 <script type="importmap">{"imports":{"three":"./app/three/three.module.js","three/addons/":"./app/three/addons/"}}</script>
 <script type="module" src="js/main.js"></script>
@@ -119,6 +121,7 @@ byt('<script type="module" src="js/main.js"></script>',
 <script src="app/flerspel/data.js"></script>
 <script src="app/flerspel8.js"></script>
 <script src="app/stats8.js"></script>
+<script src="app/balans8.js"></script>
 <script src="app/app.js"></script>
 <script src="app/notiser.js"></script>
 <script src="app/jul.js"></script>
@@ -247,8 +250,9 @@ const sprakFiler = [];
     // flerspel: apparnas namn i App Store (egennamn, översätts inte)
     if (e.isDirectory()) { if (!['three', 'vendor', 'i18n', 'flerspel'].includes(e.name)) ga(p); continue; }
     // stats8.js: 8bitcat-statistiken, kopierad oförändrad från stats-server/klient (inga texter att översätta)
+    // balans8.js: händelserna till balansagenten, oförändrad från balansagenten/klient · appupdate.js: bara konsoltexter
     // flerspel8.js: dela-länken och Fler spel, kopierad oförändrad från appar-8bitcat/klient (likaså)
-    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8|flerspel8)\.js$/.test(e.name)) sprakFiler.push(p);
+    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8|balans8|flerspel8|appupdate)\.js$/.test(e.name)) sprakFiler.push(p);
   }
 })(WWW);
 const sprakKod = sprakFiler.map((p) => fs.readFileSync(p, 'utf8'));

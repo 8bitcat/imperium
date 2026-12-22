@@ -18,6 +18,7 @@ let package = Package(
         .package(name: "CapacitorLocalNotifications", path: "plugins/local-notifications"),
         .package(name: "CapacitorPushNotifications", path: "plugins/push-notifications"),
         .package(name: "CapacitorShare", path: "plugins/share"),
+        .package(name: "CapgoCapacitorUpdater", path: "plugins/capacitor-updater"),
         .package(name: "CapgoNativePurchases", path: "plugins/native-purchases"),
     ],
     targets: [
@@ -32,6 +33,7 @@ let package = Package(
                 .product(name: "CapacitorLocalNotifications", package: "CapacitorLocalNotifications"),
                 .product(name: "CapacitorPushNotifications", package: "CapacitorPushNotifications"),
                 .product(name: "CapacitorShare", package: "CapacitorShare"),
+                .product(name: "CapgoCapacitorUpdater", package: "CapgoCapacitorUpdater"),
                 .product(name: "CapgoNativePurchases", package: "CapgoNativePurchases"),
             ]
         ),

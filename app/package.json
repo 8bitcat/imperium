@@ -16,6 +16,7 @@
     "@capacitor/local-notifications": "8.3.1",
     "@capacitor/push-notifications": "8.1.2",
     "@capacitor/share": "8.0.3",
+    "@capgo/capacitor-updater": "8.54.3",
     "@capgo/native-purchases": "^8.11.0",
     "three": "0.172.0"
   },

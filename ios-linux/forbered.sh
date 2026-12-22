@@ -40,7 +40,7 @@ tr -d '\r' < "$IOS/SceneDelegate.swift" > "$UT/Sources/$APPNAMN/SceneDelegate.sw
 
 mkdir -p "$UT/plugins"
 for p in @capacitor-community/admob @capacitor-community/in-app-review @capacitor/app @capacitor/local-notifications \
-         @capacitor/push-notifications @capacitor/share @capgo/native-purchases; do
+         @capacitor/push-notifications @capacitor/share @capgo/capacitor-updater @capgo/native-purchases; do
   n=${p#*/}
   rsync -a --exclude android --exclude node_modules "$APP/node_modules/$p/" "$UT/plugins/$n/"
   # npm-paketen saknar ibland testmappar som deras Package.swift pekar på (capgo-updater) – SwiftPM vägrar då

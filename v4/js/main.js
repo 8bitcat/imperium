@@ -39,7 +39,7 @@ import { SENT_V, CRIMES as SENT_CRIMES, CRIME_IDS as SENT_IDS, TYPES as SENT_TYP
   METHODS as SENT_METHODS, stepMethod, fearLevel, FEAR_NAME, typeChoice as sentTypeChoice, pickVerdict } from './sentencing.js';   // STRAFFEN (+ V5.28 avrättningsmetoderna och rädslan, V5.31 STRAFFEN V3)
 import { CRIME_IDX_KEYS } from './statistics.js';
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
-  tierOf, tierCost, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
+  tierOf, tierCost, researchDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
 import { MODIFIERS, modifierMods, tickModifiers, tickTrend, grant as grantMod, revoke as revokeMod, activeList as modList } from './modifiers.js';
 import { EVENTS, pickEvent, pickWeighted, affordable, EVENT_COUNT, EVENT_BY_ID, nextEventGap, fillText, rollNext } from './events.js';
 import { DEV_MAX, DEV_STEP, DEV_KINDS, DEV_RAMP, stepCost, devOf, raiseDev, realmDev, devMods, devModsRealm, tradeDevFactor, devColor, devLabel, devColorMap, aiDevStep } from './development.js';
@@ -1936,6 +1936,7 @@ function initNation(countryId) {
   enforceRequirements(s.nation);
   s.res = { money: 500, man: 20, rp: 0, pp: 100 };
   s.extra = {};
+  s.forskTakt = state.mode === 'solo' ? 2 : undefined;   // BALANSRUNDAN: forskningens takt (research.js), bara nya solopartier
   s.clock = { day: 1, paused: false, acc: 0, msPerDay: 2000 };
   // huvudstaden startar med en gratis kasern — utan den kan inget infanteri byggas
   const capIdx = Math.max(0, (state.cities[countryId] || []).findIndex((x) => x.c));
@@ -12798,7 +12799,7 @@ function renderResearchTab(body) {
             + (need.length ? ` <span class="dn">\u{1F512} KRÄVER ${need.map((m) => `${RESEARCH[m.branch].name.toUpperCase()} T${m.tier}`).join(', ')}</span>` : '')
             + (t.desc ? ` <span class="desc">${t.desc}</span>` : '')
             + researchIndNote(bid);   // V5.24: vad nivån gör med statistiken
-          setPreview(`<span class="dc">${tag} ${t.name.toUpperCase()} — ${cost} \u{1F52C} · CA ${Math.ceil(tierDays(i) / speed)} DAGAR</span> &nbsp; ` + deltaHtml(t.mods || {}) + extra);
+          setPreview(`<span class="dc">${tag} ${t.name.toUpperCase()} — ${cost} \u{1F52C} · CA ${Math.ceil(researchDays(bid, i, s.forskTakt) / speed)} DAGAR</span> &nbsp; ` + deltaHtml(t.mods || {}) + extra);
         });
         box.addEventListener('mouseleave', () => setPreview());
         box.addEventListener('click', () => {
@@ -12808,7 +12809,7 @@ function renderResearchTab(body) {
           if (q.length >= RESEARCH_QUEUE_MAX) { warn(`MAX ${RESEARCH_QUEUE_MAX} PROJEKT I KÖN`); return; }
           if (s.res.rp < cost) { warn(`KRÄVER ${cost} \u{1F52C} — DU HAR ${s.res.rp}`); return; }
           s.res.rp -= cost;
-          const days = tierDays(i);
+          const days = researchDays(bid, i, s.forskTakt);
           (s.researchQueue ||= []).push({ branch: bid, tier: i + 1, name: t.name, left: days, total: days, unlock: t.unlock });
           renderBuildCorner(); renderResbar(); renderNationTab();
           toast(q.length
@@ -15172,6 +15173,7 @@ function gamePayload() {
         ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
         space: s.space || null,   // V5.33 RYMDEN
         era: s.era || null,   // HISTORISKA STARTÅR
+        forskTakt: s.forskTakt,   // BALANSRUNDAN
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -15495,6 +15497,7 @@ function resumeGame(g, id = null, meta = null) {
       Object.assign(s, g.solo, {
         known: new Set(g.solo.known || []),
         clock: { day: g.day || 1, paused: false, acc: 0, msPerDay: 2000 },
+        forskTakt: g.solo.forskTakt,     // saknas i äldre partier: de behåller sin forskningstid
         moving: [], votes: [],           // marscher går på wall-clock och kan inte sparas
         // V5: äldre sparfiler saknar dessa fält — utan defaults kraschar tickDay
         mods: g.solo.mods || {}, seenEvents: g.solo.seenEvents || {},

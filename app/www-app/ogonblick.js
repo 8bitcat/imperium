@@ -6,8 +6,9 @@
 //     väntar medan rutan syns (spelvy.js lappkö) och kommer sedan en åt gången.
 //   • DET NYA LANDET (m16): efter den första erövringen förklarar ett kort integrationen och vad «saknar landgräns»
 //     betyder, med vad man gör åt det. Väntar tills guiden är klar och inget annat ligger framme.
-//   • STARTPAKETET SOM ERBJUDANDE (p2): en gång, efter första segern eller första nederlaget. Inget nytt pris: kortet
-//     visar startpaketet (49 kr) och det ligger först i butiken i 48 timmar.
+//   • STARTPAKETET SOM ERBJUDANDE (p2): en gång, efter första segern eller första nederlaget. Inget nytt pris och ingen
+//     tidsgräns: kortet visar startpaketet (49 kr), som alltid ligger först i butiken.
+//   • ETT ERBJUDANDE PER SPELPASS (balansrundan 12-22): startpaketet kommer före MOBILISERING, och aldrig båda i samma pass.
 //   • MÄTNINGEN (p1): arme_byggd, krig_rattfardigat, strid (vinst/forlust), erbjudande_visat. Köpen mäts i app.js.
 // Webbens main.js lämnar spåren: state.lastDefeat, state.lastVictory, state.firstConquest.
 (() => {
@@ -28,6 +29,10 @@
   const lugnt = () => !S()?.battle && !document.documentElement.classList.contains('gaktiv') && !document.documentElement.classList.contains('sverovrar') && !window.__kamera?.vantar?.()
     && !document.querySelector('.overlay.show, #battle.show, #nation.show, #eventovl.show, #msheet.show, #appmeny.oppen, #appogk.show');
 
+  // ett spelpass slutar när appen startas om eller har legat undan i en halvtimme
+  let passErbjud = false, undan = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) undan = Date.now(); else if (undan && Date.now() - undan > 30 * 60000) passErbjud = false; });
+
   // ---------- NEDERLAGET ----------
   let sagNederlag = 0;
   async function nederlag(d) {
@@ -38,8 +43,10 @@
     if (!kort) return;
     kort.classList.remove('ogin'); void kort.offsetWidth; kort.classList.add('ogin', 'ogskak');
     $('#ogmob')?.remove();
+    if (!st.p2 || passErbjud) return;   // startpaketet visas först (efterat), och bara ett erbjudande per pass
     const p = B()?.produkt?.('manskap');
     if (!p) return;
+    passErbjud = true;
     const box = document.createElement('div');
     box.id = 'ogmob';
     box.innerHTML = `<div class="ogmobt">\u{1FA96} ${'VILL DU INTE VÄNTA?'}</div>
@@ -134,15 +141,15 @@
       </ul>`, [['OK', 'amber', (b, ov) => stang(ov)]]);
   }
   async function erbjudande(plats) {
-    st.p2 = { visad: Date.now(), till: Date.now() + 48 * 3600e3, plats };
+    passErbjud = true;
+    st.p2 = { visad: Date.now(), plats };
     spara();
     const p = B()?.produkt?.('start');
     if (!p) return;
     stat('erbjudande_visat', { plats, sku: 'start' });
-    const ov = kort(`<div class="ogband">\u{2B50} BÄSTA KÖPET</div>
+    const ov = kort(`<div class="ogband">\u{2B50} BILLIGARE ÄN VAR FÖR SIG</div>
       <div class="logo" style="font-size:14px">${esc(p.namn)}</div>
       <div class="ogtext">${esc(p.text)}${p.mer ? `<br><b>+${esc(p.mer)}</b>` : ''}</div>
-      <div class="ogtext ogtid">${'LIGGER FÖRST I BUTIKEN I 48 TIMMAR'}</div>
       <div class="ogmobm"></div>`, [
       [`${'KÖP'} <span class="ogpris"></span>`, 'amber', async (b, ov) => {
         b.disabled = true;
@@ -189,7 +196,7 @@
     const { plats } = efterStrid;
     efterStrid = null;
     if (plats === 'seger' && !st.s7 && kanProva()) { provaRymden(); return; }
-    if (!st.p2 && !(plats === 'nederlag' && st.mobKopt) && solo()?.home) erbjudande(plats);
+    if (!st.p2 && !passErbjud && solo()?.home) erbjudande(plats);
   }
 
   // ---------- mätningen (p1): förband och krig ----------

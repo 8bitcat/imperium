@@ -133,7 +133,9 @@
   // per dag som i webbspelets tickDay (main.js): politisk makt 2 + 4 % av polpower, rekryter 2 + 6 % av manpower
   const statRaw = (s, k) => s.stats?.[k]?.raw ?? s.stats?.[k]?.total ?? 0;
   const PER_DAG = {
-    pengar: (s) => API().moneyPerDay?.() || 0,
+    // (balansen 12-22) hela dagsinkomsten: byggnadernas avkastning minus driften räknas med. Förut räknades bara länderna, så att
+    // «ett halvårs inkomst» blev en bråkdel för den som byggt mycket. Aldrig mindre än förut.
+    pengar: () => { const m = API().moneyPerDay?.() || 0; let b = null; try { b = API().buildingYield?.(); } catch { /* */ } return m + Math.max(0, (b?.money || 0) - (b?.upkeep || 0)); },
     rp: () => API().researchIncome?.()?.total || 0,
     pp: (s) => Math.max(0, Math.round(2 + statRaw(s, 'polpower') * 0.04)),
     man: (s) => Math.max(0, Math.round(2 + statRaw(s, 'manpower') * 0.06)),
@@ -341,10 +343,10 @@
     lista.innerHTML = '';
     // öppnad från FYLL PÅ: det som saknas först (och startpaketet, som har lite av allt), markerat
     const tips = (p) => !!butikTyp && (p.typ === butikTyp || p.id === 'start');
-    // ordningen (apprapporten u6): BÄSTA KÖPET (startpaketet), expeditionen, FYLL PÅ, sist faktionerna och rymden.
+    // ordningen (balansrundan 12-22, ersätter u6): startpaketet, det som är ditt för alltid, sist det som förbrukas.
     // Inga priser ändras. Öppnad från FYLL PÅ: det som saknas först, som förut.
-    const grupp = (p) => p.id === 'start' ? 0 : p.typ === 'paket' ? 1 : ['pengar', 'rp', 'pp', 'man'].includes(p.typ) ? 2 : 3;
-    const RUBRIK = ['\u{2B50} BÄSTA KÖPET', '', 'FYLL PÅ', 'FAKTIONER, RYMDEN OCH MER'];
+    const grupp = (p) => p.id === 'start' ? 0 : forbruk(p) ? 2 : 1;
+    const RUBRIK = ['\u{2B50} BILLIGARE ÄN VAR FÖR SIG', 'FAKTIONER, RYMDEN OCH MER', 'FYLL PÅ'];   // (förut «BÄSTA KÖPET» – inga siffror bakom)
     const sorterad = PRODUKTER.map((p, i) => [p, i]).sort((a, b) => grupp(a[0]) - grupp(b[0]) || a[1] - b[1]).map((x) => x[0]);
     const ordning = butikTyp ? [...sorterad.filter(tips), ...sorterad.filter((p) => !tips(p))] : sorterad;
     let forra = -1;
@@ -598,6 +600,7 @@
       if (!native() || !solo()) return;
       for (const m of ml) for (const n of m.addedNodes) {
         const typ = n.nodeType === 1 && n.classList.contains('red') ? bristAv(n.textContent || '') : null;
+        if (typ && solo()?.forskTakt === 2) window.balans8?.valutaSlut();
         if (typ) requestAnimationFrame(() => visaFyllPa(typ, n));   // efter att varningen fått sin plats
       }
     }).observe(t, { childList: true });
@@ -1211,6 +1214,11 @@
     if (!s?.home || !s.nation) return;
     steg('intro_klar');
     if ((s.clock?.day | 0) >= 120) steg('ett_ar');
+    // balans8 (balansrundan 12-22): speltiden till var tionde forskningsnivå och till första gången något inte räckte till.
+    // Bara partier med den nya forskningstakten, så att siffrorna går att jämföra med balansagentens.
+    if (s.forskTakt !== 2 || document.hidden || s.clock?.paused) return;
+    window.balans8?.tick(5);
+    window.balans8?.niva(Math.floor(Object.values(s.nation.research || {}).reduce((a, x) => a + (+x || 0), 0) / 10));
   }
 
   // ---------- startmenyn (apprapporten m2) ----------
