@@ -1,4 +1,4 @@
-# Överlämning (Imperium) – 2026-12-22 morgon
+# Överlämning (Imperium) – 2026-12-22, fönstret stängs
 
 **Läget nu:** appen 1.6.4 är godkänd och ute i App Store (22 dec), och webben 5.41.0 är live. Inget arbete pågår. Ingen vakt, loop, byggkö eller
 grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
@@ -9,6 +9,8 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
 - Byggloggen: scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\315618319302\scratchpad\bygg164c.log` (VALID kl. 22:20).
   Där finns också inskickskoll: 0 fel, 4 varningar.
 - BESLUT.md: raderna för 2026-12-21 och 2026-12-22.
+- Kollat 22 dec efter släppet: `asc-ppo.mjs lage` visar 8a501d5c APPROVED (inte stoppat). Bygge 34:s Info.plist har schemat
+  `imperium` och `public/app/app.js` har `@kris`, och marknad-test öppnade krisen via länken (`.smoke/marknad-kris.png`).
 - Apprapporternas framsteg: imperium-guide 48/49 och imperium 42/43.
 
 ## Klart
