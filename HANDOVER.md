@@ -1,7 +1,17 @@
-# Överlämning (Imperium) – 2026-12-21 sen kväll
+# Överlämning (Imperium) – 2026-12-22, fönstret stängs
 
 **Läget nu:** appen 1.6.4 är inskickad och webben 5.41.0 är live. Inget arbete pågår. Ingen vakt, loop, byggkö eller
-grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+grafikkortsjobb körs från den här sessionen. Byggjobbet bygg:288 (job-000373) är klart och borta ur kön. Äldre
+överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+
+**Väck mig när:** Apple har godkänt 1.6.4 (READY_FOR_SALE). Gör då punkterna under «Väntar» i den här ordningen: s2-händelsen,
+sedan PPO-testet. Blir 1.6.4 avvisad: läs Apples svar, rätta, bygg nästa bygge (35) och skicka in igen.
+
+**Bevis:**
+- Byggloggen: scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\315618319302\scratchpad\bygg164c.log` (VALID kl. 22:20).
+  Där finns också inskickskoll: 0 fel, 4 varningar.
+- BESLUT.md: raderna för 2026-12-21.
+- Apprapporternas framsteg: imperium-guide 47/49 och imperium 41/43.
 
 ## Klart
 
