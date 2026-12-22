@@ -19,6 +19,7 @@
 // till ett lager. main.js sparar den som state.solo.flag = { type: 'custom', spec } och ritar den överallt där
 // flaggan syns: landsfakta, NATION-rubriken, passet och arméns banér på globen.
 
+import { ikonSvg } from './ikoner.js';
 import { SYMBOLS, SYMBOL_CATS, registerOld, symbolDraw } from './flagsymbols.js';
 // 5.38: flera hundra nya symboler i elva nya kategorier (läses in efter biblioteket, före registerOld nedan)
 import './flagsymbols-djur.js';
@@ -529,7 +530,7 @@ function layerSvg(L, layout, W, H, ratio) {
       const out = L.o && L.w > 0 ? `<g stroke="${L.o}" stroke-width="${L.w * 2}" stroke-linejoin="round">${shapeSvg(L.s, L.o)}</g>` : '';
       return `<g transform="translate(${F(sx)} ${F(sy)})${rot} scale(${(mir * s).toFixed(4)} ${s.toFixed(4)}) translate(-50 -50)">${out}${shapeSvg(L.s, L.c)}</g>`;
     }
-    return `<g transform="translate(${F(sx)} ${F(sy)})${rot}${L.m ? ' scale(-1 1)' : ''}"><text x="0" y="${F(sz * 0.05)}" font-size="${F(sz * 0.82)}" text-anchor="middle" dominant-baseline="central" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">${esc(L.s)}</text></g>`;
+    return `<g transform="translate(${F(sx)} ${F(sy)})${rot}${L.m ? ' scale(-1 1)' : ''}">${ikonSvg(L.s, sz) || `<text x="0" y="${F(sz * 0.05)}" font-size="${F(sz * 0.82)}" text-anchor="middle" dominant-baseline="central" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">${esc(L.s)}</text>`}</g>`;
   }).join('');
 }
 

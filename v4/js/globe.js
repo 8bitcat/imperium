@@ -1435,7 +1435,7 @@ export class Globe {
     const iconPx = this.zoom >= 2 ? 13 : 10;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.font = `${iconPx}px "Segoe UI Emoji", sans-serif`;
+    x.font = `${iconPx}px "Press Start 2P", "Segoe UI Emoji", sans-serif`;
     for (const m of this.resourceMarkers) {
       if (!this._front(m.ll, 1.02)) continue;
       const p = this._project(m.ll);

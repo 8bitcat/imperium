@@ -9,6 +9,7 @@
 // kan resa till utan visum, och passets styrka jämfört med världens (PASSETS STYRKA).
 // Rikets symboler bor också här: statsvapnet (armsSvg), valspråket, nationalsången,
 // nationaldagen, nationaldjuret, valutan och statschefens titel.
+import { ikonSvg, harIkon } from './ikoner.js';
 import { OFFICIAL } from './country-data.js';
 import { SHAPES, EMOJI, shapeSvg } from './flagmaker.js';
 
@@ -171,7 +172,7 @@ export function armsSvg(arms0, size = 60) {
   const cc = colorOk(a.chargeColor, '#ffcd00');
   const charge = SHAPES[a.charge]
     ? `<g transform="translate(26 36) scale(0.48)">${shapeSvg(a.charge, cc, f1)}</g>`
-    : a.charge ? `<text x="50" y="62" font-size="40" text-anchor="middle" dominant-baseline="central" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">${esc(a.charge)}</text>` : '';
+    : a.charge ? (harIkon(a.charge) ? `<g transform="translate(50 58)">${ikonSvg(a.charge, 48)}</g>` : `<text x="50" y="62" font-size="40" text-anchor="middle" dominant-baseline="central" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif">${esc(a.charge)}</text>`) : '';
   const crown = a.crown ? '<polygon points="26,16 28,2 38,10 50,0 62,10 72,2 74,16" fill="#e2c26a" stroke="#8a6a1a" stroke-width="1"/><circle cx="50" cy="3" r="2.5" fill="#c8102e"/>' : '';
   const id = 'sh' + Math.random().toString(36).slice(2, 8);
   return `<svg viewBox="0 -4 100 110" width="${size}" height="${Math.round(size * 1.1)}" style="display:block">

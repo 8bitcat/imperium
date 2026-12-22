@@ -174,7 +174,7 @@ export function drawFlag(ctx, flag, x, y, w, h) {
     // symbolen i övre vänstra hörnet (Sovjetunionen, Stjärnbaneret)
     if (flag.cornerBg) { ctx.fillStyle = flag.cornerBg; ctx.fillRect(x, y, w * 0.42, h * 0.54); }
     if (flag.sym) {
-      ctx.font = `${Math.round(h * 0.38)}px "Segoe UI Emoji", sans-serif`;
+      ctx.font = `${Math.round(h * 0.38)}px "Press Start 2P", "Segoe UI Emoji", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = flag.symColor || '#ffffff';
@@ -183,7 +183,7 @@ export function drawFlag(ctx, flag, x, y, w, h) {
     return;
   }
   if (flag.sym) {
-    ctx.font = `${Math.round(h * 0.62)}px "Segoe UI Emoji", sans-serif`;
+    ctx.font = `${Math.round(h * 0.62)}px "Press Start 2P", "Segoe UI Emoji", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(flag.sym, x + w / 2, y + h / 2 + 1);
