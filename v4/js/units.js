@@ -2,7 +2,9 @@
 // (delas av båda stridsprototyperna och klinch-skärmen)
 import { resourcesOf } from './resources.js';
 import { WEALTH_TIER, armySizeOf } from './economy.js';
-import { UNIT_ORDER, normType, splitTypes } from './unittypes.js';
+import { UNIT_ORDER, normType } from './unittypes.js';
+import { FACTIONS } from './factions.js';
+import { forbandFarg } from './forband.js';
 export { UNIT_ORDER, isAir, compText, UNIT_ICON, UNIT_W, normType } from './unittypes.js';
 
 // V5.29: fem förbandstyper (unittypes.js). MEK = lätt mekaniserat, HELI = helikopter, JAKT = stridsflygplan.
@@ -356,142 +358,22 @@ export const BIOMES = {
   },
 };
 
-// ---------- detaljerade pixelsprites (16×14-rutnät, skala s) ----------
-const INK = '#10151c';
-const STEEL = '#4a5562';
-const STEEL_D = '#2a323c';
-const SKIN = '#e8c49a';
-
+// ---------- förbanden (5.43: ritade i kod, forband.js) ----------
+/** Ett förband i en valfri färg (globens banér, battleB), x,y = övre vänstra hörnet, s = hela pixlar per bildpunkt. */
 export function drawUnit(ctx, type, color, x, y, s = 2, facing = 1) {
-  const dark = tint(color, 0.55);
-  const light = lighten(color, 0.4);
-  const r = (px, py, w, h, c) => {
-    const xx = facing === 1 ? x + px * s : x + (16 - px - w) * s;
-    ctx.fillStyle = c;
-    ctx.fillRect(xx, y + py * s, w * s, h * s);
-  };
-  type = normType(type);
-  if (type === 'INF') {
-    r(3, 6, 1, 4, dark);            // ryggsäck
-    r(5, 0, 5, 1, dark);            // hjälmtopp
-    r(4, 1, 7, 2, color);           // hjälm
-    r(4, 2, 7, 1, light);           // hjälmglans
-    r(4, 3, 6, 1, dark);            // hjälmkant
-    r(5, 4, 4, 2, SKIN);            // ansikte
-    r(8, 4, 1, 1, INK);             // öga
-    r(4, 6, 7, 3, color);           // jacka
-    r(4, 6, 7, 1, light);           // axelhighlight
-    r(4, 9, 7, 1, dark);            // bälte
-    r(9, 6, 2, 1, SKIN);            // hand
-    r(8, 7, 7, 1, INK);             // gevär
-    r(14, 6, 2, 1, STEEL);          // mynning
-    r(10, 8, 1, 2, INK);            // magasin
-    r(5, 10, 2, 3, STEEL_D);        // ben
-    r(8, 10, 2, 3, STEEL_D);
-    r(5, 13, 3, 1, INK);            // kängor
-    r(8, 13, 3, 1, INK);
-  } else if (type === 'TANK') {
-    r(3, 0, 1, 3, dark);            // antenn
-    r(8, 4, 7, 1, STEEL_D);         // eldrör
-    r(14, 3, 2, 2, STEEL);          // mynningsbroms
-    r(4, 2, 6, 3, color);           // torn
-    r(4, 2, 6, 1, light);           // tornglans
-    r(6, 1, 2, 1, light);           // lucka
-    r(1, 5, 14, 3, color);          // skrov
-    r(1, 5, 14, 1, light);          // skrovglans
-    r(1, 7, 14, 1, dark);           // skrovskugga
-    r(0, 8, 16, 5, '#232a33');      // band
-    r(0, 8, 16, 1, '#39424e');      // stänkskärm
-    r(2, 10, 2, 2, STEEL);          // hjul
-    r(5, 10, 2, 2, STEEL);
-    r(8, 10, 2, 2, STEEL);
-    r(11, 10, 2, 2, STEEL);
-    r(14, 10, 1, 2, STEEL);
-  } else if (type === 'MEK') {    // lätt mekaniserat — hjulpansarbil med vapenstation
-    r(4, 1, 1, 3, dark);            // antenn
-    r(9, 3, 6, 1, STEEL_D);         // automatkanon
-    r(6, 2, 4, 2, color);           // vapenstation
-    r(6, 2, 4, 1, light);
-    r(1, 4, 14, 4, color);          // skrov
-    r(1, 4, 13, 1, light);          // glans
-    r(13, 5, 2, 2, lighten(color, 0.2));   // sluttande front
-    r(1, 7, 14, 1, dark);           // skugga
-    r(3, 5, 2, 1, '#bfe8ff');       // vinkelspegel
-    r(1, 8, 15, 1, '#39424e');      // stänkskärm
-    for (const x of [1, 5, 9, 12]) { r(x, 9, 3, 3, '#232a33'); r(x + 1, 10, 1, 1, STEEL); }   // hjulen
-  } else if (type === 'HELI') {   // attackhelikopter
-    r(0, 2, 16, 1, STEEL_D);        // huvudrotor
-    r(7, 3, 2, 1, INK);             // rotormast
-    r(0, 4, 1, 3, STEEL);           // stjärtrotor
-    r(1, 5, 6, 1, dark);            // stjärtbom
-    r(6, 4, 7, 4, color);           // kropp
-    r(6, 4, 7, 1, light);
-    r(11, 5, 3, 2, '#bfe8ff');      // kabin
-    r(12, 5, 1, 1, '#ffffff');
-    r(14, 6, 2, 1, STEEL_D);        // nosvapen
-    r(7, 8, 5, 1, dark);            // stubbvinge
-    r(7, 9, 2, 1, STEEL);           // raketkapsel
-    r(7, 10, 7, 1, INK);            // medar
-  } else { // JAKT — stridsflygplan
-    r(0, 6, 1, 2, '#ff9f3e');       // efterbrännare
-    r(1, 6, 1, 2, STEEL_D);         // utblås
-    r(2, 3, 2, 3, dark);            // stjärtfena
-    r(2, 3, 1, 1, light);
-    r(2, 6, 12, 2, color);          // flygkropp
-    r(2, 6, 12, 1, light);          // glans
-    r(14, 6, 2, 1, light);          // nos
-    r(11, 5, 3, 1, '#bfe8ff');      // cockpit
-    r(12, 5, 1, 1, '#ffffff');      // glint
-    r(4, 2, 2, 2, dark);            // övre vinge (svept)
-    r(6, 3, 2, 2, dark);
-    r(8, 4, 2, 2, dark);
-    r(4, 10, 2, 2, dark);           // undre vinge
-    r(6, 9, 2, 2, dark);
-    r(8, 8, 2, 2, dark);
-    r(5, 8, 3, 1, STEEL);           // robotar
-  }
+  const k = Math.max(1, Math.round(s));
+  ctx.drawImage(forbandFarg(type, color, facing, k), Math.round(x) - k, Math.round(y) - k * 2);
 }
 
-// ---------- riktiga krigssprites (BerkleyToreno, CC BY-NC-SA 3.0) ----------
-// Används i klinch-skärmen. Spelarens fordon tonas röda; fiendens tank har
-// en äkta blå livery. Arken pekar åt vänster — facing 1 speglas.
-export const WAR_SPRITES = {};
-const SPRITE_DEFS = {
-  INF:  { fileP: 'apc-wheeled.png', tintP: '#ff5a4a', tintE: '#4fa8ff' }, // infanteriet åker pansarbil till fronten (DANA)
-  MEK:  { fileP: 'apc-wheeled.png', tintP: '#ff5a4a', tintE: '#4fa8ff' }, // lätt mekaniserat (DANA)
-  TANK: { fileP: 'tank-tan.png', fileE: 'tank-blue.png', tintP: '#ff5a4a', tintE: '#4fa8ff', enemyPretinted: true },
-  HELI: { fileP: 'heli-gray.png', tintP: '#ff5a4a', tintE: '#4fa8ff' },
-  // JAKT har ingen sprite: klinchskärmen ritar pixeljaktplanet (drawUnit)
-};
-const spriteCache = new Map();
-
-export function loadWarSprites(base = 'assets/sprites/') {
-  for (const [type, def] of Object.entries(SPRITE_DEFS)) {
-    for (const [side, file] of [['P', def.fileP], ['E', def.fileE || def.fileP]]) {
-      const img = new Image();
-      img.onload = () => { WAR_SPRITES[type + '_' + side] = img; };
-      img.src = base + file;
-    }
-  }
-}
-
-// Byt spelarens sprites + enhetsnamn till vald faktion (fiendens blå behålls)
-export function applyFaction(faction, base = 'assets/sprites/') {
-  for (const [type, file] of Object.entries(splitTypes({ ...(faction.sprites || {}) }))) {
-    if (!SPRITE_DEFS[type]) SPRITE_DEFS[type] = { tintP: '#ff5a4a', tintE: '#4fa8ff' };
-    // fienden behåller standardspriten (blåtonad) — lås fast den innan bytet
-    if (!SPRITE_DEFS[type].fileE) SPRITE_DEFS[type].fileE = SPRITE_DEFS[type].fileP;
-    SPRITE_DEFS[type].fileP = file;
-  }
-  if (faction.color) {
-    for (const def of Object.values(SPRITE_DEFS)) def.tintP = faction.color;
-  }
+// Spelarens fraktion: förbandens namn och vilken armé striderna ritar
+let AKTIV = null;
+export const activeFaction = () => AKTIV;
+export function applyFaction(faction) {
+  AKTIV = Object.keys(FACTIONS).find((k) => FACTIONS[k] === faction) || null;
   for (const T of UNIT_ORDER) UNIT_TYPES[T].name = UNIT_TYPES[T].baseName;   // ett fraktionsbyte nollar förra namnen
   for (const [k, n] of Object.entries(faction.unitNames || {})) {
     if (UNIT_TYPES[k]) UNIT_TYPES[k].name = n;
   }
-  spriteCache.clear();
-  loadWarSprites(base);
 }
 
 // V5.33 RYMDEN: i striderna mot de främmande arterna ritas fiendens förband av aliens-art.js (setEnemySkin)
@@ -502,37 +384,6 @@ export function enemySkin() { return ENEMY_SKIN; }
 let OWN_SKIN = null;
 export function setOwnSkin(fn) { OWN_SKIN = fn || null; }
 export function ownSkin() { return OWN_SKIN; }
-
-export function warSprite(type, side, facing) {
-  type = normType(type);
-  if (side === 1 && ENEMY_SKIN?.big) return ENEMY_SKIN.big(type, facing);
-  if (side !== 1 && OWN_SKIN?.big) return OWN_SKIN.big(type, facing);
-  const def = SPRITE_DEFS[type];
-  if (!def) return null;
-  const imgKey = type + '_' + (side === 1 ? 'E' : 'P');
-  const img = WAR_SPRITES[imgKey];
-  if (!img) return null;
-  const key = imgKey + '|' + facing;
-  if (spriteCache.has(key)) return spriteCache.get(key);
-  const cv = document.createElement('canvas');
-  cv.width = img.width; cv.height = img.height;
-  const c = cv.getContext('2d');
-  c.imageSmoothingEnabled = false;
-  if (facing === 1) { c.translate(img.width, 0); c.scale(-1, 1); }
-  c.drawImage(img, 0, 0);
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  const tintCol = side === 0 ? def.tintP : (def.enemyPretinted ? null : def.tintE);
-  if (tintCol) {
-    c.globalCompositeOperation = 'source-atop';
-    c.globalAlpha = 0.28;
-    c.fillStyle = tintCol;
-    c.fillRect(0, 0, cv.width, cv.height);
-    c.globalAlpha = 1;
-    c.globalCompositeOperation = 'source-over';
-  }
-  spriteCache.set(key, cv);
-  return cv;
-}
 
 // HP-siffra (1–10) i Advance Wars-stil — större bricka med kant så den syns
 export function drawHpBadge(ctx, hp, x, y, s = 1) {
@@ -582,14 +433,3 @@ export function drawHouse(ctx, B, x, y, s = 1) {
   r(1, 13, 12, 1, tint(B.wall, 0.6));
 }
 
-export function drawMountain(ctx, B, x, y, s = 1) {
-  const r = (px, py, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x + px * s, y + py * s, w * s, h * s); };
-  r(1, 10, 14, 4, B.mountShade);
-  r(2, 7, 12, 3, B.mount);
-  r(4, 4, 8, 3, B.mount);
-  r(6, 2, 4, 2, B.mount);
-  r(4, 4, 3, 3, B.mount2);            // ljussida
-  r(2, 7, 4, 3, B.mount2);
-  r(6, 1, 4, 2, B.snowcap);           // snötopp
-  r(7, 3, 2, 1, B.snowcap);
-}

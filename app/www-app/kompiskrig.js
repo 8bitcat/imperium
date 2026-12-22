@@ -116,7 +116,7 @@
     const b = new BattleA({
       canvas: $('#bcanvas'), klinchCanvas: $('#kcanvas'), klinchEl: $('#klinch'),
       biome: k.biom, atk: arme(0), def: arme(1), seed: k.fro, urban: !!k.urban,
-      atkBoost: {}, defBoost: {}, kenneyRow: 8,
+      atkBoost: {}, defBoost: {}, faction: 'vintergardet',
       pvp: { role: k.sida === 1 ? 'def' : 'att', send: (act) => skickat(v, act) },
       setStatus: (t) => { if (!v.spelar) status(t); },
       onEnd: (r) => slutet(v, r),

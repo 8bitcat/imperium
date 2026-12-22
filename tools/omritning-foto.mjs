@@ -95,4 +95,4 @@ if (del === 'strid') {
 }
 if (fel.length) console.log('FEL', [...new Set(fel)].slice(0, 6));
 console.log('klar', del);
-await browser.close(); srv.close();
+await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2500))]); process.exit(0);

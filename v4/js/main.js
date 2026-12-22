@@ -3,7 +3,7 @@ import { Net } from './net.js';
 import { loadWorld, loadCities, loadFacts, loadIndicators, loadTowns } from './data.js';
 import { Globe } from './globe.js';
 import { RESOURCES, RECIPES, resourcesOf } from './resources.js';
-import { STARTER_ARMY, defenderArmy, compOf, autoResolve, biomeFor, BIOMES, mkUnit, loadWarSprites, UNIT_TYPES, consolidate, expandUnits } from './units.js';
+import { STARTER_ARMY, defenderArmy, compOf, autoResolve, biomeFor, BIOMES, mkUnit, UNIT_TYPES, consolidate, expandUnits } from './units.js';
 import { UNIT_ORDER, UNIT_W, compText, migrateUnits, isAir } from './unittypes.js';
 import { BattleA } from './battleA.js';
 import { BattleB } from './battleB.js';
@@ -225,7 +225,6 @@ state.debug = {
 };
 
 document.fonts?.load('10px "Press Start 2P"').then(() => { globe.sceneDirty = true; }).catch(() => {});
-loadWarSprites();
 
 // ---------- hjälpare ----------
 function show(el, on = true) { el.style.display = on ? 'block' : 'none'; }
@@ -1840,7 +1839,7 @@ function openInterceptBattle(m) {
     seed: seedFrom(m.att),
     urban: false,   // V5.30: genskjutningen sker ute på fältet
     atkBoost: battleBoost(),
-    kenneyRow: FACTIONS[state.solo.faction]?.kenneyRow ?? 8,
+    faction: state.solo.faction,
     setStatus: (s) => { $('#bstatus').textContent = s; },
     setTerrain: renderTerrBadge,
     onEnd: (result) => finishIntercept(m, result),
@@ -5397,7 +5396,7 @@ function fightSpace(setup, tactic, done) {
     canvas: $('#bcanvas'), klinchCanvas: $('#kcanvas'), klinchEl: $('#klinch'),
     biome: setup.biome, mapId: setup.mapId, atk: setup.atk, def: setup.def, seed: setup.seed,
     atkBoost: boost, defBoost: setup.defBoost, enemyNames: A.unitNames,
-    kenneyRow: FACTIONS[state.solo.faction]?.kenneyRow ?? 8,
+    faction: state.solo.faction,
     setStatus: (t) => { $('#bstatus').textContent = t; },
     setTerrain: (t) => renderTerrBadge(t, setup.biome),
     onEnd: (result) => {
@@ -13645,7 +13644,7 @@ function startBattle(kind) {
     seed,
     urban,
     atkBoost: battleBoost(),
-    kenneyRow: FACTIONS[state.solo.faction]?.kenneyRow ?? 8,
+    faction: state.solo.faction,
     setStatus: (s) => { $('#bstatus').textContent = s; },
     setTerrain: renderTerrBadge,
     onEnd: (result) => finishBattle(result),
@@ -14501,7 +14500,7 @@ function startTV(wantCode) {
         player.realm = String(d?.realm || '').replace(/[<>"&]/g, '').slice(0, 32);   // V5.12: nytt landsnamn
         player.flagSpec = d?.flagSpec ? cleanSpec(d.flagSpec) : null;   // V5.20
         player.boost = d?.boost && typeof d.boost === 'object' ? d.boost : {};
-        player.kenneyRow = Number(d?.kenneyRow) || 8;
+        player.fraktion = FACTIONS[d?.fraktion] ? d.fraktion : null;   // 5.43: vilka förband striden ritar
         player.units = Array.isArray(d?.units) ? d.units.slice(0, 40) : [];
         renderRoster();
         broadcastState(); // så alla ser uppdaterad ideologi/ledare i landkortet
@@ -14645,7 +14644,7 @@ function resolvePvp(entry) {
     atkUnits, defUnits,
     attName: A.name, defName: D.name,
     atkBoost: A.boost || {}, defBoost: D.boost || {},
-    atkRow: A.kenneyRow ?? 8, defRow: D.kenneyRow ?? 7,
+    atkFraktion: A.fraktion || null, defFraktion: D.fraktion || null,
   };
   // TV:n sparar hela striden så den kan visas upp och spelas om från början
   state.pvpPending = { id: battleId, att: A.id, def: D.id, target: entry.target, ...common, acts: [] };
@@ -15027,7 +15026,7 @@ function startPvpBattle(d) {
     urban: battleUrban(target, seedFrom(target.id)),   // V5.30: samma svar hos båda spelarna och TV:n
     atkBoost: d.atkBoost || {},
     defBoost: d.defBoost || {},
-    kenneyRow: (iAmAtt ? d.atkRow : d.defRow) ?? 8,
+    faction: d.atkFraktion || 'vintergardet',
     pvp: {
       role: iAmAtt ? 'att' : 'def',
       send: (act) => net.send('pvpact', { battleId: d.battleId, act }),
@@ -15381,7 +15380,7 @@ function startNationSync() {
       flagSpec: s.flag?.type === 'custom' ? s.flag.spec : null,   // V5.20: egen flagga syns för de andra
       faction: FACTIONS[s.faction]?.icon || '',
       boost: battleBoost(),                       // stridsbonus, så PvP blir rättvist
-      kenneyRow: FACTIONS[s.faction]?.kenneyRow ?? 8,
+      fraktion: s.faction || null,
       units: (s.army?.units || []).map(({ type, hp }) => ({ type, hp })),
       // 5.36 (lobbyrapporten s6): världens topplista – dagsinkomsten och dagar i fred
       rich: Math.round((moneyPerDay() || 0) * 10) / 10,
@@ -15457,7 +15456,7 @@ function toggleSpectate() {
     urban: battleUrban(target, seedFrom(P.target)),   // V5.30: som hos spelarna
     atkBoost: P.atkBoost || {},
     defBoost: P.defBoost || {},
-    kenneyRow: P.atkRow ?? 8,
+    faction: P.atkFraktion || 'vintergardet',
     pvp: { role: 'spec', send: () => {} }, // åskådare: styr ingenting
     setStatus: (t) => { $('#bstatus').textContent = t; },
     setTerrain: renderTerrBadge,
