@@ -1,17 +1,23 @@
 # Överlämning (Imperium) – 2026-12-23
 
-**Läget nu:** appen 1.6.4 är ute i App Store, webben 5.43.0 «NY GRAFIK» är live och appen 1.6.5 (bygge 35) med samma grafik ligger i
-TestFlight. Byggjobbet job-000455 är klart och omhändertaget (testare, tornsidan, notisen, framsteg). Inget arbete, bygge eller vakt pågår.
-Kollat 23 dec: händelsen «Dagens kris» står WAITING_FOR_REVIEW. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+**Läget nu:** appen 1.6.4 är ute i App Store och webben 5.43.0 «NY GRAFIK» är live. Appen 1.6.5 (bygge 36) med samma grafik är
+inskickad till App Review (inskick `3553efee`, 23 dec kl. 08:07, släpps själv efter godkännandet) och ligger i TestFlight. Händelsen «Dagens kris» står
+WAITING_FOR_REVIEW. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
-**Nästa steg:** översätt 5.42-texterna till 14 språk, läs PPO-testet i mitten av januari och skicka sedan in nästa version (se Väntar).
+**Nästa steg, när 1.6.5 är ute:**
+1. **Byt Game Center-bilderna (19 st) i ett eget inskick.** Inget är uppladdat än, så ingen prestation är utan bild. Läs kvoten först
+   (minst 1 500 anrop kvar). Ta bort `tools/out/gc-paus`, kör `asc-gamecenter.mjs bytbilder` (kan köras om, minns vad som är klart),
+   sedan `inskick bara-bilder` och `skicka-inskick <id>` (inte provkört mot Apple än).
+2. **Kolla PPO-testet:** `node app/tools/asc-ppo.mjs lage`. Det ska fortfarande stå APPROVED.
 
-**Väck mig när:** App Review har beslutat om händelsen «Dagens kris» (2c2d5a3e). Blir den avvisad: rätta texten eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
+**Väck mig när:** App Review har beslutat om 1.6.5 eller om händelsen «Dagens kris» (2c2d5a3e). Blir händelsen avvisad: rätta texten
+eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
 
 **Bevis:**
 - Byggloggen: scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\315618319302\scratchpad\bygg164c.log` (VALID kl. 22:20).
   Där finns också inskickskoll: 0 fel, 4 varningar.
 - BESLUT.md: raderna för 2026-12-21 och 2026-12-22.
+- Kollat 23 dec före inskicket av 1.6.5: 8a501d5c APPROVED, 66 %, två varianter × 16 språk. Efter inskicket: oförändrat (APPROVED, 66 %, samma slutdatum).
 - Kollat 22 dec efter släppet: `asc-ppo.mjs lage` visar 8a501d5c APPROVED (inte stoppat). Bygge 34:s Info.plist har schemat
   `imperium` och `public/app/app.js` har `@kris`, och marknad-test öppnade krisen via länken (`.smoke/marknad-kris.png`).
 - Apprapporternas framsteg: imperium-guide 48/49 och imperium 42/43.
@@ -29,7 +35,7 @@ Kollat 23 dec: händelsen «Dagens kris» står WAITING_FOR_REVIEW. Äldre över
 - **Webben 5.42.0 «YTTERLIGHETSLAGARNA»** (7410ec5, 22 dec): 18 lagar med tio val (💀4…✨4) i en egen flik i LAGAR, lättnad för
   stora och stabila riken, rikets namn och fana gratis efter ett utropat historiskt rike, 136 politiska symboler (754 totalt) och
   händelserna 30 % mer sällan (`EVENT_RATE` 0,35). check-laws, check-events, eget prov (scratchpad `test542.mjs`) och
-  `smoke --live` ger ALLT GRÖNT. Beskrivet i CLAUDE.md (5.42) och BESLUT.md. Appen får det i nästa version (tidigast mitten av januari).
+  `smoke --live` ger ALLT GRÖNT. Beskrivet i CLAUDE.md (5.42) och BESLUT.md. Appen får det i 1.6.5, översatt till 14 språk.
 - **s2:** händelsen «Dagens kris» är skapad på 16 språk med bilder och inskickad (2c2d5a3e).
 - **Omritningen** (22 dec, Opus 5.6): all grafik är egen och ritad i kod. 942 pixelikoner i ett eget typsnitt (`tools/ikoner/`),
   sju arméer (`forband.js`), 13 terränger (`terrang.js`), tre främmande arter (`aliens-art.js`), jordgloben (`globfx.js`),
@@ -40,25 +46,23 @@ Kollat 23 dec: händelsen «Dagens kris» står WAITING_FOR_REVIEW. Äldre över
 
 ## Väntar
 
-- **Appen 1.6.5 (bygge 35)** med den nya grafiken ligger i TestFlight sedan 23 dec (IN_BETA_TESTING, Carl INSTALLED). Inte inskickad.
+- **Appen 1.6.5 (bygge 36)** hos App Review sedan 23 dec: ny grafik, ny ikon, nya App Store-bilder och texter på 16 språk.
+  Bygge 36 ersatte 35, eftersom 5.42-texterna var svenska på 14 språk och kartknapparna täckte SÄTT SOM HEMLAND på vietnamesiska i
+  liggande läge.
 - **sprak-test är inte upprepningsbart:** svenska mot svenska (`--bas`) ger ibland 4, ibland tusentals skillnader, även på koden före
   omritningen (0047811). Provet kan alltså inte visa språkfel förrän slumpen i det är låst på riktigt.
-- **App Store-inskicket av den nya grafiken (OMRITNING.md).** Appikonen, App Store-bilderna och Game Center-bilderna i
-  butiken visar den gamla grafiken. PPO-testet 8a501d5c pågår (slut 14 mars 2027, läses tidigast i mitten av januari), och en
-  ny version skulle avbryta det. När testet är läst, skicka in nästa version med:
-  1. App Store-bilderna (`app/tools/skarmbilder.mjs` på alla språk, sedan `asc-app.mjs bilder`). Ta med den vinnande varianten.
-  2. Appikonen och startbilden (redan i bygget, ritas av `app/tools/ikon-glob.mjs` + `ikon.py`).
-  3. De 19 prestationsbilderna i `app/store/gamecenter/` (`gamecenter-bilder.py`, laddas upp med `asc-gamecenter.mjs`).
-  4. Översättningar av 5.42-texterna (de 18 ytterlighetslagarna, symbolerna) till 14 språk. De är inte gjorda, och bygget
-     visar dem på svenska så länge.
 - **På Apple:** granskningen av händelsen «Dagens kris» (inskickad 22 dec, id 2c2d5a3e). Den syns från 25 jan och pågår 1 feb–3 mars.
 - **p6 (imperium-guide) och p5 (rapporten imperium):** väntar på att AdMob godkänner appen.
-- **PPO-testet 8a501d5c** («Krig först» / «Styr landet», 66 %) går fortfarande. Läs resultatet i App Store Connect tidigast i mitten av januari (se kommentaren överst i `app/tools/asc-ppo.mjs`). Släpp ingen ny version innan dess.
+- **PPO-testet 8a501d5c** («Krig först» / «Styr landet», 66 %, 14 dec 2026–14 mars 2027) går vidare. En ny version avbryter det inte.
+  - **App Store-bilderna byttes i 1.6.5** (inskickad 23 dec, bytet syns i butiken från släppdagen). Originalet får då den nya grafiken
+    medan de två varianterna har kvar den gamla. Siffrorna före och efter släppdagen går därför inte att jämföra rakt av.
+  - Läs resultatet i App Store Connect tidigast i mitten av januari.
 
 ## Att veta
 
 - ASC-API:t svarade 429 (RATE_LIMIT) flera gånger 21 dec, och då stannade bygget i steg 2 och steg 5. Vänta tills
-  gränsen släpper och kör igen med `--bygge <nr> --hoppa-over-windows`.
+  gränsen släpper och kör igen med `--bygge <nr> --hoppa-over-windows`. Kvoten (3 600 per timme) delas av alla spel, och
+  `asc-app.mjs`, `asc-gamecenter.mjs` och `asc-ppo.mjs` väntar nu ut den själva.
 - Kör inte `i18n-nycklar.mjs` mellan `app/build.mjs` och `i18n-in.mjs`, eftersom nyckellistan då blir en annan.
 - Rör inte andra sessioners ocommittade filer: `.gitignore`, `ios-linux/inskickskoll.py`, `ios-linux/paketera.sh`,
   `.smoke-venus/` och `app/grep.exe.stackdump`.

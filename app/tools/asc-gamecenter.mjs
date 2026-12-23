@@ -451,6 +451,8 @@ const versioner = async (id) => (await alla(`/v2/gameCenterAchievements/${id}/ve
 const lokaler = async (vid) => { const j = await get(`/v2/gameCenterAchievementVersions/${vid}/localizations?include=image&limit=50`); return j.data.map((l) => ({ l, im: (j.included || []).find((x) => x.id === l.relationships?.image?.data?.id) })); };
 const BILDKLAR = (im) => ['COMPLETE', 'UPLOAD_COMPLETE'].includes(im?.attributes?.assetDeliveryState?.state);
 
+// appversionen går först (OMRITNING.md punkt 6: timkvoten delas). Ta bort tools/out/gc-paus när versionen är godkänd.
+if (['bytbilder', 'inskick'].includes(cmd) && fs.existsSync('tools/out/gc-paus')) { console.log(`${cmd} pausad: byt bilderna efter godkännandet`); process.exit(0); }
 if (cmd === 'bytbilder') {
   const HAR = path.dirname(fileURLToPath(import.meta.url));
   const lapp = path.join(HAR, '..', '..', 'tools', 'out', 'gc-bilder.json');   // vad som är klart: { id: { md5, sprak: [], ok } }
@@ -497,14 +499,14 @@ if (cmd === 'bytbilder') {
 }
 
 if (cmd === 'inskick') {
-  if (!a1) throw new Error('ange versionen, t.ex. 1.6.5');
-  const v = (await get(`/v1/apps/${APP}/appStoreVersions?filter[versionString]=${a1}&filter[platform]=IOS&limit=5`)).data[0];
-  if (!v) throw new Error(`ingen appversion ${a1}`);
+  if (!a1) throw new Error('ange versionen, t.ex. 1.6.5, eller bara-bilder');
+  const v = a1 === 'bara-bilder' ? null : (await get(`/v1/apps/${APP}/appStoreVersions?filter[versionString]=${a1}&filter[platform]=IOS&limit=5`)).data[0];
+  if (!v && a1 !== 'bara-bilder') throw new Error(`ingen appversion ${a1}`);
   const rs = (await alla(`/v1/reviewSubmissions?filter[app]=${APP}&filter[platform]=IOS&limit=50`)).find((r) => r.attributes.state === 'READY_FOR_REVIEW')
     || (await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', APP) } } })).data;
   const items = await alla(`/v1/reviewSubmissions/${rs.id}/items?include=appStoreVersion,gameCenterAchievementVersion&limit=50`);
   const lagg = (falt, typ, id) => call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), [falt]: rel(typ, id) } } });
-  if (!items.some((i) => i.relationships?.appStoreVersion?.data?.id === v.id)) await steg(`version ${a1} i inskicket`, async () => { await lagg('appStoreVersion', 'appStoreVersions', v.id); });
+  if (v && !items.some((i) => i.relationships?.appStoreVersion?.data?.id === v.id)) await steg(`version ${a1} i inskicket`, async () => { await lagg('appStoreVersion', 'appStoreVersions', v.id); });
   const inne = new Set(items.map((i) => i.relationships?.gameCenterAchievementVersion?.data?.id).filter(Boolean));
   const d = await detalj();
   for (const res of await alla(`/v1/gameCenterDetails/${d.id}/gameCenterAchievementsV2?limit=200`)) {
@@ -514,5 +516,14 @@ if (cmd === 'inskick') {
     if (ls.length < Object.keys(LOC).length || ls.some(({ im }) => !BILDKLAR(im))) { console.log(`- väntar (bild eller språk saknas): ${res.attributes.vendorIdentifier}`); process.exitCode = 1; continue; }
     await steg(`${res.attributes.vendorIdentifier} version ${gv.attributes.version} i inskicket`, async () => { await lagg('gameCenterAchievementVersion', 'gameCenterAchievementVersions', gv.id); });
   }
-  console.log(`inskicket ${rs.id} är INTE skickat – skicka med asc-app.mjs skicka`);
+  console.log(`inskicket ${rs.id} är INTE skickat – ${v ? 'skicka med asc-app.mjs skicka' : 'skicka med asc-gamecenter.mjs skicka-inskick ' + rs.id}`);
+}
+
+// ett inskick med bara prestationernas nya versioner (efter: bytbilder, inskick bara-bilder)
+if (cmd === 'skicka-inskick') {
+  if (!a1) throw new Error('ange inskickets id');
+  const n = (await alla(`/v1/reviewSubmissions/${a1}/items?limit=50`)).length;
+  if (!n) throw new Error('inskicket är tomt');
+  const r = await call('PATCH', `/v1/reviewSubmissions/${a1}`, { data: { type: 'reviewSubmissions', id: a1, attributes: { submitted: true } } });
+  console.log(`✓ inskickat: ${n} poster, ${r.data.attributes.state}`);
 }
