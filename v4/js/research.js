@@ -512,7 +512,7 @@ export function tierDays(i) {
 // BALANSRUNDAN (12-22): i partier som startas från och med nu tar de namngivna nivåerna från IV och uppåt längre tid, så att
 // uppfinningarna räcker i veckor i stället för att ta slut efter några dagar. Poängpriset är detsamma. Nivå I–III (guiden och
 // första timmen), RYMDEN (köpt innehåll och månmålet) och partier som redan är igång har tiden de alltid haft.
-const TAKT2 = [1, 1, 1, 2, 3, 4, 6, 8, 10, 10];
+const TAKT2 = [1, 1, 1, 1.5, 2, 3, 4, 5, 6, 6];
 export function researchDays(bid, i, takt) {
   const d = tierDays(i);
   if (takt !== 2 || bid === 'space') return d;

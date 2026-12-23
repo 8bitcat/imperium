@@ -147,7 +147,7 @@
     const p = B()?.produkt?.('start');
     if (!p) return;
     stat('erbjudande_visat', { plats, sku: 'start' });
-    const ov = kort(`<div class="ogband">\u{2B50} BILLIGARE ÄN VAR FÖR SIG</div>
+    const ov = kort(`<div class="ogband">${'\u{2B50} BILLIGARE ÄN VAR FÖR SIG'}</div>
       <div class="logo" style="font-size:14px">${esc(p.namn)}</div>
       <div class="ogtext">${esc(p.text)}${p.mer ? `<br><b>+${esc(p.mer)}</b>` : ''}</div>
       <div class="ogmobm"></div>`, [
