@@ -13,7 +13,8 @@ const br = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '
 async function sida(bas, fore, arg) {
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'sv-SE' }), p = await ctx.newPage(), f = []; p.setDefaultTimeout(150000);
   await ctx.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith(A) || u.startsWith(B)) return r.continue(); const k = Object.keys(VF).find((x) => u.includes(x)); return k ? r.fulfill({ path: path.join(ROOT, 'app/vendor', VF[k]), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
-  await ctx.addInitScript(() => { const i = new Date().toISOString().slice(0, 10); if (!localStorage.getItem('imperium.app.svit')) localStorage.setItem('imperium.app.svit', JSON.stringify({ senast: i, hamtad: i, dagar: 1, basta: 1, vantar: [], timmar: [] })); localStorage.setItem('imperium.jul.visad', i); localStorage.setItem('imperium.mode3d', '0');
+  await ctx.addInitScript(() => { window.__julIdag = '2027-01-15'; const n = new Date(), i = new Date(n - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);   // julkalendern och sviten hålls borta
+    if (!localStorage.getItem('imperium.app.svit')) localStorage.setItem('imperium.app.svit', JSON.stringify({ senast: i, hamtad: i, dagar: 1, basta: 1, vantar: [], timmar: [] })); localStorage.setItem('imperium.jul.visad', i); localStorage.setItem('imperium.mode3d', '0');
     addEventListener('DOMContentLoaded', () => { document.documentElement.style.setProperty('--sat', '47px'); document.documentElement.style.setProperty('--sab', '34px'); }); });
   if (fore) await ctx.addInitScript(fore, arg); p.on('pageerror', (e) => f.push(String(e))); await p.goto(bas, { waitUntil: 'domcontentloaded' }); return { p, f, ctx };
 }
