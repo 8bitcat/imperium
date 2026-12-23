@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ARING = path.join(APP, '..', 'v4', 'assets', 'fonts', 'press-start-2p-aring.woff2');
 const KALLA = path.join(APP, 'store', 'skarmbilder');
 let UT = path.join(APP, 'store', 'skarmbilder-staende');
 const PW = process.env.PLAYWRIGHT || 'D:/Qisy/QISYFrontend/QISYFrontend-1/node_modules/playwright';
@@ -43,11 +44,11 @@ const BILDER = [
   ['lagarna', 'nationen'],
   ['strid', 'taktik'],
   ['forskning', 'staderna'],
-  ['handelsen', 'ideologin'],   // ideologin finns bara på iPhone: iPad får fyra bilder
+  ['budget', 'ideologin'],   // ideologin finns bara på iPhone: iPad får fyra bilder
 ];
 const POS = {
   // iPhone: beskärningen börjar vid panelens vänsterkant (x % = kant / (1 − 0,526)), så att texten läses från början
-  iphone: { imperiet: '50% 50%', varlden: '50% 50%', lagarna: '14% 0%', nationen: '17% 0%', strid: '50% 45%', taktik: '50% 50%', forskning: '17% 0%', staderna: '90% 0%', handelsen: '38% 50%', ideologin: '17% 0%', budget: '17% 0%', kabinett: '17% 0%', familjen: '17% 0%' },
+  iphone: { imperiet: '50% 50%', varlden: '50% 50%', lagarna: '14% 0%', nationen: '17% 0%', strid: '50% 45%', taktik: '50% 50%', forskning: '17% 0%', staderna: '6% 0%', handelsen: '38% 50%', ideologin: '17% 0%', budget: '17% 0%', kabinett: '17% 0%', familjen: '17% 0%' },
   ipad: { imperiet: '50% 45%', varlden: '50% 45%', lagarna: '50% 0%', nationen: '50% 0%', strid: '50% 40%', taktik: '50% 45%', forskning: '50% 0%', staderna: '50% 0%', handelsen: '50% 50%', budget: '50% 0%', kabinett: '50% 0%', familjen: '50% 0%' },
 };
 
@@ -93,8 +94,9 @@ const bara = flagga('--bara')?.map(Number) || null;
 
 const TYP = { '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, s) => {
-  const p = path.join(APP, decodeURIComponent(q.url.split('?')[0]));
-  if (!p.startsWith(APP) || !fs.existsSync(p)) { s.writeHead(404); return s.end(); }
+  // spelets egna Å Ä Ö Ü É Á Í Ó Ú i full versalhöjd (tools/typsnitt-aring.py)
+  const p = q.url === '/v4-aring.woff2' ? ARING : path.join(APP, decodeURIComponent(q.url.split('?')[0]));
+  if ((p !== ARING && !p.startsWith(APP)) || !fs.existsSync(p)) { s.writeHead(404); return s.end(); }
   s.writeHead(200, { 'content-type': TYP[path.extname(p)] || 'application/octet-stream', 'access-control-allow-origin': '*' });
   fs.createReadStream(p).pipe(s);
 });
@@ -105,6 +107,7 @@ const browser = await chromium.launch();
 const sida = (E, rubrik, bilder, rtl) => `<!doctype html><html dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
 <link href="${BAS}/vendor/fonts/press-start-2p.css" rel="stylesheet">
 <style>
+@font-face { font-family: 'Press Start 2P'; src: url(${BAS}/v4-aring.woff2) format('woff2'); unicode-range: U+00C1, U+00C4-00C5, U+00C9, U+00CD, U+00D3, U+00D6, U+00DA, U+00DC, U+00E5; }
 @font-face { font-family: 'Rooyin'; src: url(${BAS}/vendor/fonts/rooyin-free-bold.woff2) format('woff2'); }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: ${E.w}px; height: ${E.h}px; overflow: hidden; }
@@ -155,7 +158,7 @@ for (const lang of sprak) {
       const par = BILDER[i].map((id) => [id, filer.find((f) => f.startsWith(enhet + '-') && f.endsWith(`-${id}.png`))]);
       if (par.some(([, f]) => !f)) { if (enhet === 'iphone') throw new Error(`${lang} ${enhet}: saknar ${par.filter(([, f]) => !f).map(([id]) => id)}`); continue; }
       // arabiska: rutorna läses från höger, så beskärningen speglas (utom stadspanelen, som står till höger även där)
-      const spegla = (id, pos) => (lang === 'ar' && id !== 'staderna' ? pos.replace(/^(\d+)%/, (_, x) => `${100 - Number(x)}%`) : pos);
+      const spegla = (id, pos) => (lang === 'ar' ? pos.replace(/^(\d+)%/, (_, x) => `${100 - Number(x)}%`) : pos);
       const bilder = par.map(([id, f]) => [`${BAS}/${path.relative(APP, path.join(kalla, f)).replace(/\\/g, '/')}`, spegla(id, POS[enhet][id])]);
       await page.setContent(sida(E, RUBRIK[lang][i], bilder, lang === 'ar'), { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);

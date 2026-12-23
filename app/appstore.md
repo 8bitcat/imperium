@@ -66,15 +66,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.4)
+**What's New** (1.6.5)
 ```
-Historiska startår: börja 1914, 1939, 1962 eller 1989 med tidens gränser, riken och ledare.
+Helt ny grafik: jordgloben, arméerna, slagfälten och över 900 ikoner är omritade i spelets egen pixelstil.
 
-Dagens kris: samma kris för alla varje dag, med en egen topplista i Game Center. Veckoligan: tävla i din liga varje vecka och hämta belöningen.
+Ytterlighetslagarna: 18 nya lagar med tio val, från det bästa till det värsta.
 
-Med vänner: kompiskrig i turordning – gör ditt drag när du vill. Koalitioner i världarna – vinn tillsammans. Molnsparning: ta med ditt parti till en annan telefon.
+När du utropar ett historiskt rike kan ditt land ta rikets namn och flagga. Och flaggskaparen har 136 nya symboler.
 
-Ny guide med din första strid, snabbstart på en minut, kampanjen Första imperiet och fyra scenarier. Vinteroffensiven börjar 2 januari.
-
-Snabbare strider, fredsvillkor du kan trycka på och städernas namn på ditt språk.
+Lugnare tempo: händelserna kommer mer sällan.
 ```

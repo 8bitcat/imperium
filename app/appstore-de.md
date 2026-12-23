@@ -64,15 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.4)
+**What's New** (1.6.5)
 ```
-Historische Startjahre: Beginne 1914, 1939, 1962 oder 1989 mit den Grenzen, Reichen und Anführern der Zeit.
+Komplett neue Grafik: Der Globus, die Armeen, die Schlachtfelder und über 900 Symbole wurden im eigenen Pixelstil des Spiels neu gezeichnet.
 
-Krise des Tages: jeden Tag dieselbe Krise für alle, mit eigener Game-Center-Rangliste. Wochenliga: Tritt jede Woche in deiner Liga an und hol dir die Belohnung.
+Rufe ein historisches Reich aus, und dein Land kann dessen Namen und Flagge annehmen. Der Flaggeneditor hat 136 neue Symbole.
 
-Mit Freunden: Freundeskriege in Zügen – mach deinen Zug, wann du willst. Koalitionen in den Welten – gewinnt gemeinsam. Cloud-Speicher: Nimm deine Partie auf ein anderes Handy mit.
-
-Neue Anleitung mit deiner ersten Schlacht, Schnellstart in einer Minute, die Kampagne Erstes Imperium und vier Szenarien. Die Winteroffensive beginnt am 2. Januar.
-
-Schnellere Schlachten, antippbare Friedensbedingungen und Städtenamen in deiner Sprache.
+Ruhigeres Tempo: Ereignisse kommen jetzt seltener.
 ```

@@ -11,7 +11,7 @@
 //                                                     stoppar om <version> inte är READY_FOR_SALE eller en nyare väntar
 //   node app/tools/asc-ppo.mjs starta <version>       startar testet när Apple godkänt det (started: true), samma kontroll
 //   ORDNING (12-14): 1.5 skickades in samma dag – testet skickas in först när 1.5 är ute: skicka 1.5, sedan starta 1.5.
-//   En ny version släppt under testet avbryter det; då: lage → skapa/bilder igen vid behov → skicka <ny version>.
+//   En ny version avbryter inte testet (1.6.4 gick ut 22 dec 2026 och testet stod kvar som APPROVED). Kolla ändå med lage efteråt.
 //   node app/tools/asc-ppo.mjs stoppa                 avslutar testet (görs i ASC: välj vinnaren och «Apply treatment»)
 //
 // Testet «Skärmbilder: krig eller styre (dec 2026)»: originalet (värld/lagar/strid) mot
@@ -24,8 +24,8 @@
 // sannolikhet. API:t ger inte siffrorna. Byt bara om Apple visar en variant som «performing better» med hög
 // sannolikhet (≈90 %). Annars: låt originalet vara kvar. Vinnaren görs till standard i ASC («Apply treatment») och
 // testet avslutas, eller så kopieras variantens bilder till nästa version med asc-app.mjs bilder --om --mapp ppo-<variant>.
-// Ett test i taget per app; testet slutar av sig självt efter 90 dagar. En ny version som släpps under testet avbryter det,
-// så lägg testet mellan två versioner (eller vänta med nästa släpp tills resultatet är säkert).
+// Ett test i taget per app; testet slutar av sig självt efter 90 dagar. En ny version avbryter det inte, men byts
+// originalets bilder under testet går siffrorna före och efter bytet inte att jämföra rakt av. Skriv datumet i HANDOVER.md.
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -155,7 +155,7 @@ async function bilder(bara) {
   }
 }
 
-// Testet visas på den version som är ute. Släpps en ny version medan ett test går avbryts testet, så skicka/starta
+// Testet visas på den version som är ute. Skicka/starta
 // kräver versionen som argument och att den är READY_FOR_SALE (och att ingen nyare version väntar i granskningen).
 async function kollaVersion(ver) {
   if (!/^\d+\.\d+(\.\d+)?$/.test(ver || '')) throw new Error('ange versionen som testet ska gå på, t.ex. 1.5');
@@ -163,7 +163,7 @@ async function kollaVersion(ver) {
   const den = v.find((x) => x.attributes.versionString === ver);
   if (den?.attributes.appStoreState !== 'READY_FOR_SALE') throw new Error(`${ver} är ${den?.attributes.appStoreState || 'okänd'} – vänta tills den är READY_FOR_SALE`);
   const vantar = v.filter((x) => ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'PENDING_DEVELOPER_RELEASE', 'PROCESSING_FOR_APP_STORE'].includes(x.attributes.appStoreState));
-  if (vantar.length) throw new Error(`${vantar.map((x) => x.attributes.versionString).join(', ')} väntar på att släppas – testet skulle avbrytas; vänta`);
+  if (vantar.length) throw new Error(`${vantar.map((x) => x.attributes.versionString).join(', ')} väntar på att släppas – vänta tills den är ute`);
   console.log(`version ${ver} är ute – ok`);
 }
 

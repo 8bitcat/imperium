@@ -64,15 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.4)
+**What's New** (1.6.5)
 ```
-Tahun awal bersejarah: mulai pada 1914, 1939, 1962, atau 1989 dengan perbatasan, kekaisaran, dan pemimpin masa itu.
+Grafis serba baru: bola dunia, pasukan, medan perang, dan lebih dari 900 ikon digambar ulang dalam gaya piksel khas gim ini.
 
-Krisis Hari Ini: krisis yang sama untuk semua setiap hari, dengan papan peringkat Game Center sendiri. Liga Mingguan: bersaing di ligamu setiap minggu dan ambil hadiahnya.
+Proklamasikan kekaisaran bersejarah, dan negaramu bisa memakai nama serta benderanya. Pembuat bendera punya 136 simbol baru.
 
-Bersama teman: perang antarteman bergiliran, jalankan langkahmu kapan saja. Koalisi di dunia, menang bersama. Simpan di cloud: bawa permainanmu ke ponsel lain.
-
-Panduan baru dengan pertempuran pertamamu, mulai cepat dalam satu menit, kampanye Kekaisaran Pertama, dan empat skenario. Serangan Musim Dingin dimulai 2 Januari.
-
-Pertempuran lebih cepat, syarat damai yang bisa diketuk, dan nama kota dalam bahasamu.
+Tempo lebih tenang: peristiwa kini lebih jarang muncul.
 ```
