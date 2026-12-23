@@ -38,7 +38,7 @@ const API = 'https://api.appstoreconnect.apple.com';
 async function call(method, p, body, forsok = 0) {
   const r = await fetch(p.startsWith('http') ? p : API + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   // 429 = för många anrop (många bilder i rad): vänta och försök igen i stället för att lämna en halv bilduppsättning
-  if (r.status === 429 && forsok < 240) { await new Promise((ok) => setTimeout(ok, 60000 + Math.random() * 30000)); return call(method, p, body, forsok + 1); }   // timkvoten delas av alla sessioner: vänta ut den
+  if (r.status === 429 && forsok < 30) { await new Promise((ok) => setTimeout(ok, 900000)); return call(method, p, body, forsok + 1); }   // timkvoten delas av alla sessioner: vänta ut den
   const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
   if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 900)}`); e.status = r.status; throw e; }
   return j;
