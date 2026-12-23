@@ -39,7 +39,7 @@ import { SENT_V, CRIMES as SENT_CRIMES, CRIME_IDS as SENT_IDS, TYPES as SENT_TYP
   METHODS as SENT_METHODS, stepMethod, fearLevel, FEAR_NAME, typeChoice as sentTypeChoice, pickVerdict } from './sentencing.js';   // STRAFFEN (+ V5.28 avrättningsmetoderna och rädslan, V5.31 STRAFFEN V3)
 import { CRIME_IDX_KEYS } from './statistics.js';
 import { RESEARCH, researchMods, combatBonus, hasUnlock, logisticsRange, satCoverage, espionageTier,
-  tierOf, tierCost, researchDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
+  tierOf, tierCost, researchDays, tierDays, missingNeeds, unitUpgrades, UNIT_STATS, ENDLESS_NAME, ENDLESS_GROWTH, roman } from './research.js';
 import { MODIFIERS, modifierMods, tickModifiers, tickTrend, grant as grantMod, revoke as revokeMod, activeList as modList } from './modifiers.js';
 import { EVENTS, pickEvent, pickWeighted, affordable, EVENT_COUNT, EVENT_BY_ID, nextEventGap, fillText, rollNext } from './events.js';
 import { DEV_MAX, DEV_STEP, DEV_KINDS, DEV_RAMP, stepCost, devOf, raiseDev, realmDev, devMods, devModsRealm, tradeDevFactor, devColor, devLabel, devColorMap, aiDevStep } from './development.js';
@@ -5265,11 +5265,13 @@ function tickDay() {
     for (const rq of active) {
       rq.left -= speed;
       const r = Math.random();
-      if (rq.left > 2 && r < 0.004) {
+      // BALANSRUNDAN: lika många genombrott och bakslag per projekt även när projektet är längre (gamla partier: langre = 1)
+      const langre = Math.max(1, rq.total / tierDays(rq.tier - 1));
+      if (rq.left > 2 && r < 0.004 / langre) {
         rq.left = Math.max(1, rq.left * 0.4);
         toast(`\u{1F4A1} GENOMBROTT I LABBET: ${rq.name.toUpperCase()} BLIR KLAR MYCKET TIDIGARE`, 'amber', 7000);
         logEvent(`\u{1F4A1} GENOMBROTT: ${rq.name.toUpperCase()}`, { mine: true });
-      } else if (r > 0.997) {
+      } else if (r > 1 - 0.003 / langre) {
         rq.left += Math.round(rq.total * 0.2);
         toast(`\u{1F9EA} BAKSLAG I LABBET: ${rq.name.toUpperCase()} DRÖJER ${Math.round(rq.total * 0.2)} DAGAR TILL`, 'red', 7000);
       }
