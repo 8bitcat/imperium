@@ -40,6 +40,7 @@ await page.goto(URL0, { waitUntil: 'domcontentloaded' });
 await vila(1800);
 
 if (del === 'strid') {
+  await page.setViewportSize({ width: 390, height: 1200 });   // hela duken i bild, sidan är fast i fönstrets höjd
   await page.evaluate(() => { document.body.innerHTML = '<div id="duk" style="display:flex;flex-direction:column;gap:6px;background:#04080f;width:390px"></div>'; });
   const visa = (o) => page.evaluate(async (o) => {
     const { BattleA } = await import(new URL('js/battleA.js', location.href).href);

@@ -38,7 +38,7 @@ const API = 'https://api.appstoreconnect.apple.com';
 async function call(method, p, body, forsok = 0) {
   const r = await fetch(p.startsWith('http') ? p : API + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   // 429 = för många anrop (många bilder i rad): vänta och försök igen i stället för att lämna en halv bilduppsättning
-  if (r.status === 429 && forsok < 6) { await new Promise((ok) => setTimeout(ok, 20000 * (forsok + 1))); return call(method, p, body, forsok + 1); }
+  if (r.status === 429 && forsok < 30) { await new Promise((ok) => setTimeout(ok, 900000)); return call(method, p, body, forsok + 1); }   // timkvoten delas av alla sessioner: vänta ut den
   const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
   if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 900)}`); e.status = r.status; throw e; }
   return j;
@@ -190,7 +190,7 @@ async function laddaUppBild(setId, fil) {
   }
   await call('PATCH', `/v1/appScreenshots/${r.data.id}`, { data: { type: 'appScreenshots', id: r.data.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(buf).digest('hex') } } });
   for (let i = 0; i < 30; i++) {
-    await new Promise((res) => setTimeout(res, 3000));
+    await new Promise((res) => setTimeout(res, i ? 5000 : 9000));   // få anrop: kvoten är delad
     const st = (await call('GET', `/v1/appScreenshots/${r.data.id}`)).data.attributes.assetDeliveryState;
     if (st?.state === 'COMPLETE') return 'COMPLETE';
     if (st?.state === 'FAILED') return `FAILED ${JSON.stringify(st.errors)}`;

@@ -64,15 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.4)
+**What's New** (1.6.5)
 ```
-Tarihi başlangıç yılları: 1914, 1939, 1962 veya 1989'da o dönemin sınırları, imparatorlukları ve liderleriyle başla.
+Yepyeni grafikler: dünya küresi, ordular, savaş alanları ve 900'den fazla simge, oyunun kendi piksel tarzında yeniden çizildi.
 
-Günün krizi: her gün herkes için aynı kriz, Game Center'da kendi sıralamasıyla. Haftalık lig: her hafta liginde yarış ve ödülünü al.
+Tarihî bir imparatorluk ilan et; ülken onun adını ve bayrağını alabilsin. Bayrak tasarımcısında 136 yeni sembol var.
 
-Arkadaşlarla: sırayla arkadaş savaşları, hamleni istediğin zaman yap. Dünyalarda koalisyonlar, birlikte kazanın. Bulut kaydı: oyununu başka bir telefona taşı.
-
-İlk savaşınla yeni rehber, bir dakikada hızlı başlangıç, İlk İmparatorluk seferi ve dört senaryo. Kış Taarruzu 2 Ocak'ta başlıyor.
-
-Daha hızlı savaşlar, dokunulabilen barış şartları ve kendi dilinde şehir adları.
+Daha sakin bir tempo: olaylar artık daha seyrek geliyor.
 ```

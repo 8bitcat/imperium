@@ -64,15 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.4)
+**What's New** (1.6.5)
 ```
-Năm bắt đầu lịch sử: khởi đầu vào 1914, 1939, 1962 hoặc 1989 với biên giới, đế chế và lãnh đạo của thời đó.
+Đồ họa hoàn toàn mới: quả địa cầu, quân đội, chiến trường và hơn 900 biểu tượng được vẽ lại theo phong cách pixel riêng của trò chơi.
 
-Khủng hoảng hôm nay: cùng một cuộc khủng hoảng cho mọi người mỗi ngày, có bảng xếp hạng Game Center riêng. Giải đấu tuần: thi đấu trong giải của bạn mỗi tuần và nhận thưởng.
+Tuyên bố một đế chế lịch sử và đất nước của bạn có thể mang tên cùng lá cờ của đế chế đó. Trình tạo cờ có thêm 136 biểu tượng mới.
 
-Cùng bạn bè: chiến tranh giữa bạn bè theo lượt, đi nước của bạn khi nào tùy ý. Liên minh trong các thế giới, cùng nhau chiến thắng. Lưu trên đám mây: mang ván chơi sang điện thoại khác.
-
-Hướng dẫn mới với trận đánh đầu tiên, khởi động nhanh trong một phút, chiến dịch Đế chế đầu tiên và bốn kịch bản. Cuộc tấn công mùa đông bắt đầu ngày 2 tháng 1.
-
-Trận đánh nhanh hơn, điều khoản hòa bình có thể chạm và tên thành phố bằng ngôn ngữ của bạn.
+Nhịp độ nhẹ nhàng hơn: các sự kiện xuất hiện ít thường xuyên hơn.
 ```

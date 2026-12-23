@@ -251,8 +251,9 @@ const sprakFiler = [];
     if (e.isDirectory()) { if (!['three', 'vendor', 'i18n', 'flerspel'].includes(e.name)) ga(p); continue; }
     // stats8.js: 8bitcat-statistiken, kopierad oförändrad från stats-server/klient (inga texter att översätta)
     // balans8.js: händelserna till balansagenten, oförändrad från balansagenten/klient · appupdate.js: bara konsoltexter
+    // ikoner.js: pixelikonernas ritdata (inga texter, 160 falska nycklar)
     // flerspel8.js: dela-länken och Fler spel, kopierad oförändrad från appar-8bitcat/klient (likaså)
-    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8|balans8|flerspel8|appupdate)\.js$/.test(e.name)) sprakFiler.push(p);
+    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8|balans8|flerspel8|appupdate|ikoner)\.js$/.test(e.name)) sprakFiler.push(p);
   }
 })(WWW);
 const sprakKod = sprakFiler.map((p) => fs.readFileSync(p, 'utf8'));

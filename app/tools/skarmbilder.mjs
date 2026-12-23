@@ -92,7 +92,7 @@ async function enhet(namn, E) {
   await page.evaluate((s) => { const st = document.documentElement.style; ['--sat', '--sar', '--sab', '--sal'].forEach((k, i) => st.setProperty(k, s[i])); }, E.safe);
   // notiserna och appens meddelanderuta syns aldrig på bilderna
   // (och appens rutor från 1.3+: sviten, nytt i appen, notisfrågan – de täcker knapparna)
-  await page.addStyleTag({ content: '#toasts,#appmsg,#appsvit,#appnytt,#appnotis{display:none!important} #topleft{visibility:hidden!important}' });
+  await page.addStyleTag({ content: '#toasts,#appmsg,#appsvit,#appnytt,#appnotis,#appmal,#appscenkort,#malband{display:none!important} #topleft{visibility:hidden!important}' });
   await page.waitForTimeout(2500);
 
   const mina = ORDNING.filter((id) => namn === 'iphone' || !BARA_IPHONE.has(id));
@@ -159,6 +159,7 @@ async function enhet(namn, E) {
     }
     s.nation.formation = { type: 'empire', id: 'stormakt', name: window.__t ? window.__t('Svenska stormaktsväldet') : 'Svenska stormaktsväldet', icon: '\u{1F9AC}' };
     s.clock.day = 1284;   // ett rike som tagit så mycket har spelat i några år
+    if (s.poll) { s.poll.next = 1284 + 212; }   // valet ligger framåt, inte -1014 dagar
     s.res.money = Math.max(s.res.money, 4800); s.res.man = Math.max(s.res.man, 2400); s.res.pp = Math.max(s.res.pp, 640);
     st.debug.gro.recompute();
     st.debug.applyState();

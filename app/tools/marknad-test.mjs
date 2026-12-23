@@ -168,6 +168,7 @@ for (const [lang, vantat, rubrik] of [
   await page.click('#btnFler');
   await page.waitForSelector('#appfler.show');
   await page.waitForTimeout(600);
+  await page.waitForFunction(() => [...document.querySelectorAll('#aflist img')].every((x) => x.complete), null, { timeout: 20000 }).catch(() => {});   // datorn kan vara upptagen
   const r = await page.evaluate(() => ({
     namn: [...document.querySelectorAll('#aflist .afnamn')].map((x) => x.textContent),
     lankar: [...document.querySelectorAll('#aflist a')].map((x) => x.href),

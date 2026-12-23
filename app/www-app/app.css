@@ -134,6 +134,9 @@ body:has(#appmeny.oppen) #toasts { display: none; }
 
   /* knapparna nere */
   #toggles { bottom: calc(max(var(--sab), 17px) + 3px); gap: 4px; }
+  /* bara vietnamesiskan, en rad som går att dra i sidled: den bröts vid mellanslagen, blev tre rader hög och täckte SÄTT SOM HEMLAND (1.6.5) */
+  html[lang="vi"] #toggles { max-width: calc(100vw - var(--sal) - var(--sar) - 8px); overflow-x: auto; scrollbar-width: none; }
+  html[lang="vi"] #toggles .tbtn { white-space: nowrap; flex: none; }
   .tbtn { font-size: 6px; padding: 5px 7px; }
   #hint { font-size: 6px; bottom: 3px; }
   #penbar { bottom: calc(max(var(--sab), 17px) + 38px); padding: 6px 10px; }
