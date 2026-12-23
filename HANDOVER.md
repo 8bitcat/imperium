@@ -37,6 +37,9 @@ grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i g
 
 ## Väntar
 
+- **Appen 1.6.5 (bygge 35)** med den nya grafiken ligger i TestFlight sedan 23 dec (IN_BETA_TESTING, Carl INSTALLED). Inte inskickad.
+- **sprak-test är inte upprepningsbart:** svenska mot svenska (`--bas`) ger ibland 4, ibland tusentals skillnader, även på koden före
+  omritningen (0047811). Provet kan alltså inte visa språkfel förrän slumpen i det är låst på riktigt.
 - **App Store-inskicket av den nya grafiken (OMRITNING.md).** Appikonen, App Store-bilderna och Game Center-bilderna i
   butiken visar den gamla grafiken. PPO-testet 8a501d5c pågår (slut 14 mars 2027, läses tidigast i mitten av januari), och en
   ny version skulle avbryta det. När testet är läst, skicka in nästa version med:
