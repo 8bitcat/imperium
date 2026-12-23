@@ -28,7 +28,7 @@ function jwt() {
 const API = 'https://api.appstoreconnect.apple.com';
 async function call(method, p, body, forsok = 0) {
   const r = await fetch(p.startsWith('http') ? p : API + p, { method, headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  if (r.status === 429 && forsok < 40) { await new Promise((ok) => setTimeout(ok, 120000)); return call(method, p, body, forsok + 1); }   // timkvoten delas av alla sessioner: vänta ut den
+  if (r.status === 429 && forsok < 240) { await new Promise((ok) => setTimeout(ok, 60000 + Math.random() * 30000)); return call(method, p, body, forsok + 1); }   // timkvoten delas av alla sessioner: vänta ut den
   const txt = await r.text();
   let j = null; try { j = JSON.parse(txt); } catch { /* tomt */ }
   if (!r.ok) { const e = new Error(`${method} ${p} → ${r.status}: ${txt.slice(0, 900)}`); e.status = r.status; throw e; }
@@ -426,6 +426,7 @@ if (cmd === 'koppla') {
       return gv.id;
     });
   } else console.log(`✓ Game Center finns redan på version ${a1} (${gv.id})`);
+  if (process.argv.includes('--bara-version')) process.exit(0);   // allt redan släppt: skapa inga utkast (409 HAVE_DRAFT_RELEASES)
   const d = await detalj();
   for (const [typ, lista, relTyp] of [['gameCenterLeaderboards', TOPPLISTOR, 'gameCenterLeaderboard'], ['gameCenterAchievements', PRESTATIONER, 'gameCenterAchievement']]) {
     const finns = await alla(`/v1/gameCenterDetails/${d.id}/${typ}?limit=200`);
