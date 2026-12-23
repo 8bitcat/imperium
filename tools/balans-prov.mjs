@@ -44,7 +44,7 @@ const G = JSON.parse(spar); console.log(`gammal sparfil: version ${G.version}, d
 for (const l of SPRAK) {
   const { p, f, ctx } = await sida(`${B}/?lang=${l}`, () => { localStorage.setItem('imperium.app.guide', 'klar'); }); await nytt(p);
   const d = await p.evaluate(() => [window.IMPERIUM.solo.forskTakt, ...[0, 2, 3, 8, 9, 12].map((i) => window.__prov.dagar('economy', i)), window.__prov.dagar('space', 6), window.__prov.spara().solo.forskTakt]);
-  ok(d.join() === '2,6,15,120,15400,19360,19384,44,2', `${l}: nytt parti, forskningsdagar I ${d[1]}, III ${d[2]}, IV ${d[3]}, IX ${d[4]}, X ${d[5]}, XIII ${d[6]}, rymden VII ${d[7]}`);
+  ok(d.join() === '2,6,15,140,9450,11880,11904,44,2', `${l}: nytt parti, forskningsdagar I ${d[1]}, III ${d[2]}, IV ${d[3]}, IX ${d[4]}, X ${d[5]}, XIII ${d[6]}, rymden VII ${d[7]}`);
   await p.evaluate(() => { const n = document.querySelector('#appguide, #guide'); if (n) n.remove(); document.documentElement.classList.remove('gaktiv'); }); await rensa(p);
   await p.evaluate(() => { const s = window.__prov.s(); document.querySelector('#bresTitle').textContent = window.__t ? window.__t('NEDERLAG') : 'NEDERLAG'; document.querySelector('#bresult').classList.add('show'); s.lastDefeat = { mine: 2, foe: 9, first: true, vila: 60, at: Date.now() }; });
   await p.waitForTimeout(3500); ok(!(await p.$('#ogmob')), `${l}: första nederlaget visar ingen MOBILISERING`); await p.screenshot({ path: path.join(SHOTS, `balans-nederlag-${l}.png`) });

@@ -513,7 +513,7 @@ export function tierDays(i) {
 // veckor i stället för att ta slut efter en halvtimme. Nivåerna från IV och uppåt tar längre tid. Poängpriset, antalet projekt samtidigt
 // och takten (inget tak) är desamma. Nivå I–III (guiden och första timmen), RYMDEN (köpt innehåll och månmålet) och partier som redan
 // är igång har tiden de alltid haft.
-const TAKT2 = [1, 1, 1, 6, 15, 36, 78, 140, 220, 220];
+const TAKT2 = [1, 1, 1, 7, 20, 45, 75, 105, 135, 135];
 export function researchDays(bid, i, takt) {
   const d = tierDays(i);
   if (takt !== 2 || bid === 'space') return d;
