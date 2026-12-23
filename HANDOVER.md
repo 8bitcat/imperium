@@ -1,7 +1,10 @@
-# Överlämning (Imperium) – 2026-12-22, fönstret stängs
+# Överlämning (Imperium) – 2026-12-23
 
-**Läget nu:** appen 1.6.4 är godkänd och ute i App Store (22 dec), och webben 5.43.0 «NY GRAFIK» är live (60662ba, `smoke --live` ALLT GRÖNT). Inget arbete pågår. Ingen vakt, loop, byggkö eller
-grafikkortsjobb körs från den här sessionen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+**Läget nu:** appen 1.6.4 är ute i App Store, webben 5.43.0 «NY GRAFIK» är live och appen 1.6.5 (bygge 35) med samma grafik ligger i
+TestFlight. Byggjobbet job-000455 är klart och omhändertaget (testare, tornsidan, notisen, framsteg). Inget arbete, bygge eller vakt pågår.
+Kollat 23 dec: händelsen «Dagens kris» står WAITING_FOR_REVIEW. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+
+**Nästa steg:** översätt 5.42-texterna till 14 språk, läs PPO-testet i mitten av januari och skicka sedan in nästa version (se Väntar).
 
 **Väck mig när:** App Review har beslutat om händelsen «Dagens kris» (2c2d5a3e). Blir den avvisad: rätta texten eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
 
