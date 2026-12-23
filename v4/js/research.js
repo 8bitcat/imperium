@@ -509,10 +509,11 @@ export function tierDays(i) {
   return TIER_DAYS[TIER_DAYS.length - 1] + 8 * (i - TIER_DAYS.length + 1);
 }
 
-// BALANSRUNDAN (12-22): i partier som startas från och med nu tar de namngivna nivåerna från IV och uppåt längre tid, så att
-// uppfinningarna räcker i veckor i stället för att ta slut efter några dagar. Poängpriset är detsamma. Nivå I–III (guiden och
-// första timmen), RYMDEN (köpt innehåll och månmålet) och partier som redan är igång har tiden de alltid haft.
-const TAKT2 = [1, 1, 1, 1.5, 2, 3, 4, 5, 6, 6];
+// BALANSRUNDAN (12-23): i solopartier som startas från och med nu (solo.forskTakt = 2) räcker de 252 namngivna uppfinningarna i
+// veckor i stället för att ta slut efter en halvtimme. Nivåerna från IV och uppåt tar längre tid. Poängpriset, antalet projekt samtidigt
+// och takten (inget tak) är desamma. Nivå I–III (guiden och första timmen), RYMDEN (köpt innehåll och månmålet) och partier som redan
+// är igång har tiden de alltid haft.
+const TAKT2 = [1, 1, 1, 5, 12, 28, 55, 100, 160, 160];
 export function researchDays(bid, i, takt) {
   const d = tierDays(i);
   if (takt !== 2 || bid === 'space') return d;
