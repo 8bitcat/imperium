@@ -1,21 +1,16 @@
 # Överlämning (Imperium) – 2026-12-24
 
-**Läget nu:** appen 1.6.5 (36) är ute i App Store. **1.6.6 (bygge 37) är inskickad till App Review 24 dec (inskick 5cd744e5, släpps själv efter godkännandet).** Den är VALID,
-ligger i TestFlight (IN_BETA_TESTING, Carl INSTALLED) och är kopplad till version 1.6.6 (WAITING_FOR_REVIEW, AFTER_APPROVAL) med
-«What's New» på 16 språk. Webben 5.45.0 «RIKSPLANEN» är live (b841b63, `smoke --live` ALLT GRÖNT). Innehåll: balansrundan,
-RIKSPLANEN, köpfixen och självuppdateringen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+**Läget nu:** appen 1.6.6 (bygge 37) är ute i App Store sedan 24 dec och har samma innehåll som webben 5.45.0 «RIKSPLANEN» (balansrundan,
+RIKSPLANEN, köpfixen och självuppdateringen). Ingen självuppdatering väntar. De 19 Game Center-bilderna i den nya grafiken är
+inskickade i ett eget inskick (`27662ace`, 24 dec kl. 17:16, WAITING_FOR_REVIEW). De gamla bilderna visas tills Apple har godkänt.
+Händelsen «Dagens kris» är godkänd. PPO-testet 8a501d5c står kvar som APPROVED efter 1.6.6. Inget riktigt provköp är gjort med bygge 37.
+Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
-**Inskickad 24 dec** med `node app/tools/asc-app.mjs skicka`. Kollat före: inskickskoll 0 fel, 144 bilder COMPLETE,
-Game Center på, Kina av, 21 köp APPROVED, inget öppet inskick. Inget riktigt provköp i TestFlight är gjort med bygge 37.
+**Nästa steg:** inget förrän Apple har svarat. Nya webbversioner når nu appen som självuppdatering: höj VERSION, committa och kör
+`node tools/slapp.mjs "Vad som är nytt"`.
 
-**Nästa steg:**
-1. **Byt Game Center-bilderna (19 st) i ett eget inskick.** Inget är uppladdat än, så ingen prestation är utan bild. Läs kvoten först
-   (minst 1 500 anrop kvar). Ta bort `tools/out/gc-paus`, kör `asc-gamecenter.mjs bytbilder` (kan köras om, minns vad som är klart),
-   sedan `inskick bara-bilder` och `skicka-inskick <id>` (inte provkört mot Apple än).
-2. **Kolla PPO-testet:** `node app/tools/asc-ppo.mjs lage`. Det ska fortfarande stå APPROVED.
-
-**Väck mig när:** App Review har beslutat om 1.6.6 eller om händelsen «Dagens kris» (2c2d5a3e). Blir händelsen avvisad: rätta texten
-eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
+**Väck mig när:** App Review har beslutat om Game Center-bilderna (`27662ace`). Blir en bild avvisad: rätta filen i
+`app/store/gamecenter/`, kör `asc-gamecenter.mjs bytbilder`, `inskick bara-bilder` och `skicka-inskick <id>` (provkörda 24 dec).
 
 **Bevis:**
 - Byggloggen: scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\315618319302\scratchpad\bygg164c.log` (VALID kl. 22:20).
@@ -55,7 +50,7 @@ eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
   liggande läge.
 - **sprak-test är inte upprepningsbart:** svenska mot svenska (`--bas`) ger ibland 4, ibland tusentals skillnader, även på koden före
   omritningen (0047811). Provet kan alltså inte visa språkfel förrän slumpen i det är låst på riktigt.
-- **På Apple:** granskningen av händelsen «Dagens kris» (inskickad 22 dec, id 2c2d5a3e). Den syns från 25 jan och pågår 1 feb–3 mars.
+- **Händelsen «Dagens kris»** (2c2d5a3e) är godkänd. Den syns från 25 jan och pågår 1 feb–3 mars.
 - **p6 (imperium-guide) och p5 (rapporten imperium):** väntar på att AdMob godkänner appen.
 - **PPO-testet 8a501d5c** («Krig först» / «Styr landet», 66 %, 14 dec 2026–14 mars 2027) går vidare. En ny version avbryter det inte.
   - **App Store-bilderna byttes i 1.6.5** (inskickad 23 dec, bytet syns i butiken från släppdagen). Originalet får då den nya grafiken
