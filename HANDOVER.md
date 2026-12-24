@@ -1,16 +1,20 @@
-# Överlämning (Imperium) – 2026-12-23
+# Överlämning (Imperium) – 2026-12-24
 
-**Läget nu:** appen 1.6.4 är ute i App Store och webben 5.43.0 «NY GRAFIK» är live. Appen 1.6.5 (bygge 36) med samma grafik är
-inskickad till App Review (inskick `3553efee`, 23 dec kl. 08:07, släpps själv efter godkännandet) och ligger i TestFlight. Händelsen «Dagens kris» står
-WAITING_FOR_REVIEW. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
+**Läget nu:** appen 1.6.5 (36) är ute i App Store. **1.6.6 (bygge 37) är klar att skickas in men inte inskickad.** Den är VALID,
+ligger i TestFlight (IN_BETA_TESTING, Carl INSTALLED) och är kopplad till version 1.6.6 (PREPARE_FOR_SUBMISSION, AFTER_APPROVAL) med
+«What's New» på 16 språk. Webben 5.45.0 «RIKSPLANEN» är live (b841b63, `smoke --live` ALLT GRÖNT). Innehåll: balansrundan,
+RIKSPLANEN, köpfixen och självuppdateringen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
-**Nästa steg, när 1.6.5 är ute:**
+**Skicka in 1.6.6** (koordinatorn gör det): `node app/tools/asc-app.mjs skicka`. Kollat före: inskickskoll 0 fel, 144 bilder COMPLETE,
+Game Center på, Kina av, 21 köp APPROVED, inget öppet inskick. Inget riktigt provköp i TestFlight är gjort med bygge 37.
+
+**Nästa steg:**
 1. **Byt Game Center-bilderna (19 st) i ett eget inskick.** Inget är uppladdat än, så ingen prestation är utan bild. Läs kvoten först
    (minst 1 500 anrop kvar). Ta bort `tools/out/gc-paus`, kör `asc-gamecenter.mjs bytbilder` (kan köras om, minns vad som är klart),
    sedan `inskick bara-bilder` och `skicka-inskick <id>` (inte provkört mot Apple än).
 2. **Kolla PPO-testet:** `node app/tools/asc-ppo.mjs lage`. Det ska fortfarande stå APPROVED.
 
-**Väck mig när:** App Review har beslutat om 1.6.5 eller om händelsen «Dagens kris» (2c2d5a3e). Blir händelsen avvisad: rätta texten
+**Väck mig när:** App Review har beslutat om 1.6.6 eller om händelsen «Dagens kris» (2c2d5a3e). Blir händelsen avvisad: rätta texten
 eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
 
 **Bevis:**
@@ -46,7 +50,7 @@ eller bilderna och skicka in igen med `asc-event.mjs skicka kris`.
 
 ## Väntar
 
-- **Appen 1.6.5 (bygge 36)** hos App Review sedan 23 dec: ny grafik, ny ikon, nya App Store-bilder och texter på 16 språk.
+- **Appen 1.6.5 (bygge 36)** är ute sedan natten till 24 dec: ny grafik, ny ikon, nya App Store-bilder och texter på 16 språk.
   Bygge 36 ersatte 35, eftersom 5.42-texterna var svenska på 14 språk och kartknapparna täckte SÄTT SOM HEMLAND på vietnamesiska i
   liggande läge.
 - **sprak-test är inte upprepningsbart:** svenska mot svenska (`--bas`) ger ibland 4, ibland tusentals skillnader, även på koden före

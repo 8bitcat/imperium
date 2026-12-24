@@ -63,3 +63,4 @@
   - Ett kassaköp ger lika mycket pengar som förut, men i nya partier räcker det till färre byggnader, eftersom priset följer inkomsten.
   - Integrationskontoret blir ett per land. Ett i varje stad gav ingenting extra men drog så mycket drift att riket satt i skuld i flera dagar.
   - Prov: `tools/riksplan-prov.mjs` (sparfil från 713c007, planen, språken). `balans-prov` räknar med de nya forskningstiderna.
+- 2026-12-24 · Webben 5.45.0 «RIKSPLANEN» är live (b841b63, smoke --live ALLT GRÖNT). Appen 1.6.6 (bygge 37) är byggd hemma, VALID och i TestFlight (IN_BETA_TESTING, Carl INSTALLED). Version 1.6.6 är förberedd med AFTER_APPROVAL och «What's New» på 16 språk, men inte inskickad: koordinatorn skickar. Bilder, namn, pris, länder, PPO-testet och händelsen är orörda. Rekommenderat val: «What's New» nämner bara det spelaren märker (Riksplanen, förband i grupper, längre forskning i nya partier), inget om priser.
