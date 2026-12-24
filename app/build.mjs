@@ -253,7 +253,7 @@ const sprakFiler = [];
     // balans8.js: händelserna till balansagenten, oförändrad från balansagenten/klient · appupdate.js: bara konsoltexter
     // ikoner.js: pixelikonernas ritdata (inga texter, 160 falska nycklar)
     // flerspel8.js: dela-länken och Fler spel, kopierad oförändrad från appar-8bitcat/klient (likaså)
-    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8|balans8|flerspel8|appupdate|ikoner)\.js$/.test(e.name)) sprakFiler.push(p);
+    if (e.name.endsWith('.js') && !/^(i18n(-dom)?|stats8|balans8|kopskydd|flerspel8|appupdate|ikoner)\.js$/.test(e.name)) sprakFiler.push(p);
   }
 })(WWW);
 const sprakKod = sprakFiler.map((p) => fs.readFileSync(p, 'utf8'));
@@ -286,7 +286,7 @@ for (const f of fs.existsSync(path.join(I18N, 'ut')) ? fs.readdirSync(path.join(
   sprakRapport.push(`${id} ${Math.round(100 * Object.keys(d).length / Object.keys(nycklar).length)}%`);
 }
 html = fs.readFileSync(idx, 'utf8');
-byt('<head>', '<head>\n<script src="app/i18n.js"></script>');
+byt('<head>', '<head>\n<script src="app/kopskydd.js"></script>\n<script src="app/i18n.js"></script>');
 byt('</body>', '<script src="app/i18n-dom.js"></script>\n</body>');
 fs.writeFileSync(idx, html);
 

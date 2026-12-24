@@ -261,6 +261,15 @@
     } catch { priser = null; }
     return priser;
   }
+  // köpkollen 24 dec: utan svar från App Store hämtas priserna igen tills de kommer (knappen visar «…» så länge)
+  let prisVantan = null;
+  function vantaPriser() {
+    if (!plug('NativePurchases')) return Promise.resolve(null);
+    return prisVantan ||= (async () => {
+      for (let n = 0; !(await hamtaPriser()); n++) await new Promise((r) => setTimeout(r, Math.min(60000, 2000 * 2 ** n)));
+      return priser;
+    })();
+  }
   // 📊 köpet gick igenom (plats = senaste stats8.butik, eller 'vantande' när ett väntande köp godkänns senare)
   const statKop = (sku, plats) => s8('kop', sku, kundpris[sku]?.pris ?? priser?.[sku], kundpris[sku]?.valuta, plats);
   async function kopa(p) {
@@ -340,6 +349,7 @@
         : 'PENGAR, FORSKNING, MAKT OCH REKRYTER KOMMER IN NÄSTA GÅNG DU SPELAR ETT SOLOSPEL (INTE I RUMMEN)';
     $('#abpriv').style.display = integritetsval ? '' : 'none';   // .btn sätter display, så inte [hidden]
     const pr = (await hamtaPriser()) || {};
+    if (native() && !priser) vantaPriser().then(() => { if ($('#appbutik')?.classList.contains('show')) ritaButik(); });
     lista.innerHTML = '';
     // öppnad från FYLL PÅ: det som saknas först (och startpaketet, som har lite av allt), markerat
     const tips = (p) => !!butikTyp && (p.typ === butikTyp || p.id === 'start');
@@ -366,7 +376,7 @@
       const v = vardeFor(p);
       const mer = v.length ? ` (+${belopp(v)})` : '';
       b.innerHTML = `${p.nytt && !har ? `<span class="abnytt">${NYTT.tag}</span> ` : ''}${p.namn}${har ? ' &#10003;' : ''}<br><span style="font-size:7px;opacity:.8">${p.text}${mer}</span>`
-        + `<span style="float:right">${har ? 'KÖPT' : pr[p.sku] || ''}</span>`;
+        + `<span style="float:right">${har ? 'KÖPT' : pr[p.sku] || (native() ? '…' : '')}</span>`;
       b.disabled = har || !native();
       b.addEventListener('click', async () => {
         b.disabled = true;
@@ -393,8 +403,8 @@
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${en.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${en.text}</div>
-      <button class="btn" id="afxen">${en.namn}<span style="float:right" id="afxenp"></span></button>
-      <button class="btn amber" id="afxalla">${alla.namn}<br><span style="font-size:7px;opacity:.8">${alla.text}</span><span style="float:right" id="afxallap"></span></button>
+      <button class="btn" id="afxen">${en.namn}<span style="float:right" id="afxenp">…</span></button>
+      <button class="btn amber" id="afxalla">${alla.namn}<br><span style="font-size:7px;opacity:.8">${alla.text}</span><span style="float:right" id="afxallap">…</span></button>
       <div class="err" id="afxmsg"></div>
       <button class="btn" id="afxstang">STÄNG</button>
     </div>`;
@@ -402,7 +412,7 @@
     const stang = () => ov.classList.remove('show');
     $('#afxstang').addEventListener('click', stang);
     if (agd(alla)) $('#afxalla').style.display = 'none';
-    hamtaPriser().then((pr) => { if (pr) { $('#afxenp').textContent = pr[en.sku] || ''; $('#afxallap').textContent = pr[alla.sku] || ''; } });
+    vantaPriser().then((pr) => { if (pr) { $('#afxenp').textContent = pr[en.sku] || ''; $('#afxallap').textContent = pr[alla.sku] || ''; } });
     for (const [knapp, p] of [['#afxen', en], ['#afxalla', alla]]) {
       $(knapp).addEventListener('click', async () => {
         $('#afxmsg').textContent = '…';
@@ -434,15 +444,15 @@
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${p.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
-      <button class="btn amber" id="arkop">${p.namn}<span style="float:right" id="arpris"></span></button>
-      ${visaAlla ? `<button class="btn" id="arkopalla">${alla.namn}<br><span style="font-size:7px;opacity:.8">${alla.text}</span><span style="float:right" id="arprisalla"></span></button>` : ''}
+      <button class="btn amber" id="arkop">${p.namn}<span style="float:right" id="arpris">…</span></button>
+      ${visaAlla ? `<button class="btn" id="arkopalla">${alla.namn}<br><span style="font-size:7px;opacity:.8">${alla.text}</span><span style="float:right" id="arprisalla">…</span></button>` : ''}
       <div class="err" id="armsg"></div>
       <button class="btn" id="arstang">STÄNG</button>
     </div>`;
     ov.classList.add('show');
     const stang = () => ov.classList.remove('show');
     $('#arstang').addEventListener('click', stang);
-    hamtaPriser().then((pr) => { if (pr) { $('#arpris').textContent = pr[p.sku] || ''; if ($('#arprisalla')) $('#arprisalla').textContent = pr[alla.sku] || ''; } });
+    vantaPriser().then((pr) => { if (pr) { $('#arpris').textContent = pr[p.sku] || ''; if ($('#arprisalla')) $('#arprisalla').textContent = pr[alla.sku] || ''; } });
     for (const [knapp, vara] of [['#arkop', p], ['#arkopalla', alla]]) {
       $(knapp)?.addEventListener('click', async () => {
         $('#armsg').textContent = '…';
@@ -487,14 +497,14 @@
     ov.innerHTML = `<div class="card">
       <div class="logo" style="font-size:14px">${p.namn}</div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
-      <button class="btn amber" id="agkop">${p.namn}<span style="float:right" id="agpris"></span></button>
+      <button class="btn amber" id="agkop">${p.namn}<span style="float:right" id="agpris">…</span></button>
       <div class="err" id="agmsg"></div>
       <button class="btn" id="agstang">STÄNG</button>
     </div>`;
     ov.classList.add('show');
     const stang = () => ov.classList.remove('show');
     $('#agstang').addEventListener('click', stang);
-    hamtaPriser().then((pr) => { if (pr) $('#agpris').textContent = pr[p.sku] || ''; });
+    vantaPriser().then((pr) => { if (pr) $('#agpris').textContent = pr[p.sku] || ''; });
     $('#agkop').addEventListener('click', async () => {
       $('#agmsg').textContent = '…';
       const svar = await kopa(p);
@@ -522,15 +532,15 @@
       <div class="logo" style="font-size:14px">${p.namn}</div>
       <div class="asvport"><div class="asvport-l"></div><div class="asvport-r"></div><div class="asvport-txt">${vad === 'fana' ? '\u{1F6A9}' : '\u{1F3F0}'}</div></div>
       <div style="font-size:8px;line-height:1.9;margin:8px 0 4px;opacity:.85">${p.text}</div>
-      <button class="btn amber" id="asvkop">${p.namn}<span style="float:right" id="asvpris"></span></button>
-      ${visaPaket ? `<button class="btn" id="asvpaket">${paket.namn}<br><span style="font-size:7px;opacity:.8">${paket.text}</span><span style="float:right" id="asvpaketpris"></span></button>` : ''}
+      <button class="btn amber" id="asvkop">${p.namn}<span style="float:right" id="asvpris">…</span></button>
+      ${visaPaket ? `<button class="btn" id="asvpaket">${paket.namn}<br><span style="font-size:7px;opacity:.8">${paket.text}</span><span style="float:right" id="asvpaketpris">…</span></button>` : ''}
       <div class="err" id="asvmsg"></div>
       <button class="btn" id="asvstang">STÄNG</button>
     </div>`;
     ov.classList.add('show');
     const stang = () => ov.classList.remove('show');
     $('#asvstang').addEventListener('click', stang);
-    hamtaPriser().then((pr) => { if (pr) { $('#asvpris').textContent = pr[p.sku] || ''; if ($('#asvpaketpris')) $('#asvpaketpris').textContent = pr[paket.sku] || ''; } });
+    vantaPriser().then((pr) => { if (pr) { $('#asvpris').textContent = pr[p.sku] || ''; if ($('#asvpaketpris')) $('#asvpaketpris').textContent = pr[paket.sku] || ''; } });
     for (const [knapp, vara] of [['#asvkop', p], ['#asvpaket', paket]]) {
       $(knapp)?.addEventListener('click', async () => {
         $('#asvmsg').textContent = '…';
