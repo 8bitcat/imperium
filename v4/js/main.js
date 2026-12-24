@@ -953,17 +953,19 @@ function renderFactDev(c) {
     if (!mine || !state.solo?.nation) continue;
     const queued = (state.solo.devQueue || []).filter((q) => q.cid === c.id && q.kind === kind).length;
     if (lvl + queued * DEV_STEP >= DEV_MAX) continue;
-    // V5.17: ett steg, fem steg eller hela vägen — så länge pengarna räcker
+    // en etapp (+25) eller hela vägen, betald på en gång. Hela riket byggs ut i RIKSPLANEN
     const wrap = document.createElement('div');
     wrap.className = 'armybuild';
-    for (const steps of [1, 5, 20]) {
+    for (const steps of [5, 20]) {
       const p = devPlan(c.id, kind, steps);
-      if (!p.steps || (steps > 1 && p.steps < 2) || (steps === 20 && p.steps <= 5)) continue;
+      if (!p.steps || (steps === 20 && p.steps <= 5)) continue;
+      const nej = !canAfford(p.money) ? poorWhy(p.money) : state.solo.res.rp < p.rp ? `KRÄVER ${p.rp} \u{1F52C} — DU HAR ${Math.round(state.solo.res.rp)}` : null;
       const btn = document.createElement('button');
       btn.className = 'armybtn';
       btn.innerHTML = `\u{1F528} ${steps === 20 ? 'TILL MAX' : 'BYGG UT'} +${p.steps * DEV_STEP}<br>${money(p.money)} + ${p.rp} \u{1F52C} \u{00B7} ${p.days} DAGAR`
-        + (steps === 1 && queued ? `<br><span style="color:var(--amber)">${queued} REDAN I KÖN</span>` : '');
-      btn.addEventListener('click', () => queueDev(c.id, kind, p.steps));
+        + (steps === 5 && queued ? `<br><span style="color:var(--amber)">${queued} REDAN I KÖN</span>` : '');
+      if (nej) { btn.disabled = true; btn.title = nej; }
+      btn.addEventListener('click', () => { if (nej) { warn(nej); return; } queueDev(c.id, kind, p.steps); });
       wrap.appendChild(btn);
     }
     el.appendChild(wrap);
@@ -1342,31 +1344,31 @@ function renderFactBuild(c) {
   fb.appendChild(title);
   const row = document.createElement('div');
   row.className = 'armybuild';
-  const owned = ownedResources();
+  const owned = ownedResources(), grupp = forbandGrupp();
   for (const [type, b] of Object.entries(UNIT_BUILD)) {
     const missing = b.needs.filter((r) => !owned.has(r));
-    const fCost = Math.round(b.money * (FACTIONS[s.faction]?.cost?.[type] ?? 1));
+    const fCost = Math.round(b.money * (FACTIONS[s.faction]?.cost?.[type] ?? 1)) * grupp, fMan = b.man * grupp, dagar = forbandDagar(b, grupp);
     const uName = UNIT_TYPES[type].name;
     const btn = document.createElement('button');
     btn.className = 'armybtn';
-    btn.innerHTML = `${uName}<br>${money(fCost)} + ${people(b.man)} \u{1F9CD}${b.needs.length ? '<br>KRÄVER ' + b.needs.map((r) => RESOURCES[r].icon).join('') : ''}`;
+    btn.innerHTML = `${grupp > 1 ? grupp + ' \u{00D7} ' : ''}${uName}<br>${money(fCost)} + ${people(fMan)} \u{1F9CD}${b.needs.length ? '<br>KRÄVER ' + b.needs.map((r) => RESOURCES[r].icon).join('') : ''}`;
     const resReq = b.research && (s.nation.research[b.research[0]] || 0) < b.research[1]
       ? `KRÄVER FORSKNING: ${RESEARCH[b.research[0]].name.toUpperCase()} T${b.research[1]}` : null;
     const blocked = unitBuildingBlocked(c.id, type)
       || resReq
       || (missing.length ? 'SAKNAR ' + missing.map((r) => RESOURCES[r].name.toUpperCase()).join(', ')
       : !canAfford(fCost) ? poorWhy(fCost)
-      : s.res.man < b.man ? 'FÖR LITE MANPOWER' : null);
+      : s.res.man < fMan ? 'FÖR LITE MANPOWER' : null);
     if (blocked) { btn.disabled = true; btn.title = blocked; }
     btn.addEventListener('click', () => {
       if (blocked) { warn(blocked); return; }
       s.res.money -= fCost;
-      s.res.man -= b.man;
+      s.res.man -= fMan;
       s.buildQueue ||= [];
-      s.buildQueue.push({ type, name: uName, left: b.days, total: b.days, dest: c.id });
+      for (let i = 0; i < grupp; i++) s.buildQueue.push({ type, name: uName, left: dagar, total: dagar, dest: c.id });
       renderBuildCorner();
       renderResbar();
-      toast(`\u{1F528} ${uName} PÅBÖRJAD I ${c.name.toUpperCase()} — KLAR OM ${b.days} DAGAR`, 'amber');
+      toast(grupp > 1 ? `\u{1F528} ${grupp} \u{00D7} ${uName} PÅBÖRJADE I ${c.name.toUpperCase()} — KLARA ETT I TAGET, ${dagar} DAGAR VAR` : `\u{1F528} ${uName} PÅBÖRJAD I ${c.name.toUpperCase()} — KLAR OM ${b.days} DAGAR`, 'amber');
       refreshInfoPanel();
     });
     row.appendChild(btn);
@@ -1387,6 +1389,16 @@ function openCityPanel(cid) {
   state.cityPanelExpand = null;
   $('#citypanel').classList.add('show');
   renderCityPanel(cid);
+}
+
+// RIKSPLANEN öppnas från NATION: hemlandets stadspanel med planen utfälld
+function openRiksplan() {
+  const s = state.solo;
+  if (!s?.nation) return;
+  $('#nation').classList.remove('show');
+  openCityPanel(s.home);
+  state.cityPanelExpand = 'ALL';
+  renderCityPanel(s.home);
 }
 
 function renderCityPanel(cid) {
@@ -1435,20 +1447,29 @@ function renderCityPanel(cid) {
   cnt.textContent = `${sel.size} AV ${keys.length} VALDA`;
   tools.appendChild(cnt);
   body.appendChild(tools);
-  // 5.35.1 (Carl): bygg i ALLA städer i ALLA dina länder på en gång
-  const realmKeys = allRealmCityKeys();
+  // 5.35.1 (Carl): bygg i ALLA städer i ALLA dina länder på en gång — nu RIKSPLANEN
   const allB = document.createElement('button');
   allB.className = 'go goall';
   allB.dataset.buildall = '1';
-  allB.textContent = state.cityPanelExpand === 'ALL' ? '\u{2715} STÄNG' : `\u{1F30D} BYGG I ALLA STÄDER I ALLA LÄNDER (${realmKeys.length})`;
+  allB.textContent = state.cityPanelExpand === 'ALL' ? '\u{2715} STÄNG' : '\u{1F30D} RIKSPLANEN — BYGG I HELA RIKET';
   allB.addEventListener('click', () => { state.cityPanelExpand = state.cityPanelExpand === 'ALL' ? null : 'ALL'; renderCityPanel(cid); });
   tools.appendChild(allB);
+  const egna = riksplan().egna, egen = egna.includes(cid);
+  if (Object.keys(s.claims || {}).length > 1) {
+    const eg = document.createElement('button');
+    eg.className = 'goall';
+    eg.textContent = egen ? '\u{2610} LANDET STYRS FÖR SIG — TA MED DET I RIKSPLANEN' : '\u{2611} LANDET FÖLJER RIKSPLANEN — STYR DET FÖR SIG';
+    eg.addEventListener('click', () => { if (egen) egna.splice(egna.indexOf(cid), 1); else egna.push(cid); renderCityPanel(cid); });
+    tools.appendChild(eg);
+  }
   if (state.cityPanelExpand === 'ALL') {
-    const owned = Object.keys(s.claims || {}).length;
+    const realmKeys = planStader(), owned = planLander().length;
     const note = document.createElement('div');
-    note.style.cssText = 'font-size:7px;color:var(--amber);margin:4px 0;line-height:1.8';
-    note.textContent = `HELA RIKET: ${realmKeys.length} STÄDER I ${owned} ${owned === 1 ? 'LAND' : 'LÄNDER'}. BYGGNADEN HAMNAR I VARJE STAD DÄR DEN INTE REDAN FINNS OCH DET FINNS PLATS (SÅ LÅNGT PENGARNA RÄCKER, STÖRST STÄDER FÖRST).`;
+    note.className = 'plannote';
+    note.textContent = `RIKSPLANEN GÄLLER ${realmKeys.length} STÄDER I ${owned} ${owned === 1 ? 'LAND' : 'LÄNDER'}. DET DU VÄLJER BYGGS ÖVERALLT DÄR DET SAKNAS OCH BETALAS PÅ EN GÅNG. NÄR DU TAR ETT NYTT LAND BYGGS DET IKAPP AV SIG SJÄLVT, FÖR HÖGST EN FEMTEDEL AV INKOMSTEN.`
+      + (s.planTakt ? ` ${'PRISET FÖLJER RIKETS INKOMST OCH STIGER FÖR VARJE BESLUT I PLANEN, SÅ VÄLJ DET VIKTIGASTE FÖRST.'}` : '');
     body.appendChild(note);
+    body.appendChild(planDevVal(cid));
     body.appendChild(buildChooser('*', realmKeys, true));
   }
   if (state.cityPanelExpand === '*' && sel.size) body.appendChild(buildChooser(cid, keys.filter((k) => sel.has(k)), true));
@@ -1521,6 +1542,22 @@ function allRealmCityKeys() {
   return out.sort((a, b) => b.p - a.p).map((x) => x.k);
 }
 const keyCid = (key) => key.slice(0, key.lastIndexOf(':'));
+// byggena i kön per land och stad. Räknas om när kön har ändrats (ett stort rike har tusentals byggen i kön)
+let koCache = null;
+function koIndex(cid) {
+  const q = state.solo.buildQueue || [];
+  if (koCache?.q !== q || koCache.n !== q.length || koCache.forst !== q[0] || koCache.sist !== q[q.length - 1]) {
+    const by = {};
+    for (const x of q) {
+      if (!x.building) continue;
+      const c = (by[x.dest] ||= { stad: {}, land: [] });
+      c.land.push(x.building);
+      (c.stad[x.cityKey] ||= []).push(x.building);
+    }
+    koCache = { q, n: q.length, forst: q[0], sist: q[q.length - 1], by };
+  }
+  return koCache.by[cid] || { stad: {}, land: [] };
+}
 // V5.17: vilka av städerna kan få byggnaden (ledig plats, inte redan där, inom landets tak)
 // 5.35.1: cid '*' = hela riket — varje land räknas för sig (perCountry), ordningen behålls
 function buildTargets(cid, keys, bid) {
@@ -1528,35 +1565,66 @@ function buildTargets(cid, keys, bid) {
     const by = {};
     for (const k of keys) (by[keyCid(k)] ||= []).push(k);
     const ok = new Set();
-    for (const [c, ks] of Object.entries(by)) for (const k of buildTargets(c, ks, bid)) ok.add(k);
+    const ett = BUILDINGS[bid].office;   // integrationskontoret räknas per land: för hela riket räcker ett i varje land
+    for (const [c, ks] of Object.entries(by)) {
+      if (ett && (hasOfficeIn(c) || koIndex(c).land.includes(bid))) continue;
+      for (const k of ett ? buildTargets(c, ks, bid).slice(0, 1) : buildTargets(c, ks, bid)) ok.add(k);
+    }
     return keys.filter((k) => ok.has(k));
   }
   const s = state.solo;
   const B = BUILDINGS[bid];
-  const q = s.buildQueue || [];
+  const { stad, land } = koIndex(cid);
   let room = Infinity;
   if (B.perCountry) {
     const have = cityBuildingsIn(cid).filter((x) => x === bid).length
-      + q.filter((x) => x.building === bid && x.dest === cid).length;
+      + land.filter((b) => b === bid).length;
     room = Math.max(0, B.perCountry - have);
   }
   const out = [];
   for (const key of keys) {
     if (out.length >= room) break;
     const built = s.cityB?.[key] || [];
-    const queued = q.filter((x) => x.cityKey === key);
-    if (built.includes(bid) || queued.some((x) => x.building === bid)) continue;
+    const queued = stad[key] || [];
+    if (built.includes(bid) || queued.includes(bid)) continue;
     if (built.length + queued.length >= CITY_SLOTS) continue;
     out.push(key);
   }
   return out;
 }
 
-// byggmenyn — för en stad eller för alla valda (multi)
+// riksplanens två utvecklingsknappar: nästa etapp av infrastrukturen och stadsnivån i alla länder
+function planDevVal(cid) {
+  const s = state.solo, box = document.createElement('div');
+  box.className = 'citychooser';
+  box.classList.add('riksplan');
+  for (const kind of ['infra', 'tier']) {
+    const p = planDevPris(kind), btn = document.createElement('button');
+    btn.className = 'armybtn';
+    const namn = `${DEV_KINDS[kind].icon} ${DEV_KINDS[kind].name}`;
+    const nej = !p ? `${DEV_KINDS[kind].name} ÄR REDAN PÅ MAXNIVÅ` : !canAfford(p.money) ? poorWhy(p.money)
+      : s.res.rp < p.rp ? `KRÄVER ${p.rp} \u{1F52C} — DU HAR ${Math.round(s.res.rp)}` : null;
+    btn.innerHTML = p ? `${namn} \u{2192} NIVÅ ${p.niva}<br>${money(p.money)} + ${p.rp} \u{1F52C}<span class="bn">BYGGS I ${p.lander} ${p.lander === 1 ? 'LAND' : 'LÄNDER'}</span><small style="display:block">${DEV_KINDS[kind].desc.toUpperCase()}</small>`
+      : `${namn}<br>\u{2713} ALLA LÄNDER ÄR PÅ MAXNIVÅ`;
+    if (nej) { btn.disabled = true; btn.title = nej; }
+    btn.addEventListener('click', () => {
+      const q = planDev(kind);   // räknas om vid klicket
+      if (!q) { warn(nej || poorWhy(p?.money)); renderCityPanel(cid); return; }
+      renderBuildCorner(); renderResbar(); renderCityPanel(cid);
+      toast(`${DEV_KINDS[kind].icon} RIKSPLANEN: ${DEV_KINDS[kind].name} TILL NIVÅ ${q.niva} I ${q.lander} ${q.lander === 1 ? 'LAND' : 'LÄNDER'} (-${money(q.money)})`, 'amber', 6000);
+    });
+    box.appendChild(btn);
+  }
+  return box;
+}
+
+// byggmenyn — för en stad eller för alla valda (multi), eller för hela riket ('*' = riksplanen)
 function buildChooser(cid, keys, multi) {
   const s = state.solo;
   const box = document.createElement('div');
+  const riks = cid === '*', iPlanen = riks ? riksplan().b : {};
   box.className = 'citychooser';
+  box.classList.toggle('riksplan', riks);
   const owned = ownedResources();
   let lastCat = null;
   const order = Object.keys(BUILD_CATS);
@@ -1569,42 +1637,51 @@ function buildChooser(cid, keys, multi) {
       h.textContent = '▸ ' + (BUILD_CATS[B.cat] || '');
       box.appendChild(h);
     }
-    const targets = buildTargets(cid, keys, bid);
+    const targets = buildTargets(cid, keys, bid), pris = husPris(bid);
     const n = targets.length;
-    const canBuy = Math.min(n, Math.floor(Math.max(0, spendable()) / B.money));
+    const canBuy = Math.min(n, Math.floor(Math.max(0, spendable()) / pris));
     const resReq = B.research && (s.nation.research[B.research[0]] || 0) < B.research[1]
       ? `KRÄVER FORSKNING: ${RESEARCH[B.research[0]].name.toUpperCase()} T${B.research[1]}` : null;
     const missing = (B.needs || []).filter((r) => !owned.has(r));
     const needReq = missing.length ? 'KRÄVER ' + missing.map((r) => RESOURCES[r].name.toUpperCase()).join(', ') : null;
+    const klar = riks && (iPlanen[bid] || !n && !resReq && !needReq);   // redan beslutad: nya städer byggs av sig själva
     const blocked = resReq || needReq
-      || (!n ? (multi ? 'FINNS REDAN (ELLER INGEN PLATS) I DE VALDA STÄDERNA' : B.perCountry ? `HÖGST ${B.perCountry} I LANDET — ELLER FINNS REDAN` : 'FINNS REDAN I STADEN') : null)
-      || (!canBuy ? poorWhy(B.money) : null);
+      || (riks && iPlanen[bid] ? 'FINNS REDAN I RIKSPLANEN — NYA STÄDER FÅR DEN AV SIG SJÄLVA' : null)
+      || (riks && n && !canAfford(pris * n) ? poorWhy(pris * n) : null)
+      || (!n && riks ? null : !n ? (multi ? 'FINNS REDAN (ELLER INGEN PLATS) I DE VALDA STÄDERNA' : B.perCountry ? `HÖGST ${B.perCountry} I LANDET — ELLER FINNS REDAN` : 'FINNS REDAN I STADEN') : null)
+      || (!canBuy && n ? poorWhy(pris) : null);
     const btn = document.createElement('button');
     btn.className = 'armybtn';
     const fx = buildingEffects(B, STATS);
-    btn.innerHTML = `${B.icon} ${B.name}<br>${money(B.money)} \u{2022} ${B.days}D<small style="display:block">${B.desc}</small>`
+    btn.innerHTML = `${B.icon} ${B.name}<br>${money(pris)} \u{2022} ${B.days}D<small style="display:block">${B.desc}</small>`
       + (fx.length ? `<span class="bfx">${fx.join(' · ')}</span>` : '')
-      + (multi && n ? `<span class="bn">${canBuy < n ? `RÄCKER TILL ${canBuy} AV ${n} STÄDER` : `I ${n} STÄDER: ${money(B.money * n)}`}`
+      + (riks && klar ? `<span class="bn">${iPlanen[bid] ? '\u{2713} I RIKSPLANEN' : 'FINNS I ALLA STÄDER — LÄGG TILL FÖR NYA LÄNDER, GRATIS'}</span>` : riks && n ? `<span class="bn">I ${n} STÄDER: ${money(pris * n)}${B.drift ? ` · DRIFT +${fmtNum(B.drift * popShareOf(targets))} % AV INKOMSTEN` : ''}</span>` : multi && n ? `<span class="bn">${canBuy < n ? `RÄCKER TILL ${canBuy} AV ${n} STÄDER` : `I ${n} STÄDER: ${money(pris * n)}`}`
         + (B.drift ? ` · DRIFT +${fmtNum(B.drift * popShareOf(targets.slice(0, canBuy || n)))} % AV INKOMSTEN` : '') + '</span>' : '');
     if (blocked) { btn.disabled = true; btn.title = blocked; }
     btn.addEventListener('click', () => {
       if (blocked) { warn(blocked); return; }
-      if (cid !== '*' && !s.claims[cid]) { warn('LANDET ÄR INTE LÄNGRE DITT'); $('#citypanel').classList.remove('show'); return; }
+      if (riks) {
+        const q = planBygg(bid);   // räknas om vid klicket
+        if (!q) { warn(poorWhy(pris * n)); renderCityPanel(state.cityPanelCid); return; }
+        renderBuildCorner(); renderResbar(); renderCityPanel(state.cityPanelCid);
+        toast(q.n ? `\u{1F528} RIKSPLANEN: ${B.name} PÅBÖRJAD I ${q.n} STÄDER (-${money(q.money)}) — KLAR OM ${B.days} DAGAR` : `\u{2713} RIKSPLANEN: ${B.name} BYGGS I ALLA NYA STÄDER`, 'amber');
+        return;
+      }
+      if (!s.claims[cid]) { warn('LANDET ÄR INTE LÄNGRE DITT'); $('#citypanel').classList.remove('show'); return; }
       // omkontroll vid klicket — saldot kan ha ändrats sedan panelen ritades
-      const list = buildTargets(cid, cid === '*' ? keys.filter((k) => s.claims[keyCid(k)]) : keys, bid).slice(0, Math.floor(Math.max(0, spendable()) / B.money));
-      if (!list.length) { warn(poorWhy(B.money)); renderCityPanel(cid); return; }
+      const list = buildTargets(cid, keys, bid).slice(0, Math.floor(Math.max(0, spendable()) / pris));
+      if (!list.length) { warn(poorWhy(pris)); renderCityPanel(cid); return; }
       for (const key of list) {
-        s.res.money -= B.money;
+        s.res.money -= pris;
         const city = cityOfKey(key);
-        (s.buildQueue ||= []).push({ building: bid, cityKey: key, cityName: city?.n || '', name: `${B.icon} ${B.name}`, left: B.days, total: B.days, dest: keyCid(key) });
+        (s.buildQueue ||= []).push({ building: bid, cityKey: key, cityName: city?.n || '', name: `${B.icon} ${B.name}`, left: B.days, total: B.days, dest: keyCid(key), pris });
       }
       if (!multi) state.cityPanelExpand = null;
       renderBuildCorner();
       renderResbar();
-      renderCityPanel(cid === '*' ? state.cityPanelCid : cid);
-      const nLand = new Set(list.map(keyCid)).size;
+      renderCityPanel(cid);
       toast(list.length > 1
-        ? `\u{1F528} ${B.name} PÅBÖRJAD I ${list.length} STÄDER${nLand > 1 ? ` I ${nLand} LÄNDER` : ''} (-${money(B.money * list.length)}) — KLAR OM ${B.days} DAGAR`
+        ? `\u{1F528} ${B.name} PÅBÖRJAD I ${list.length} STÄDER (-${money(pris * list.length)}) — KLAR OM ${B.days} DAGAR`
         : `\u{1F528} ${B.name} PÅBÖRJAD I ${cityOfKey(list[0])?.n.toUpperCase() || ''} — KLAR OM ${B.days} DAGAR`, 'amber');
     });
     box.appendChild(btn);
@@ -1936,7 +2013,8 @@ function initNation(countryId) {
   enforceRequirements(s.nation);
   s.res = { money: 500, man: 20, rp: 0, pp: 100 };
   s.extra = {};
-  s.forskTakt = state.mode === 'solo' ? 2 : undefined;   // BALANSRUNDAN: forskningens takt (research.js), bara nya solopartier
+  s.planTakt = state.mode === 'solo' ? 1 : undefined;   // RIKSPLANEN: priset följer riket, bara nya solopartier
+  s.forskTakt = state.mode === 'solo' ? 3 : undefined;   // BALANSRUNDAN: forskningens takt (research.js), bara nya solopartier
   s.clock = { day: 1, paused: false, acc: 0, msPerDay: 2000 };
   // huvudstaden startar med en gratis kasern — utan den kan inget infanteri byggas
   const capIdx = Math.max(0, (state.cities[countryId] || []).findIndex((x) => x.c));
@@ -1944,7 +2022,7 @@ function initNation(countryId) {
   s.trade = [];
   s.rel = {}; s.allies = []; s.truces = {}; s.disarmed = [];   // V5-diplomatin
   s.partial = {}; s.bloc = null; s.aiBlocs = []; s.stateFlags = {};                // V5: delvis annekterat + block
-  s.mods = {}; s.seenEvents = {}; s.trend = null; s.devQueue = [];                 // V5: modifierare, händelser, utveckling
+  s.mods = {}; s.seenEvents = {}; s.trend = null; s.devQueue = []; s.plan = null;                 // V5: modifierare, händelser, utveckling
   s.nextEvent = 1 + Math.floor(Math.random() * 25);   // första händelsen kommer tidigt
   // V5.16: lagarna är i kraft från start, inget missnöje än, statistiken börjar i verkligheten
   s.lawFx = null; s.ideoFx = null; s.griev = {}; s.lawLog = []; s.indLag = null; s.indHist = [];
@@ -4630,14 +4708,14 @@ function releaseCountry(cid) {
   for (const k of Object.keys(s.cityB || {})) if (keyCid(k) === cid) delete s.cityB[k];
   let refund = 0;
   s.buildQueue = (s.buildQueue || []).filter((b) => {
-    if (b.building && keyCid(b.cityKey || '') === cid) { refund += Math.round((BUILDINGS[b.building]?.money || 0) * 0.5); return false; }
+    if (b.building && keyCid(b.cityKey || '') === cid) { refund += Math.round((b.pris ?? BUILDINGS[b.building]?.money ?? 0) * 0.5); return false; }
     if (!b.building && b.dest === cid) b.dest = s.home;   // förband som skulle mönstra där mönstrar hemma
     return true;
   });
   const lvl = devOf(world, cid);
   s.devQueue = (s.devQueue || []).filter((q) => {
     if (q.cid !== cid) return true;
-    refund += Math.round((stepCost(lvl[q.kind] || 0).money || 0) * 0.5);
+    refund += Math.round((q.pris ?? stepCost(lvl[q.kind] || 0).money ?? 0) * 0.5);
     return false;
   });
   s.res.money += refund;
@@ -5214,6 +5292,7 @@ function tickDay() {
     applyState();
   }
 
+  planIkapp();
   // byggkön: förbanden byggs ett i taget, stadsbyggnaderna (V5.17) alla samtidigt.
   // Är armén hemma ansluter enheten direkt — annars bildas en GARNISON hemma.
   if (s.buildQueue?.length) {
@@ -6067,7 +6146,7 @@ function devPlan(cid, kind, steps) {
     const at = lvl + (already + i) * DEV_STEP;
     if (at >= DEV_MAX) break;
     const c = stepCost(at);
-    out.steps++; out.money += c.money; out.rp += c.rp; out.days += c.days;
+    out.steps++; out.money += devPris(c); out.rp += c.rp; out.days += c.days;
   }
   return out;
 }
@@ -6081,17 +6160,127 @@ function queueDev(cid, kind, steps = 1) {
     const at = lvl + already * DEV_STEP;
     if (at >= DEV_MAX) { why = why || `${DEV_KINDS[kind].name} ÄR REDAN PÅ MAXNIVÅ`; break; }
     const cost = stepCost(at);
+    cost.money = devPris(cost);
     if (!canAfford(cost.money)) { why = `KRÄVER ${money(cost.money)} — ${poorWhy(cost.money)}`; break; }
     if (s.res.rp < cost.rp) { why = `KRÄVER ${cost.rp} \u{1F52C} — DU HAR ${s.res.rp}`; break; }
     s.res.money -= cost.money;
     s.res.rp -= cost.rp;
-    (s.devQueue ||= []).push({ cid, kind, left: cost.days, total: cost.days });
+    (s.devQueue ||= []).push({ cid, kind, left: cost.days, total: cost.days, pris: cost.money });
     done++; days += cost.days;
   }
   if (!done) { warn(why || 'GÅR INTE ATT BYGGA UT'); return; }
   renderResbar(); renderBuildCorner(); refreshInfoPanel();
   toast(`${DEV_KINDS[kind].icon} ${DEV_KINDS[kind].name} I ${cname(cid)}: ${done > 1 ? `${done} STEG (+${done * DEV_STEP})` : 'ETT STEG'} PÅBÖRJAT — KLART OM ${days} DAGAR`
     + (done < steps && why ? ` (${why})` : ''), 'amber', 7000);
+}
+
+// ---------- RIKSPLANEN: ett beslut för hela riket i stället för ett klick per stad ----------
+// s.plan = { b: {byggnad: 1}, dev: {infra, tier}, egna: [cid] }. Det som står i planen byggs av sig självt i nya länder.
+const PLAN_ETAPP = 5, PLAN_ANDEL = 0.2;   // en etapp = +5 nivåer · högst en femtedel av inkomsten går till att bygga ikapp nya länder
+function riksplan() {
+  const s = state.solo;
+  s.plan ||= { b: {}, dev: { infra: 0, tier: 0 }, egna: [] };
+  return s.plan;
+}
+const planLander = () => Object.keys(state.solo.claims || {}).filter((c) => !riksplan().egna.includes(c));
+const planStader = () => { const egna = riksplan().egna; return allRealmCityKeys().filter((k) => !egna.includes(keyCid(k))); };
+// PRISET FÖLJER RIKET (bara nya solopartier, s.planTakt): ett beslut för hela riket kostar ett antal dagsinkomster, fler ju
+// mer som redan står i planen. En stad eller ett land för sig kostar sin andel. Äldre partier behåller grundpriserna.
+const PLAN_DAG0 = 8, PLAN_DAG = 8, OVNING = 2.5;
+const planTal = () => { const p = riksplan(); return Object.keys(p.b).length + (p.dev.infra + p.dev.tier) / PLAN_ETAPP; };
+let planInkCache = null;
+function planInkomst() {
+  const s = state.solo;
+  if (planInkCache?.s !== s || planInkCache.dag !== s.clock.day) {
+    const y = buildingYield();
+    planInkCache = { s, dag: s.clock.day, v: Math.max(10, moneyPerDay() + y.money - y.upkeep), stader: allRealmCityKeys().length };
+  }
+  return planInkCache;
+}
+const planBeslut = () => (PLAN_DAG0 + PLAN_DAG * planTal()) * planInkomst().v;   // vad ett beslut för hela riket kostar i dag
+function husPris(bid) {
+  const B = BUILDINGS[bid], s = state.solo;
+  if (!s.planTakt) return B.money;
+  const platser = B.perCountry || B.office ? Object.keys(s.claims).length * (B.perCountry || 1) : planInkomst().stader;
+  return Math.max(B.money, Math.round(planBeslut() / Math.max(1, platser)));
+}
+function devPris(cost) {
+  if (!state.solo.planTakt) return cost.money;
+  return Math.max(cost.money, Math.round(planBeslut() / (Math.max(1, Object.keys(state.solo.claims).length) * PLAN_ETAPP / DEV_STEP)));
+}
+const forbandDagar = (b, grupp) => (state.solo.planTakt && grupp > 1 ? Math.round(b.days * OVNING) : b.days);   // en grupp övar ihop sig
+// städerna som saknar byggnaden, och vad hela omgången kostar
+function planByggPris(bid) {
+  const keys = buildTargets('*', planStader(), bid);
+  return { keys, n: keys.length, money: keys.length * husPris(bid) };
+}
+function planKoa(bid, keys, pris) {
+  const s = state.solo, B = BUILDINGS[bid];
+  for (const key of keys) {
+    s.res.money -= pris;
+    (s.buildQueue ||= []).push({ building: bid, cityKey: key, cityName: cityOfKey(key)?.n || '', name: `${B.icon} ${B.name}`, left: B.days, total: B.days, dest: keyCid(key), pris });
+  }
+}
+function planBygg(bid) {
+  const p = planByggPris(bid);
+  if (p.n && !canAfford(p.money)) return null;
+  planKoa(bid, p.keys, husPris(bid));
+  riksplan().b[bid] = 1;
+  return p;
+}
+// stegen som fattas för att varje land ska nå nivån
+function planDevJobb(kind, niva) {
+  const world = worldCtx().world, ko = {};
+  for (const q of state.solo.devQueue || []) if (q.kind === kind) ko[q.cid] = (ko[q.cid] || 0) + 1;
+  const jobb = [];
+  for (const cid of planLander()) for (let at = (devOf(world, cid)[kind] || 0) + (ko[cid] || 0) * DEV_STEP; at < niva; at += DEV_STEP) jobb.push({ cid, ...stepCost(at) });
+  return jobb;
+}
+function planDevPris(kind) {
+  let niva = riksplan().dev[kind] || 0, jobb = [];
+  while (niva < DEV_MAX && !jobb.length) { niva = Math.min(DEV_MAX, niva + PLAN_ETAPP); jobb = planDevJobb(kind, niva); }
+  if (!jobb.length) return null;
+  return { niva, jobb, lander: new Set(jobb.map((j) => j.cid)).size, money: jobb.reduce((a, j) => a + devPris(j), 0), rp: jobb.reduce((a, j) => a + j.rp, 0) };
+}
+function planDevKoa(kind, jobb, grund) {
+  const s = state.solo;
+  for (const j of jobb) { const pris = grund ? j.money : devPris(j); s.res.money -= pris; s.res.rp -= j.rp; (s.devQueue ||= []).push({ cid: j.cid, kind, left: j.days, total: j.days, pris }); }
+}
+function planDev(kind) {
+  const p = planDevPris(kind);
+  if (!p || !canAfford(p.money) || state.solo.res.rp < p.rp) return null;
+  planDevKoa(kind, p.jobb);
+  riksplan().dev[kind] = p.niva;
+  return p;
+}
+// nya länder och städer byggs ikapp planen, var femte dag och bara för pengar som finns
+function planIkapp() {
+  const s = state.solo, plan = s.plan;
+  if (!plan || s.clock.day % 5) return;
+  // andelen sparas i plan.pott tills den räcker till nästa bygge, högst ett halvårs andel
+  const andel = planInkomst().v * 5 * PLAN_ANDEL, pott = Math.min((plan.pott || 0) + andel, Math.max(andel * 36, 3000));
+  const start = Math.min(Math.max(0, s.res.money), pott);
+  let kvar = start;
+  const own = ownedResources(), stader = Object.keys(plan.b).length ? planStader() : [];
+  for (const bid of Object.keys(plan.b)) {
+    const B = BUILDINGS[bid];
+    if (!B || B.money > kvar || (B.needs || []).some((r) => !own.has(r))) continue;
+    const keys = buildTargets('*', stader, bid).slice(0, Math.floor(kvar / B.money));
+    kvar -= keys.length * B.money;
+    planKoa(bid, keys, B.money);   // nya länder byggs ikapp till grundpriset
+  }
+  for (const kind of ['infra', 'tier']) {
+    const ta = [];
+    let rp = s.res.rp * PLAN_ANDEL;
+    for (const j of planDevJobb(kind, plan.dev[kind] || 0)) { if (j.money > kvar || j.rp > rp) break; kvar -= j.money; rp -= j.rp; ta.push(j); }
+    planDevKoa(kind, ta, true);
+  }
+  plan.pott = pott - (start - kvar);
+}
+// förbanden beställs i grupper som växer med riket: samma pris, manskap och byggtid per förband
+function forbandGrupp() {
+  const n = Object.keys(state.solo.claims || {}).length;
+  return n >= 30 ? 12 : n >= 10 ? 8 : n >= 3 ? 4 : n >= 2 ? 2 : 1;
 }
 
 // ---------- byggkö-widgeten i hörnet ----------
@@ -7627,13 +7816,14 @@ function renderNationTab() {
   armyDiv.appendChild(info);
   const build = document.createElement('div');
   build.className = 'armybuild';
+  const grupp = forbandGrupp();
   for (const [type, b] of Object.entries(UNIT_BUILD)) {
     const missing = b.needs.filter((r) => !owned.has(r));
-    const fCost = Math.round(b.money * (FACTIONS[s.faction]?.cost?.[type] ?? 1));
+    const fCost = Math.round(b.money * (FACTIONS[s.faction]?.cost?.[type] ?? 1)) * grupp, fMan = b.man * grupp, dagar = forbandDagar(b, grupp);
     const uName = UNIT_TYPES[type].name; // faktionens namn efter applyFaction
     const btn = document.createElement('button');
     btn.className = 'armybtn';
-    btn.innerHTML = `${uName}<br>${money(fCost)} + ${people(b.man)} \u{1F9CD}${b.needs.length ? '<br>KRÄVER ' + b.needs.map((r) => RESOURCES[r].icon).join('') : ''}`;
+    btn.innerHTML = `${grupp > 1 ? grupp + ' \u{00D7} ' : ''}${uName}<br>${money(fCost)} + ${people(fMan)} \u{1F9CD}${b.needs.length ? '<br>KRÄVER ' + b.needs.map((r) => RESOURCES[r].icon).join('') : ''}`;
     const resReq = b.research && (s.nation.research[b.research[0]] || 0) < b.research[1]
       ? `KRÄVER FORSKNING: ${RESEARCH[b.research[0]].name.toUpperCase()} T${b.research[1]}` : null;
     const blocked = !s.army ? 'INGEN ARMÉ'
@@ -7641,23 +7831,28 @@ function renderNationTab() {
       || resReq
       || (missing.length ? 'SAKNAR ' + missing.map((r) => RESOURCES[r].name.toUpperCase()).join(', ')
       : !canAfford(fCost) ? poorWhy(fCost)
-      : s.res.man < b.man ? 'FÖR LITE MANPOWER' : null);
+      : s.res.man < fMan ? 'FÖR LITE MANPOWER' : null);
     if (blocked) { btn.disabled = true; btn.title = blocked; }
     btn.addEventListener('click', () => {
       if (blocked) { warn(blocked); return; }
       s.res.money -= fCost;
-      s.res.man -= b.man;
+      s.res.man -= fMan;
       s.buildQueue ||= [];
-      s.buildQueue.push({ type, name: uName, left: b.days, total: b.days });
+      for (let i = 0; i < grupp; i++) s.buildQueue.push({ type, name: uName, left: dagar, total: dagar });
       renderBuildCorner();
       renderResbar();
       renderNationTab();
-      toast(`\u{1F528} ${uName} PÅBÖRJAD — KLAR OM ${b.days} DAGAR`, 'amber');
+      toast(grupp > 1 ? `\u{1F528} ${grupp} \u{00D7} ${uName} PÅBÖRJADE — KLARA ETT I TAGET, ${dagar} DAGAR VAR` : `\u{1F528} ${uName} PÅBÖRJAD — KLAR OM ${b.days} DAGAR`, 'amber');
     });
     build.appendChild(btn);
   }
   armyDiv.appendChild(build);
   body.appendChild(armyDiv);
+  const planBtn = document.createElement('button');
+  planBtn.className = 'btn riksplanbtn';
+  planBtn.textContent = '\u{1F30D} RIKSPLANEN — BYGG I HELA RIKET';
+  planBtn.addEventListener('click', openRiksplan);
+  body.appendChild(planBtn);
   body.appendChild(realmListBox());   // SLÄPP FRITT: dina länder, med knappen att släppa dem
 
   // RIKEN & STATSFÖRBUND: utropa historiska riken (kräver grundlandet + territorier)
@@ -15157,7 +15352,7 @@ function gamePayload() {
         dev: s.dev, dream: s.dream, spaceNations: s.spaceNations, aiInteg: s.aiInteg,
         // V5: modifierare, händelsehistorik, utvecklingsnivåer och lydstater
         mods: s.mods, seenEvents: s.seenEvents, evFree: s.evFree || {}, valFree: s.valFree || {}, playMs: s.playMs || 0, trend: s.trend, nextEvent: s.nextEvent,
-        devQueue: s.devQueue, devLevels: s.devLevels, aiPuppets: s.aiPuppets,
+        devQueue: s.devQueue, devLevels: s.devLevels, aiPuppets: s.aiPuppets, plan: s.plan,   // RIKSPLANEN
         indLag: s.indLag,   // V5.6: hur långt politiken hunnit slå igenom i statistiken
         known: [...(s.known || [])],
         popMark: s.popMark, popStep: s.popStep,
@@ -15175,7 +15370,7 @@ function gamePayload() {
         ideoShift: s.ideoShift || null, ideoCooldown: s.ideoCooldown || 0,   // HISTORIENS ÄRR
         space: s.space || null,   // V5.33 RYMDEN
         era: s.era || null,   // HISTORISKA STARTÅR
-        forskTakt: s.forskTakt,   // BALANSRUNDAN
+        forskTakt: s.forskTakt, planTakt: s.planTakt,   // BALANSRUNDAN, RIKSPLANEN
       },
       world: state.world || {},
       history: (state.history || []).slice(0, 120),
@@ -15246,7 +15441,7 @@ function saveSession() {
       room: net.code, name: state.me?.name || '', at: Date.now(),
       home: s.home, nation: s.nation, res: s.res, extra: s.extra, permMods: s.permMods,
       faction: s.faction, factionMods: s.factionMods, leader: s.leader, leaderMods: s.leaderMods,
-      cityB: s.cityB, trade: s.trade, buildQueue: s.buildQueue, researchQueue: s.researchQueue,
+      cityB: s.cityB, trade: s.trade, buildQueue: s.buildQueue, researchQueue: s.researchQueue, plan: s.plan,
       garrisons: s.garrisons, army: s.army, integ: s.integ, wars: s.wars, day: s.clock?.day || 1,
       rel: s.rel, allies: s.allies, truces: s.truces, disarmed: s.disarmed, cabinet: s.nation?.cabinet, defeats: s.defeats || 0, allySince: s.allySince || {}, joinTried: s.joinTried || {},
       partial: s.partial, bloc: s.bloc, aiBlocs: s.aiBlocs, flag: s.flag, indLag: s.indLag,
@@ -15304,6 +15499,7 @@ function restoreSession(snap, home) {
   s.leader = snap.leader || null;
   s.leaderMods = snap.leaderMods || {};
   s.cityB = snap.cityB || {};
+  s.plan = snap.plan;   // RIKSPLANEN (saknas i äldre sessioner)
   s.trade = snap.trade || [];
   s.buildQueue = snap.buildQueue || [];
   s.researchQueue = snap.researchQueue || [];
@@ -15500,6 +15696,7 @@ function resumeGame(g, id = null, meta = null) {
         known: new Set(g.solo.known || []),
         clock: { day: g.day || 1, paused: false, acc: 0, msPerDay: 2000 },
         forskTakt: g.solo.forskTakt,     // saknas i äldre partier: de behåller sin forskningstid
+        planTakt: g.solo.planTakt,       // likaså: de behåller byggpriserna och förbandens byggtid
         moving: [], votes: [],           // marscher går på wall-clock och kan inte sparas
         // V5: äldre sparfiler saknar dessa fält — utan defaults kraschar tickDay
         mods: g.solo.mods || {}, seenEvents: g.solo.seenEvents || {},

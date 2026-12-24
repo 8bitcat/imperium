@@ -57,3 +57,9 @@
   - **STATSKASSAN** m.fl. räknar med byggnadernas avkastning. Förut räknades bara länderna, så «ett halvårs inkomst» var för lite.
   - **Självuppdateringen** saknades helt. Nu finns `app/www-app/appupdate.js`, `app/paket.mjs`, `tools/slapp.mjs` och tillägget capacitor-updater i ios-linux. Den börjar gälla när en appversion med koden är ute i App Store. Efter det: höj VERSION, committa och kör `node tools/slapp.mjs "Vad som är nytt"`.
   - Prov: `tools/balans-prov.mjs` (gammal sparfil, nya partier, butiken) och `tools/uppdateringsprov.mjs`.
+- 2026-12-24 · **RIKSPLANEN** (grenen `balans`, inte släppt). Före: nio av tio köp kom inom 12 s (målet 1–5 min), 3 868 köp på sju timmar, och 86 % var något spelaren redan hade köpt. Efter: 1,9 min, 638–651 köp, 28–30 % omköp. Allt klart dag 22 (förut 23), nytt 14 av 14 dagar, köparen 1,0 gånger. `krav.mjs imperium`: I BALANS, 13 av 17, inga missar, 4 inte aktuella. Rekommenderade val:
+  - Byggnader och utveckling beslutas en gång för hela riket. Nya länder byggs ikapp av sig själva. Varje land går att styra för sig, och bygg per stad finns kvar. Förbanden beställs i grupper om 1–12.
+  - Bara nya solopartier: priset per beslut följer inkomsten (`planTakt`), grupper övar 2,5 gånger längre och nivå VI–IX tar längre tid att forska fram (`forskTakt = 3`). Äldre partier behåller priser, byggtider och forskningstider. Datorspelarna är oförändrade.
+  - Ett kassaköp ger lika mycket pengar som förut, men i nya partier räcker det till färre byggnader, eftersom priset följer inkomsten.
+  - Integrationskontoret blir ett per land. Ett i varje stad gav ingenting extra men drog så mycket drift att riket satt i skuld i flera dagar.
+  - Prov: `tools/riksplan-prov.mjs` (sparfil från 713c007, planen, språken). `balans-prov` räknar med de nya forskningstiderna.

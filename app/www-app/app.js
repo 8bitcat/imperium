@@ -610,7 +610,7 @@
       if (!native() || !solo()) return;
       for (const m of ml) for (const n of m.addedNodes) {
         const typ = n.nodeType === 1 && n.classList.contains('red') ? bristAv(n.textContent || '') : null;
-        if (typ && solo()?.forskTakt === 2) window.balans8?.valutaSlut();
+        if (typ && solo()?.forskTakt >= 2) window.balans8?.valutaSlut();
         if (typ) requestAnimationFrame(() => visaFyllPa(typ, n));   // efter att varningen fått sin plats
       }
     }).observe(t, { childList: true });
@@ -1226,7 +1226,7 @@
     if ((s.clock?.day | 0) >= 120) steg('ett_ar');
     // balans8 (balansrundan 12-22): speltiden till var tionde forskningsnivå och till första gången något inte räckte till.
     // Bara partier med den nya forskningstakten, så att siffrorna går att jämföra med balansagentens.
-    if (s.forskTakt !== 2 || document.hidden || s.clock?.paused) return;
+    if (!(s.forskTakt >= 2) || document.hidden || s.clock?.paused) return;
     window.balans8?.tick(5);
     window.balans8?.niva(Math.floor(Object.values(s.nation.research || {}).reduce((a, x) => a + (+x || 0), 0) / 10));
   }

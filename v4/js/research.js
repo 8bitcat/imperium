@@ -513,11 +513,14 @@ export function tierDays(i) {
 // veckor i stället för att ta slut efter en halvtimme. Nivåerna från IV och uppåt tar längre tid. Poängpriset, antalet projekt samtidigt
 // och takten (inget tak) är desamma. Nivå I–III (guiden och första timmen), RYMDEN (köpt innehåll och månmålet) och partier som redan
 // är igång har tiden de alltid haft.
-const TAKT2 = [1, 1, 1, 7, 20, 45, 75, 105, 135, 135];
+// RIKSPLANEN (12-24): partier med riksplanen (solo.forskTakt = 3) bygger ut stadsnivån i hela riket och forskar fortare, så nivå VI
+// och uppåt tar längre tid där.
+const TAKT2 = [1, 1, 1, 7, 20, 45, 75, 105, 135, 135], TAKT3 = [1, 1, 1, 7, 20, 50, 100, 150, 200, 200];
 export function researchDays(bid, i, takt) {
   const d = tierDays(i);
-  if (takt !== 2 || bid === 'space') return d;
-  return i < TAKT2.length ? d * TAKT2[i] : d + tierDays(TAKT2.length - 1) * (TAKT2[TAKT2.length - 1] - 1);
+  if (!(takt >= 2) || bid === 'space') return d;
+  const T = takt === 2 ? TAKT2 : TAKT3;
+  return i < T.length ? d * T[i] : d + tierDays(T.length - 1) * (T[T.length - 1] - 1);
 }
 
 const ROMAN = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
