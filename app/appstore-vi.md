@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Đồ họa hoàn toàn mới: quả địa cầu, quân đội, chiến trường và hơn 900 biểu tượng được vẽ lại theo phong cách pixel riêng của trò chơi.
+Kế hoạch đế chế: chỉ cần chọn một công trình hoặc một bước phát triển một lần, nó sẽ được xây trên toàn đế chế. Các nước mới tự bắt kịp, và bạn vẫn có thể quản lý riêng từng nước.
 
-Tuyên bố một đế chế lịch sử và đất nước của bạn có thể mang tên cùng lá cờ của đế chế đó. Trình tạo cờ có thêm 136 biểu tượng mới.
+Đơn vị quân được đặt theo nhóm khi đế chế lớn mạnh.
 
-Nhịp độ nhẹ nhàng hơn: các sự kiện xuất hiện ít thường xuyên hơn.
+Trong ván mới, việc nghiên cứu kéo dài hơn. Các ván đang chơi giữ nguyên mọi thứ.
 ```

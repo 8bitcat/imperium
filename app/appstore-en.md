@@ -67,13 +67,13 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-All-new graphics: the globe, the armies, the battlefields and more than 900 icons have been redrawn in the game's own pixel style.
+The Realm Plan: choose a building or a development step once and it is built across your whole realm. New countries catch up on their own, and you can still run a single country separately.
 
-Proclaim a historical empire and your country can take its name and flag. The flag maker has 136 new symbols.
+Units are ordered in groups as your realm grows.
 
-A calmer pace: events now come less often.
+Research lasts longer in new games. Games in progress keep everything.
 ```
 
 **Notes** (App Review, English)

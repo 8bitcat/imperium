@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Des graphismes entièrement nouveaux : le globe, les armées, les champs de bataille et plus de 900 icônes ont été redessinés dans le style pixel du jeu.
+Le plan de l'empire : choisissez une fois un bâtiment ou une étape de développement, et il est construit dans tout l'empire. Les nouveaux pays rattrapent leur retard tout seuls, et vous pouvez toujours gérer un pays à part.
 
-Proclamez un empire historique et votre pays pourra prendre son nom et son drapeau. Le créateur de drapeaux compte 136 nouveaux symboles.
+Les unités se commandent par groupes à mesure que l'empire grandit.
 
-Un rythme plus calme : les événements arrivent moins souvent.
+La recherche dure plus longtemps dans les nouvelles parties. Les parties en cours conservent tout.
 ```

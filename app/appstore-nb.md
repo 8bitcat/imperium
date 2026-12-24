@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Helt ny grafikk: jordkloden, hærene, slagmarkene og over 900 ikoner er tegnet på nytt i spillets egen pikselstil.
+Riksplanen: velg en bygning eller et utviklingstrinn én gang, så bygges det i hele riket. Nye land tar igjen resten av seg selv, og du kan fortsatt styre et land for seg.
 
-Utrop et historisk rike, og landet ditt kan ta rikets navn og flagg. Flaggskaperen har 136 nye symboler.
+Enhetene bestilles i grupper når riket vokser.
 
-Roligere tempo: hendelsene kommer sjeldnere.
+I nye spill varer forskningen lenger. Pågående spill beholder alt.
 ```

@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Yepyeni grafikler: dünya küresi, ordular, savaş alanları ve 900'den fazla simge, oyunun kendi piksel tarzında yeniden çizildi.
+İmparatorluk planı: bir binayı veya gelişim adımını bir kez seç, tüm imparatorlukta inşa edilsin. Yeni ülkeler kendiliğinden yetişir; istersen bir ülkeyi yine ayrı yönetebilirsin.
 
-Tarihî bir imparatorluk ilan et; ülken onun adını ve bayrağını alabilsin. Bayrak tasarımcısında 136 yeni sembol var.
+İmparatorluğun büyüdükçe birlikler gruplar hâlinde sipariş edilir.
 
-Daha sakin bir tempo: olaylar artık daha seyrek geliyor.
+Yeni oyunlarda araştırmalar daha uzun sürer. Devam eden oyunlar her şeyi korur.
 ```

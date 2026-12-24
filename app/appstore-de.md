@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Komplett neue Grafik: Der Globus, die Armeen, die Schlachtfelder und über 900 Symbole wurden im eigenen Pixelstil des Spiels neu gezeichnet.
+Der Reichsplan: Wähle ein Gebäude oder eine Ausbaustufe einmal, und sie wird im ganzen Reich gebaut. Neue Länder holen von selbst auf, und einzelne Länder kannst du weiterhin getrennt führen.
 
-Rufe ein historisches Reich aus, und dein Land kann dessen Namen und Flagge annehmen. Der Flaggeneditor hat 136 neue Symbole.
+Einheiten werden in Gruppen bestellt, wenn dein Reich wächst.
 
-Ruhigeres Tempo: Ereignisse kommen jetzt seltener.
+In neuen Partien reicht die Forschung länger. Laufende Partien behalten alles.
 ```

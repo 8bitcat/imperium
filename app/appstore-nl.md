@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Volledig nieuwe graphics: de wereldbol, de legers, de slagvelden en ruim 900 pictogrammen zijn opnieuw getekend in de eigen pixelstijl van het spel.
+Het rijksplan: kies een gebouw of een ontwikkelingsstap één keer en het wordt in je hele rijk gebouwd. Nieuwe landen lopen vanzelf bij, en je kunt een land nog steeds apart besturen.
 
-Roep een historisch rijk uit en je land kan de naam en vlag ervan overnemen. De vlaggenmaker heeft 136 nieuwe symbolen.
+Eenheden bestel je in groepen naarmate je rijk groeit.
 
-Een rustiger tempo: gebeurtenissen komen minder vaak voor.
+In nieuwe spellen gaat het onderzoek langer mee. Lopende spellen behouden alles.
 ```

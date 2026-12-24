@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Grafica completamente nuova: il globo, gli eserciti, i campi di battaglia e oltre 900 icone sono stati ridisegnati nello stile pixel del gioco.
+Il piano dell'impero: scegli una volta un edificio o un passo di sviluppo e verrà costruito in tutto l'impero. I nuovi Paesi si mettono in pari da soli, e puoi ancora gestire un Paese a parte.
 
-Proclama un impero storico e il tuo Paese potrà prenderne il nome e la bandiera. Il creatore di bandiere ha 136 nuovi simboli.
+Le unità si ordinano a gruppi man mano che l'impero cresce.
 
-Un ritmo più tranquillo: gli eventi arrivano meno spesso.
+Nelle nuove partite la ricerca dura più a lungo. Le partite in corso conservano tutto.
 ```

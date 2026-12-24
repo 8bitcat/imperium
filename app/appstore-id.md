@@ -64,11 +64,11 @@ https://8bitcat.github.io/imperium/support.html
 https://8bitcat.github.io/imperium/v4/
 ```
 
-**What's New** (1.6.5)
+**What's New** (1.6.6)
 ```
-Grafis serba baru: bola dunia, pasukan, medan perang, dan lebih dari 900 ikon digambar ulang dalam gaya piksel khas gim ini.
+Rencana Kekaisaran: pilih satu bangunan atau langkah pembangunan sekali saja, lalu dibangun di seluruh kekaisaran. Negara baru menyusul dengan sendirinya, dan kamu tetap bisa mengelola satu negara secara terpisah.
 
-Proklamasikan kekaisaran bersejarah, dan negaramu bisa memakai nama serta benderanya. Pembuat bendera punya 136 simbol baru.
+Pasukan dipesan per kelompok seiring kekaisaranmu berkembang.
 
-Tempo lebih tenang: peristiwa kini lebih jarang muncul.
+Di permainan baru, penelitian bertahan lebih lama. Permainan yang sedang berjalan tetap utuh.
 ```
