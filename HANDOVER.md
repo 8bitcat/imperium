@@ -1,11 +1,11 @@
 # Överlämning (Imperium) – 2026-12-24
 
-**Läget nu:** appen 1.6.5 (36) är ute i App Store. **1.6.6 (bygge 37) är klar att skickas in men inte inskickad.** Den är VALID,
-ligger i TestFlight (IN_BETA_TESTING, Carl INSTALLED) och är kopplad till version 1.6.6 (PREPARE_FOR_SUBMISSION, AFTER_APPROVAL) med
+**Läget nu:** appen 1.6.5 (36) är ute i App Store. **1.6.6 (bygge 37) är inskickad till App Review 24 dec (inskick 5cd744e5, släpps själv efter godkännandet).** Den är VALID,
+ligger i TestFlight (IN_BETA_TESTING, Carl INSTALLED) och är kopplad till version 1.6.6 (WAITING_FOR_REVIEW, AFTER_APPROVAL) med
 «What's New» på 16 språk. Webben 5.45.0 «RIKSPLANEN» är live (b841b63, `smoke --live` ALLT GRÖNT). Innehåll: balansrundan,
 RIKSPLANEN, köpfixen och självuppdateringen. Äldre överlämningar finns i git-historiken: `git log -p HANDOVER.md`.
 
-**Skicka in 1.6.6** (koordinatorn gör det): `node app/tools/asc-app.mjs skicka`. Kollat före: inskickskoll 0 fel, 144 bilder COMPLETE,
+**Inskickad 24 dec** med `node app/tools/asc-app.mjs skicka`. Kollat före: inskickskoll 0 fel, 144 bilder COMPLETE,
 Game Center på, Kina av, 21 köp APPROVED, inget öppet inskick. Inget riktigt provköp i TestFlight är gjort med bygge 37.
 
 **Nästa steg:**
